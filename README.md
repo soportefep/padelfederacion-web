@@ -1,8 +1,5 @@
 # padelfederacion-web
 
-Portada de la Federación Española de Pádel con el diseño **Estilo Premier**
-(origen: `DemosWeb/demo3/estilo-premier.html`).
-
 ## Estructura
 
 ```
