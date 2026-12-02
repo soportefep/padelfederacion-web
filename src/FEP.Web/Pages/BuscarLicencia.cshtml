@@ -1,0 +1,84 @@
+@page "/buscar-licencia"
+@model FEP.Web.Pages.BuscarLicenciaModel
+@{
+    ViewData["Title"] = "Busca tu licencia · FEP";
+    ViewData["Descripcion"] = "Consulta tu número de licencia de la Federación Española de Pádel por tu nombre o tu fecha de nacimiento.";
+    ViewData["ClaseBody"] = "page-bus";
+}
+@section Scripts {
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main">
+<div class="band b-white">
+<div class="wrap on-light bus">
+  <h1 class="tt"><span>Licencias</span><b>Busca tu licencia</b></h1>
+  <p class="bus-intro">Consigue tu número de licencia buscando por tu nombre o apellidos, por tu fecha de nacimiento o por las dos cosas.</p>
+
+  <form class="bus-form" method="get" action="buscar-licencia">
+    <label><span>Tipo de licencia</span>
+      <select name="tipo" id="busTipo">
+        @foreach (var (valor, texto) in FEP.Web.Pages.BuscarLicenciaModel.Tipos)
+        {
+          <option value="@valor" selected="@(Model.Tipo == valor)">@texto</option>
+        }
+      </select>
+    </label>
+    <label id="busFed"><span>Federación</span>
+      <select name="federacion">
+        <option value="">Elige tu federación</option>
+        @foreach (var f in Model.Federaciones)
+        {
+          <option value="@f.Id" selected="@(Model.Federacion == f.Id)">@f.Nombre</option>
+        }
+      </select>
+    </label>
+    <label><span>Nombre o apellidos</span><input type="search" name="texto" value="@Model.Texto" maxlength="120" autocomplete="off"></label>
+    <label><span>Fecha de nacimiento</span><input type="date" name="nacimiento" value="@(Model.Nacimiento?.ToString("yyyy-MM-dd"))"></label>
+    <button class="btn btn-red" type="submit">Buscar</button>
+  </form>
+
+  @if (Model.Aviso is not null)
+  {
+    <p class="bus-aviso" role="alert">@Model.Aviso</p>
+  }
+  else if (Model.Resultado is { } r)
+  {
+    <div class="bus-res" aria-live="polite">
+    @if (r.Licencias.Count == 0)
+    {
+      <p class="bus-aviso">No hemos encontrado ninguna licencia con esos datos. Revisa que esté bien escrito o prueba con menos palabras.</p>
+    }
+    else
+    {
+      <p class="bus-total">@r.Licencias.Count @(r.Licencias.Count == 1 ? "licencia encontrada" : "licencias encontradas")</p>
+      <table class="bus-tabla">
+        <thead><tr><th scope="col">Nº licencia</th><th scope="col">Primer apellido</th><th scope="col">Segundo apellido</th><th scope="col">Nombre</th></tr></thead>
+        <tbody>
+        @foreach (var l in r.Licencias)
+        {
+          <tr>
+            <td>@if (Model.EnlaceEstadisticas(l) is { } url){<a href="@url">@l.Numero</a>}else{@l.Numero}</td>
+            <td>@l.Apellido1</td><td>@l.Apellido2</td><td>@l.Nombre</td>
+          </tr>
+        }
+        </tbody>
+      </table>
+      @if (r.HayMas)
+      {
+        <p class="bus-aviso">Hay más resultados. Añade más palabras o la fecha de nacimiento para afinar la búsqueda.</p>
+      }
+    }
+    </div>
+  }
+</div>
+</div>
+</main>
+<script>
+  // La federación solo se pide para jugador y silla (como en la web actual).
+  (function () {
+    var tipo = document.getElementById('busTipo'), fed = document.getElementById('busFed');
+    function ver() { fed.hidden = !(tipo.value === 'jugador' || tipo.value === 'silla'); }
+    tipo.addEventListener('change', ver); ver();
+  })();
+</script>

@@ -1,0 +1,39 @@
+@page "/especiales.html"
+@{
+    ViewData["Title"] = "Especiales de la Selección Española · FEP";
+    ViewData["Descripcion"] = "Especiales informativos de la Selección Española de pádel en mundiales y europeos: trayectoria, vídeos, entrevistas y noticias.";
+    ViewData["ClaseBody"] = "page-esp";
+}
+@section Scripts {
+<script src="assets/js/especiales.js" asp-append-version="true" defer></script>
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/especiales-pagina.js" asp-append-version="true" defer></script>
+}
+
+
+<!-- Especiales informativos de la Selección Española (mundiales y europeos).
+     Los contenidos (trayectoria, vídeos, entrevistas, noticias) se editan en assets/js/especiales.js.
+     Direcciones: especiales.html · #mundiales · #europeos · #<slug del especial> -->
+<main id="main">
+<div class="band b-black">
+  <section class="eh" aria-labelledby="h-esp">
+    <div class="wrap">
+      <span class="eh-kick"><span class="flag" aria-hidden="true"></span>Selección Española</span>
+      <h1 class="tt" id="h-esp"><span>Especiales</span><b>Mundiales y Europeos</b></h1>
+      <p>Cada gran cita de la selección, contada de principio a fin: la trayectoria ronda a ronda, los vídeos, las entrevistas y todas las noticias.</p>
+      <div class="eh-filter" id="espFiltro" role="group" aria-label="Tipo de competición">
+        <a href="especiales.html" data-f="todos">Todos</a>
+        <a href="#mundiales" data-f="mundial">Mundiales</a>
+        <a href="#europeos" data-f="europeo">Europeos</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="band b-dark">
+  <section class="sec el" id="espLista" aria-label="Especiales">
+    <div class="wrap"><div class="el-grid" id="espGrid"></div></div>
+  </section>
+  <section class="ed" id="espDetalle" hidden aria-live="polite"></section>
+</div>
+</main>

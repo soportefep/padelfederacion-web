@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/angela/Desktop/padelfederacion-web/.claude/start-server.ps1\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

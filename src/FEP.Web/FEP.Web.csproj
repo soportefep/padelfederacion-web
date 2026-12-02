@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Web pública de la FEP (ASP.NET Core, Razor Pages). Pinta el HTML en el servidor con los datos de FEP.Api
+    y, si la API no responde, con los datos de respaldo que había en la maqueta estática.
+  -->
+  <PropertyGroup>
+    <RootNamespace>FEP.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FEP.Web.Tests" />
+  </ItemGroup>
+
+</Project>
