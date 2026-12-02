@@ -1,0 +1,775 @@
+// FEP · Estilo Premier — interacciones de la portada (y menú/cabecera de las páginas interiores)
+(() => {
+  const $ = id => document.getElementById(id);
+  const $$ = sel => [...document.querySelectorAll(sel)];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Hero (carrusel de destacados) ----------
+  const HERO = [
+    { k: 'FIP World Cup · Qatar 2026', t: ['Histórico doblete', 'Campeones', 'del mundo'],
+      p: 'Las selecciones masculina y femenina conquistan el Mundial de Qatar. España vuelve a lo más alto del pádel mundial.',
+      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2976', b: 'Leer la crónica' },
+    { k: 'Selección española', t: ['Dos Copas', 'del Mundo', 'en casa'],
+      p: 'Javier Rodríguez Piris presenta al presidente del COE los dos trofeos conquistados en Qatar.',
+      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2986', b: 'Leer la noticia' },
+    { k: 'VI Copa de España Ligas Autonómicas · HEAD', t: ['El Prat', 'corona', 'a sus campeones'],
+      p: 'Los mejores equipos de las ligas autonómicas se dieron cita en Barcelona.',
+      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2984', b: 'Ver resultados' },
+    { k: 'Cto. de España Infantil y Junior · Aragón', t: ['El futuro', 'Brilla', 'en Aragón'],
+      p: 'Las promesas del pádel español cierran en Aragón un Campeonato de España Infantil y Junior de récord.',
+      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2977', b: 'Leer la noticia' }
+  ];
+  const slides = $$('.hero .slide');
+  const dots = $$('.dots button');
+  const hK = $('hK'), hT = $('hT'), hP = $('hP'), hL = $('hL');
+  let cur = 0, heroTimer;
+
+  function showSlide(i) {
+    cur = i;
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    dots.forEach((d, k) => d.setAttribute('aria-selected', k === i));
+    const d = HERO[i];
+    hK.textContent = d.k;
+    hT.replaceChildren(...d.t.map((txt, n) => {
+      const s = document.createElement('span');
+      s.className = 'l' + (n + 1);
+      s.textContent = txt;
+      return s;
+    }));
+    hP.textContent = d.p;
+    hL.href = d.h;
+    hL.textContent = d.b;
+    clearTimeout(heroTimer);
+    if (!reduceMotion) heroTimer = setTimeout(() => showSlide((cur + 1) % slides.length), 7000);
+  }
+  // el carrusel solo existe en la portada (main.js también se usa en especiales.html)
+  if (slides.length && hK) {
+    dots.forEach((d, i) => d.addEventListener('click', () => showSlide(i)));
+    showSlide(0);
+  }
+
+  const pad = n => String(n).padStart(2, '0');
+
+  // ---------- Menú superior fijo: se compacta al hacer scroll ----------
+  const navBar = document.querySelector('.nav');
+  const inscBar = $('insc');
+  const root = document.documentElement;
+  const onScroll = () => {
+    const stuck = navBar.getBoundingClientRect().top <= 0 && scrollY > 40;
+    navBar.classList.toggle('is-stuck', stuck);
+    // la barra de inscripción abierta queda fija justo debajo del menú y se compacta a la vez que él
+    if (inscBar) inscBar.classList.toggle('is-stuck', stuck);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  // alturas reales del menú y de la barra (cambian al compactarse): para colocar la barra y los saltos a secciones
+  new ResizeObserver(() => {
+    root.style.setProperty('--nav-h', navBar.offsetHeight + 'px');
+    if (inscBar) root.style.setProperty('--insc-h', inscBar.offsetHeight + 'px');
+  }).observe(navBar);
+  if (inscBar) new ResizeObserver(() => root.style.setProperty('--insc-h', inscBar.offsetHeight + 'px')).observe(inscBar);
+
+  // ---------- Próximas citas (assets/js/calendario.js): utilidades compartidas ----------
+  const CAT = { abs: ['Absoluto', 'c-abs'], men: ['Menores', 'c-men'], vet: ['Veteranos', 'c-vet'], sil: ['En silla', 'c-sil'] };
+  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const dia = s => new Date(s + 'T00:00:00');
+  const rango = (a, b) => {
+    const x = dia(a), y = dia(b);
+    return x.getMonth() === y.getMonth() ? `${x.getDate()}–${y.getDate()} ${MES[x.getMonth()]}` : `${x.getDate()} ${MES[x.getMonth()]} – ${y.getDate()} ${MES[y.getMonth()]}`;
+  };
+  const hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
+  // FEP_CALENDARIO_API: el que pone el servidor con los datos de FEP.Api; si la API no respondió, el de calendario.js.
+  const proximas = (window.FEP_CALENDARIO_API || window.FEP_CALENDARIO || []).filter(c => dia(c.fin) >= hoy0).sort((a, b) => dia(a.inicio) - dia(b.inicio));
+  const abierta = c => !!c.cierre && new Date(c.cierre) > Date.now() && (!c.inscInicio || new Date(c.inscInicio) <= Date.now());
+  const escH = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+  // ---------- Próximos torneos: calendario visual por meses (requisito 8) ----------
+  const calMonths = $('calMonths');
+  if (calMonths) {
+    // Foto fija por categoría (galerías de la FEP): absoluto, Copa de España (El Prat); menores, Máster Final de Menores
+    // 2026; veteranos, Cto. España por Equipos Veteranos +50 (2026); silla, concentración de la Selección en silla (2025).
+    const IMG = { abs: 'assets/img/calendario/absoluto.jpg', men: 'assets/img/calendario/menores.jpg', vet: 'assets/img/calendario/veteranos.jpg', sil: 'assets/img/calendario/silla.jpg' };
+    const MESL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const meses = new Map();
+    // Cada prueba va al mes en que empieza; las que ya han empezado y no han terminado (p. ej. «1 ene – 31 dic», en
+    // licitación), al mes actual: así el calendario nunca abre con un mes pasado.
+    proximas.forEach(c => { const d = dia(c.inicio) < hoy0 ? hoy0 : dia(c.inicio), k = d.getFullYear() * 12 + d.getMonth(); if (!meses.has(k)) meses.set(k, []); meses.get(k).push(c); });
+    // Años sin calendario oficial todavía (calendario.js: FEP_CALENDARIO_OFICIAL_HASTA): se marcan como «tentativo»
+    const oficialHasta = window.FEP_CALENDARIO_OFICIAL_HASTA ?? Infinity;
+    const tentativo = anio => anio > oficialHasta;
+    calMonths.innerHTML = [...meses.entries()].map(([k, cs]) => {
+      const anio = Math.floor(k / 12), tent = tentativo(anio);
+      return `
+      <div class="cal-month${tent ? ' tent' : ''}"><h3>${MESL[k % 12]} <small>${anio} · ${cs.length} ${cs.length === 1 ? 'prueba' : 'pruebas'}</small></h3>
+        ${tent ? '<span class="cal-tent-b" title="Fechas y sedes provisionales, pendientes de aprobación oficial">Calendario tentativo</span>' : ''}
+        ${cs.map(c => `<a class="cal-card ${CAT[c.cat][1]}" data-c="${c.cat}" data-ini="${c.inicio}" data-fin="${c.fin}" href="${escH(c.enlace)}"><img src="${IMG[c.cat]}" alt="" loading="lazy">
+          <span class="top"><span class="tag">${CAT[c.cat][0]}</span>${abierta(c) ? '<span class="open">Inscripción abierta</span>' : tent ? '<span class="tent">Tentativo</span>' : ''}</span>
+          <span class="dd">${rango(c.inicio, c.fin)}</span><b>${escH(c.titulo)}</b><small>${escH(c.sede)}</small></a>`).join('')}
+        <p class="cal-none" hidden>Sin pruebas de esta categoría este mes.</p></div>`;
+    }).join('')
+      || '<p class="cal-none">No hay torneos programados. Consulta el calendario completo.</p>';
+    // Aviso encima del calendario con los años tentativos (p. ej. «2027»)
+    const aniosTent = [...new Set(proximas.map(c => dia(c.inicio).getFullYear()).filter(tentativo))];
+    if (aniosTent.length) {
+      calMonths.insertAdjacentHTML('beforebegin', `<p class="cal-tent-note"><b>Calendario ${aniosTent.join(' y ')} tentativo</b>
+        <span>Las fechas y sedes de ${aniosTent.join(' y ')} son provisionales y pueden cambiar hasta que se apruebe el calendario oficial.</span></p>`);
+    }
+    // Sin cuenta atrás: es el calendario tentativo (las cuentas atrás están en Agenda FEP · Eventos).
+
+    // Contador de torneos por categoría (requisito 11): nº de pruebas en cada filtro
+    $$('#calChips button').forEach(b => {
+      const n = b.dataset.c === 'all' ? proximas.length : proximas.filter(c => c.cat === b.dataset.c).length;
+      b.insertAdjacentHTML('beforeend', `<span class="n">${n}</span>`);
+    });
+    $$('#calChips button').forEach(b => b.addEventListener('click', () => {
+      $$('#calChips button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      calMonths.querySelectorAll('.cal-month').forEach(m => {
+        let n = 0;
+        m.querySelectorAll('.cal-card').forEach(t => { const on = b.dataset.c === 'all' || t.dataset.c === b.dataset.c; t.hidden = !on; if (on) n++; });
+        m.querySelector('.cal-none').hidden = n > 0;
+      });
+    }));
+  }
+
+  // ---------- Inscripciones abiertas: cuenta atrás hasta el cierre de cada campeonato ----------
+  const inscItems = $$('#inscList .insc-item').map(el => ({ el, close: new Date(el.dataset.close) }));
+  const inscNav = $('inscNav'), inscPos = $('inscPos'), inscEmpty = $('inscEmpty');
+  let inscAt = 0, inscRot = 0;
+  const inscOpen = () => inscItems.filter(it => it.close > Date.now());
+  function inscShow(i) {
+    const open = inscOpen();
+    inscItems.forEach(it => it.el.hidden = true);
+    inscEmpty.hidden = open.length > 0;
+    inscNav.hidden = open.length < 2;
+    $('insc').classList.toggle('is-empty', !open.length);
+    // Sin ninguna inscripción abierta, la barra fija desaparece (vuelve a salir cuando hay alguna, al cargar la página).
+    $('insc').hidden = !open.length;
+    $('inscLbl').innerHTML = open.length ? 'Inscripción<br> abierta' : 'Inscripciones';
+    if (!open.length) return;
+    inscAt = (i + open.length) % open.length;
+    open[inscAt].el.hidden = false;
+    inscPos.textContent = `${inscAt + 1}/${open.length}`;
+  }
+  function inscTick() {
+    const now = Date.now();
+    let closedNow = false;
+    inscItems.forEach(({ el, close }) => {
+      let s = Math.floor((close - now) / 1000);
+      if (s <= 0) { if (!el.dataset.closed) { el.dataset.closed = '1'; closedNow = true; } return; }
+      el.classList.toggle('urgent', s < 86400);
+      const v = { d: Math.floor(s / 86400), h: pad(Math.floor(s % 86400 / 3600)), m: pad(Math.floor(s % 3600 / 60)), s: pad(s % 60) };
+      el.querySelectorAll('[data-u]').forEach(b => { b.textContent = v[b.dataset.u]; });
+    });
+    if (closedNow) inscShow(inscAt);
+  }
+  if (!inscItems.length && $('insc')) $('insc').hidden = true;
+  if (inscItems.length) {
+    inscTick(); inscShow(0);
+    setInterval(inscTick, 1000);
+    // si hay más de un campeonato abierto, cambia de torneo cada 5 s (las flechas reinician la cuenta)
+    const inscAuto = () => {
+      clearInterval(inscRot);
+      if (!reduceMotion) inscRot = setInterval(() => { if (inscOpen().length > 1) inscShow(inscAt + 1); }, 5000);
+    };
+    $$('[data-insc]').forEach(b => b.addEventListener('click', () => { inscShow(inscAt + Number(b.dataset.insc)); inscAuto(); }));
+    inscAuto();
+  }
+
+  // ---------- Carruseles horizontales ----------
+  $$('[data-scroll]').forEach(b => b.addEventListener('click', () => {
+    const el = $(b.dataset.scroll);
+    el.scrollBy({ left: b.dataset.dir * el.clientWidth * 0.8, behavior: 'smooth' });
+  }));
+  // ---------- El camino al título (línea de tiempo) ----------
+  const ctSteps = $('ctSteps');
+  if (ctSteps) {
+    const steps = [...ctSteps.querySelectorAll('.ct-step')];
+    const ctImgs = [...document.querySelectorAll('.ct-feat img')];
+    const ctNum = $('ctNum'), ctStage = $('ctStage'), ctTitle = $('ctTitle'), ctLink = $('ctLink'), ctProg = $('ctProg');
+    let at = 0, ctTimer, ctVisible = false;
+    function goStep(i, user) {
+      at = (i + steps.length) % steps.length;
+      const s = steps[at];
+      ctImgs.forEach((im, k) => im.classList.toggle('on', k === at));
+      steps.forEach((li, k) => { li.classList.toggle('on', k === at); li.classList.toggle('done', k < at); });
+      steps.forEach((li, k) => li.querySelector('button').setAttribute('aria-current', k === at ? 'step' : 'false'));
+      ctNum.textContent = String(at + 1).padStart(2, '0');
+      ctStage.textContent = (s.classList.contains('final') ? '🏆 ' : '') + s.querySelector('small').textContent;
+      ctTitle.textContent = s.querySelector('b').textContent;
+      ctLink.href = 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + s.dataset.id;
+      // la línea dorada va del centro del primer punto al de la fase activa
+      const box = ctSteps.getBoundingClientRect(), mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 - box.top; };
+      const first = mid(steps[0]), last = mid(steps[steps.length - 1]);
+      ctSteps.style.setProperty('--ct-top', first + 'px');
+      ctSteps.style.setProperty('--ct-bot', (box.height - last) + 'px');
+      ctSteps.style.setProperty('--ct-line', (mid(s) - first) + 'px');
+      ctProg.classList.remove('run');
+      clearTimeout(ctTimer);
+      // avanza solo mientras la sección está a la vista y el usuario no ha elegido una fase
+      if (!reduceMotion && ctVisible && !user) {
+        void ctProg.offsetWidth; ctProg.classList.add('run');
+        ctTimer = setTimeout(() => goStep(at + 1), 6000);
+      }
+    }
+    steps.forEach((li, i) => li.querySelector('button').addEventListener('click', () => goStep(i, true)));
+    new IntersectionObserver(([e]) => { ctVisible = e.isIntersecting; goStep(at); }, { threshold: .35 }).observe(ctSteps.parentElement);
+    addEventListener('resize', () => goStep(at, true));
+    goStep(0);
+  }
+
+  // ---------- Reels de Instagram (@padelfederacion) ----------
+  // Pega aquí los enlaces de los reels a mostrar, del más reciente al más antiguo, p. ej.:
+  //   'https://www.instagram.com/reel/ABC123xyz/'
+  // Si la lista está vacía se mantienen las tarjetas que llevan al perfil.
+  const REELS = [];
+  const reelsBox = $('reels');
+  const reelCode = url => (String(url).match(/instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\/([\w-]+)/) || [])[1];
+  const codes = REELS.map(reelCode).filter(Boolean);
+  if (reelsBox && codes.length) {
+    reelsBox.replaceChildren(...codes.map(code => {
+      const card = document.createElement('div');
+      card.className = 'reel emb';
+      const f = document.createElement('iframe');
+      f.src = `https://www.instagram.com/reel/${code}/embed/`;
+      f.title = 'Reel de @padelfederacion en Instagram';
+      f.loading = 'lazy';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture';
+      f.setAttribute('allowfullscreen', '');
+      card.append(f);
+      return card;
+    }));
+  }
+
+  // Efectos de la fila de reels: entrada escalonada, reel "en reproducción" que rota con barra de progreso,
+  // e inclinación 3D con brillo que sigue al ratón
+  const rd = $('rd');
+  const rdCards = reelsBox ? [...reelsBox.querySelectorAll('.rd-card')] : [];
+  if (rd && rdCards.length) {
+    let rdAt = 0, rdTimer = 0, rdHover = false;
+    const rdPlay = i => {
+      rdAt = (i + rdCards.length) % rdCards.length;
+      rdCards.forEach((c, k) => {
+        c.classList.toggle('on', k === rdAt);
+        const bar = c.querySelector('.rd-bar i'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+      });
+      clearTimeout(rdTimer);
+      if (!reduceMotion) rdTimer = setTimeout(() => rdPlay(rdHover ? rdAt : rdAt + 1), 4000);
+    };
+    const rdStart = () => { if (!rd.classList.contains('in')) { rd.classList.add('in'); rdPlay(0); } };
+    if (reduceMotion) rdStart();
+    else {
+      new IntersectionObserver(([e]) => { if (e.isIntersecting) rdStart(); }, { threshold: .3 }).observe(rd);
+      const r = rd.getBoundingClientRect();
+      if (r.top < innerHeight * .7 && r.bottom > 0) rdStart();
+    }
+    $$('[data-rd]').forEach(b => b.addEventListener('click', () => {
+      rdPlay(rdAt + Number(b.dataset.rd));
+      rdCards[rdAt].scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
+    }));
+    if (matchMedia('(pointer:fine)').matches && !reduceMotion) rdCards.forEach((c, k) => {
+      c.addEventListener('pointerenter', () => { rdHover = true; rdPlay(k); });
+      c.addEventListener('pointermove', e => {
+        const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+        c.style.setProperty('--ry', ((x - .5) * 16) + 'deg');
+        c.style.setProperty('--rx', ((.5 - y) * 12) + 'deg');
+        c.style.setProperty('--mx', (x * 100) + '%');
+        c.style.setProperty('--my', (y * 100) + '%');
+      });
+      c.addEventListener('pointerleave', () => { rdHover = false; c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); });
+    });
+  } else if (rd) rd.classList.add('in');
+
+  // ---------- Carné federado digital (maqueta de la app FEP) ----------
+  const carne = $('carne'), qr = $('qr');
+  if (carne && qr) {
+    // QR de ejemplo (decorativo): marcas de posición + módulos pseudoaleatorios fijos
+    const N = 29, ns = 'http://www.w3.org/2000/svg';
+    let seed = 900001;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const finder = (x, y) => x < 8 && y < 8 || x > N - 9 && y < 8 || x < 8 && y > N - 9;
+    let d = '';
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!finder(x, y) && rnd() > .52) d += `M${x} ${y}h1v1h-1z`;
+    [[0, 0], [N - 7, 0], [0, N - 7]].forEach(([x, y]) => { d += `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`; });
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d); path.setAttribute('fill', '#111b2b'); path.setAttribute('fill-rule', 'evenodd');
+    qr.append(path);
+    // se gira al tocarlo y, mientras está a la vista, cada 4 s
+    let carneTimer;
+    const flip = () => carne.classList.toggle('flip');
+    carne.addEventListener('click', () => { flip(); clearInterval(carneTimer); });
+    if (!reduceMotion) new IntersectionObserver(([e]) => {
+      clearInterval(carneTimer);
+      if (e.isIntersecting) carneTimer = setInterval(flip, 4000);
+    }, { threshold: .4 }).observe(carne);
+  }
+
+  // ---------- Pestañas por categoría (Rankings: Absoluto · Menores · Veteranos · En silla) ----------
+  $$('.seg[role="tablist"]').forEach(list => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    function select(tab, focus) {
+      tabs.forEach(x => {
+        const on = x === tab;
+        x.setAttribute('aria-selected', on);
+        x.tabIndex = on ? 0 : -1;
+        $(x.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => select(b));
+      b.addEventListener('keydown', e => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        select(tabs[(i + step + tabs.length) % tabs.length], true);
+      });
+    });
+  });
+
+  // ---------- Agenda FEP · Eventos (carteles): estado, inscripción y cuenta atrás; filtro por categoría y entrada ----------
+  // Cada evento lleva su cuenta atrás hasta data-start (días · horas · min · seg); en juego, «En juego»; terminado, sin
+  // contador. Con data-insc-fin (y data-insc-ini, opcional) muestra el plazo: «Inscripción abierta · del … al …».
+  // Orden: primero los que están por jugarse o en juego (el más cercano antes) y después los terminados (el más reciente antes).
+  const evs = document.querySelector('.evs');
+  if (evs) {
+    const evList = $('evList');
+    const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const fechaH = d => `${d.getDate()} ${MESC[d.getMonth()]}${d.getHours() || d.getMinutes() ? `, ${d.getHours()}:${pad(d.getMinutes())}` : ''}`;
+    const now0 = Date.now();
+    const cards = $$('.evc').sort((a, b) => {
+      const ea = new Date(a.dataset.end) < now0, eb = new Date(b.dataset.end) < now0;
+      if (ea !== eb) return ea ? 1 : -1;
+      return ea ? new Date(b.dataset.start) - new Date(a.dataset.start) : new Date(a.dataset.start) - new Date(b.dataset.start);
+    });
+    cards.forEach(c => evList.append(c));
+    const evCd = cards.map(c => {
+      let insc = null;
+      if (c.dataset.inscFin) {
+        insc = document.createElement('span');
+        insc.className = 'evc-insc';
+        c.querySelector('.evc-body').after(insc);
+      }
+      const cd = document.createElement('span');
+      cd.className = 'evc-cd';
+      cd.setAttribute('role', 'timer');
+      cd.innerHTML = '<span>Empieza en</span><i><b data-u="d">0</b><small>Días</small></i><i><b data-u="h">00</b><small>Horas</small></i>'
+        + '<i><b data-u="m">00</b><small>Min</small></i><i><b data-u="s">00</b><small>Seg</small></i>';
+      (insc || c.querySelector('.evc-body')).after(cd);
+      return {
+        c, cd, insc, u: [...cd.querySelectorAll('[data-u]')], start: new Date(c.dataset.start), end: new Date(c.dataset.end),
+        ia: c.dataset.inscIni ? new Date(c.dataset.inscIni) : null, iz: c.dataset.inscFin ? new Date(c.dataset.inscFin) : null,
+      };
+    });
+    const evStatus = () => {
+      const now = Date.now();
+      evCd.forEach(({ c, cd, insc, u, start, end, ia, iz }) => {
+        if (isNaN(start)) { cd.hidden = true; return; }
+        const st = c.querySelector('.evc-st'), go = c.querySelector('.evc-go');
+        // inscripción: abierta (con su plazo) · abre el … · cerrada
+        let abierta = false;
+        if (insc) {
+          const plazo = ia ? `Del ${fechaH(ia)} al ${fechaH(iz)}` : `Hasta el ${fechaH(iz)}`;
+          let estado, cls;
+          if (ia && now < ia) { estado = `Abre el ${fechaH(ia)}`; cls = 'soon'; }
+          else if (now < iz) { estado = 'Inscripción abierta'; cls = 'open'; abierta = true; }
+          else { estado = 'Inscripción cerrada'; cls = 'closed'; }
+          const html = `<b>${estado}</b><small>${cls === 'soon' ? `Hasta el ${fechaH(iz)}` : plazo}</small>`;
+          if (insc.innerHTML !== html) insc.innerHTML = html;
+          insc.className = 'evc-insc ' + cls;
+          insc.hidden = now >= end;
+        }
+        let txt, cls = '', cta;
+        if (now >= end) { txt = 'Finalizado'; cls = 'past'; cta = 'Cuadros y resultados'; }
+        else if (now >= start) { txt = 'En juego'; cls = 'live'; cta = 'Sigue los resultados'; }
+        else if (abierta) { txt = 'Inscripción abierta'; cls = 'open'; cta = 'Inscribirme'; }
+        else { txt = 'Próximamente'; cta = 'Inscripción e info'; }
+        if (st.textContent !== txt) { st.textContent = txt; st.className = 'evc-st ' + cls; go.textContent = cta; }
+        cd.hidden = now >= end;
+        c.classList.toggle('is-past', cls === 'past');
+        cd.classList.toggle('live', cls === 'live');
+        cd.firstChild.textContent = cls === 'live' ? 'En juego' : 'Empieza en';
+        const s = Math.max(0, Math.floor((start - now) / 1000));
+        const v = { d: Math.floor(s / 86400), h: pad(Math.floor(s % 86400 / 3600)), m: pad(Math.floor(s % 3600 / 60)), s: pad(s % 60) };
+        u.forEach(b => { if (b.textContent != v[b.dataset.u]) b.textContent = v[b.dataset.u]; });
+      });
+    };
+    evStatus(); setInterval(evStatus, 1000);
+
+    const empty = $('evEmpty');
+    $$('[data-ev]').forEach(b => b.addEventListener('click', () => {
+      const cat = b.dataset.ev;
+      $$('.evs-chips [data-ev]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ev === cat));
+      let shown = 0;
+      cards.forEach(c => { const on = cat === 'all' || c.dataset.cat === cat; c.hidden = !on; if (on) shown++; });
+      empty.hidden = shown > 0;
+      $('evList').scrollTo({ left: 0 });
+    }));
+
+    // entrada escalonada al aparecer
+    cards.forEach((c, i) => c.style.transitionDelay = (Math.min(i, 4) * 90) + 'ms');
+    const evIn = () => evs.classList.add('in');
+    if (reduceMotion) evIn();
+    else new IntersectionObserver(([e], o) => { if (e.isIntersecting) { evIn(); o.disconnect(); } }, { threshold: .2 }).observe(evs);
+  }
+
+  // ---------- Formularios de demo (sin backend todavía) ----------
+  $$('form:not([action])').forEach(f => f.addEventListener('submit', e => e.preventDefault()));
+
+  // ---------- Megamenú ----------
+  const menu = $('menu');
+  const tops = $$('.mtop[aria-controls]');
+  const panelOf = b => $(b.getAttribute('aria-controls'));
+  const isOpen = b => b.getAttribute('aria-expanded') === 'true';
+  let hoverT;
+  const closeMega = except => tops.forEach(b => {
+    if (b !== except) { b.setAttribute('aria-expanded', 'false'); panelOf(b).classList.remove('open'); }
+  });
+  const openMega = b => { closeMega(b); b.setAttribute('aria-expanded', 'true'); panelOf(b).classList.add('open'); };
+
+  tops.forEach(b => {
+    b.addEventListener('click', () => isOpen(b) ? closeMega() : openMega(b));
+    const li = b.parentElement;
+    li.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(hoverT);
+      hoverT = setTimeout(() => openMega(b), tops.some(isOpen) ? 0 : 120);
+    });
+    li.addEventListener('pointerleave', e => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(hoverT);
+      hoverT = setTimeout(() => closeMega(), 200);
+    });
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#menu')) closeMega(); });
+  menu.addEventListener('focusout', e => { if (!e.relatedTarget || !e.relatedTarget.closest('#menu')) closeMega(); });
+
+  // ---------- Menú móvil (generado desde el megamenú) ----------
+  const drawer = $('drawer'), burger = $('burger'), drawerMenu = $('drawer-menu');
+  tops.forEach(b => {
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = b.textContent.trim();
+    const box = document.createElement('div');
+    const cols = panelOf(b).querySelectorAll('.mcol');
+    cols.forEach(col => {
+      // con un solo grupo, el título repetiría el de la sección
+      if (cols.length > 1) {
+        const h = document.createElement('h6');
+        h.textContent = col.querySelector('h5').textContent;
+        box.append(h);
+      }
+      col.querySelectorAll('a').forEach(a => {
+        const link = document.createElement('a');
+        link.href = a.getAttribute('href');
+        link.textContent = a.childNodes[0].textContent.trim();
+        box.append(link);
+      });
+    });
+    det.append(sum, box);
+    drawerMenu.append(det);
+  });
+
+  function setDrawer(open) {
+    drawer.classList.toggle('open', open);
+    drawer.setAttribute('aria-hidden', !open);
+    burger.setAttribute('aria-expanded', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  burger.addEventListener('click', () => setDrawer(true));
+  drawer.querySelectorAll('[data-close], .sheet a').forEach(el => el.addEventListener('click', () => setDrawer(false)));
+
+  // ---------- Portales aún no publicados (Mi Club): aviso "Próximamente" en lugar de navegar ----------
+  // Cuando exista el portal, basta con poner su URL en el href y quitar data-soon / aria-disabled.
+  const toast = document.createElement('div');
+  toast.className = 'toast'; toast.setAttribute('role', 'status');
+  document.body.append(toast);
+  let toastT;
+  $$('[data-soon]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    toast.textContent = `${a.dataset.soon} estará disponible próximamente.`;
+    toast.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toast.classList.remove('show'), 2800);
+  }));
+
+  // ---------- Buscador global de la portada (requisito 5) ----------
+  const FEP = 'https://www.padelfederacion.es/';
+  const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  // Índice: todos los enlaces del menú (con su sección) + secciones de la portada + atajos con palabras clave
+  const INDEX = [];
+  $$('.mega').forEach(m => {
+    const sec = document.querySelector(`[aria-controls="${m.id}"]`).textContent.trim();
+    m.querySelectorAll('.mcol').forEach(col => col.querySelectorAll('a').forEach(a => INDEX.push({
+      t: a.textContent.trim(), u: a.getAttribute('href'), g: sec, k: col.querySelector('h5').textContent
+    })));
+  });
+  // Páginas del menú de la BD (SFEP_Web_Menu), que pone el servidor desde FEP.Api: así una página nueva del menú se
+  // encuentra sin tocar este fichero. Sin API, solo cuentan los enlaces del menú escrito en la página.
+  const enIndice = new Set(INDEX.map(it => it.u));
+  (window.FEP_MENU || []).forEach(m => { if (!enIndice.has(m.u)) { enIndice.add(m.u); INDEX.push({ t: m.t, u: m.u, g: m.g, k: '' }); } });
+
+  // Destinos exactos de la portada: llevan a la sección y abren su pestaña o su filtro (ver «Ir a una pestaña» al final).
+  // Van primero en el índice para que, a igualdad, ganen a las páginas sueltas.
+  const CATS = [['abs', 'Absoluto', 'absoluta'], ['men', 'Menores', 'junior infantil cadete alevin benjamin'],
+    ['vet', 'Veteranos', 'veteranas senior +35 +40 +45 +50 +55'], ['sil', 'En silla', 'silla ruedas adaptado psr']];
+  const PORTADA = [
+    ['Inscripciones abiertas', '#insc', 'Portada', 'inscribirme inscripcion plazo abierto campeonato'],
+    ['Buscar licencia', 'buscar-licencia', 'Licencias', 'numero licencia buscar consultar federado'],
+    ['Buscar jugador en el ranking', 'buscar-ranking', 'Rankings', 'jugador jugadora puesto puntos clasificacion buscar'],
+    ['Mi Portal', FEP + 'Consulta_Tu_Licencia', 'Portal del federado', 'login entrar clave acceso privado federado datos carnet licencia'],
+    ['Tu licencia', '#acceso', 'Portada', 'licencia tramitar renovar alta certificados carnet'],
+    ['Agenda FEP · Eventos', '#h-evs', 'Portada', 'carteles torneos eventos agenda pruebas proximos inscripcion cuenta atras'],
+    ['Calendario FEP', '#h-tor', 'Portada', 'calendario pruebas campeonatos fechas'],
+    ['Rankings', '#rankings', 'Portada', 'ranking clasificacion puntos'],
+    ['Noticias', '#h-news', 'Portada', 'actualidad ultimas'],
+    ['Selección Española', '#h-sel', 'Portada', 'seleccion espanola mundial equipo nacional'],
+    ['El camino al título · Qatar 2026', '#h-ct', 'Portada', 'mundial seleccion world cup'],
+    ['Especiales de la Selección: mundiales y europeos', 'especiales.html', 'Selección', 'especial mundial europeo world cup euro trayectoria videos entrevistas'],
+    ['Reels de Instagram', '#h-reels', 'Portada', 'videos instagram redes'],
+    ['Carné digital y app FEP', '#h-lic', 'Portada', 'licencia app movil carnet qr'],
+    ...CATS.map(([c, n, k]) => [`Ranking ${n.toLowerCase()}`, `#ranking-${c}`, 'Rankings', `ranking clasificacion ${k}`]),
+    ...CATS.map(([c, n, k]) => [`Calendario ${n.toLowerCase()}`, `#calendario-${c}`, 'Calendario FEP', `calendario pruebas campeonatos fechas ${k}`]),
+    ...CATS.map(([c, n, k]) => [`Eventos ${n.toLowerCase()}`, `#eventos-${c}`, 'Agenda FEP', `eventos torneos campeonatos carteles agenda ${k}`]),
+    ...['Selección', 'Absoluto', 'Menores', 'Veteranos', 'FEP'].map(c => [`Noticias ${c === 'FEP' ? 'de la FEP' : c.toLowerCase()}`, `#noticias-${c}`, 'Noticias', `noticias actualidad ${c}`]),
+    ...CATS.slice(0, 3).map(([c, n, k]) => [`Selección ${n.toLowerCase()}`, `#seleccion-${c}`, 'Selección Española', `seleccion espanola equipo nacional ${k}`]),
+    ['Ranking de equipos absolutos', FEP + 'Ranking_Equipos_Absolutos', 'Rankings', 'equipos'],
+    ['Calendarios territoriales', FEP + 'CalendarioFT', 'Calendarios', 'federaciones autonomicas'],
+    ['Solicitar certificados', FEP + 'Certificados', 'Licencias', 'certificado licencia seguro'],
+    ['Solicita tu clave de acceso', FEP + 'Licencias_SolicitaClave.asp', 'Licencias', 'contraseña olvidada recordar'],
+    ['Contacto', FEP + 'Contacto', 'La Federación', 'telefono email correo'],
+  ].map(([t, u, g, k]) => ({ t, u, g, k }));
+  INDEX.unshift(...PORTADA);
+
+  const fdQ = $('fdQ'), fdSug = $('fdSug'), fdForm = $('fdForm');
+  if (fdQ) {
+    let fdSel = -1, fdHits = [];
+    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const mark = (text, words) => {
+      let html = esc(text);
+      words.forEach(w => { if (w.length > 1) html = html.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'), '<mark>$1</mark>'); });
+      return html;
+    };
+    function fdRender() {
+      const q = norm(fdQ.value.trim());
+      const words = q.split(/\s+/).filter(Boolean);
+      fdSel = -1;
+      if (!words.length) { fdSug.hidden = true; fdQ.setAttribute('aria-expanded', 'false'); return; }
+      const seen = new Set();
+      fdHits = INDEX.map(it => {
+        const hay = norm(`${it.t} ${it.g} ${it.k}`), title = norm(it.t);
+        if (!words.every(w => hay.includes(w))) return null;
+        return { it, score: words.filter(w => title.includes(w)).length * 2 + (title.startsWith(words[0]) ? 1 : 0) };
+      }).filter(Boolean).sort((a, b) => b.score - a.score).map(h => h.it)
+        .filter(it => !seen.has(it.t + it.u) && seen.add(it.t + it.u)).slice(0, 7);
+      const all = `<li class="fd-all" role="option" id="fd-opt-all"><a href="#" data-all>Buscar «${esc(fdQ.value.trim())}» en toda la web</a></li>`;
+      fdSug.innerHTML = fdHits.map((it, i) => `<li role="option" id="fd-opt-${i}" aria-selected="false"><a href="${esc(it.u)}"><span>${mark(it.t, fdQ.value.trim().split(/\s+/))}</span><small>${esc(it.g)}</small></a></li>`).join('') + all;
+      fdSug.hidden = false;
+      fdQ.setAttribute('aria-expanded', 'true');
+    }
+    function fdMove(d) {
+      const opts = [...fdSug.querySelectorAll('[role="option"]')];
+      if (!opts.length) return;
+      fdSel = (fdSel + d + opts.length) % opts.length;
+      opts.forEach((o, i) => o.setAttribute('aria-selected', i === fdSel));
+      fdQ.setAttribute('aria-activedescendant', opts[fdSel].id);
+    }
+    fdQ.addEventListener('input', fdRender);
+    fdQ.addEventListener('focus', () => fdQ.value.trim() && fdRender());
+    fdQ.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); fdMove(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); fdMove(-1); }
+      else if (e.key === 'Escape') { fdSug.hidden = true; fdQ.setAttribute('aria-expanded', 'false'); }
+      else if (e.key === 'Enter' && fdSel >= 0) {
+        const a = fdSug.querySelectorAll('[role="option"] a')[fdSel];
+        if (!a.hasAttribute('data-all')) { e.preventDefault(); a.click(); }
+      }
+    });
+    // Funciona como un filtro: Enter o «Buscar» llevan al primer resultado (p. ej. «ranking absoluto» → la pestaña Absoluto
+    // de Rankings). Solo si no hay ninguno se busca el texto en la web actual (busqueda.asp).
+    fdForm.addEventListener('submit', e => {
+      if (fdSel >= 0) return;
+      fdRender();
+      if (!fdHits.length) return;
+      e.preventDefault();
+      fdSug.hidden = true;
+      location.href = fdHits[0].u;
+    });
+    fdSug.addEventListener('click', e => {
+      const a = e.target.closest('a');
+      if (a && a.hasAttribute('data-all')) { e.preventDefault(); fdForm.requestSubmit(); }
+      else if (a) fdSug.hidden = true;
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('#fdForm')) fdSug.hidden = true; });
+  }
+
+  // Buscador guiado "Quiero ver…" (destinos reales de la web actual)
+  const fdGuide = $('fdGuide');
+  if (fdGuide) {
+    const que = $('fdQue'), cat = $('fdCat'), amb = $('fdAmb'), dest = $('fdDest');
+    const RANK = { absoluto: 'Ranking_Absoluto', menores: 'Ranking_Menores', veteranos: 'Ranking_Veteranos', equipos: 'Ranking_Equipos_Absolutos', silla: 'Ranking_Silla_Ruedas' };
+    const CAL_FFAA = { absoluto: 'CalendarioFT', menores: 'Calendario_Menores_FFAA', veteranos: 'Calendario_Veteranos_FFAA' };
+    const resolver = () => {
+      const c = cat.value, ct = cat.selectedOptions[0].text.toLowerCase();
+      switch (que.value) {
+        case 'ranking': return [RANK[c], `Ranking ${ct}`];
+        case 'campeonato': return ['Campeonatos', `Campeonatos de España · ${ct}`];
+        case 'licencia': return ['buscar-licencia', 'Buscador de licencias'];   // página de la web nueva
+        case 'club': return ['Clubes', 'Directorio de clubes'];
+        default:
+          if (amb.value === 'fep' || !CAL_FFAA[c]) return ['CalendarioFEP', `Calendario nacional FEP${amb.value === 'ffaa' ? ` (${ct})` : ''}`];
+          return [CAL_FFAA[c], `Calendario territorial · ${ct}`];
+      }
+    };
+    const update = () => {
+      $('fdCatBox').hidden = que.value === 'licencia' || que.value === 'club';
+      $('fdAmbBox').hidden = que.value !== 'calendario';
+      dest.innerHTML = 'Te llevamos a: <b></b>';
+      dest.querySelector('b').textContent = resolver()[1];
+    };
+    [que, cat, amb].forEach(s => s.addEventListener('change', update));
+    // Las páginas que ya existen en la web nueva (buscar-…) van sin la dirección de la web actual delante.
+    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = d.startsWith('buscar-') ? d : FEP + d; });
+    update();
+  }
+
+  // ---------- Franja superior: desplegable de federaciones autonómicas (como en web-fep-002) ----------
+  const ffaaBtn = $('ffaaBtn'), ffaaPanel = $('ffaaPanel');
+  const setFfaa = open => {
+    if (!ffaaPanel) return;
+    ffaaPanel.hidden = !open;
+    ffaaBtn.setAttribute('aria-expanded', open);
+    if (open) { closeMega(); ffaaPanel.querySelector('a')?.focus(); }
+  };
+  if (ffaaBtn) {
+    ffaaBtn.addEventListener('click', () => setFfaa(ffaaPanel.hidden));
+    document.addEventListener('click', e => { if (!ffaaPanel.hidden && !e.target.closest('#ffaaDd')) setFfaa(false); });
+    $('ffaaDd').addEventListener('focusout', e => { if (!ffaaPanel.hidden && !e.relatedTarget?.closest('#ffaaDd')) setFfaa(false); });
+  }
+
+  // ---------- Volver arriba: aparece al bajar y sube al principio de la página (encima de la burbuja de FEPi) ----------
+  const toTop = document.createElement('button');
+  toTop.type = 'button';
+  toTop.className = 'to-top';
+  toTop.setAttribute('aria-label', 'Volver arriba');
+  toTop.title = 'Volver arriba';
+  toTop.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  document.body.append(toTop);
+  toTop.addEventListener('click', () => {
+    scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    // el foco vuelve al inicio (logo) para que el teclado siga desde arriba
+    document.querySelector('.nav .brand')?.focus({ preventScroll: true });
+  });
+  const toTopShow = () => toTop.classList.toggle('is-on', scrollY > 700);
+  addEventListener('scroll', toTopShow, { passive: true });
+  toTopShow();
+
+  // ---------- Franja superior: idiomas (ES · EN · FR · DE · IT · JA · ZH) ----------
+  // Se recuerda la elección en este navegador. La web aún no está traducida: cuando lo esté, aquí se cambia de idioma.
+  const LANG_KEY = 'fep.idioma';
+  const langBtns = $$('.langs .lang-b');
+  const setLang = code => langBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === code));
+  let lang = 'es';
+  try { lang = localStorage.getItem(LANG_KEY) || 'es'; } catch { /* sin almacenamiento */ }
+  if (langBtns.some(b => b.dataset.lang === lang)) setLang(lang);
+  langBtns.forEach(b => b.addEventListener('click', () => {
+    setLang(b.dataset.lang);
+    try { localStorage.setItem(LANG_KEY, b.dataset.lang); } catch { /* sin almacenamiento */ }
+  }));
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (ffaaPanel && !ffaaPanel.hidden) { setFfaa(false); ffaaBtn.focus(); return; }
+    const open = tops.find(isOpen);
+    if (open) { closeMega(); open.focus(); } else setDrawer(false);
+  });
+
+  /* ---------- Noticias en cuatro formatos (req. 15A). Datos: FEP.Api (los pone el servidor) o, si no responde, assets/js/noticias.js ---------- */
+  (() => {
+    const N = window.FEP_NOTICIAS || [], mag = document.getElementById('nwMag');
+    if (!N.length || !mag) return;
+    // n.url: enlace que da la API (la noticia o una web externa); noticias.js no lo trae y se va a la web actual.
+    const url = n => e(n.url || 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + n.id);
+    const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const fecha = s => { const d = new Date(s + 'T00:00:00'); return `${d.getDate()} ${MESC[d.getMonth()]} ${d.getFullYear()}`; };
+    const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+    // 1 · mosaico «Lo último»: una grande + cuatro
+    mag.innerHTML = N.slice(0, 5).map((n, i) => `<a class="nw-card${i === 0 ? ' big' : ''}" href="${url(n)}"><img src="${n.img}" alt="" loading="lazy">
+      <span class="k">${e(n.cat)} · ${fecha(n.fecha)}</span><b>${e(n.titulo)}</b>${i === 0 ? `<p>${e(n.resumen)}</p>` : ''}</a>`).join('');
+
+    // 2 · por categoría, con pestañas
+    const cats = ['Selección', 'Absoluto', 'Menores', 'Veteranos', 'FEP'].filter(c => N.some(n => n.cat === c));
+    const tabs = document.getElementById('nwTabs'), list = document.getElementById('nwList');
+    const pinta = c => { list.innerHTML = N.filter(n => n.cat === c).slice(0, 4).map(n => `<a class="nw-row" href="${url(n)}"><img src="${n.img}" alt="" loading="lazy"><span><time>${fecha(n.fecha)}</time><b>${e(n.titulo)}</b></span></a>`).join(''); };
+    tabs.innerHTML = cats.map((c, i) => `<button type="button" aria-pressed="${i === 0}" data-c="${c}">${c}</button>`).join('');
+    tabs.addEventListener('click', ev => { const t = ev.target.closest('button'); if (!t) return; tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === t)); pinta(t.dataset.c); });
+    pinta(cats[0]);
+
+    // 3 · titulares numerados (los siguientes al mosaico)
+    document.getElementById('nwHeads').innerHTML = N.slice(5, 11).map(n => `<li><a href="${url(n)}"><span><b>${e(n.titulo)}</b><time>${fecha(n.fecha)} · ${e(n.cat)}</time></span></a></li>`).join('');
+
+    // 4 · tira de vídeo: solo noticias que son vídeo (video:true). Si no hay ninguna, el apartado «En vídeo» no se ve
+    // (antes se rellenaba con noticias de Selección, que salían con el icono de vídeo sin serlo).
+    const vids = N.filter(n => n.video).slice(0, 3);
+    document.getElementById('nwVideoBloque').hidden = vids.length === 0;
+    document.getElementById('nwVideo').innerHTML = vids.map(n => `<a class="nw-v" href="${url(n)}"><img src="${n.img}" alt="" loading="lazy"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><b>${e(n.titulo)}</b></a>`).join('');
+  })();
+
+  /* ---------- Selección Española (req. 16). Datos: assets/js/seleccion.js ---------- */
+  (() => {
+    const S = window.FEP_SELECCION || [], tabs = document.getElementById('selTabs'), body = document.getElementById('selBody');
+    if (!S.length || !tabs) return;
+    const url = id => 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + id;
+    const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const fecha = s => { const d = new Date(s + 'T00:00:00'); return `${d.getDate()} ${MESC[d.getMonth()]} ${d.getFullYear()}`; };
+    const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const MED = { oro: 'Oro', plata: 'Plata', bronce: 'Bronce' };
+    const pinta = k => {
+      const t = S.find(x => x.key === k) || S[0], [lead, ...rest] = t.noticias;
+      body.setAttribute('aria-labelledby', 'selTab-' + t.key);
+      body.innerHTML = `<a class="sel-lead" href="${url(lead.id)}"><img src="${lead.img}" alt="" loading="lazy">
+          <span class="k">Selección ${e(t.nombre)} · ${fecha(lead.fecha)}</span><b>${e(lead.titulo)}</b><span class="btn btn-gold btn-sm go">Leer la noticia</span></a>
+        <div class="sel-side">
+          <div class="sel-palm"><h3>Palmarés 2026</h3><p class="lema">${e(t.lema)}</p>
+            <ul>${t.logros.map(l => `<li><span class="md ${l.medalla}" title="${MED[l.medalla]}">${MED[l.medalla]}</span><span><b>${e(l.titulo)}</b><small>${e(l.evento)}</small></span></li>`).join('')}</ul></div>
+          <div class="sel-list">${rest.map(n => `<a class="sel-row" href="${url(n.id)}"><img src="${n.img}" alt="" loading="lazy"><span><time>${fecha(n.fecha)}</time><b>${e(n.titulo)}</b></span></a>`).join('')}</div>
+        </div>`;
+      // reinicia la animación de entrada
+      body.style.animation = 'none'; void body.offsetWidth; body.style.animation = '';
+    };
+    tabs.innerHTML = S.map((t, i) => `<button type="button" role="tab" id="selTab-${t.key}" aria-selected="${i === 0}" data-k="${t.key}">${e(t.nombre)}</button>`).join('');
+    const pick = b => { tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); pinta(b.dataset.k); };
+    tabs.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) pick(b); });
+    tabs.addEventListener('keydown', ev => {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      const bs = [...tabs.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+      const n = bs[(i + (ev.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length]; n.focus(); pick(n);
+    });
+    pinta(S[0].key);
+  })();
+
+  // ---------- Ir a una pestaña: #ranking-abs, #calendario-men, #eventos-sil, #noticias-Selección, #seleccion-vet ----------
+  // Lo usan el buscador y cualquier enlace (también desde otras páginas: /#calendario-vet). Baja hasta la sección y abre
+  // esa pestaña o ese filtro. Un #id normal sigue funcionando como siempre.
+  const PESTANAS = {
+    ranking: [c => $(`t-rk-${c}`), 'rankings'],
+    calendario: [c => document.querySelector(`#calChips [data-c="${c}"]`), 'h-tor'],
+    eventos: [c => document.querySelector(`.evs-chips [data-ev="${c}"]`), 'h-evs'],
+    noticias: [c => document.querySelector(`#nwTabs [data-c="${c}"]`), 'h-news'],
+    seleccion: [c => $(`selTab-${c}`), 'h-sel'],
+  };
+  const irAPestana = suave => {
+    const m = decodeURIComponent(location.hash.slice(1)).match(/^(ranking|calendario|eventos|noticias|seleccion)-(.+)$/);
+    if (!m) return;
+    const [buscar, seccion] = PESTANAS[m[1]];
+    buscar(m[2])?.click();
+    // «instant» y no «auto»: la página tiene scroll-behavior:smooth en el CSS y «auto» lo heredaría.
+    $(seccion)?.scrollIntoView({ behavior: suave && !reduceMotion ? 'smooth' : 'instant', block: 'start' });
+  };
+  // Desde el buscador (misma página): desplazamiento suave.
+  addEventListener('hashchange', () => irAPestana(true));
+  // Al entrar con el enlace ya puesto (p. ej. desde otra página): salto directo, y otra vez al terminar de cargar,
+  // porque las imágenes cambian la altura de la página.
+  irAPestana(false);
+  addEventListener('load', () => irAPestana(false));
+})();

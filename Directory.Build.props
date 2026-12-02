@@ -1,0 +1,44 @@
+<Project>
+  <!--
+    Reglas de compilación comunes a TODOS los proyectos de la solución.
+    MSBuild aplica este fichero automáticamente a cualquier .csproj que esté en esta carpeta o por debajo,
+    así que los .csproj solo declaran lo que les es propio.
+  -->
+
+  <PropertyGroup Label="Lenguaje y plataforma">
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <!-- Tipos que admiten null marcados explícitamente (string?): el compilador avisa de posibles NullReferenceException. -->
+    <Nullable>enable</Nullable>
+    <!-- usings habituales (System, System.Linq, System.Threading.Tasks…) sin escribirlos en cada fichero. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Calidad">
+    <!-- Una advertencia es un error: no se acumulan avisos ignorados. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Analizadores de código de .NET con las reglas de la última versión. -->
+    <AnalysisLevel>latest</AnalysisLevel>
+    <!-- Las reglas de estilo de .editorconfig también se comprueban al compilar, no solo en el editor. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Seguridad de dependencias">
+    <!-- Avisa (y, con TreatWarningsAsErrors, falla) si un paquete NuGet, directo o indirecto, tiene vulnerabilidades conocidas. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Compilaciones reproducibles">
+    <Deterministic>true</Deterministic>
+    <!-- En GitHub Actions las rutas del equipo de compilación no quedan grabadas en los binarios. -->
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Metadatos">
+    <Company>Federación Española de Pádel</Company>
+    <Product>FEP.Web</Product>
+    <NeutralLanguage>es-ES</NeutralLanguage>
+  </PropertyGroup>
+</Project>

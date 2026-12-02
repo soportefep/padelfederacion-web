@@ -1,0 +1,210 @@
+@* Marco común de la web: <head>, franja de federaciones (desde la API, con respaldo), cabecera, menú lateral y pie.
+   Cada página pone su título y descripción en ViewData y sus scripts en la sección «Scripts». *@
+@inject FEP.Web.Portada.ContenidoPortada Contenido
+@{
+    var federaciones = await Contenido.FederacionesAsync(Context.RequestAborted);
+}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@ViewData["Title"]</title>
+<meta name="description" content="@ViewData["Descripcion"]">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="assets/img/favicon/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon/icon-192x192.png">
+<link rel="apple-touch-icon" href="assets/img/favicon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@@300;500;700;800&family=Saira:wght@@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/fepi.css" asp-append-version="true">
+@await RenderSectionAsync("Scripts", required: true)
+<script src="assets/js/fepi.js" asp-append-version="true" defer></script>
+</head>
+<body class="@ViewData["ClaseBody"]">
+
+<!-- Franja superior (como en web-fep-002): en el centro, desplegable de federaciones autonómicas con su bandera
+     e idiomas con su bandera; a la derecha, Contacto y Extranet. El desplegable y la elección de idioma, en main.js
+     (el idioma se recuerda en este navegador; la web aún no está traducida). -->
+<div class="strip">
+  <div class="wrap">
+    <div class="strip-c">
+      <div class="ffaa-dd" id="ffaaDd">
+        <button type="button" class="ffaa-btn" id="ffaaBtn" aria-expanded="false" aria-controls="ffaaPanel">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span class="ffaa-l">Federaciones autonómicas</span><span class="ffaa-s">FF. AA.</span><svg class="i caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="ffaa-panel" id="ffaaPanel" hidden>
+          <p class="ffaa-tt">Ir a la web de tu federación</p>
+          <nav aria-label="Federaciones autonómicas"><ul class="ffaa-list">
+@foreach (var f in federaciones)
+{
+            <li><a href="@f.Enlace" title="@f.Nombre" target="_blank" rel="noopener">@if (f.BanderaUrl is not null)
+            {<img src="@f.BanderaUrl" alt="" width="24" height="16" loading="lazy">}
+            else
+            {<i class="ffaa-ab"><span>@(f.Abreviatura ?? f.Nombre)</span></i>}<b>@f.Nombre</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+}
+          </ul></nav>
+          <a class="ffaa-all" href="https://www.padelfederacion.es/Federaciones">Ver todas las federaciones</a>
+        </div>
+      </div>
+      <span class="strip-sep" aria-hidden="true"></span>
+      <div class="langs" role="group" aria-label="Idioma">
+        <button type="button" class="lang-b" data-lang="es" lang="es" aria-pressed="true" title="Español"><svg class="lang-f" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg><span>ES</span></button>
+        <button type="button" class="lang-b" data-lang="en" lang="en" aria-pressed="false" title="English"><svg class="lang-f" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.4"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.6"/></svg><span>EN</span></button>
+        <button type="button" class="lang-b" data-lang="fr" lang="fr" aria-pressed="false" title="Français"><svg class="lang-f" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg><span>FR</span></button>
+        <button type="button" class="lang-b" data-lang="de" lang="de" aria-pressed="false" title="Deutsch"><svg class="lang-f" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="30" height="6.67" fill="#000"/><rect y="6.67" width="30" height="6.67" fill="#DD0000"/><rect y="13.33" width="30" height="6.67" fill="#FFCE00"/></svg><span>DE</span></button>
+        <button type="button" class="lang-b" data-lang="it" lang="it" aria-pressed="false" title="Italiano"><svg class="lang-f" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg><span>IT</span></button>
+        <button type="button" class="lang-b" data-lang="ja" lang="ja" aria-pressed="false" title="日本語"><svg class="lang-f" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg><span>JA</span></button>
+        <button type="button" class="lang-b" data-lang="zh" lang="zh" aria-pressed="false" title="中文"><svg class="lang-f" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon fill="#FFFF00" points="5.5,2.5 6.18,4.57 8.35,4.57 6.59,5.86 7.26,7.93 5.5,6.65 3.74,7.93 4.41,5.86 2.65,4.57 4.82,4.57"/></svg><span>ZH</span></button>
+      </div>
+    </div>
+    <div class="fip"><a href="https://www.padelfederacion.es/Contacto">Contacto</a><a href="https://www.padelfederacion.es/gESTION/ControlAcceso.asp" title="Acceso a la gestión interna">Extranet</a></div>
+  </div>
+</div>
+
+<!-- Cabecera: misma distribución que la demo 1 (web_fep): 5 secciones · buscador · Mi Club · Mi Portal -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="assets/img/logo-fep-negativo.svg" alt="Federación Española de Pádel, inicio" width="394" height="184"></a>
+    <ul class="menu" id="menu">
+      <li><button class="mtop" aria-expanded="false" aria-controls="m-comp">Competición<svg class="i caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mega" id="m-comp"><div class="wrap mega-in" style="--cols:4">
+          <div class="mcol"><h5>Calendarios</h5>
+            <a href="https://www.padelfederacion.es/CalendarioFEP">Calendarios</a></div>
+          <div class="mcol"><h5>Rankings</h5>
+            <a href="https://www.padelfederacion.es/Ranking_Absoluto">Rankings</a>
+            <a href="https://www.padelfederacion.es/Estadisticas">Estadísticas de jugador/a</a></div>
+          <div class="mcol"><h5>Campeonatos</h5>
+            <a href="https://www.padelfederacion.es/Campeonatos">Campeonatos de España</a></div>
+          <div class="mcol"><h5>Para organizadores</h5>
+            <a href="https://www.padelfederacion.es/Organizacion_Torneos">Organizar un torneo</a>
+            <a href="https://www.padelfederacion.es/Solicitud_Arbitraje">Solicitar arbitraje</a>
+            <a href="https://www.padelfederacion.es/hoteles_Concertados">Oferta hotelera</a>
+            <a href="https://www.padelfederacion.es/Registro_Arbitros_Categorias">Árbitros y categorías</a></div>
+        </div></div></li>
+      <li><button class="mtop mdirect" aria-expanded="false" aria-controls="m-sel"><span class="flag" aria-hidden="true"></span>Selección<svg class="i caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mega" id="m-sel"><div class="wrap mega-in" style="--cols:2">
+          <div class="mcol"><h5>Selección Española</h5>
+            <a href="/#h-sel">Absoluta, Menores y Veteranos</a>
+            <a href="especiales.html">Todos los especiales</a></div>
+          <div class="mcol"><h5>Especiales</h5>
+            <a href="especiales.html#mundiales">Mundiales</a>
+            <a href="especiales.html#europeos">Europeos</a></div>
+        </div></div></li>
+      <li><button class="mtop" aria-expanded="false" aria-controls="m-lic">Licencias<svg class="i caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mega" id="m-lic"><div class="wrap mega-in">
+          <div class="mcol mcol-wide"><h5>Licencias</h5>
+            <a href="buscar-licencia">Buscar / consulta tu licencia</a>
+            <a href="https://www.padelfederacion.es/Portal-del-Federado">Portal de atención al federado</a>
+            <a href="https://www.padelfederacion.es/Registro_Nacional_Arbitros">Registro Nacional de Árbitros</a>
+            <a href="https://www.padelfederacion.es/Registro_Nacional_Tecnicos">Registro Nacional de Técnicos</a></div>
+        </div></div></li>
+      <li><button class="mtop" aria-expanded="false" aria-controls="m-for">Formación<svg class="i caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mega" id="m-for"><div class="wrap mega-in">
+          <div class="mcol mcol-wide" style="--wcols:2"><h5>Formación</h5>
+            <a href="https://www.padelfederacion.es/Formacion_Calendario">Calendario de cursos</a>
+            <a href="https://www.padelfederacion.es/Formacion_Inscripciones">Inscripciones</a>
+            <a href="https://www.padelfederacion.es/Acciones_Formativas">Cursos de formación</a>
+            <a href="http://www.formacionfep.es/campus/" target="_blank" rel="noopener">Campus online</a>
+            <a href="https://www.padelfederacion.es/Acceso-Examenes">Exámenes</a>
+            <a href="https://www.padelfederacion.es/Acceso-VideosFormacion">Vídeos de formación</a>
+            <a href="https://www.padelfederacion.es/Solicitud_Practicas">Solicitud de prácticas</a></div>
+        </div></div></li>
+      <li><button class="mtop" aria-expanded="false" aria-controls="m-act">Actualidad<svg class="i caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mega" id="m-act"><div class="wrap mega-in">
+          <div class="mcol mcol-wide"><h5>Actualidad</h5>
+            <a href="https://www.padelfederacion.es/Noticias">Noticias</a>
+            <a href="https://www.padelfederacion.es/Archivos_Multimedia">Multimedia</a>
+            <a href="https://www.padelfederacion.es/Retransmisiones">Retransmisiones</a>
+            <a href="https://www.padelfederacion.es/Post_Mujer_y_Padel">Mujer y pádel</a>
+            <a href="https://www.padelfederacion.es/mUJERyDeporte">Mujer y pádel · Multimedia</a></div>
+        </div></div></li>
+      <li><button class="mtop" aria-expanded="false" aria-controls="m-fed">La Federación<svg class="i caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mega" id="m-fed"><div class="wrap mega-in" style="--cols:3">
+          <div class="mcol"><h5>Institucional</h5>
+            <a href="https://www.padelfederacion.es/Organos_De_Gobierno">Órganos de gobierno</a>
+            <a href="https://www.padelfederacion.es/Equipo_FEP">Equipo FEP</a>
+            <a href="https://www.padelfederacion.es/Federaciones">Federaciones autonómicas</a>
+            <a href="https://www.padelfederacion.es/Clubes">Clubes</a>
+            <a href="https://www.padelfederacion.es/microsite.asp?id=7">Homologaciones</a>
+            <a href="https://www.padelfederacion.es/Ley_De_Transparencia">Transparencia</a></div>
+          <div class="mcol"><h5>Normativa</h5>
+            <a href="https://www.padelfederacion.es/Reglamentos">Reglamentos y normativas</a>
+            <a href="https://www.padelfederacion.es/Circulares">Circulares</a>
+            <a href="https://www.padelfederacion.es/Estatutos">Estatutos</a>
+            <a href="https://www.padelfederacion.es/Memorias_Deportivas">Memorias deportivas</a>
+            <a href="https://www.padelfederacion.es/Dopaje">Dopaje</a>
+            <a href="https://www.padelfederacion.es/Mantenimiento_Pistas">Mantenimiento de pistas</a></div>
+          <div class="mcol"><h5>Programas</h5>
+            <a href="https://www.padelfederacion.es/Programa_Impulso">Programa Impulso</a>
+            <a href="https://www.padelfederacion.es/Padel-Adaptado">Pádel adaptado</a></div>
+        </div></div></li>
+    </ul>
+    <div class="tools">
+      <!-- FEPi, asistente virtual con IA (assets/js/fepi.js): abre el mismo chat que la burbuja -->
+      <button type="button" class="fepi-btn" data-fepi aria-expanded="false" aria-controls="fep-asis-panel" aria-label="Abrir FEPi, el asistente virtual de la FEP" title="FEPi, el asistente virtual de la FEP"><span class="fepi-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="rotate(-45 12 12)"><path fill-rule="evenodd" d="M5.6 9a6.4 7.2 0 1 0 12.8 0a6.4 7.2 0 1 0-12.8 0ZM9.05 5.6a.95.95 0 1 0 1.9 0a.95.95 0 1 0-1.9 0ZM13.05 5.6a.95.95 0 1 0 1.9 0a.95.95 0 1 0-1.9 0ZM7.05 8.8a.95.95 0 1 0 1.9 0a.95.95 0 1 0-1.9 0ZM11.05 8.8a.95.95 0 1 0 1.9 0a.95.95 0 1 0-1.9 0ZM15.05 8.8a.95.95 0 1 0 1.9 0a.95.95 0 1 0-1.9 0ZM9.05 12a.95.95 0 1 0 1.9 0a.95.95 0 1 0-1.9 0ZM13.05 12a.95.95 0 1 0 1.9 0a.95.95 0 1 0-1.9 0Z"/><path d="M10.4 15.6h3.2l-.5 2.6h-2.2z"/><rect x="10.5" y="17.8" width="3" height="5.4" rx="1.3"/></g><circle cx="19.6" cy="4.4" r="2.4"/></svg></span><span class="fepi-tx">FEP<em>i</em></span><small class="fepi-tx">IA</small></button>
+      <a class="btn btn-line btn-sm" href="#" data-soon="Mi Club" aria-disabled="true" title="Próximamente">Mi Club<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6M3 21h18"/></svg></a>
+      <a class="btn btn-red btn-sm" href="https://www.padelfederacion.es/Consulta_Tu_Licencia">Mi Portal<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
+      <button class="ico burger" id="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<!-- Menú móvil: accesos rápidos + secciones (se generan desde el menú principal) + enlaces de la franja superior -->
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="scrim" data-close></div>
+  <nav class="sheet" aria-label="Menú principal">
+    <div class="head"><img src="assets/img/logo-fep-negativo.svg" alt="Federación Española de Pádel" width="394" height="184"><button class="ico" data-close aria-label="Cerrar menú"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px"><a class="btn btn-line" href="#" data-soon="Mi Club" aria-disabled="true">Mi Club</a><a class="btn btn-red" href="https://www.padelfederacion.es/Consulta_Tu_Licencia">Mi Portal</a></div>
+    <form class="dr-search" action="https://www.padelfederacion.es/busqueda.asp" method="post" role="search"><label class="sr" for="drQ">Buscar en la web</label><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="drQ" name="textobusqueda" type="search" placeholder="Buscar en la web de la FEP…" required></form>
+    <div class="dr-quick" aria-label="Accesos rápidos"><a href="/#h-sel">Selección</a><a href="https://www.padelfederacion.es/CalendarioFEP">Calendarios</a><a href="https://www.padelfederacion.es/Ranking_Absoluto">Rankings</a><a href="https://www.padelfederacion.es/Campeonatos">Campeonatos</a></div>
+    <div id="drawer-menu"></div>
+    <details class="dr-home"><summary>En la portada</summary><div>
+      <a href="/#insc">Inscripciones abiertas</a>
+      <a href="/#h-evs">Agenda FEP · Eventos</a>
+      <a href="/#h-reels">Reels de Instagram</a>
+      <a href="/#acceso">Tu licencia</a>
+      <a href="/#h-zona">Tu licencia y rankings</a>
+      <a href="/#h-tor">Calendario FEP</a>
+      <a href="/#h-sel">Selección Española</a>
+      <a href="/#h-ct">El camino al título · Qatar 2026</a>
+      <a href="/#h-form">Formación</a>
+      <a href="/#h-news">Noticias</a>
+      <a href="/#h-lic">Carné digital · App FEP</a>
+    </div></details>
+    <div class="quick"><a href="https://www.padelfederacion.es/Ley_De_Transparencia">Transparencia</a><a href="https://www.padelfederacion.es/Contacto">Contacto</a><a href="https://www.padelfederacion.es/gESTION/ControlAcceso.asp">Extranet</a></div>
+  </nav>
+</div>
+
+@RenderBody()
+
+<footer class="topo">
+  <div class="wrap">
+    <div class="nl">
+      <div><h3>No te pierdas nada</h3><p>Convocatorias, apertura de inscripciones y la actualidad de la FEP en tu correo.</p></div>
+      <form><label class="sr" for="em">Correo electrónico</label><input id="em" type="email" placeholder="Tu correo electrónico"><button class="btn btn-red" type="submit">Suscribirme</button></form>
+    </div>
+    <div class="fcols">
+      <div>
+        <a class="brand" href="/"><img src="assets/img/logo-fep-negativo.svg" alt="Federación Española de Pádel" width="394" height="184" loading="lazy"></a>
+        <p>Federación Española de Pádel · +34 91 510 34 00</p>
+        <div class="soc">
+          <a href="#" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></a>
+          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></a>
+          <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z"/></svg></a>
+          <a href="#" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4z"/></svg></a>
+        </div>
+      </div>
+      <div><h4>Competición</h4><ul><li><a href="https://www.padelfederacion.es/CalendarioFEP">Calendario</a></li><li><a href="https://www.padelfederacion.es/Campeonatos">Campeonatos de España</a></li><li><a href="https://www.padelfederacion.es/Rankings">Rankings</a></li><li><a href="https://www.padelfederacion.es/Retransmisiones">Retransmisiones</a></li></ul></div>
+      <div><h4>Federados</h4><ul><li><a href="https://www.padelfederacion.es/Consulta_Tu_Licencia">Tu licencia</a></li><li><a href="buscar-licencia">Buscar licencia</a></li><li><a href="https://www.padelfederacion.es/Certificados">Certificados</a></li><li><a href="https://www.padelfederacion.es/Formacion_Calendario">Formación</a></li></ul></div>
+      <div><h4>Federación</h4><ul><li><a href="https://www.padelfederacion.es/Organos_De_Gobierno">Órganos de gobierno</a></li><li><a href="https://www.padelfederacion.es/Ley_De_Transparencia">Portal de transparencia</a></li><li><a href="https://www.padelfederacion.es/Federaciones">Federaciones autonómicas</a></li><li><a href="https://www.padelfederacion.es/Reglamentos">Normativa</a></li></ul></div>
+      <div><h4>Ayuda</h4><ul><li><a href="https://www.padelfederacion.es/Contacto">Contacto</a></li><li><a href="#">Canal de denuncias</a></li><li><a href="https://www.padelfederacion.es/Dopaje">Antidopaje</a></li><li><a href="#">Sala de prensa</a></li></ul></div>
+    </div>
+  </div>
+  <div class="legal"><div class="wrap"><span>© 2026 Federación Española de Pádel</span><nav aria-label="Legal"><a href="#">Aviso legal</a><a href="#">Privacidad</a><a href="#">Cookies</a><a href="#">Accesibilidad</a></nav></div></div>
+</footer>
+
+</body>
+</html>

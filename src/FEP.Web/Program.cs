@@ -1,0 +1,56 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using FEP.Web.Api;
+using FEP.Web.Asistente;
+using FEP.Web.Portada;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.WebEncoders;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddRazorPages(o => o.Conventions.AddPageRoute("/Index", "index.html"));
+// Razor escribe tildes y eñes tal cual (por defecto las convierte en &#xF3;…). Sigue escapando <, >, & y comillas.
+builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
+builder.Services.AddMemoryCache();
+
+// Dirección de FEP.Api. Si no es válida, la web no arranca (mejor fallar al desplegar que funcionar mal).
+builder.Services.AddOptions<OpcionesFepApi>()
+    .Bind(builder.Configuration.GetSection(OpcionesFepApi.Seccion))
+    .Validate(o => o.EsValida(), "FepApi:UrlBase debe ser una URL https (http solo en localhost) y FepApi:TiempoMaximoSegundos estar entre 1 y 30.")
+    .ValidateOnStart();
+
+// La web llama a la API desde el servidor (no desde el navegador): no necesita CORS y la dirección de la API no se expone.
+builder.Services.AddHttpClient<ClienteFepApi>((sp, http) =>
+{
+    var o = sp.GetRequiredService<IOptions<OpcionesFepApi>>().Value;
+    http.BaseAddress = o.Base;
+    http.Timeout = TimeSpan.FromSeconds(o.TiempoMaximoSegundos);
+});
+builder.Services.AddScoped<ContenidoPortada>();
+// Buscadores de personas (licencias y ranking), con su límite por visitante.
+builder.Services.AddScoped<FEP.Web.Buscadores.BuscadorRanking>();
+builder.Services.AddSingleton<FEP.Web.Buscadores.LimiteBusquedas>();
+// Reloj del sistema (los tests lo sustituyen por uno fijo).
+builder.Services.AddSingleton(TimeProvider.System);
+// FEPi: la web reenvía las preguntas del chat a FEP.Api (el navegador sigue sin llamar a la API).
+builder.Services.AddProxyAsistente();
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
+app.MapRazorPages();
+app.MapProxyAsistente();
+
+await app.RunAsync();
+
+/// <summary>Punto de entrada; público para los tests (WebApplicationFactory).</summary>
+public partial class Program;

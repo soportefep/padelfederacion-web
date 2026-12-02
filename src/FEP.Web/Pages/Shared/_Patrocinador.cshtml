@@ -1,0 +1,6 @@
+@model FEP.Web.Api.PatrocinadorDto
+@* Un logo de la franja de patrocinadores (desde la API). Con web, enlace en pestaña nueva; sin ella, solo el logo. *@
+<li>@if (Model.Enlace is not null)
+{<a class="patro-tile" href="@Model.Enlace" target="_blank" rel="noopener sponsored" title="@Model.Nombre"><img src="@Model.LogoUrl" alt="@Model.Nombre" loading="lazy"><span class="sr"> (se abre en una pestaña nueva)</span></a>}
+else
+{<span class="patro-tile" title="@Model.Nombre"><img src="@Model.LogoUrl" alt="@Model.Nombre" loading="lazy"></span>}</li>

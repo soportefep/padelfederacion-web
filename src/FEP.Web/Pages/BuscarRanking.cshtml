@@ -1,0 +1,60 @@
+@page "/buscar-ranking"
+@model FEP.Web.Pages.BuscarRankingModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Buscar en los rankings · FEP";
+    ViewData["Descripcion"] = "Busca a un jugador o jugadora en los rankings oficiales de la Federación Española de Pádel por su nombre o su número de licencia.";
+    ViewData["ClaseBody"] = "page-bus";
+    var es = CultureInfo.GetCultureInfo("es-ES");
+}
+@section Scripts {
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main">
+<div class="band b-white">
+<div class="wrap on-light bus">
+  <h1 class="tt"><span>Rankings FEP</span><b>Buscar jugador/a</b></h1>
+  <p class="bus-intro">Escribe el nombre o los apellidos, o el número de licencia, y te enseñamos su puesto en cada ranking de la FEP.</p>
+
+  <form class="field bus-q" method="get" action="buscar-ranking" role="search">
+    <label class="sr" for="busQ">Nombre o número de licencia</label>
+    <input id="busQ" name="q" value="@Model.Q" placeholder="Nombre, apellidos o nº de licencia" maxlength="120" autocomplete="off">
+    <button class="btn btn-red btn-sm" type="submit">Buscar</button>
+  </form>
+
+  @if (Model.Aviso is not null)
+  {
+    <p class="bus-aviso" role="alert">@Model.Aviso</p>
+  }
+  else if (Model.Resultados is { } res)
+  {
+    <div class="bus-res" aria-live="polite">
+    @if (res.Count == 0)
+    {
+      <p class="bus-aviso">No aparece en ningún ranking de la FEP. Revisa que esté bien escrito o prueba con menos palabras.</p>
+    }
+    @foreach (var r in res)
+    {
+      <h2 class="bus-rk">@r.Ranking.Nombre</h2>
+      <table class="bus-tabla">
+        <thead><tr><th scope="col">Puesto</th><th scope="col">Licencia</th><th scope="col">Jugador/a</th><th scope="col">Torneos</th><th scope="col">Puntos</th></tr></thead>
+        <tbody>
+        @foreach (var p in r.Puestos)
+        {
+          <tr>
+            <td>@p.Posicion</td>
+            <td><a href="https://www.padelfederacion.es/Estadisticas.asp?Id=@p.Licencia">@p.Licencia</a></td>
+            <td>@p.Jugador</td>
+            <td>@p.TorneosAverage</td>
+            <td>@p.PuntosAverage?.ToString("0.##", es)</td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    }
+    </div>
+  }
+</div>
+</div>
+</main>
