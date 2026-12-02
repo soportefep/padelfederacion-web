@@ -492,3 +492,6 @@ publicar/
 
 # Ajustes locales de Claude Code
 .claude/settings.local.json
+
+# Documento interno de requisitos: no se sube
+Requisitos-web.xlsx
