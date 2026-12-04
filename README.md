@@ -28,6 +28,7 @@ src/FEP.Web/
   Pages/Shared/_Layout.cshtml  Marco común: <head>, franja (federaciones + idiomas), cabecera con FEPi, menú lateral y pie
   Pages/Index.cshtml           Portada (/ y /index.html)
   Pages/Especiales.cshtml      Especiales de la Selección (/especiales.html)
+  Pages/Calendario, Campeonatos, Torneo  Competición (/calendario, /campeonatos, /torneo?id=), con Competicion/*.cs
   wwwroot/assets/              Estilos, scripts e imágenes (los de la maqueta, sin cambios salvo main.js)
   wwwroot/propuestas.html      Página interna de propuestas (estática)
 tests/FEP.Web.Tests/           Web en memoria contra una API falsa
@@ -74,6 +75,40 @@ Qué falta en la API para el resto de bloques y en qué orden: `fep-api/docs/web
 
 **Respaldo:** si la API falla, da error o tarda más de 3 segundos, la página sale igual con los datos de la maqueta y
 queda un aviso en el log. La web no vuelve a intentarlo hasta pasados 30 segundos, para no hacer esperar a cada visita.
+
+## Competición: calendario, campeonatos y ficha de torneo
+
+Primeras páginas de la pestaña Competición, con el diseño de la portada y la estructura de las de `web-fep-002`
+(`calendariofep.html`, `campeonatos.html`, `campeonato-*.html`). Código en `src/FEP.Web/Competicion/` (datos con la
+misma caché que la portada), `Pages/Calendario`, `Pages/Campeonatos`, `Pages/Torneo`, `assets/css/competicion.css` y
+`assets/js/competicion.js` (filtros, cuentas atrás y «Compartir»; sin JS la página se ve entera).
+
+| Página | Sustituye a | Endpoints | Qué tiene |
+|---|---|---|---|
+| `/calendario?anio=` | `Calendario.asp`, `CalendarioFEP.asp` | `/competicion/calendario/anios`, `/competicion/calendario` | Pruebas por meses (las de todo el año, «fecha por confirmar», al final), estado (en juego, finalizada), filtros por categoría, texto y «solo por celebrar», PDF del calendario, licitación y bases, aviso de solicitud de organización |
+| `/calendario-territorial?fed=&anio=` | `CalendarioFT.asp` | `/federacion/federaciones`, `/competicion/calendario?federacion=` | Sin `fed`, las federaciones con sus pruebas del año para elegir una (las que no han cargado pruebas en la FEP llevan a su web); con `fed`, su calendario por meses (mismo diseño), su web y sin la licitación ni los PDF de la FEP |
+| `/calendario-menores-ffaa`, `/calendario-veteranos-ffaa` | `Calendario_Menores_FFAA.asp`, `Calendario_Veteranos_FFAA.asp` | Los calendarios de todas las federaciones territoriales, a la vez | Las pruebas de menores (o de veteranos, incluidas las de «absoluta y veteranos») de todas las territoriales, con su federación, filtro por federación, marca «Puntuable FEP» (si el nombre dice «puntuable» o «RK FEP») y lo que dice el RTG de las puntuables |
+| `/campeonatos?anio=` | `Campeonatos.asp` | `/competicion/torneos` (sin ligas) | Tres secciones: inscripción abierta (con cuenta atrás e «Inscribirme») , próximos y en juego (con la etiqueta «Inscripción cerrada» y la fecha en que cerró) y ya jugados. Filtros por tipo, categoría (incluye selecciones autonómicas) y texto |
+| `/torneo?id=` | `Torneos_Previo.asp` → `Camp_Parejas`, `Camp_Silla`, `Camp_Equipos` | `/competicion/torneos/{id}`, `/competicion/torneos/{id}/inscritos`, `/competicion/torneos/{id}/cuadros` | Cabecera con cartel, plazo con cuenta atrás, categorías (género, nacidos, ranking, cuota), sede con mapa, documentos, jueces e información (el HTML de la gestión se pinta como texto). Debajo, con un filtro común por categoría y por jugador: **inscritos** (parejas con federación, ranking y puntos), **cuadros** (una columna por ronda, ganador marcado, campeones), **horarios** por día (hora, sede, pista, directo) y **resultados** (cuadro de honor y partidos jugados). Sin datos personales |
+
+- **Menú Competición**: Calendarios (las cuatro páginas de arriba, que comparten cabecera con sus cuatro pestañas y el
+  cuerpo `_CalendarioCuerpo`), Campeonatos y Rankings, cada uno en su columna.
+- Las páginas antiguas de menores y veteranos FFAA eran texto escrito a mano (con las puntuables en verde). Las nuevas
+  salen de los calendarios que cada federación carga en la gestión: si una no ha cargado el suyo, no aparece.
+- Acepta los parámetros antiguos `?ano=` e `?idtorneo=`. Los filtros quedan en la dirección (`?cat=&tipo=&q=&pend=1`).
+- **Imagen de cada prueba o torneo**: solo su cartel oficial (`cartelUrl`: el `FotoCartel` del torneo o el banner de
+  eventos que enlaza a él). Si no lo tiene, el logo de la FEP. Las pruebas del calendario sin `idTorneo` se enlazan con
+  el torneo de sus mismas fechas y nombre parecido; si hay empate, sin enlace (pero con el cartel si los empatados son la
+  misma cita, en la misma sede, con un único cartel).
+- **Accesos a cada torneo**: las tarjetas del calendario y de campeonatos llevan a `torneo?id=X#inscritos`, `#cuadros`,
+  `#horarios` o `#resultados` según el momento (abierta: inscritos; próximo o en juego: inscritos, cuadros y horarios;
+  jugado: resultados, cuadros e inscritos).
+- **Siguen en la web actual**: el formulario de inscripción y los rankings. Los inscritos, cuadros y resultados salen de
+  la API; mientras producción no tenga `/inscritos` y `/cuadros` (404), la ficha enlaza a la web actual para verlos.
+- La **ficha** devuelve hoy un error 500 en la API de producción (`/competicion/torneos/{id}`): mientras, la página pinta
+  la cabecera con los datos del listado y enlaza la ficha de la web actual.
+- El menú, el pie, la portada (calendario y Agenda) enlazan ya a estas páginas. Las ligas y campeonatos por equipos de la
+  Agenda siguen yendo a `Camp_Equipos.asp`.
 
 ## Ver en local
 

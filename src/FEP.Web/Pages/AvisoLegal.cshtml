@@ -1,0 +1,129 @@
+@page "/aviso-legal"
+@* Aviso legal. Texto de la plantilla que mantiene la DPO (GFM) en consentimientos.com, documento
+   6226df58-cabf-48ea-8913-76aa34fcc212, que la web actual (Aviso_Legal.asp) carga en el navegador; aquí va copiado
+   con los datos de la FEP ya puestos (razón social, NIF, teléfono, dirección y dominio, de la misma fuente).
+   Copiado el 4 de diciembre de 2026: si la DPO cambia la plantilla, hay que actualizar esta página.
+   La ruta antigua /Aviso_Legal sigue funcionando (Program.cs). *@
+@{
+    ViewData["Title"] = "Aviso legal · FEP";
+    ViewData["Descripcion"] = "Aviso legal de la web de la Federación Española de Pádel: titular, condiciones de uso, propiedad intelectual y responsabilidad.";
+    ViewData["ClaseBody"] = "page-cp";
+    IReadOnlyList<(string, string)> indice =
+    [
+        ("objeto", "Objeto"), ("identificacion", "Identificación"), ("comunicaciones", "Comunicaciones"),
+        ("contenido", "Contenido"), ("acceso", "Condiciones de acceso y utilización"), ("propiedad", "Propiedad intelectual"),
+        ("menores", "Recogida de datos de menores"), ("redes", "Plugins de redes sociales"),
+        ("garantias", "Exclusión de garantías y responsabilidad"), ("ilicitos", "Actividades de carácter ilícito"),
+        ("privacidad", "Política de privacidad"), ("seguridad", "Medidas de seguridad"), ("legislacion", "Legislación aplicable"),
+    ];
+    const string Titular = "Federación Española de Pádel";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraLegal", ("aviso-legal", "Aviso legal", "Condiciones de uso de www.padelfederacion.es, titularidad de la web y datos de contacto de la Federación Española de Pádel."))
+
+<div class="band b-white">
+<div class="wrap lg">
+@await Html.PartialAsync("_LateralLegal", ("aviso-legal", indice))
+<article class="lg-doc">
+  <h2 id="objeto">Objeto</h2>
+  <p>El presente aviso legal regula el uso y utilización del sitio web www.padelfederacion.es, del que es titular @Titular (en adelante, El Propietario de la Web).</p>
+  <p>La navegación por el sitio web del propietario de la web, le atribuye la condición de usuario del mismo y conlleva su aceptación plena y sin reservas de todas y cada una de las condiciones publicadas en este aviso legal, advirtiendo de que dichas condiciones podrán ser modificadas sin notificación previa por parte del propietario de la web, en cuyo caso se procederá a su publicación y aviso con la máxima antelación posible.</p>
+  <p>Por ello es recomendable leer atentamente su contenido en caso de desear acceder y hacer uso de la información y de los servicios ofrecidos desde este sitio web.</p>
+  <p>El usuario además, se obliga a hacer un uso correcto del sitio web de conformidad con las leyes, la buena fe, el orden público, los usos del tráfico y el presente Aviso Legal, y responderá frente al propietario de la web o frente a terceros, de cualesquiera daños y perjuicios que pudieran causarse como consecuencia del incumplimiento de dicha obligación. Cualquier utilización distinta a la autorizada está expresamente prohibida, pudiendo el propietario de la web denegar o retirar el acceso y su uso en cualquier momento.</p>
+
+  <h2 id="identificacion">Identificación</h2>
+  <p>En cumplimiento de la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico, le facilitamos la siguiente información del propietario de la web:</p>
+  <dl>
+    <dt>Razón social</dt><dd>@Titular</dd>
+    <dt>Denominación comercial</dt><dd>@Titular</dd>
+    <dt>NIF</dt><dd>G88193321</dd>
+    <dt>Teléfono</dt><dd><a href="tel:+34915103400">(+34) 91 510 34 00</a></dd>
+    <dt>Dirección</dt><dd>C/ Saturnino Calleja 6, 4º A, oficina D · 28002 Madrid</dd>
+  </dl>
+
+  <h2 id="comunicaciones">Comunicaciones</h2>
+  <p>A efectos de comunicaciones, se pone a su disposición los siguientes medios:</p>
+  <dl>
+    <dt>Teléfono</dt><dd><a href="tel:+34915103400">(+34) 91 510 34 00</a></dd>
+    <dt>Email</dt><dd><a href="mailto:info@padelfederacion.es">info@padelfederacion.es</a></dd>
+    <dt>Dirección postal</dt><dd>C/ Saturnino Calleja 6, 4º A, oficina D · 28002 Madrid</dd>
+  </dl>
+  <p>Todas las notificaciones y comunicaciones entre los usuarios y el propietario de la web se considerarán eficaces, a todos los efectos, cuando se realicen a través de cualquier medio de los detallados anteriormente salvo el teléfono.</p>
+
+  <h2 id="contenido">Contenido</h2>
+  <p>El propietario de la web, a través de este sitio web facilita datos de interés acerca de la entidad, así como información, noticias o servicios web relacionados con su actividad. Esta información es la vigente en el momento de su publicación. El propietario de la web presta especial atención a que la información del sitio web sea exacta y precisa, procediendo a su actualización de forma periódica y corrigiendo los errores tan pronto como estos hayan sido detectados. Con todo, el propietario de la web no puede garantizar que la información esté actualizada y la inexistencia de errores en todo momento.</p>
+  <p>La información publicada en este sitio web tiene únicamente carácter informativo.</p>
+
+  <h2 id="acceso">Condiciones de acceso y utilización</h2>
+  <p>El usuario se compromete a utilizar el sitio web, sus servicios y contenidos de conformidad con la legislación vigente, el presente aviso legal, las condiciones particulares de ciertos servicios y demás avisos e instrucciones puestos en su conocimiento, así como la moral, las buenas costumbres generalmente aceptadas y el orden público.</p>
+  <p>El usuario se obliga a abstenerse de utilizar cualquiera de los contenidos con fines o efectos ilícitos, prohibidos en este aviso legal, lesivos de los derechos e intereses de terceros, o que de cualquier forma puedan dañar, inutilizar, sobrecargar, deteriorar o impedir la normal utilización de los contenidos, de otros usuarios o de cualquier usuario de internet.</p>
+  <p>El titular del sitio web no garantiza la disponibilidad y continuidad del funcionamiento de la misma y de los servicios que se ofrecen. Cuando ello sea razonablemente posible, se advertirá previamente de las interrupciones en el funcionamiento del sitio web. El propietario de la web excluye, en la máxima medida permitida por el ordenamiento jurídico, cualquier responsabilidad por los daños y perjuicios de toda naturaleza que puedan deberse a falta de disponibilidad o de continuidad del funcionamiento del sitio web y de los servicios.</p>
+  <p>Asimismo, el propietario de la web no garantiza la ausencia de virus ni de otros elementos en los contenidos que puedan producir alteraciones en el sistema informático del usuario (software y hardware), o en los documentos electrónicos y ficheros almacenados en su sistema informático, excluyendo cualquier responsabilidad por los daños y perjuicios que ello pudiera ocasionar al usuario.</p>
+
+  <h2 id="propiedad">Propiedad intelectual</h2>
+  <p>Todos los contenidos del sitio web, incluyendo, sin carácter limitativo, textos, documentos, fotografías, dibujos, representaciones gráficas, bases de datos, programas informáticos, así como logotipos, marcas, nombres comerciales y demás signos distintivos, son titularidad del propietario de la web o de terceros que han autorizado debidamente su uso, y se encuentran protegidos por las normas nacionales e internacionales de propiedad intelectual e industrial.</p>
+  <p>Queda prohibida la reproducción, distribución, comunicación pública, transformación o cualquier otra forma de explotación de los contenidos de este sitio web, en cualquier soporte y por cualquier medio técnico, sin la autorización previa y expresa de su titular.</p>
+  <p>El usuario se compromete a respetar los derechos de propiedad intelectual e industrial del propietario de la web. Podrá visualizar los elementos del portal e incluso imprimirlos, copiarlos y almacenarlos en el disco duro de su ordenador o en cualquier otro soporte físico siempre y cuando sea, única y exclusivamente, para su uso personal y privado, quedando terminantemente prohibida su utilización con fines comerciales o ilícitos, su distribución, modificación, alteración o descompilación.</p>
+
+  <h2 id="menores">Recogida de datos de menores</h2>
+  <p>El PROPIETARIO DE LA WEB no autoriza a los menores de 14 años a facilitar sus datos personales, ya sea mediante la cumplimentación de los formularios web habilitados para la solicitud de servicios, los formularios de contacto, o mediante el envío de correos electrónicos.</p>
+
+  <h2 id="redes">Plugins o complementos de redes sociales</h2>
+  <p>Si el presente Sitio Web integra plugins o complementos de redes sociales tales como Facebook, Twitter, Linkedin, Instagram y YouTube, respecto a dichos plugins, el usuario del sitio web deberá tener en cuenta lo siguiente:</p>
+  <p>Si está registrado como usuario en la red social y al visitar el Sitio Web tiene la sesión abierta en cualquiera de estas redes sociales, al hacer "click" en sus plugins, la red social recibirá la información que le indica que ha visitado el Sitio. Además proporcionará información sobre su perfil de usuario en esa red social (nombre, email, foto, etc.).</p>
+  <p>Si no está registrado en la red social, o no tiene la sesión abierta mientras visita el Sitio Web puede ser que la red social reciba y almacene al menos su dirección IP.</p>
+  <p>Si no desea que una red social recopile los datos personales aquí detallados, ni que los comparta con nosotros ni con terceros, consulte la política de privacidad de la red social correspondiente y cierre sesión en la misma antes de visitar el Sitio Web. También podrá eliminar las cookies existentes que haya instalado la red social en su ordenador usando las funciones de su navegador.</p>
+
+  <h2 id="garantias">Exclusión de garantías y de responsabilidad en el acceso y la utilización</h2>
+  <p>El titular de este sitio web no garantiza la disponibilidad, continuidad ni infalibilidad del funcionamiento de la web y, en consecuencia, excluye en la máxima medida permitida por la legislación vigente, cualquier responsabilidad por los daños y perjuicios de toda naturaleza que puedan deberse a la falta de disponibilidad o de continuidad del funcionamiento del sitio web y de los servicios habilitados en le mismo, así como a los errores en el acceso a las distintas páginas webs o aquellas desde las que, en su caso, se presten dichos servicios.</p>
+  <p>Igualmente, el propietario de la web no garantiza la ausencia de virus ni otros elementos en los contenidos del sitio web que puedan producir alteraciones en el sistema informático del usuario o en los documentos electrónicos y ficheros almacenados en su sistema informático. Por tanto, exime de cualquier responsabilidad por los daños y perjuicios que tales elementos pudieran ocasionar al usuario.</p>
+  <ul>
+    <li>Del uso que los usuarios puedan hacer de los materiales incluidos en este sitio web, ya sean prohibidos o permitidos, en infracción de los derechos de propiedad intelectual y/o industrial de contenidos del propio sitio o de terceros.</li>
+    <li>De los eventuales daños y perjuicios causados a los usuarios por un funcionamiento normal o anómalo de las herramientas de búsqueda, de la organización o localización de los contenidos y/o acceso al sitio web y, en general, de los errores o problemas que se generen en el desarrollo o instrumentación de los elementos técnicos que el sitio web o un programa facilite al usuario.</li>
+    <li>De los contenidos de aquellas páginas a las que los usuarios puedan acceder desde enlaces incluidos en el sitio web.</li>
+    <li>De los actos u omisiones de terceros, con independencia de que estos terceros pudiesen estar unidos contractualmente al propietario de la web.</li>
+  </ul>
+  <p>Asimismo, el propietario de la web se reserva el derecho a interrumpir el acceso al sitio web en cualquier momento y sin previo aviso, ya sea por motivos de seguridad, control, mantenimiento o fallos de suministro eléctrico o cualquier otra causa.</p>
+  <p>El acceso al sitio web y su uso son responsabilidad exclusiva del usuario. El usuario será responsable de todas y cada una de las infracciones en que pueda incurrir o de los perjuicios que pueda causar durante su navegación, quedando el titular exonerado de cualquier responsabilidad por el uso indebido que pueda hacerse del sitio web.</p>
+  <p>En el caso de que en este sitio web se dispusiesen enlaces o hipervínculos hacia otros sitios de internet, el propietario de la web no ejercerá ningún tipo de control sobre dichos sitios y contenidos. En ningún caso el propietario de la web asumirá responsabilidad alguna por los contenidos de algún enlace pertenecientes a un sitio web ajeno, ni garantizará la disponibilidad técnica, calidad, fiabilidad, exactitud, amplitud, veracidad, validez y constitucionalidad de cualquier material o información contenida en ninguno de dichos hipervínculos u otros sitios de internet.</p>
+  <p>Igualmente, la inclusión de estas conexiones externas no implicará ningún tipo de asociación, fusión o participación con las entidades conectadas.</p>
+
+  <h2 id="ilicitos">Procedimiento en caso de realización de actividades de carácter ilícito</h2>
+  <p>En el caso de que cualquier usuario o un tercero considere que existen hechos o circunstancias que revelen el carácter ilícito de la utilización de cualquier contenido y/o de la realización de cualquier actividad en las páginas web incluidas o accesibles a través del sitio web, deberá enviar una notificación al PROPIETARIO DE LA WEB. Identificándose debidamente y especificando las supuestas infracciones.</p>
+  <p>La información administrativa facilitada a través del sitio web no sustituye la publicidad legal de las leyes, normativas, planes, disposiciones generales y actos que tengan que ser publicados formalmente a los diarios oficiales de las administraciones públicas, que constituyen el único instrumento que da fe de su autenticidad y contenido. La información disponible en este sitio web debe entenderse como una guía sin propósito de validez legal.</p>
+
+  <h2 id="privacidad">Política de privacidad</h2>
+  <p>Cuando precisemos obtener información por su parte, siempre le solicitaremos que nos la proporcione voluntariamente de forma expresa. Los datos recabados a través de los formularios de recogida de datos del sitio web u otras vías, serán incorporados a un tratamiento de datos de carácter personal del cual es responsable @Titular (en adelante: EL PROPIETARIO DE LA WEB).</p>
+  <p>Esta entidad tratará los datos de forma confidencial y exclusivamente con la finalidad de ofrecer los servicios solicitados, con todas las garantías legales y de seguridad que impone el RGPD UE 2016/679, la Legislación Española de Aplicación LOPD 3/2018 de 5 de Diciembre y la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico.</p>
+  <p>EL PROPIETARIO DE LA WEB no cederá ni compartirá los datos con terceros sin su consentimiento expreso.</p>
+  <p>Asimismo, EL PROPIETARIO DE LA WEB, suprimirá o rectificará los datos cuando resulten inexactos, incompletos o hayan dejado de ser necesarios o pertinentes para su finalidad, de conformidad con lo previsto en el RGPD UE 2016/679, de Protección de Datos de Carácter Personal.</p>
+  <p>El usuario podrá revocar el consentimiento prestado y ejercer los derechos de acceso, rectificación, supresión, limitación, revocación, oposición y portabilidad de sus datos en la página web de PROPIETARIO DE LA WEB, pinchando el enlace del formulario creado al efecto, <a href="https://www.padelfederacion.es/Arsol.html" target="_blank" rel="noopener">en esta sección<span class="sr"> (formulario de ejercicio de derechos; se abre en una pestaña nueva)</span></a>, identificándose debidamente, adjuntando copia en formato imagen (jpg, gif, png) del DNI, NIE o pasaporte y seleccionando de forma expresa el derecho que se quiere ejercer.</p>
+
+  <h2 id="seguridad">Medidas de seguridad</h2>
+  <p>Las medidas de seguridad adoptadas por @Titular son aquellas requeridas, de conformidad con lo establecido en el artículo 32 del RGPD. En este sentido, @Titular, teniendo en cuenta el estado de la técnica, los costes de aplicación y la naturaleza, el alcance, el contexto y los fines del tratamiento, así como los riesgos de probabilidad y gravedad variables para los derechos y las libertades de las personas físicas, tiene establecidas las medidas técnicas y organizativas apropiadas para garantizar el nivel de seguridad adecuado al riesgo existente.</p>
+  <p>En todo caso, @Titular tiene implementados los mecanismos suficientes para:</p>
+  <ul>
+    <li>Garantizar la confidencialidad, integridad, disponibilidad y resiliencia permanentes de los sistemas y servicios de tratamiento.</li>
+    <li>Restaurar la disponibilidad y el acceso a los datos personales de forma rápida, en caso de incidente físico o técnico.</li>
+    <li>Verificar, evaluar y valorar, de forma regular, la eficacia de las medidas técnicas y organizativas implantadas para garantizar la seguridad del tratamiento.</li>
+    <li>Seudonimizar y cifrar los datos personales, en su caso.</li>
+  </ul>
+  <p>@Titular, adopta los niveles de seguridad correspondientes requeridos en el RGPD UE 2016/679 y LOPD GDD 3/2018 y demás normativa aplicable. No obstante, no puede garantizar la absoluta invulnerabilidad de los sistemas, por tanto, no asume ninguna responsabilidad por los daños y perjuicios derivados de alteraciones que terceros puedan causar en los sistemas informáticos, documentos electrónicos o ficheros del usuario.</p>
+  <p>Si opta por abandonar nuestro sitio web a través de enlaces a sitios web no pertenecientes a nuestra entidad, @Titular, no se hará responsable de las políticas de privacidad de dichos sitios web ni de las cookies que éstos puedan almacenar en el ordenador del usuario.</p>
+  <p>Nuestra política con respecto al correo electrónico se centra en remitir únicamente comunicaciones que usted haya solicitado recibir.</p>
+  <p>Si prefiere no recibir estos mensajes por correo electrónico le ofreceremos a través de los mismos la posibilidad de ejercer su derecho de cancelación y renuncia a la recepción de estos mensajes, en conformidad con lo dispuesto en el Título III, artículo 22 de la Ley 34/2002, de Servicios para la Sociedad de la Información y de Comercio Electrónico.</p>
+  <p>Para más información relativa a nuestra Política de Privacidad acceda a través de este <a href="politica-privacidad">enlace<span class="sr"> a la política de privacidad</span></a>.</p>
+
+  <h2 id="legislacion">Legislación aplicable</h2>
+  <p>Las condiciones presentes se regirán por la legislación europea y en este caso dependerá de la Autoridad de control, AEPD, legislación española vigente.</p>
+  <p>La lengua utilizada será el castellano.</p>
+</article>
+</div>
+</div>
+</main>

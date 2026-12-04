@@ -1,0 +1,88 @@
+@page "/calendario-territorial"
+@model FEP.Web.Pages.CalendarioTerritorialModel
+@using FEP.Web.Competicion
+@{
+    var fed = Model.Federacion;
+    var p = Model.Pagina;
+    var anio = Model.AnioMostrado;
+    var territorio = fed is null ? null : Federaciones.NombreCorto(fed);
+    ViewData["Title"] = fed is null ? $"Calendarios territoriales {anio} · FEP" : $"Calendario de pádel {territorio} {anio} · FEP";
+    ViewData["Descripcion"] = fed is null
+        ? $"Calendarios {anio} de las federaciones autonómicas de pádel: elige tu federación y consulta sus pruebas mes a mes."
+        : $"Calendario {anio} de la {Federaciones.Nombre(fed)}: torneos absolutos, de menores y de veteranos, mes a mes.";
+    ViewData["ClaseBody"] = "page-cp";
+    var cifras = new List<(string, string)>();
+    if (fed is null && Model.PruebasPorFederacion is { } porFed)
+    {
+        cifras.Add((porFed.Values.Sum().ToString("N0", Formato.Es), $"pruebas en {anio}"));
+        cifras.Add((porFed.Count(x => x.Value > 0).ToString(Formato.Es), "federaciones con calendario"));
+    }
+    else if (p is not null)
+    {
+        cifras.Add((p.Total.ToString(Formato.Es), $"pruebas en {p.Anio}"));
+        if (p.Pendientes > 0 && p.Pendientes < p.Total) { cifras.Add((p.Pendientes.ToString(Formato.Es), "por celebrar")); }
+        if (p.Proxima is { } px) { cifras.Add(($"{px.Dias} {px.Mes}", "próxima prueba")); }
+    }
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/competicion.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+@await Html.PartialAsync("_CabeceraCompeticion", ("calendario-territorial", "Calendarios territoriales", fed is null ? $"Temporada {anio}" : $"{territorio} · {anio}", fed is null ? "Los calendarios de las federaciones autonómicas: elige la tuya para ver sus torneos absolutos, de menores y de veteranos, mes a mes." : $"Las pruebas que publica la {Federaciones.Nombre(fed)}: absolutos, menores y veteranos.", (IReadOnlyList<(string, string)>)cifras))
+
+@if (fed is not null)
+{
+  @await Html.PartialAsync("_CalendarioCuerpo", new VistaCalendario(p, "calendario-territorial", $"https://www.padelfederacion.es/CalendarioFT?fed={fed.Id}&ano={anio}", fed, Model.Federaciones))
+}
+else
+{
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+@if (Model.Federaciones is not { } feds)
+{
+  <div class="cp-error" role="alert">
+    <h2>Los calendarios territoriales no están disponibles ahora mismo</h2>
+    <p>Prueba de nuevo en unos minutos o consúltalos en la web actual.</p>
+    <a class="btn btn-red btn-sm" href="https://www.padelfederacion.es/CalendarioFT">Ver los calendarios en la web actual</a>
+  </div>
+}
+else
+{
+  <div class="cp-main">
+    <div class="cp-sec-h">
+      <h2>Elige tu federación</h2>
+      <nav class="cp-anios" aria-label="Temporada">
+      @foreach (var a in new[] { anio - 1, anio, anio + 1 })
+      {
+        <a href="calendario-territorial?anio=@a" aria-current="@(a == anio ? "page" : null)">@a</a>
+      }
+      </nav>
+    </div>
+    <ul class="cp-feds">
+    @foreach (var f in feds)
+    {
+      int? n = Model.PruebasPorFederacion is { } pf && pf.TryGetValue(f.Id, out var x) ? x : null;
+      // Sin pruebas cargadas en la FEP: la tarjeta lleva al calendario en la web de la federación (si la tiene).
+      var aSuWeb = n == 0 && !string.IsNullOrWhiteSpace(f.Web);
+      <li class="@(n == 0 ? "is-vacia" : null)@(aSuWeb ? " is-externa" : null)">
+        <a href="@(aSuWeb ? f.Web : $"calendario-territorial?fed={f.Id}&anio={anio}")" rel="@(aSuWeb ? "noopener" : null)">
+          <span class="cp-feds-img">@if (!string.IsNullOrWhiteSpace(f.BanderaUrl)) {<img src="@f.BanderaUrl" alt="" loading="lazy" onerror="this.remove()">}</span>
+          <span class="cp-feds-tx">
+            <b>@Federaciones.NombreCorto(f)</b>
+            <small>@Federaciones.Nombre(f)</small>
+          </span>
+          <span class="cp-feds-n">@(aSuWeb ? "Calendario en su web ↗" : n switch { null => "—", 0 => "Sin pruebas", 1 => "1 prueba", _ => $"{n} pruebas" })</span>
+        </a>
+      </li>
+    }
+    </ul>
+    <p class="cp-nota">Cada federación carga sus pruebas en la gestión de la FEP. Las que aún no han cargado las de @anio llevan a su propia web, donde publican su calendario.</p>
+  </div>
+}
+</div>
+</div>
+}
+</main>

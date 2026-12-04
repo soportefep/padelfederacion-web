@@ -73,7 +73,7 @@ public sealed record CompeticionPortada(IReadOnlyList<PruebaWeb> Calendario, IRe
                 Iso(p.FechaInicio),
                 Iso(p.FechaFin ?? p.FechaInicio),
                 p.Sede ?? "",
-                p.IdTorneo is { } id ? EnlaceTorneo(id) : WebActual + "CalendarioFEP",
+                p.IdTorneo is { } id ? FEP.Web.Competicion.Formato.EnlaceFicha(id) : "calendario",
                 p.IdTorneo is { } t && cierres.TryGetValue(t, out var torneo) ? ConZona(torneo.FinInscripcion!.Value, madrid) : null))
             .ToList();
 

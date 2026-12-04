@@ -14,6 +14,8 @@
 <script src="assets/js/seleccion.js" asp-append-version="true" defer></script>
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
 }
+@* Textos de los destacados del carrusel (DestacadosPortada): main.js los cambia al pasar de uno a otro. *@
+<script>window.FEP_HERO = @Html.Raw(FEP.Web.Portada.DestacadosPortada.ParaScript(Model.Destacados));</script>
 @if (Model.NoticiasJson is not null)
 {
 @* Noticias de la API (GET /api/v1/contenidos/noticias), con la forma que espera main.js. Se ejecuta antes que los scripts diferidos. *@
@@ -49,7 +51,7 @@
       <div class="insc-item" data-close="@Html.Raw(i.Cierre)">
         <div class="insc-ev"><small>@i.Fechas@if (i.Ciudad is not null){<text> · @i.Ciudad</text>}@if (i.Etiqueta is { } et){<text> · <span class="tag @et.Clase">@et.Texto</span></text>}</small><b>@i.Nombre</b></div>
         <div class="insc-cd"><span>Cierra en</span><div><b data-u="d">0</b><small>Días</small></div><div><b data-u="h">00</b><small>Horas</small></div><div><b data-u="m">00</b><small>Min</small></div><div><b data-u="s">00</b><small>Seg</small></div></div>
-        <a class="btn btn-red btn-sm insc-go" href="@i.Enlace">Inscribirme<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-red btn-sm insc-go" href="@i.Enlace">Inscribirme<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
     }
 }
@@ -59,42 +61,43 @@ else
       <div class="insc-item" data-close="2026-12-02T12:00:00+01:00">
         <div class="insc-ev"><small>11–13 dic · Arroyomolinos (Madrid) · <span class="tag c-sil">En silla</span></small><b>Cto. España Absoluto por Parejas en Silla</b></div>
         <div class="insc-cd"><span>Cierra en</span><div><b data-u="d">0</b><small>Días</small></div><div><b data-u="h">00</b><small>Horas</small></div><div><b data-u="m">00</b><small>Min</small></div><div><b data-u="s">00</b><small>Seg</small></div></div>
-        <a class="btn btn-red btn-sm insc-go" href="https://www.padelfederacion.es/Torneos_Previo.asp?idtorneo=31320">Inscribirme<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-red btn-sm insc-go" href="https://www.padelfederacion.es/Torneos_Previo.asp?idtorneo=31320">Inscribirme<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
 }
     </div>
-    <p class="insc-empty" id="inscEmpty" hidden>No hay inscripciones abiertas ahora mismo. <a href="https://www.padelfederacion.es/Campeonatos">Ver campeonatos</a></p>
-    <div class="insc-nav" id="inscNav" hidden><button type="button" aria-label="Campeonato anterior" data-insc="-1"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><span id="inscPos">1/1</span><button type="button" aria-label="Campeonato siguiente" data-insc="1"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+    <p class="insc-empty" id="inscEmpty" hidden>No hay inscripciones abiertas ahora mismo. <a href="campeonatos">Ver campeonatos</a></p>
+    <div class="insc-nav" id="inscNav" hidden><button type="button" aria-label="Campeonato anterior" data-insc="-1"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><span id="inscPos">1/1</span><button type="button" aria-label="Campeonato siguiente" data-insc="1"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
   </div>
 </section>
-<main>
+<main id="main" tabindex="-1">
 <!-- Hero -->
 <section class="hero" aria-roledescription="carrusel" aria-label="Destacados">
-  <!-- Fotos de portada: se usa el original de assets/img/hero/portada-N.jpg (≥ 2400 px de ancho).
-       Mientras no exista, se muestra la foto de la noticia (650–860 px, se ve blanda a pantalla completa). -->
-  <div class="slide on"><img src="assets/img/hero/portada-1.jpg" onerror="this.onerror=null;this.src='assets/img/noticias/1208982169.jpg'" alt=""></div>
-  <div class="slide"><img src="assets/img/hero/portada-2.jpg" onerror="this.onerror=null;this.src='assets/img/noticias/8058683097.jpg'" alt=""></div>
-  <div class="slide"><img src="assets/img/hero/portada-3.jpg" onerror="this.onerror=null;this.src='assets/img/hero/copa-espana-el-prat.jpg'" alt=""></div>
-  <div class="slide"><img src="assets/img/hero/portada-4.jpg" onerror="this.onerror=null;this.src='assets/img/noticias/7801740348.jpg'" alt=""></div>
-  <div class="hero-c">
+  @* Destacados (Portada/DestacadosPortada.cs): el primero fijo (Mundial de Qatar) y detrás las últimas noticias de la
+     API, que cambian solas al publicar. Foto del fijo: el original de assets/img/hero/portada-1.jpg (≥ 2400 px); si no
+     carga, la de la noticia. Las de las noticias son las de la API (650–860 px: a pantalla completa se ven algo blandas). *@
+  @{ var d0 = Model.Destacados[0]; }
+  @for (var i = 0; i < Model.Destacados.Count; i++)
+  {
+    var d = Model.Destacados[i];
+  <div class="slide@(i == 0 ? " on" : "")"><img src="@d.Foto" onerror="@(d.FotoRespaldo is null ? null : $"this.onerror=null;this.src='{d.FotoRespaldo}'")" alt=""></div>
+  }
+  <div class="hero-c" id="hC" role="tabpanel" aria-labelledby="hTab1">
     <div class="wrap">
-      <div class="kicker" id="hK">FIP World Cup · Qatar 2026</div>
-      <h1 id="hT"><span class="l1">Histórico doblete</span><span class="l2">Campeones</span><span class="l3">del mundo</span></h1>
-      <p id="hP">Las selecciones masculina y femenina conquistan el Mundial de Qatar. España vuelve a lo más alto del pádel mundial.</p>
-      <div class="cta-row"><a class="btn btn-gold" id="hL" href="https://www.padelfederacion.es/noticia.asp?Idnoticia=2976">Leer la crónica</a><a class="btn btn-line" href="https://www.padelfederacion.es/Archivos_Multimedia">Ver galería</a></div>
+      <div class="kicker" id="hK">@d0.Antetitulo</div>
+      <h1 id="hT" class="@(d0.Lineas.Count == 1 ? "is-titular" : null)">@for (var ln = 0; ln < d0.Lineas.Count; ln++){<text>@(ln > 0 ? " " : "")<span class="l@(d0.Lineas.Count == 1 ? 0 : ln + 1)">@d0.Lineas[ln]</span></text>}</h1>
+      <p id="hP">@d0.Resumen</p>
+      <div class="cta-row"><a class="btn btn-gold" id="hL" aria-describedby="hT" href="@d0.Url">@d0.Boton</a><a class="btn btn-line" href="https://www.padelfederacion.es/Archivos_Multimedia">Ver galería</a></div>
     </div>
   </div>
-  <div class="dots"><div class="wrap" role="tablist" aria-label="Elegir destacado">
-    <button role="tab" aria-selected="true" aria-label="Destacado 1"></button><button role="tab" aria-selected="false" aria-label="Destacado 2"></button><button role="tab" aria-selected="false" aria-label="Destacado 3"></button><button role="tab" aria-selected="false" aria-label="Destacado 4"></button>
+  <!-- Los destacados en foto sobre la portada: sustituyen a los puntos. La activa lleva borde dorado y una barra con el
+       tiempo que le queda; al pulsar otra (o con las flechas) cambia el destacado (main.js). -->
+  <div class="over over-h"><div class="wrap" role="tablist" aria-label="Elegir destacado">
+  @for (var i = 0; i < Model.Destacados.Count; i++)
+  {
+    var d = Model.Destacados[i];
+    <button type="button" class="oc oc-h@(i == 0 ? " on" : "")" role="tab" id="hTab@(i + 1)" aria-controls="hC" aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? null : "-1")"><img src="@d.Miniatura" alt="" loading="lazy"><i class="oc-bar" aria-hidden="true"><i></i></i><span class="oc-t"><small>@d.Antetitulo</small> <span class="oc-tt">@d.Tarjeta</span></span></button>
+  }
   </div></div>
-  <!-- Tarjetas de noticias sobre la foto de portada -->
-  <div class="over">
-  <div class="wrap">
-    <a class="oc" href="https://www.padelfederacion.es/noticia.asp?Idnoticia=2987"><img src="assets/img/noticias/5293973624.jpg" alt="" loading="lazy"><span class="chip">Noticia</span><h3><small>Menores</small>Las promesas del pádel español disputan el Máster Final de Menores Babolat</h3></a>
-    <a class="oc" href="https://www.padelfederacion.es/noticia.asp?Idnoticia=2986"><img src="assets/img/noticias/8058683097.jpg" alt="" loading="lazy"><span class="chip">Destacado</span><h3><small>Selección</small>Javier Rodríguez Piris presenta al presidente del COE las dos Copas del Mundo</h3></a>
-    <a class="oc" href="https://www.padelfederacion.es/noticia.asp?Idnoticia=2980"><img src="assets/img/noticias/5083860099.jpg" alt="" loading="lazy"><span class="chip">Vídeo</span><span class="play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><h3><small>FIP World Cup</small>La FEP rompe registros: 45 millones de visualizaciones</h3></a>
-  </div>
-  </div>
 </section>
 
 <!-- Agenda FEP · Eventos (tras la portada; sustituye a «Próximos torneos»): carteles con la cuenta atrás hasta el
@@ -114,7 +117,7 @@ else
           <button type="button" aria-pressed="false" data-ev="vet">Veteranos</button>
           <button type="button" aria-pressed="false" data-ev="sil">En silla</button>
         </div>
-        <div class="car-ctrl evs-arrows"><button aria-label="Eventos anteriores" data-scroll="evList" data-dir="-1"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button aria-label="Eventos siguientes" data-scroll="evList" data-dir="1"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+        <div class="car-ctrl evs-arrows"><button aria-label="Eventos anteriores" data-scroll="evList" data-dir="-1"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button aria-label="Eventos siguientes" data-scroll="evList" data-dir="1"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
       </div>
     </div>
     <div class="evs-list" id="evList">
@@ -201,7 +204,7 @@ else
         <ul class="fd-sug" id="fdSug" role="listbox" aria-label="Sugerencias" hidden></ul>
       </form>
       <div class="fd-pop"><span>Lo más buscado:</span>
-        <a href="https://www.padelfederacion.es/CalendarioFEP">Calendario FEP</a>
+        <a href="calendario">Calendario FEP</a>
         <a href="https://www.padelfederacion.es/Ranking_Absoluto">Ranking absoluto</a>
         <a href="#insc">Inscripciones abiertas</a>
         <a href="buscar-licencia">Buscar licencia</a>
@@ -214,7 +217,7 @@ else
         <label class="fd-f"><span>Qué</span><select id="fdQue"><option value="calendario">Calendario</option><option value="ranking">Ranking</option><option value="campeonato">Campeonatos</option><option value="licencia">Licencias</option><option value="club">Clubes</option></select></label>
         <label class="fd-f" id="fdCatBox"><span>Categoría</span><select id="fdCat"><option value="absoluto">Absoluto</option><option value="menores">Menores</option><option value="veteranos">Veteranos</option><option value="equipos">Equipos</option><option value="silla">Silla de ruedas</option></select></label>
         <label class="fd-f" id="fdAmbBox"><span>Ámbito</span><select id="fdAmb"><option value="fep">Nacional</option><option value="ffaa">Territorial</option></select></label>
-        <button class="btn btn-gold" type="submit">Ver <svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button class="btn btn-gold" type="submit">Ver <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       <p class="fd-dest" id="fdDest" aria-live="polite"></p>
     </form>
@@ -227,17 +230,17 @@ else
       <a class="ig-handle" href="https://www.instagram.com/padelfederacion/"><span class="ig-ava"><img src="assets/img/logo-fep-negativo.svg" alt=""></span><span><b>@@padelfederacion</b><small>Instagram oficial de la FEP</small></span></a>
       <h2 class="tt" id="h-reels"><span>Lo vivimos en</span><b>Reels</b></h2>
       <p>Los mejores puntos, las celebraciones y el día a día de la selección y de las competiciones FEP.</p>
-      <a class="btn btn-ig" href="https://www.instagram.com/padelfederacion/reels/"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Seguir en Instagram</a>
+      <a class="btn btn-ig" href="https://www.instagram.com/padelfederacion/reels/"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Seguir en Instagram</a>
     </div>
     <div>
       <!-- Se rellenan desde REELS en assets/js/main.js. Sin enlaces, se muestran estas tarjetas que llevan al perfil. -->
       <div class="rd-list" id="reels">
-        <a class="rd-card" href="https://www.instagram.com/padelfederacion/reels/"><span class="rd-in"><img src="assets/img/noticias/1208982169.jpg" alt="" loading="lazy"><span class="rd-badge">Reel</span><span class="rd-play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><span class="rd-t"><small>Reels</small>Selección española</span><span class="rd-bar"><i></i></span></span></a>
-        <a class="rd-card" href="https://www.instagram.com/padelfederacion/reels/"><span class="rd-in"><img src="assets/img/hero/master-final-menores.jpg" alt="" loading="lazy"><span class="rd-badge">Reel</span><span class="rd-play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><span class="rd-t"><small>Reels</small>Circuito de Menores</span><span class="rd-bar"><i></i></span></span></a>
-        <a class="rd-card" href="https://www.instagram.com/padelfederacion/reels/"><span class="rd-in"><img src="assets/img/hero/copa-espana-el-prat.jpg" alt="" loading="lazy"><span class="rd-badge">Reel</span><span class="rd-play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><span class="rd-t"><small>Reels</small>Copa de España</span><span class="rd-bar"><i></i></span></span></a>
-        <a class="rd-card" href="https://www.instagram.com/padelfederacion/reels/"><span class="rd-in"><img src="assets/img/multimedia/CCA-Absoluta-81.jpg" alt="" loading="lazy"><span class="rd-badge">Reel</span><span class="rd-play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><span class="rd-t"><small>Reels</small>Campeonatos de España</span><span class="rd-bar"><i></i></span></span></a>
+        <a class="rd-card" href="https://www.instagram.com/padelfederacion/reels/"><span class="rd-in"><img src="assets/img/noticias/1208982169.jpg" alt="" loading="lazy"><span class="rd-badge">Reel</span><span class="rd-play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><span class="rd-t"><small>Reels</small>Selección española</span><span class="rd-bar"><i></i></span></span></a>
+        <a class="rd-card" href="https://www.instagram.com/padelfederacion/reels/"><span class="rd-in"><img src="assets/img/hero/master-final-menores.jpg" alt="" loading="lazy"><span class="rd-badge">Reel</span><span class="rd-play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><span class="rd-t"><small>Reels</small>Circuito de Menores</span><span class="rd-bar"><i></i></span></span></a>
+        <a class="rd-card" href="https://www.instagram.com/padelfederacion/reels/"><span class="rd-in"><img src="assets/img/hero/copa-espana-el-prat.jpg" alt="" loading="lazy"><span class="rd-badge">Reel</span><span class="rd-play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><span class="rd-t"><small>Reels</small>Copa de España</span><span class="rd-bar"><i></i></span></span></a>
+        <a class="rd-card" href="https://www.instagram.com/padelfederacion/reels/"><span class="rd-in"><img src="assets/img/multimedia/CCA-Absoluta-81.jpg" alt="" loading="lazy"><span class="rd-badge">Reel</span><span class="rd-play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span><span class="rd-t"><small>Reels</small>Campeonatos de España</span><span class="rd-bar"><i></i></span></span></a>
       </div>
-      <div class="car-ctrl" style="justify-content:flex-start"><button aria-label="Reels anteriores" data-rd="-1"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button aria-label="Reels siguientes" data-rd="1"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+      <div class="car-ctrl" style="justify-content:flex-start"><button aria-label="Reels anteriores" data-rd="-1"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button aria-label="Reels siguientes" data-rd="1"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
     </div>
   </div>
 </section>
@@ -286,14 +289,14 @@ else
           <span class="tl-card" aria-hidden="true"><i class="c1"></i><i class="c2"></i><img src="assets/img/logo-app-negativo.png" alt=""><span class="pill">LICENCIA 2027</span><b>900 001</b></span>
         </div>
         <div class="tl-acts">
-          <a class="btn btn-red" href="https://www.padelfederacion.es/Consulta_Tu_Licencia">Tramitar o renovar<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-red" href="https://www.padelfederacion.es/Consulta_Tu_Licencia">Tramitar o renovar<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           <a class="btn btn-line" href="https://www.padelfederacion.es/Certificados">Solicitar certificados</a>
         </div>
         <a class="acc-help" href="https://www.padelfederacion.es/Licencias_SolicitaClave.asp">Solicita tu clave de acceso / No la recuerdo</a>
         <ul class="tl-inc" aria-label="La licencia incluye"><li>Compite en torneos y campeonatos oficiales</li><li>Suma puntos en los rankings de la FEP</li><li>Seguro deportivo incluido</li></ul>
         <div class="quick-l">
-          <a href="buscar-licencia">Buscar licencia <svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
-          <a href="https://www.padelfederacion.es/Portal-del-Federado">Portal del federado <svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
+          <a href="buscar-licencia">Buscar licencia <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
+          <a href="https://www.padelfederacion.es/Portal-del-Federado">Portal del federado <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
         </div>
       </div>
       <div class="zp" id="rankings">
@@ -306,25 +309,25 @@ else
           <button role="tab" id="t-rk-sil" aria-controls="rk-sil" aria-selected="false" tabindex="-1">En silla</button>
         </div>
         <ul class="rk" id="rk-abs" role="tabpanel" aria-labelledby="t-rk-abs">
-          <li><a href="https://www.padelfederacion.es/Ranking_Absoluto"><span class="n">♂</span>Ranking masculino<small>Ver</small></a></li>
-          <li><a href="https://www.padelfederacion.es/Ranking_Absoluto"><span class="n">♀</span>Ranking femenino<small>Ver</small></a></li>
-          <li><a href="https://www.padelfederacion.es/Estadisticas"><span class="n"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Estadísticas de jugador<small>Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Ranking_Absoluto"><span class="n" aria-hidden="true">♂</span>Ranking masculino<span class="sr"> absoluto</span><small aria-hidden="true">Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Ranking_Absoluto"><span class="n" aria-hidden="true">♀</span>Ranking femenino<span class="sr"> absoluto</span><small aria-hidden="true">Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Estadisticas"><span class="n"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Estadísticas de jugador<small aria-hidden="true">Ver</small></a></li>
         </ul>
         <ul class="rk" id="rk-men" role="tabpanel" aria-labelledby="t-rk-men" hidden>
-          <li><a href="https://www.padelfederacion.es/Ranking_Menores"><span class="n">♂</span>Ranking masculino<small>Ver</small></a></li>
-          <li><a href="https://www.padelfederacion.es/Ranking_Menores"><span class="n">♀</span>Ranking femenino<small>Ver</small></a></li>
-          <li><a href="https://www.padelfederacion.es/Estadisticas"><span class="n"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Estadísticas de jugador<small>Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Ranking_Menores"><span class="n" aria-hidden="true">♂</span>Ranking masculino<span class="sr"> de menores</span><small aria-hidden="true">Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Ranking_Menores"><span class="n" aria-hidden="true">♀</span>Ranking femenino<span class="sr"> de menores</span><small aria-hidden="true">Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Estadisticas"><span class="n"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Estadísticas de jugador<small aria-hidden="true">Ver</small></a></li>
         </ul>
         <ul class="rk" id="rk-vet" role="tabpanel" aria-labelledby="t-rk-vet" hidden>
-          <li><a href="https://www.padelfederacion.es/Ranking_Veteranos"><span class="n">♂</span>Ranking masculino<small>Ver</small></a></li>
-          <li><a href="https://www.padelfederacion.es/Ranking_Veteranos"><span class="n">♀</span>Ranking femenino<small>Ver</small></a></li>
-          <li><a href="https://www.padelfederacion.es/Estadisticas"><span class="n"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Estadísticas de jugador<small>Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Ranking_Veteranos"><span class="n" aria-hidden="true">♂</span>Ranking masculino<span class="sr"> de veteranos</span><small aria-hidden="true">Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Ranking_Veteranos"><span class="n" aria-hidden="true">♀</span>Ranking femenino<span class="sr"> de veteranos</span><small aria-hidden="true">Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Estadisticas"><span class="n"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Estadísticas de jugador<small aria-hidden="true">Ver</small></a></li>
         </ul>
         <ul class="rk" id="rk-sil" role="tabpanel" aria-labelledby="t-rk-sil" hidden>
-          <li><a href="https://www.padelfederacion.es/Ranking_Silla_Ruedas"><span class="n"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="12" cy="5" r="2"/><path d="M10 9v5h5l2 5M9 12a5 5 0 1 0 6 6"/></svg></span>Ranking pádel en silla de ruedas<small>Ver</small></a></li>
-          <li><a href="https://www.padelfederacion.es/Estadisticas"><span class="n"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Estadísticas de jugador<small>Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Ranking_Silla_Ruedas"><span class="n"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="12" cy="5" r="2"/><path d="M10 9v5h5l2 5M9 12a5 5 0 1 0 6 6"/></svg></span>Ranking pádel en silla de ruedas<small aria-hidden="true">Ver</small></a></li>
+          <li><a href="https://www.padelfederacion.es/Estadisticas"><span class="n"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Estadísticas de jugador<small aria-hidden="true">Ver</small></a></li>
         </ul>
-        <div class="foot"><form class="field" method="get" action="buscar-ranking" role="search"><label class="sr" for="rks">Buscar jugador en el ranking</label><input id="rks" name="q" placeholder="Nombre o nº de licencia" required minlength="3"><button class="ico" aria-label="Buscar" type="submit"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></form></div>
+        <div class="foot"><form class="field" method="get" action="buscar-ranking" role="search"><label class="sr" for="rks">Buscar jugador en el ranking</label><input id="rks" name="q" placeholder="Nombre o nº de licencia" required minlength="3"><button class="ico" aria-label="Buscar" type="submit"><svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></form></div>
       </div>
     </div>
     <!-- Tu federación (dentro de Zona federado) -->
@@ -334,7 +337,7 @@ else
       <label class="sr" for="ffaa">Federación autonómica</label>
       <select id="ffaa"><option value="">Elige tu comunidad</option>@foreach (var f in Model.Federaciones)
       {<option value="@f.Id">@f.Nombre</option>}</select>
-      <a class="btn btn-line btn-sm" href="https://www.padelfederacion.es/Federaciones">Ver todas</a>
+      <a class="btn btn-line btn-sm" href="https://www.padelfederacion.es/Federaciones">Ver todas<span class="sr"> las federaciones autonómicas</span></a>
     </div>
   </div>
 </section>
@@ -402,8 +405,8 @@ else
       <h2 class="tt" id="h-tor"><span>Calendario</span><b>FEP</b></h2>
       <div class="cal-tools">
         <div class="cal-chips" id="calChips" role="group" aria-label="Filtrar por categoría"><button type="button" aria-pressed="true" data-c="all">Todos</button><button type="button" aria-pressed="false" data-c="abs">Absoluto</button><button type="button" aria-pressed="false" data-c="men">Menores</button><button type="button" aria-pressed="false" data-c="vet">Veteranos</button><button type="button" aria-pressed="false" data-c="sil">En silla</button></div>
-        <div class="car-ctrl cal-arrows"><button type="button" aria-label="Meses anteriores" data-scroll="calMonths" data-dir="-1"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" aria-label="Meses siguientes" data-scroll="calMonths" data-dir="1"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
-        <a class="btn btn-line btn-sm" href="https://www.padelfederacion.es/CalendarioFEP">Calendario completo</a>
+        <div class="car-ctrl cal-arrows"><button type="button" aria-label="Meses anteriores" data-scroll="calMonths" data-dir="-1"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" aria-label="Meses siguientes" data-scroll="calMonths" data-dir="1"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+        <a class="btn btn-line btn-sm" href="calendario">Calendario completo</a>
       </div>
     </div>
     <div class="cal-months" id="calMonths"></div>
@@ -447,7 +450,7 @@ else
         <div class="ct-txt" aria-live="polite">
           <span class="ct-stage" id="ctStage">Debut</span>
           <h3 id="ctTitle">Arranca el sueño mundialista con doble triunfo</h3>
-          <div class="row"><a class="btn btn-gold" id="ctLink" href="https://www.padelfederacion.es/noticia.asp?Idnoticia=2970">Leer la crónica</a><a class="btn btn-line" href="https://www.padelfederacion.es/Archivos_Multimedia">Galería</a></div>
+          <div class="row"><a class="btn btn-gold" id="ctLink" aria-describedby="ctTitle" href="https://www.padelfederacion.es/noticia.asp?Idnoticia=2970">Leer la crónica</a><a class="btn btn-line" href="https://www.padelfederacion.es/Archivos_Multimedia">Galería</a></div>
         </div>
         <div class="ct-prog" aria-hidden="true"><i id="ctProg"></i></div>
       </div>
@@ -485,17 +488,17 @@ else
         <p>Técnicos, árbitros y jueces árbitro: entra directo al paso que necesitas.</p>
       </div>
       <div class="fs-grid">
-        <a class="fs" href="https://www.padelfederacion.es/Formacion_Calendario"><span class="fs-n">01</span><span class="fs-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>Calendario de cursos</b><small>Fechas y sedes de los próximos cursos</small></a>
-        <a class="fs" href="https://www.padelfederacion.es/Acciones_Formativas"><span class="fs-n">02</span><span class="fs-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 7 12 3l9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/></svg></span><b>Cursos de formación</b><small>Oferta formativa de técnicos y árbitros</small>@if (Model.CursosAbiertos is > 0 and var n)
+        <a class="fs" href="https://www.padelfederacion.es/Formacion_Calendario"><span class="fs-n">01</span><span class="fs-ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>Calendario de cursos</b><small>Fechas y sedes de los próximos cursos</small></a>
+        <a class="fs" href="https://www.padelfederacion.es/Acciones_Formativas"><span class="fs-n">02</span><span class="fs-ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M3 7 12 3l9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/></svg></span><b>Cursos de formación</b><small>Oferta formativa de técnicos y árbitros</small>@if (Model.CursosAbiertos is > 0 and var n)
 {
 @* Cursos con la inscripción abierta (FEP.Api /formacion/convocatorias): el mismo recuadro que los eventos. *@
 <span class="evc-insc open fs-insc"><b>@FEP.Web.Pages.IndexModel.TextoInscripciones(n)</b></span>}</a>
-        <a class="fs" href="https://www.padelfederacion.es/Formacion_Inscripciones"><span class="fs-n">03</span><span class="fs-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><b>Inscripciones</b><small>Apúntate a un curso abierto</small></a>
-        <a class="fs" href="http://www.formacionfep.es/campus/" target="_blank" rel="noopener"><span class="fs-n">04</span><span class="fs-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b>Campus online</b><small>Tu aula virtual y materiales</small></a>
-        <a class="fs" href="https://www.padelfederacion.es/Acceso-Examenes"><span class="fs-n">05</span><span class="fs-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><b>Exámenes</b><small>Acceso a las pruebas de evaluación</small></a>
-        <a class="fs" href="https://www.padelfederacion.es/Acceso-VideosFormacion"><span class="fs-n">06</span><span class="fs-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2"/></svg></span><b>Vídeos de formación</b><small>Contenidos en vídeo para alumnos</small></a>
-        <a class="fs" href="https://www.padelfederacion.es/Solicitud_Practicas"><span class="fs-n">07</span><span class="fs-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><b>Solicitud de prácticas</b><small>Pide tus prácticas en club o torneo</small></a>
-        <a class="fs" href="https://www.padelfederacion.es/Registro_Nacional_Tecnicos"><span class="fs-n">08</span><span class="fs-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><b>Registro de técnicos</b><small>Registro Nacional de Técnicos FEP</small></a>
+        <a class="fs" href="https://www.padelfederacion.es/Formacion_Inscripciones"><span class="fs-n">03</span><span class="fs-ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><b>Inscripciones</b><small>Apúntate a un curso abierto</small></a>
+        <a class="fs" href="http://www.formacionfep.es/campus/" target="_blank" rel="noopener"><span class="fs-n">04</span><span class="fs-ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b>Campus online</b><small>Tu aula virtual y materiales</small><span class="sr"> (se abre en una pestaña nueva)</span></a>
+        <a class="fs" href="https://www.padelfederacion.es/Acceso-Examenes"><span class="fs-n">05</span><span class="fs-ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><b>Exámenes</b><small>Acceso a las pruebas de evaluación</small></a>
+        <a class="fs" href="https://www.padelfederacion.es/Acceso-VideosFormacion"><span class="fs-n">06</span><span class="fs-ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2"/></svg></span><b>Vídeos de formación</b><small>Contenidos en vídeo para alumnos</small></a>
+        <a class="fs" href="https://www.padelfederacion.es/Solicitud_Practicas"><span class="fs-n">07</span><span class="fs-ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><b>Solicitud de prácticas</b><small>Pide tus prácticas en club o torneo</small></a>
+        <a class="fs" href="https://www.padelfederacion.es/Registro_Nacional_Tecnicos"><span class="fs-n">08</span><span class="fs-ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><b>Registro de técnicos</b><small>Registro Nacional de Técnicos FEP</small></a>
       </div>
     </div>
   </section>
@@ -516,7 +519,7 @@ else
       <div><h3 class="nw-h">Titulares</h3><ol class="nw-heads" id="nwHeads"></ol></div>
     </div>
     @* «En vídeo»: main.js lo oculta si no hay ninguna noticia de vídeo. *@
-    <div id="nwVideoBloque"><h3 class="nw-h">En vídeo <a href="https://www.padelfederacion.es/Archivos_Multimedia">Multimedia →</a></h3><div class="nw-video" id="nwVideo"></div></div>
+    <div id="nwVideoBloque"><h3 class="nw-h">En vídeo <a href="https://www.padelfederacion.es/Archivos_Multimedia">Multimedia <span aria-hidden="true">→</span></a></h3><div class="nw-video" id="nwVideo"></div></div>
   </div>
 </section>
 </div>
@@ -537,10 +540,10 @@ else
       </ol>
 
       <ul class="lic-feat">
-        <li><span class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h3v3"/></svg></span><div><b>Carné digital con QR</b><small>Válido junto a un documento de identidad</small></div></li>
-        <li><span class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><div><b>Inscríbete en torneos FEP</b><small>Un solo pago para tu pareja o equipo</small></div></li>
-        <li><span class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><b>Tu temporada</b><small>Ranking, evolución, finales y títulos</small></div></li>
-        <li><span class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><div><b>Seguro y certificados</b><small>Asistencia a un toque y PDF por e-mail</small></div></li>
+        <li><span class="ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h3v3"/></svg></span><div><b>Carné digital con QR</b><small>Válido junto a un documento de identidad</small></div></li>
+        <li><span class="ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><div><b>Inscríbete en torneos FEP</b><small>Un solo pago para tu pareja o equipo</small></div></li>
+        <li><span class="ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><b>Tu temporada</b><small>Ranking, evolución, finales y títulos</small></div></li>
+        <li><span class="ic" aria-hidden="true"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><div><b>Seguro y certificados</b><small>Asistencia a un toque y PDF por e-mail</small></div></li>
       </ul>
 
       <!-- Sustituir por los enlaces de las tiendas cuando la app esté publicada -->
@@ -562,8 +565,8 @@ else
           <img class="lg-logo" src="assets/img/logo-app-negativo.png" alt="">
           <b class="lg-t">Accede a tu área</b>
           <div class="lg-card">
-            <div class="lg-f"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span><small>Usuario</small><em>Tu número de licencia</em></span></div>
-            <div class="lg-f"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><small>Contraseña</small><em class="pw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></em></span><svg class="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+            <div class="lg-f"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span><small>Usuario</small><em>Tu número de licencia</em></span></div>
+            <div class="lg-f"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><small>Contraseña</small><em class="pw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></em></span><svg aria-hidden="true" class="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
             <span class="lg-btn">Entrar</span>
             <span class="lg-link">¿Has olvidado tu contraseña?</span>
           </div>

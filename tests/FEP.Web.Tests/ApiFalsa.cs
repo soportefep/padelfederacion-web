@@ -133,6 +133,7 @@ public sealed class FabricaWeb(ApiFalsa api) : WebApplicationFactory<Program>
         builder.ConfigureServices(s =>
         {
             s.AddHttpClient<ClienteFepApi>().ConfigurePrimaryHttpMessageHandler(() => Api);
+            s.AddHttpClient(ClienteFepApi.Lento).ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddSingleton<TimeProvider>(new RelojFijo());
             s.AddHttpClient(nameof(FEP.Web.Asistente.ProxyAsistente)).ConfigurePrimaryHttpMessageHandler(() => Api);
         });

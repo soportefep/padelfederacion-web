@@ -28,7 +28,7 @@ public sealed class EventosPortadaTests
         using var web = new FabricaWeb(ApiFalsa.ConDatos());
         var bloque = Bloque(await PortadaAsync(web));
 
-        Assert.Contains("<a class=\"evc c-sil\" data-cat=\"sil\" data-start=\"2026-12-11T09:00:00+01:00\" data-end=\"2026-12-13T21:00:00+01:00\" data-insc-fin=\"2026-12-02T12:00:00+01:00\" href=\"https://www.padelfederacion.es/Torneos_Previo.asp?idtorneo=31320\">",
+        Assert.Contains("<a class=\"evc c-sil\" data-cat=\"sil\" data-start=\"2026-12-11T09:00:00+01:00\" data-end=\"2026-12-13T21:00:00+01:00\" data-insc-fin=\"2026-12-02T12:00:00+01:00\" href=\"torneo?id=31320\">",
             bloque, StringComparison.Ordinal);
         Assert.Contains("src=\"https://www.padelfederacion.es/Paginas/Torneos/2026/cartel%20silla.jpg\"", bloque, StringComparison.Ordinal);
         Assert.Contains("<b>11–13</b><small>Dic</small>", bloque, StringComparison.Ordinal);

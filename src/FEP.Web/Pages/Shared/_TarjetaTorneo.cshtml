@@ -1,0 +1,46 @@
+@model FEP.Web.Competicion.TorneoTarjeta
+@{
+    var estado = Model.Estado switch { "abierta" => "Inscripción abierta", "en-juego" => "En juego", "finalizada" => "Finalizado", _ => null };
+}
+<article class="cp-t is-@Model.Estado" data-item data-cat="@Model.Cat" data-tipo="@Model.TipoClave" data-estado="@Model.Estado" data-q="@($"{Model.Nombre} {Model.Lugar}")">
+  <a class="cp-t-cartel" href="@Model.Enlace" tabindex="-1" aria-hidden="true">
+    @if (Model.Cartel is { } c)
+    {
+      <img src="@c" alt="" loading="lazy" onerror="this.parentNode.classList.add('sin');this.remove()">
+    }
+    else
+    {
+      <span class="cp-t-logo"></span>
+    }
+  </a>
+  <div class="cp-t-in">
+    <div class="cp-p-tags">
+      <span class="cp-tipo is-@Model.TipoClave">@Model.Tipo</span><span class="tag @Model.Etiqueta.Clase">@Model.Etiqueta.Texto</span>
+      @if (estado is not null) {<span class="cp-estado is-@Model.Estado">@estado</span>}
+      @if (Model.CerroEl is not null) {<span class="cp-estado is-cerrada">Inscripción cerrada</span>}
+    </div>
+    <h3><a href="@Model.Enlace">@Model.Nombre</a></h3>
+    <p class="cp-t-meta"><b>@Model.Fechas</b>@if (Model.Lugar is { } l) {<span> · @l</span>}</p>
+    @if (Model.CerroEl is { } cerro)
+    {
+      <p class="cp-t-plazo">La inscripción cerró el @cerro</p>
+    }
+    @if (Model.Cierre is { } cierre)
+    {
+      <div class="cp-cd" data-cierre="@cierre">
+        <span>Cierra en</span><b data-u="d">–</b><small>d</small><b data-u="h">–</b><small>h</small><b data-u="m">–</b><small>min</small>
+      </div>
+      <p class="cp-t-plazo">Hasta el @Model.CierreTexto</p>
+      <div class="cp-t-cta">
+        <a class="btn btn-red btn-sm" href="@Model.EnlaceInscripcion">Inscribirme</a>
+        <a class="btn btn-line btn-sm" href="@Model.Enlace">Ver la ficha</a>
+      </div>
+    }
+    @if (Model.Accesos.Count > 0)
+    {
+      <nav class="cp-accesos" aria-label="Datos de @Model.Nombre">
+        @foreach (var (texto, enlace) in Model.Accesos) {<a href="@enlace">@texto</a>}
+      </nav>
+    }
+  </div>
+</article>

@@ -61,11 +61,11 @@ public sealed record EventoWeb(
             LugarDe(e.Torneo.Ciudad, e.Torneo.Club)))];
     }
 
-    /// <summary>Ligas por equipos: su página de equipos; el resto, la ficha con la inscripción (web actual).</summary>
+    /// <summary>Ligas y campeonatos por equipos: su página de equipos (web actual); el resto, su ficha en la web nueva.</summary>
     private static string EnlaceDe(TorneoResumenDto t) =>
         string.Equals(t.Tipo?.Trim(), "EQUIPOS", StringComparison.OrdinalIgnoreCase)
             ? string.Create(CultureInfo.InvariantCulture, $"{WebActual}Camp_Equipos.asp?IdTorneo={t.Id}")
-            : CompeticionPortada.EnlaceTorneo(t.Id);
+            : FEP.Web.Competicion.Formato.EnlaceFicha(t.Id);
 
     internal static string TextoDias(DateOnly inicio, DateOnly fin) =>
         fin == inicio ? $"{inicio.Day}" : $"{inicio.Day}–{fin.Day}";

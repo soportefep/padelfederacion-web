@@ -1,0 +1,100 @@
+@page "/politica-cookies"
+@* Política de cookies. Texto de la plantilla que mantiene la DPO (GFM) en consentimientos.com, documento
+   8d43c77c-dfd1-43cd-b367-7de9184effac, que la web actual (Politica_Cookies.asp) carga en el navegador; aquí va copiado.
+   Se respeta la numeración del original (pasa del 5 al 8). Además del texto, un acceso al panel de cookies de esta web
+   (el «Configurar cookies» del que habla el apartado 3).
+   Copiado el 4 de diciembre de 2026: si la DPO cambia la plantilla, hay que actualizar esta página.
+   La ruta antigua /Politica_Cookies sigue funcionando (Program.cs). *@
+@{
+    ViewData["Title"] = "Política de cookies · FEP";
+    ViewData["Descripcion"] = "Qué cookies usa la web de la Federación Española de Pádel, para qué y cómo configurarlas o retirar tu consentimiento.";
+    ViewData["ClaseBody"] = "page-cp";
+    IReadOnlyList<(string, string)> indice =
+    [
+        ("que-son", "¿Qué son las cookies?"), ("tipos", "Tipología de cookies"), ("en-esta-web", "Cookies de este sitio web"),
+        ("base-legal", "Base legal"), ("configuracion", "Configuración y eliminación"), ("actualizaciones", "Actualizaciones"),
+    ];
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraLegal", ("politica-cookies", "Política de cookies", "Qué son las cookies, cuáles usa esta web y cómo puedes aceptarlas, rechazarlas o cambiar tu elección en cualquier momento."))
+
+<div class="band b-white">
+<div class="wrap lg">
+@await Html.PartialAsync("_LateralLegal", ("politica-cookies", indice))
+<article class="lg-doc">
+  <p>En cumplimiento de lo dispuesto en el Reglamento (UE) 2016/679 del Parlamento Europeo y del Consejo, de 27 de abril de 2016 (RGPD), en la Ley Orgánica 3/2018, de 5 de diciembre, de Protección de Datos Personales y garantía de los derechos digitales (LOPDGDD) y en la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), le informamos de que este sitio web utiliza cookies propias y de terceros para mejorar su experiencia como usuario, ofrecer contenidos adaptados a sus intereses y realizar análisis estadísticos de navegación.</p>
+  <p>Mediante la presente política, se le informa de forma clara y completa sobre qué son las cookies, qué tipo de cookies utiliza esta página web, con qué finalidad y cómo puede gestionarlas o desactivarlas según sus preferencias.</p>
+
+  <h2 id="que-son">1. ¿Qué son las cookies?</h2>
+  <p>Las cookies son archivos que se descargan en su dispositivo al acceder a determinadas páginas web. Permiten a una página web, entre otras cosas, almacenar y recuperar información sobre la navegación de un usuario o de su equipo y, dependiendo de la información que contengan y de la forma en que utilice su equipo, pueden utilizarse para reconocer al usuario.</p>
+
+  <h2 id="tipos">2. Tipología de cookies utilizadas</h2>
+  <h3>a) Según la entidad que las gestione</h3>
+  <ul>
+    <li><b>Cookies propias:</b> Enviadas al dispositivo del usuario desde un dominio gestionado por el editor.</li>
+    <li><b>Cookies de terceros:</b> Enviadas desde un dominio no gestionado por el editor, sino por otra entidad (ej. proveedores de análisis, redes sociales o anunciantes).</li>
+  </ul>
+  <h3>b) Según el plazo de conservación</h3>
+  <ul>
+    <li><b>Cookies de sesión:</b> Se eliminan al cerrar el navegador.</li>
+    <li><b>Cookies persistentes:</b> Permanecen en el dispositivo durante el periodo definido por el responsable de la cookie.</li>
+  </ul>
+  <h3>c) Según su finalidad</h3>
+  <ul>
+    <li><b>Cookies técnicas o necesarias:</b> Permiten la navegación y el uso de funcionalidades esenciales.</li>
+    <li><b>Cookies de preferencias o personalización:</b> Recuerdan configuraciones y elecciones del usuario (ej. idioma).</li>
+    <li><b>Cookies de análisis o medición:</b> Permiten el seguimiento y análisis del comportamiento de los usuarios con fines estadísticos.</li>
+    <li><b>Cookies de publicidad comportamental:</b> Permiten mostrar publicidad personalizada en función del perfil de navegación.</li>
+    <li><b>Cookies sociales:</b> Facilitan la interacción con redes sociales desde la web.</li>
+  </ul>
+
+  <h2 id="en-esta-web">3. Cookies utilizadas en este sitio web</h2>
+  <p>Este sitio web utiliza las cookies que vienen definidas y expresadas en el banner o panel de cookies que puede consultar en todo momento a través de la página web, modificando sus preferencias.</p>
+  <p>En cumplimiento de la normativa vigente, cuando el usuario accede por primera vez al sitio web, se muestra un banner o primera capa de información que:</p>
+  <ul>
+    <li>Informa de forma clara y sencilla sobre el uso de cookies.</li>
+    <li>Permite aceptar todas las cookies, rechazarlas o configurar preferencias desde un panel.</li>
+    <li>Ofrece un acceso directo a esta Política de Cookies.</li>
+  </ul>
+  <p>A través del panel de configuración de cookies, el usuario puede seleccionar en todo momento qué categorías de cookies acepta o rechaza, salvo las estrictamente necesarias para el funcionamiento de la web.</p>
+  <p>El consentimiento prestado puede modificarse o revocarse en cualquier momento a través de:</p>
+  <ul>
+    <li>El botón/enlace permanente denominado “Configurar cookies” disponible en el sitio web.</li>
+    <li>El propio panel de configuración que vuelve a mostrarse cuando el usuario lo solicite.</li>
+  </ul>
+  <div class="lg-cfg">
+    <p>Abre aquí el panel para revisar o cambiar las cookies que has aceptado en esta web.</p>
+    <button type="button" class="btn btn-sm ck-main" data-cookies-config>Configurar cookies</button>
+  </div>
+
+  <h2 id="base-legal">4. Base legal del uso de cookies</h2>
+  <p>La base jurídica para el tratamiento de datos mediante cookies técnicas es el interés legítimo del editor en garantizar el correcto funcionamiento del sitio web.</p>
+  <p>La instalación de cookies de preferencias, analíticas o publicitarias se fundamenta en el consentimiento del usuario, prestado de manera libre, específica, informada e inequívoca a través del banner/panel de configuración.</p>
+
+  <h2 id="configuracion">5. Configuración, revocación y eliminación de cookies</h2>
+  <p>El usuario puede:</p>
+  <ul>
+    <li>Configurar o revocar su consentimiento en cualquier momento desde el panel de configuración del sitio web.</li>
+    <li>Bloquear o eliminar cookies mediante la configuración de su navegador, siguiendo los enlaces oficiales:
+      <ul>
+        <li><a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener">Google Chrome<span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+        <li><a href="https://support.mozilla.org/es/kb/Borrar%20cookies" target="_blank" rel="noopener">Mozilla Firefox<span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+        <li><a href="https://support.microsoft.com/es-es/windows/administrar-cookies-en-microsoft-edge-ver-permitir-bloquear-eliminar-y-usar-168dab11-0753-043d-7c16-ede5947fc64d" target="_blank" rel="noopener">Microsoft Edge<span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+        <li><a href="https://support.apple.com/es-es/guide/safari/sfri11471/mac" target="_blank" rel="noopener">Safari<span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2 id="actualizaciones">8. Actualizaciones de la Política de Cookies</h2>
+  <p>Podremos actualizar la presente política en cualquier momento, por motivos legales, técnicos o por cambios en los servicios ofrecidos. Se recomienda revisarla periódicamente.</p>
+  <p>Adicionalmente, puede acceder a la <a href="politica-privacidad">política de privacidad</a> de la empresa en la sección correspondiente de la página web.</p>
+</article>
+</div>
+</div>
+</main>

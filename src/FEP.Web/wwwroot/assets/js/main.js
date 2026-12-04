@@ -5,46 +5,64 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Hero (carrusel de destacados) ----------
-  const HERO = [
-    { k: 'FIP World Cup · Qatar 2026', t: ['Histórico doblete', 'Campeones', 'del mundo'],
-      p: 'Las selecciones masculina y femenina conquistan el Mundial de Qatar. España vuelve a lo más alto del pádel mundial.',
-      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2976', b: 'Leer la crónica' },
-    { k: 'Selección española', t: ['Dos Copas', 'del Mundo', 'en casa'],
-      p: 'Javier Rodríguez Piris presenta al presidente del COE los dos trofeos conquistados en Qatar.',
-      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2986', b: 'Leer la noticia' },
-    { k: 'VI Copa de España Ligas Autonómicas · HEAD', t: ['El Prat', 'corona', 'a sus campeones'],
-      p: 'Los mejores equipos de las ligas autonómicas se dieron cita en Barcelona.',
-      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2984', b: 'Ver resultados' },
-    { k: 'Cto. de España Infantil y Junior · Aragón', t: ['El futuro', 'Brilla', 'en Aragón'],
-      p: 'Las promesas del pádel español cierran en Aragón un Campeonato de España Infantil y Junior de récord.',
-      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2977', b: 'Leer la noticia' }
-  ];
+  // Textos de cada destacado (Index.cshtml → window.FEP_HERO, de Portada/DestacadosPortada.cs): el primero fijo y
+  // detrás las últimas noticias. t = líneas del titular: 3 = titular de portada (fina · grande · dorada); 1 = noticia.
+  const HERO = window.FEP_HERO || [];
   const slides = $$('.hero .slide');
-  const dots = $$('.dots button');
-  const hK = $('hK'), hT = $('hT'), hP = $('hP'), hL = $('hL');
-  let cur = 0, heroTimer;
+  // Los destacados en foto (Index.cshtml, .over-h): hacen de pestañas del destacado
+  const tabs = $$('.over-h [role="tab"]');
+  const hero = document.querySelector('.hero');
+  const hC = $('hC'), hK = $('hK'), hT = $('hT'), hP = $('hP'), hL = $('hL');
+  let cur = 0;
 
-  function showSlide(i) {
+  function showSlide(i, foco) {
     cur = i;
     slides.forEach((s, k) => s.classList.toggle('on', k === i));
-    dots.forEach((d, k) => d.setAttribute('aria-selected', k === i));
+    tabs.forEach((t, k) => {
+      t.classList.toggle('on', k === i);
+      t.setAttribute('aria-selected', k === i);
+      t.tabIndex = k === i ? 0 : -1;
+    });
+    const tab = tabs[i];
+    if (tab) {
+      hC.setAttribute('aria-labelledby', tab.id);
+      if (foco) tab.focus();
+      // en la fila deslizable (tablet y móvil), la activa a la vista sin mover la página
+      const fila = tab.parentElement;
+      if (fila.scrollWidth > fila.clientWidth) fila.scrollTo({ left: tab.offsetLeft - tabs[0].offsetLeft, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
     const d = HERO[i];
+    if (!d) return;
     hK.textContent = d.k;
-    hT.replaceChildren(...d.t.map((txt, n) => {
+    const titular = d.t.length === 1;
+    hT.classList.toggle('is-titular', titular);
+    // con un espacio entre líneas: se ven en bloque, pero el lector de pantalla las uniría («dobleteCampeones»)
+    hT.replaceChildren(...d.t.flatMap((txt, n) => {
       const s = document.createElement('span');
-      s.className = 'l' + (n + 1);
+      s.className = 'l' + (titular ? 0 : n + 1);
       s.textContent = txt;
-      return s;
+      return n ? [' ', s] : [s];
     }));
     hP.textContent = d.p;
     hL.href = d.h;
     hL.textContent = d.b;
-    clearTimeout(heroTimer);
-    if (!reduceMotion) heroTimer = setTimeout(() => showSlide((cur + 1) % slides.length), 7000);
   }
   // el carrusel solo existe en la portada (main.js también se usa en especiales.html)
   if (slides.length && hK) {
-    dots.forEach((d, i) => d.addEventListener('click', () => showSlide(i)));
+    tabs.forEach((t, i) => t.addEventListener('click', () => showSlide(i)));
+    // pestañas: flechas, Inicio y Fin cambian de destacado (patrón WAI-ARIA)
+    tabs[0]?.parentElement.addEventListener('keydown', e => {
+      const n = tabs.length;
+      const ir = { ArrowRight: cur + 1, ArrowDown: cur + 1, ArrowLeft: cur - 1, ArrowUp: cur - 1, Home: 0, End: n - 1 }[e.key];
+      if (ir === undefined) return;
+      e.preventDefault();
+      showSlide((ir + n) % n, true);
+    });
+    // Avance automático: lo marca la barra de la activa (animación CSS de 7 s); al terminar, la siguiente.
+    // Con «reducir movimiento» no hay animación y no avanza solo. Se para con el ratón encima o el foco dentro (WCAG 2.2.2).
+    hero.addEventListener('animationend', e => { if (e.animationName === 'oc-bar') showSlide((cur + 1) % slides.length); });
+    const pausa = () => hero.classList.toggle('is-paused', hero.matches(':hover') || hero.contains(document.activeElement));
+    ['mouseenter', 'mouseleave', 'focusin', 'focusout'].forEach(ev => hero.addEventListener(ev, () => setTimeout(pausa)));
     showSlide(0);
   }
 
@@ -533,7 +551,9 @@
     ...['Selección', 'Absoluto', 'Menores', 'Veteranos', 'FEP'].map(c => [`Noticias ${c === 'FEP' ? 'de la FEP' : c.toLowerCase()}`, `#noticias-${c}`, 'Noticias', `noticias actualidad ${c}`]),
     ...CATS.slice(0, 3).map(([c, n, k]) => [`Selección ${n.toLowerCase()}`, `#seleccion-${c}`, 'Selección Española', `seleccion espanola equipo nacional ${k}`]),
     ['Ranking de equipos absolutos', FEP + 'Ranking_Equipos_Absolutos', 'Rankings', 'equipos'],
-    ['Calendarios territoriales', FEP + 'CalendarioFT', 'Calendarios', 'federaciones autonomicas'],
+    ['Calendarios territoriales', 'calendario-territorial', 'Calendarios', 'federaciones autonomicas'],
+    ['Calendario de menores de las federaciones autonómicas', 'calendario-menores-ffaa', 'Calendarios', 'menores ffaa territoriales puntuables'],
+    ['Calendario de veteranos de las federaciones autonómicas', 'calendario-veteranos-ffaa', 'Calendarios', 'veteranos ffaa territoriales puntuables'],
     ['Solicitar certificados', FEP + 'Certificados', 'Licencias', 'certificado licencia seguro'],
     ['Solicita tu clave de acceso', FEP + 'Licencias_SolicitaClave.asp', 'Licencias', 'contraseña olvidada recordar'],
     ['Contacto', FEP + 'Contacto', 'La Federación', 'telefono email correo'],
@@ -607,16 +627,16 @@
   if (fdGuide) {
     const que = $('fdQue'), cat = $('fdCat'), amb = $('fdAmb'), dest = $('fdDest');
     const RANK = { absoluto: 'Ranking_Absoluto', menores: 'Ranking_Menores', veteranos: 'Ranking_Veteranos', equipos: 'Ranking_Equipos_Absolutos', silla: 'Ranking_Silla_Ruedas' };
-    const CAL_FFAA = { absoluto: 'CalendarioFT', menores: 'Calendario_Menores_FFAA', veteranos: 'Calendario_Veteranos_FFAA' };
+    const CAL_FFAA = { absoluto: 'calendario-territorial', menores: 'calendario-menores-ffaa', veteranos: 'calendario-veteranos-ffaa' };
     const resolver = () => {
       const c = cat.value, ct = cat.selectedOptions[0].text.toLowerCase();
       switch (que.value) {
         case 'ranking': return [RANK[c], `Ranking ${ct}`];
-        case 'campeonato': return ['Campeonatos', `Campeonatos de España · ${ct}`];
+        case 'campeonato': return ['campeonatos', `Campeonatos · ${ct}`];
         case 'licencia': return ['buscar-licencia', 'Buscador de licencias'];   // página de la web nueva
         case 'club': return ['Clubes', 'Directorio de clubes'];
         default:
-          if (amb.value === 'fep' || !CAL_FFAA[c]) return ['CalendarioFEP', `Calendario nacional FEP${amb.value === 'ffaa' ? ` (${ct})` : ''}`];
+          if (amb.value === 'fep' || !CAL_FFAA[c]) return ['calendario', `Calendario nacional FEP${amb.value === 'ffaa' ? ` (${ct})` : ''}`];
           return [CAL_FFAA[c], `Calendario territorial · ${ct}`];
       }
     };
@@ -627,8 +647,8 @@
       dest.querySelector('b').textContent = resolver()[1];
     };
     [que, cat, amb].forEach(s => s.addEventListener('change', update));
-    // Las páginas que ya existen en la web nueva (buscar-…) van sin la dirección de la web actual delante.
-    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = d.startsWith('buscar-') ? d : FEP + d; });
+    // Las páginas que ya existen en la web nueva (buscar-…, calendario…, campeonatos) van sin la dirección de la web actual delante.
+    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos)/.test(d) ? d : FEP + d; });
     update();
   }
 

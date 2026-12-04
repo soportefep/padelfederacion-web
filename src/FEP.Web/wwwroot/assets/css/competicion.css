@@ -1,0 +1,766 @@
+/* Páginas de competición: calendario FEP, campeonatos de España y ficha de torneo.
+   Usa los tokens y componentes de styles.css (bandas, .tt, .btn, .tag, .kicker). */
+
+.c-sel{--c:#0d0d0d}.c-otr{--c:#6b6b6b}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Cabecera ---------- */
+.cp-hero{position:relative;padding:44px 0 0;overflow:hidden}
+.cp-hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.08)}
+.cp-crumbs{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:#8a8a8a;margin-bottom:26px}
+.cp-crumbs a{color:#cfcfcf}.cp-crumbs a:hover{color:var(--gold)}
+.cp-crumbs [aria-current]{color:#fff}
+.cp-hero .tt b{font-size:clamp(40px,5.6vw,80px)}
+.cp-lead{max-width:680px;color:#bdbdbd;font-size:17px;margin:16px 0 0}
+.cp-stats{list-style:none;margin:28px 0 0;padding:0;display:flex;gap:10px;flex-wrap:wrap}
+.cp-stats li{padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.cp-stats b{display:block;font-family:"Saira Condensed",sans-serif;font-size:30px;font-weight:800;line-height:1;color:#fff;text-transform:uppercase}
+.cp-stats small{font-size:12px;color:#a3a3a3;text-transform:uppercase;letter-spacing:.8px}
+.cp-tabs{display:flex;gap:4px;margin-top:34px;overflow-x:auto;scrollbar-width:none}
+.cp-tabs::-webkit-scrollbar{display:none}
+.cp-tabs a{flex:0 0 auto;padding:14px 16px 13px;font-family:"Saira Condensed",sans-serif;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#a3a3a3;border-bottom:3px solid transparent}
+.cp-tabs a:hover{color:#fff}
+.cp-tabs a[aria-current="page"]{color:#fff;border-bottom-color:var(--red)}
+
+
+/* Ilustración de pádel de la cabecera (Pages/Shared/_IlustracionPadel.cshtml) */
+.cp-hero .wrap{position:relative}
+.cp-hero .wrap > :not(.cp-ilus){position:relative;z-index:1}
+.cp-ilus{position:absolute;right:20px;top:-6px;width:min(38vw,520px);height:auto;pointer-events:none;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
+.cp-hero .cp-lead{max-width:min(680px,56%)}
+@media (prefers-reduced-motion:no-preference){
+  .cp-ilus-bola{animation:cpBota 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .cp-ilus-sombra{animation:cpSombra 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .cp-ilus-tray{animation:cpTray 1.6s linear infinite}
+  .cp-ilus-pala{animation:cpPala 5.6s ease-in-out infinite}
+}
+@keyframes cpBota{50%{transform:translateY(-10px)}}
+@keyframes cpSombra{50%{transform:scaleX(.75);opacity:.6}}
+@keyframes cpTray{to{stroke-dashoffset:-24}}
+@keyframes cpPala{0%,100%{transform:translate(468px,214px) rotate(28deg)}50%{transform:translate(468px,210px) rotate(24deg)}}
+@media (max-width:1100px){.cp-ilus{width:34vw;opacity:.55}}
+@media (max-width:900px){.cp-ilus{display:none}.cp-hero .cp-lead{max-width:680px}}
+
+/* ---------- Cuerpo ---------- */
+.cp-body{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;padding-top:40px;padding-bottom:90px;align-items:start}
+.cp-body-1{grid-template-columns:minmax(0,1fr)}
+.cp-body .cp-side{position:sticky;top:calc(var(--nav-h,76px) + 20px);display:grid;gap:14px}
+.cp-box{display:block;padding:18px;border-radius:18px;background:var(--surf);border:1px solid var(--bd)}
+.cp-box-h{font-family:"Saira Condensed",sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:12px}
+.cp-anio label{display:block;font-family:"Saira Condensed",sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:8px}
+.cp-sel{display:flex;gap:8px}
+.cp-body select{flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--bd-2);background:#fff;font:inherit;font-weight:700;font-size:16px;color:var(--ink);cursor:pointer}
+.cp-docs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cp-docs a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:12px;transition:background .2s}
+.cp-docs a:hover{background:#fff}
+.cp-doc-ic{width:40px;height:44px;border-radius:8px;display:grid;place-items:center;background:var(--red);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px}
+.cp-docs b{display:block;font-size:14px;line-height:1.25}
+.cp-docs small{display:block;font-size:12px;color:var(--muted)}
+.cp-licita{background:linear-gradient(135deg,var(--red),#ff5a1f);color:#fff;border:0;transition:transform .2s}
+.cp-licita:hover{transform:translateY(-2px)}
+.cp-licita small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;opacity:.85}
+.cp-licita b{display:block;font-family:"Saira Condensed",sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;line-height:1;margin:6px 0 8px}
+.cp-licita span{display:block;font-size:13.5px;opacity:.92}
+.cp-licita em{display:block;font-style:normal;font-weight:700;margin-top:12px}
+.cp-mapa ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cp-mapa a{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--bd);font-size:13px;font-weight:600}
+.cp-mapa a:hover{border-color:var(--ink)}
+.cp-mapa b{font-size:11px;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;background:var(--ink);color:#fff}
+
+/* Herramientas: filtros */
+.cp-tools{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--bd);margin-bottom:6px}
+.cp-tools-c{justify-content:flex-start}
+.cp-tools-r{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cp-chips{display:flex;gap:6px;flex-wrap:wrap}
+.cp-chips button{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:1px solid var(--bd);font-size:13px;font-weight:600;color:var(--muted);background:#fff;transition:.2s}
+.cp-chips button:hover{border-color:var(--bd-2);color:var(--fg)}
+.cp-chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.cp-chips .n{font-size:11px;opacity:.7}
+.cp-chips .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.cp-q{position:relative;display:flex;align-items:center}
+.cp-q .i{position:absolute;left:12px;width:18px;height:18px;color:var(--muted)}
+.cp-q input{width:220px;padding:10px 12px 10px 38px;border-radius:999px;border:1px solid var(--bd-2);font:inherit;font-size:14px;background:#fff}
+.cp-check{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}
+.cp-check input{width:18px;height:18px;accent-color:var(--red)}
+.cp-anio-in{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cp-anio-in label{font-family:"Saira Condensed",sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}
+.cp-anio-in select{flex:0 0 auto;padding:8px 12px}
+.cp-status{min-height:20px;font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* Meses del calendario */
+.cp-mes{padding-top:28px;scroll-margin-top:calc(var(--nav-h,76px) + 16px)}
+.cp-mes-h{display:flex;align-items:baseline;gap:12px;font-family:"Saira Condensed",sans-serif;font-size:clamp(26px,2.6vw,34px);font-weight:800;text-transform:uppercase;padding-bottom:10px;margin-bottom:10px;border-bottom:3px solid var(--ink)}
+.cp-mes-h small{font-family:Saira,sans-serif;font-size:13px;font-weight:600;text-transform:none;color:var(--muted)}
+/* Todo lo que el filtro oculta (las tarjetas usan display:grid, que si no taparía el atributo hidden) */
+.cp [hidden]{display:none!important}
+
+/* Regla del mes: un día por columna y cada prueba como una barra de su color */
+.cp-regla{--col:calc(100% / var(--dias));position:relative;margin:4px 0 18px;padding:10px 12px 12px;border-radius:16px;background:var(--surf);overflow:hidden}
+.cp-regla-dias{display:grid;grid-template-columns:repeat(var(--dias),1fr);font-size:10.5px;font-weight:700;color:var(--muted);text-align:center;margin-bottom:6px}
+.cp-regla-dias span{padding:3px 0;border-radius:6px}
+.cp-regla-dias .fs{background:rgba(0,0,0,.06);color:var(--fg)}
+.cp-regla-dias .hoy{background:var(--red);color:#fff}
+.cp-regla-barras{position:relative;height:calc(var(--carriles) * 26px)}
+.cp-barra{position:absolute;top:calc(var(--r) * 26px);left:calc((var(--d) - 1) * var(--col));width:calc((var(--h) - var(--d) + 1) * var(--col) - 3px);height:22px;border-radius:6px;background:var(--c);color:#fff;font-size:11px;font-weight:700;line-height:22px;padding:0 7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:filter .2s,transform .2s}
+.cp-barra span{display:block;overflow:hidden;text-overflow:ellipsis}
+a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.cp-barra.is-finalizada{opacity:.45}
+.cp-barra.is-en-juego{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c)}
+
+/* Tarjetas de las pruebas */
+.cp-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cp-pc{position:relative;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:#fff;border:1px solid var(--bd);transition:transform .25s,box-shadow .25s,border-color .25s}
+.cp-pc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(0,0,0,.12);border-color:transparent}
+.cp-pc-vis{position:relative;aspect-ratio:16/10;overflow:hidden;isolation:isolate;background:#0d0d0d}
+.cp-pc-bg{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover;filter:blur(18px) brightness(.55);z-index:-2}
+.cp-pc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1;transition:transform .5s}
+.cp-pc:hover .cp-pc-img{transform:scale(1.04)}
+/* Sin cartel oficial: el logo de la FEP sobre negro, con una franja del color de la categoría */
+.cp-pc-logo{display:none}
+.cp-pc.sin-cartel .cp-pc-bg,.cp-pc.sin-cartel .cp-pc-img{display:none}
+.cp-pc.sin-cartel .cp-pc-vis{background:radial-gradient(90% 120% at 50% 110%,rgba(255,255,255,.08),transparent 60%),#0d0d0d;box-shadow:inset 0 -4px 0 var(--c)}
+.cp-pc.sin-cartel .cp-pc-logo{display:block;position:absolute;right:8%;bottom:16%;width:44%;max-width:170px;z-index:-1;opacity:.95}
+.cp-pc.sin-cartel .cp-pc-vis:after{display:none}
+.cp-pc-vis:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 45%);z-index:-1;pointer-events:none}
+.cp-pc-fecha{position:absolute;left:14px;top:14px;min-width:66px;padding:8px 10px;border-radius:14px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.cp-pc-fecha b{display:block;font-family:"Saira Condensed",sans-serif;font-size:26px;font-weight:800;line-height:1}
+.cp-pc-fecha small{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--c,var(--red));margin-top:2px}
+.cp-pc-fecha i{display:block;font-style:normal;font-size:10px;font-weight:600;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.cp-pc-cuando{position:absolute;right:12px;top:14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);color:#fff}
+.cp-pc-cuando.is-proxima{background:var(--gold);color:var(--ink)}
+.cp-pc-cuando.is-en-juego{background:var(--red)}
+.cp-pc-cuando.is-tentativa{background:rgba(255,255,255,.94);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.06) 6px 12px)}
+.cp-tentativo{margin:6px 0 4px;border-style:dashed}
+.cp-tentativo .cp-t-cta{padding-top:0}
+.cp-pc-cuando.is-en-juego:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:cpLive 1.4s infinite}
+.cp-pc-in{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px 16px;flex:1}
+.cp-pc h3{font-size:16.5px;font-weight:700;line-height:1.28}
+.cp-pc h3 a:after{content:"";position:absolute;inset:0}
+.cp-pc h3 a:hover,.cp-pc:hover h3 a{color:var(--red)}
+.cp-pc .cp-cd{margin-top:2px;position:relative}
+.cp-pc-go{display:inline-flex;align-items:center;gap:6px;margin-top:auto;padding-top:6px;font-size:13px;font-weight:700;color:var(--red)}
+.cp-pc-go .i{width:16px;height:16px;transition:transform .2s}
+.cp-pc:hover .cp-pc-go .i{transform:translateX(4px)}
+.cp-pc.is-finalizada .cp-pc-vis{filter:saturate(.55)}
+.cp-pc.is-finalizada{opacity:.9}
+.cp-pc.is-finalizada:hover{opacity:1}
+.cp-pc.is-finalizada:hover .cp-pc-vis{filter:none}
+.cp-pc.is-en-juego{border-color:var(--red);box-shadow:0 0 0 3px rgba(227,6,19,.12)}
+.cp-sede{display:flex;align-items:center;gap:5px;font-size:13.5px;color:var(--muted)}
+.cp-sede .i{width:15px;height:15px;flex:0 0 auto}
+.cp-p-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.cp-estado{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:3px 8px;border-radius:5px;background:var(--surf);color:var(--muted)}
+.cp-estado.is-en-juego{background:var(--red);color:#fff}
+.cp-estado.is-en-juego:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-right:5px;vertical-align:1px;animation:cpLive 1.4s infinite}
+.cp-estado.is-abierta{background:#0e9f5a;color:#fff}
+.cp-estado.is-cerrada{background:var(--ink);color:#fff}
+@keyframes cpLive{50%{opacity:.25}}
+.cp-tipo{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:3px 8px;border-radius:5px;border:1px solid currentColor}
+.cp-tipo.is-parejas{color:var(--red)}.cp-tipo.is-equipos{color:#1f5bd8}
+
+/* Campeonatos: secciones y tarjetas */
+.cp-sec{padding-top:34px}
+.cp-sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:16px;border-bottom:3px solid var(--ink)}
+.cp-sec-h h2{display:flex;align-items:baseline;gap:10px;font-family:"Saira Condensed",sans-serif;font-size:clamp(28px,2.8vw,38px);font-weight:800;text-transform:uppercase}
+.cp-sec-h h2 small{font-size:14px;min-width:28px;height:28px;padding:0 8px;border-radius:14px;display:inline-grid;place-items:center;background:var(--ink);color:#fff;font-family:Saira,sans-serif}
+.cp-sec-abiertos .cp-sec-h{border-bottom-color:#0e9f5a}
+.cp-sec-abiertos .cp-sec-h h2 small{background:#0e9f5a}
+.cp-sec-h p{font-size:14px;color:var(--muted)}
+.cp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cp-sec-jugados .cp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cp-t{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:12px;border-radius:18px;background:#fff;border:1px solid var(--bd);transition:border-color .2s,box-shadow .2s,transform .2s}
+.cp-t:hover{border-color:var(--bd-2);box-shadow:0 10px 30px rgba(0,0,0,.07);transform:translateY(-2px)}
+.cp-t.is-abierta{border-color:rgba(14,159,90,.45)}
+.cp-t-cartel{position:relative;display:block;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#0d0d0d}
+.cp-t-cartel img{width:100%;height:100%;object-fit:cover}
+.cp-t-cartel.sin,.cp-t-logo{display:block;width:100%;height:100%;background:#0d0d0d url("../img/logo-fep-negativo.svg") center/70% no-repeat}
+.cp-t-in{min-width:0;display:flex;flex-direction:column}
+.cp-t h3{font-size:16px;font-weight:700;line-height:1.3}
+.cp-t h3 a:hover{color:var(--red)}
+.cp-t-meta{font-size:13.5px;color:var(--muted);margin-top:6px}
+.cp-t-meta b{color:var(--fg)}
+.cp-t-plazo{font-size:12.5px;color:var(--muted);margin-top:4px}
+.cp-t-cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:12px}
+.cp-sec-jugados .cp-t{grid-template-columns:72px minmax(0,1fr);gap:12px;padding:10px}
+.cp-sec-jugados .cp-t h3{font-size:14.5px}
+.cp-sec-jugados .cp-t-cartel{aspect-ratio:3/4}
+
+/* Cuenta atrás */
+.cp-cd{display:inline-flex;align-items:baseline;gap:4px;margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(14,159,90,.08);color:#0b7a46;font-weight:600;align-self:flex-start}
+.cp-cd span{font-size:12px;text-transform:uppercase;letter-spacing:.8px;margin-right:6px}
+.cp-cd b{font-family:"Saira Condensed",sans-serif;font-size:22px;font-weight:800;line-height:1}
+.cp-cd small{font-size:11px;margin-right:6px}
+.cp-cd.urgente{background:rgba(227,6,19,.08);color:var(--red)}
+.cp-cd.cerrado{background:var(--surf);color:var(--muted)}
+
+/* Estados vacíos y avisos */
+.cp-empty{padding:26px;border-radius:16px;border:1px dashed var(--bd-2);color:var(--muted);text-align:center;margin-top:20px}
+.cp-link{color:var(--red);font-weight:700;text-decoration:underline}
+.cp-nota{font-size:13.5px;color:var(--muted);margin-top:26px}
+.cp-nota a{color:var(--red);font-weight:600}
+.cp-error{max-width:640px;padding:30px;border-radius:20px;background:var(--surf);border:1px solid var(--bd)}
+.cp-error h2{font-family:"Saira Condensed",sans-serif;font-size:30px;font-weight:800;text-transform:uppercase;margin-bottom:8px}
+.cp-error p{color:var(--muted);margin-bottom:16px}
+.cp-aviso{padding:20px;border-radius:16px;background:#fff8e1;border:1px solid #f3d27a;margin-bottom:10px}
+.cp-aviso b{display:block;font-size:16px}
+.cp-aviso p{font-size:14px;color:#5a4a1a;margin:4px 0 14px}
+
+/* ---------- Ficha de torneo ---------- */
+.cp-ficha-hero{padding-bottom:48px;isolation:isolate}
+.cp-ficha-bg{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(40px) saturate(1.2);opacity:.35;z-index:-1}
+.cp-ficha-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,10,10,.96) 35%,rgba(10,10,10,.7))}
+.cp-ficha-in{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:center}
+.cp-ficha-t{font-family:"Saira Condensed",sans-serif;font-size:clamp(34px,4.4vw,62px);font-weight:800;text-transform:uppercase;line-height:.95;margin:12px 0 18px;color:#fff}
+.cp-ficha-meta{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:#d6d6d6;font-size:16px}
+.cp-ficha-meta li{display:flex;align-items:center;gap:10px}
+.cp-ficha-meta .i{width:20px;height:20px;color:var(--gold);flex:0 0 auto}
+.cp-ficha-meta li:first-child:first-letter{text-transform:uppercase}
+.cp-ficha-hero .cp-tipo.is-parejas{color:#ff6b73}.cp-ficha-hero .cp-tipo.is-equipos{color:#7aa2ff}
+.cp-ficha-hero .cp-estado{background:rgba(255,255,255,.12);color:#fff}
+.cp-ficha-hero .cp-estado.is-abierta{background:#0e9f5a}
+.cp-ficha-hero .cp-estado.is-en-juego{background:var(--red)}
+.cp-ficha-hero .cp-t-cta{margin-top:26px;padding-top:0}
+.cp-ficha-hero .btn-line{color:#fff}
+.cp-ficha-cartel{display:block;border-radius:18px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.5);transform:rotate(2deg);transition:transform .3s}
+.cp-ficha-cartel:hover{transform:rotate(0) scale(1.02)}
+.cp-ficha-cartel img{width:100%;display:block}
+.cp-ficha-logo{display:grid;place-items:center;aspect-ratio:3/4;background:radial-gradient(90% 90% at 50% 100%,rgba(255,255,255,.1),transparent 60%),#0d0d0d;border:1px solid rgba(255,255,255,.12)}
+.cp-ficha-logo img{width:70%}
+.cp-insc{margin-top:24px}
+.cp-insc p{font-size:13.5px;color:#a3a3a3;margin-top:8px}
+.cp-cd-xl{background:rgba(14,159,90,.16);color:#6ff0b0;padding:12px 16px;border:1px solid rgba(14,159,90,.4)}
+.cp-cd-xl b{font-size:34px}
+.cp-cd-xl.urgente{background:rgba(227,6,19,.2);color:#ff8a90;border-color:rgba(227,6,19,.5)}
+.cp-ficha-body{grid-template-columns:minmax(0,1fr) 340px}
+.cp-ficha-body .cp-side{order:2}
+/* con cuadros o inscritos: una sola columna, las cajas de datos en fila y poco aire antes de los cuadros */
+.cp-ficha-body-datos{grid-template-columns:minmax(0,1fr);gap:24px;padding-bottom:8px}
+.cp-ficha-body-datos .cp-side{position:static;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+.cp-h{display:flex;align-items:baseline;gap:12px;font-family:"Saira Condensed",sans-serif;font-size:clamp(26px,2.6vw,34px);font-weight:800;text-transform:uppercase;margin-bottom:14px}
+.cp-h span{font-size:15px;color:var(--red)}
+.cp-ficha-body .cp-sec:first-child{padding-top:0}
+.cp-tabla-w{overflow-x:auto;border-radius:16px;border:1px solid var(--bd)}
+.cp-tabla{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+.cp-tabla th,.cp-tabla td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
+.cp-tabla thead th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);background:var(--surf)}
+.cp-tabla tbody th{font-weight:700}
+.cp-tabla tr:last-child th,.cp-tabla tr:last-child td{border-bottom:0}
+.cp-texto{font-size:15.5px;line-height:1.6;max-width:760px}
+.cp-texto p+p{margin-top:10px}
+.cp-texto+.btn{margin-top:14px}
+.cp-det{margin-top:14px;border:1px solid var(--bd);border-radius:12px;padding:12px 16px}
+.cp-det summary{font-weight:700;cursor:pointer}
+.cp-det p{margin-top:10px;font-size:14.5px}
+.cp-dl{display:grid;gap:12px;margin:0}
+.cp-dl dt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.cp-dl dd{margin:2px 0 0;font-weight:600;font-size:14.5px}
+.cp-dl dd:first-letter{text-transform:uppercase}
+.cp-sede-n{font-weight:700;font-size:16px}
+.cp-sede-d{font-size:14px;color:var(--muted);margin-top:4px}
+.cp-sede-l{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.cp-sede-l a{font-size:14px;font-weight:700;color:var(--red)}
+.cp-jueces{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cp-jueces b{display:block;font-size:14.5px}
+.cp-jueces small{font-size:12.5px;color:var(--muted)}
+
+
+/* ---------- Calendarios territoriales, de menores y de veteranos FFAA ---------- */
+.cp-sel-fed{margin-bottom:14px}
+.cp-fed{display:flex;gap:14px;align-items:flex-start}
+.cp-fed img{width:56px;height:56px;flex:0 0 auto;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--bd)}
+.cp-fed b{display:block;font-size:15px;line-height:1.25}
+.cp-fed small{display:block;font-size:12.5px;color:var(--muted);margin:4px 0 8px}
+.cp-fed a{font-size:13.5px;font-weight:700;color:var(--red)}
+.cp-pc-tags{display:flex;flex-wrap:wrap;gap:6px}
+.cp-tag-fed{background:var(--ink);color:#fff}
+.cp-tag-punt{background:#0e9f5a;color:#fff}
+.cp-norma{margin:6px 0 4px;background:var(--surf);border-color:var(--bd)}
+.cp-norma summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cp-norma summary::-webkit-details-marker{display:none}
+.cp-norma summary:after{content:"+";font-size:22px;font-weight:700;line-height:1;color:var(--muted)}
+.cp-norma[open] summary:after{content:"–"}
+.cp-norma p{color:var(--fg);margin:10px 0 0}
+.cp-anios{display:flex;gap:6px}
+.cp-anios a{padding:7px 14px;border-radius:999px;border:1px solid var(--bd);font-size:14px;font-weight:700;color:var(--muted)}
+.cp-anios a:hover{border-color:var(--ink);color:var(--fg)}
+.cp-anios a[aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}
+.cp-feds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.cp-feds a{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--surf);border:1px solid var(--bd);transition:.2s;height:100%}
+.cp-feds a:hover{background:#fff;border-color:var(--ink);transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+.cp-feds-img{width:52px;height:52px;border-radius:12px;background:#fff;border:1px solid var(--bd);display:grid;place-items:center;overflow:hidden}
+.cp-feds-img img{width:100%;height:100%;object-fit:contain}
+.cp-feds-tx b{display:block;font-family:"Saira Condensed",sans-serif;font-size:21px;font-weight:800;text-transform:uppercase;line-height:1}
+.cp-feds-tx small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.3}
+.cp-feds-n{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--ink);color:#fff;white-space:nowrap}
+.cp-feds .is-vacia a{opacity:.62}
+.cp-feds .is-vacia .cp-feds-n{background:transparent;color:var(--muted);border:1px solid var(--bd-2)}
+
+.cp-feds .is-externa a{opacity:1}
+.cp-feds .is-externa .cp-feds-n{background:transparent;color:var(--red);border:1px solid var(--red)}
+.cp-empty-fed{display:grid;justify-items:start;gap:14px}
+.cp-sincal p{font-size:13px;color:var(--muted);margin-bottom:10px}
+.cp-sincal ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.cp-sincal li>*{display:inline-block;padding:6px 11px;border-radius:999px;background:#fff;border:1px solid var(--bd);font-size:13px;font-weight:600}
+.cp-sincal a:hover{border-color:var(--red);color:var(--red)}
+
+/* ---------- Accesos a los datos del torneo desde las tarjetas ---------- */
+/* por encima del enlace que cubre la tarjeta del calendario */
+.cp-accesos{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cp-accesos a{padding:5px 11px;border-radius:999px;border:1px solid var(--bd-2);background:#fff;font-size:12.5px;font-weight:700;color:var(--fg)}
+.cp-accesos a:hover{border-color:var(--red);color:var(--red)}
+
+/* ---------- Ficha: cuadros, horarios, resultados e inscritos ----------
+   Diseño de los cuadros de web-fep-002 (cuadro.html, clases cdr-*). Sus colores van dentro de .cdr para no
+   pisar los de la web (aquí --line es oscuro): el azul marino pasa a ser el negro de la FEP y el oro, el nuestro. */
+.cdr{
+  --navy:#0d0d0d; --red:#e30613; --red-dark:#b30510; --red-soft:#fde8ea;
+  --gray-bg:#f3f4f6; --gray-chip:#f1f2f4; --line:#e5e7eb; --text:#111827; --text-2:#6b7280; --text-3:#4b5563;
+  --on-dark:#d1d5db; --radius-lg:12px;
+  --cdr-line:#C9D0DA; --cdr-gap:18px; --cdr-gold:#fcbc00;
+  color:var(--text);
+}
+.cp-datos-band{padding-top:0}
+.cp-datos{padding-bottom:56px}
+.cp-subnav{display:flex;gap:4px;flex-wrap:wrap;padding:12px 0;margin-bottom:14px;background:#fff;border-bottom:1px solid var(--line)}
+.cp-subnav a{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;color:var(--text)}
+.cp-subnav a:hover{background:var(--navy);color:#fff}
+.cp-subnav .n{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--red);color:#fff}
+.cp-datos .cp-sec,.cp-datos-band [id]{scroll-margin-top:calc(var(--nav-h,76px) + 16px)}
+.cdr-titulo{margin:6px 0 16px;font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.25;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.cdr-titulo small{font-size:13px;font-weight:600;color:var(--text-2)}
+.cdr-picker{display:grid;gap:10px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-lg)}
+.cdr-picker a.cdr-chip{text-decoration:none}
+.cdr-scroll[hidden]{display:none}
+.cdr-match__ctx{padding:7px 10px;border-bottom:1px solid var(--line);background:#F8F9FB;font-size:11.5px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdr-match__ctx b{font-size:13px;color:var(--text)}
+.cdr-legend__champ{display:inline-block;width:18px;height:0;border-top:2px solid var(--cdr-gold)}
+.cdr-filtro{margin:44px 0 6px;padding-top:22px;border-top:1px solid var(--line)}
+.cdr-filtro__t{flex-basis:100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
+.cdr-day__title small,.cdr-section__title small{margin-left:6px;font-size:12px;font-weight:600;color:var(--text-2)}
+.cdr-honor{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.cdr-honor a.cdr-winner{text-decoration:none;transition:transform .2s}
+.cdr-honor a.cdr-winner:hover{transform:translateY(-2px)}
+.cdr-honor__t{display:grid;gap:2px;min-width:0;font-size:13px}
+.cdr-honor__t small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--cdr-gold)}
+.cdr-honor__t b{font-size:15px;overflow-wrap:anywhere}
+.cdr-honor__t span{color:var(--on-dark)}
+.cdr-insc+.cdr-insc .cdr-section__title{margin-top:28px}
+.cdr-insc__j{display:block}
+.cdr-insc__j small{margin-left:8px;font-size:11.5px;font-weight:500;color:var(--text-2)}
+.cdr-insc__fed span{display:block;font-size:13px;color:var(--text-3)}
+.cdr-cargando{display:flex;align-items:center;gap:10px;color:var(--text-2)}
+.cdr-cargando__i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--red);animation:cdr-gira .8s linear infinite}
+@keyframes cdr-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cdr-cargando__i{animation:none}}
+.cdr-table td.cdr-insc__fed{text-align:left}
+/* Equipos: comunidad y los integrantes plegados bajo el nombre */
+.cdr-table td.cdr-insc__com{text-align:left;font-size:13px;font-weight:600;color:var(--text-2);white-space:nowrap}
+.cdr-insc__int{margin-top:4px;font-size:13px}
+.cdr-insc__int summary{cursor:pointer;color:var(--red);font-weight:600;width:max-content}
+.cdr-insc__int ul{margin:6px 0 2px;padding:0;list-style:none;columns:2 220px;column-gap:24px}
+.cdr-insc__int li{break-inside:avoid;padding:3px 0;color:var(--text-1, inherit);display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px dashed var(--line, rgba(0,0,0,.08))}
+.cdr-insc__pts{font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
+.cdr-insc__int li small{margin-left:6px;font-size:11.5px;color:var(--text-3)}
+/* Inscritos: desplegable de categoría y buscador propios */
+.cdr-insc-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:4px 0 18px}
+.cdr-insc-tools__cat select{min-width:240px;max-width:100%;padding:10px 36px 10px 14px;border-radius:999px;border:1px solid var(--bd-2);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px;appearance:none;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.cdr-insc-tools .cp-q input{width:280px}
+.cdr-insc-tools__st{margin:0;font-size:13px;color:var(--text-2)}
+.cdr-insc-tools__st:empty{display:none}
+.is-insc-fuera{display:none!important}
+@media (max-width:760px){.cdr-insc-tools__cat,.cdr-insc-tools__cat select,.cdr-insc-tools .cp-q,.cdr-insc-tools .cp-q input{width:100%}}
+
+
+/* Selector de cuadro (género · categoría · tipo) */
+.cdr-picker { background: #fff; border-bottom: 1px solid var(--line); }
+.cdr-picker__row { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.cdr-picker__row::-webkit-scrollbar { display: none; }
+.cdr-picker__label { flex: none; min-width: 78px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.cdr-chip {
+  flex: none; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff;
+  font-size: 13px; font-weight: 600; color: var(--text-3); white-space: nowrap; transition: border-color .15s, background .15s, color .15s;
+}
+.cdr-chip:hover { border-color: var(--navy); color: var(--text); }
+.cdr-chip.is-active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+
+/* Campeón */
+.cdr-champion {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; overflow: hidden;
+  padding: 20px 24px; border-radius: var(--radius-lg); color: #fff;
+  background: radial-gradient(120% 160% at 100% 0%, rgba(242, 193, 78, .28) 0%, rgba(242, 193, 78, 0) 55%), linear-gradient(120deg, var(--navy) 0%, #22304A 100%);
+}
+.cdr-champion__icon {
+  flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%;
+  background: rgba(242, 193, 78, .16); color: var(--cdr-gold); box-shadow: inset 0 0 0 1px rgba(242, 193, 78, .45);
+}
+.cdr-champion__text { flex: 1 1 260px; min-width: 0; }
+.cdr-champion__label { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cdr-gold); }
+.cdr-champion__name { margin-top: 2px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; overflow-wrap: anywhere; }
+.cdr-champion__final { flex: 1 1 100%; font-size: 13px; color: var(--on-dark); }
+.cdr-champion__final:empty { display: none; }
+@media (min-width: 861px) { .cdr-champion__final { flex: 0 1 auto; max-width: 42%; text-align: right; } }
+
+/* Barra de herramientas */
+.cdr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin: 24px 0 16px; }
+.cdr-seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--gray-chip); }
+.cdr-seg__btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: 999px;
+  background: transparent; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer;
+}
+.cdr-seg__btn[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(17, 27, 43, .14); }
+.cdr-search {
+  position: relative; display: flex; align-items: center; flex: 1 1 240px; max-width: 360px;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--text-2);
+}
+.cdr-search:focus-within { border-color: var(--navy); }
+.cdr-search svg { position: absolute; left: 14px; pointer-events: none; }
+.cdr-search input { width: 100%; padding: 9px 14px 9px 38px; border: 0; border-radius: 999px; background: transparent; font-size: 14px; color: var(--text); }
+.cdr-search input:focus { outline: none; }
+.cdr-toolbar__status { font-size: 13px; color: var(--text-2); }
+.cdr-toolbar__status:empty { display: none; }
+.cdr-toolbar__actions { display: flex; gap: 8px; margin-left: auto; }
+.cdr-icon-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: #fff; font-size: 13px; font-weight: 600; color: var(--text-3); cursor: pointer;
+}
+.cdr-icon-btn:hover { border-color: var(--navy); color: var(--text); }
+
+/* ---------- Cuadro de eliminatorias ---------- */
+.cdr-bracket-wrap { position: relative; }
+.cdr-bracket-wrap.has-more::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 48px; pointer-events: none;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0; background: linear-gradient(90deg, rgba(243, 244, 246, 0), var(--gray-bg));
+}
+.cdr-bracket {
+  display: grid; grid-template-columns: repeat(var(--cdr-cols, 4), minmax(268px, 1fr)); overflow-x: auto;
+  padding: 18px 6px 20px; border-radius: var(--radius-lg); background: var(--gray-bg); scroll-behavior: smooth;
+  scrollbar-width: thin;
+}
+.cdr-bracket--teams { grid-template-columns: repeat(var(--cdr-cols, 4), minmax(244px, 1fr)); }
+.cdr-col { display: flex; flex-direction: column; min-width: 0; }
+.cdr-col__head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 var(--cdr-gap) 12px;
+  padding-bottom: 8px; border-bottom: 2px solid var(--line);
+  font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text);
+}
+.cdr-col__count { font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-2); white-space: nowrap; }
+.cdr-col--final .cdr-col__head { border-bottom-color: var(--cdr-gold); }
+.cdr-col__body { flex: 1; display: flex; flex-direction: column; }
+.cdr-slot { position: relative; flex: 1 1 0; display: flex; align-items: center; padding: 6px var(--cdr-gap); }
+
+/* Conectores: cada pareja de partidos se une y sale hacia la ronda siguiente */
+.cdr-col:not(.cdr-col--final) .cdr-slot::after {
+  content: ""; position: absolute; right: 0; width: var(--cdr-gap); border-right: 2px solid var(--cdr-line);
+}
+.cdr-col:not(.cdr-col--final) .cdr-slot:nth-child(odd)::after { top: 50%; height: 50%; border-top: 2px solid var(--cdr-line); border-top-right-radius: 8px; }
+.cdr-col:not(.cdr-col--final) .cdr-slot:nth-child(even)::after { bottom: 50%; height: 50%; border-bottom: 2px solid var(--cdr-line); border-bottom-right-radius: 8px; }
+.cdr-col:not(.cdr-col--final) .cdr-slot:only-child::after { height: 0; border-right: 0; border-radius: 0; }
+.cdr-col + .cdr-col .cdr-slot::before { content: ""; position: absolute; left: 0; top: 50%; width: var(--cdr-gap); border-top: 2px solid var(--cdr-line); }
+
+/* Tarjeta de partido */
+.cdr-match {
+  position: relative; width: 100%; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(17, 27, 43, .06); transition: opacity .2s, box-shadow .2s, border-color .2s, transform .2s;
+}
+.cdr-match.is-pending { border-color: #B9C2CF; }
+.cdr-match.is-bye { background: rgba(255, 255, 255, .55); border-style: dashed; box-shadow: none; }
+.cdr-match.is-bye .cdr-team.is-empty { min-height: 26px; padding-top: 3px; padding-bottom: 3px; }
+.cdr-team {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  min-height: 42px; padding: 6px 10px; font-size: 12.5px; line-height: 1.3; color: var(--text-3); transition: background .2s;
+}
+.cdr-team + .cdr-team { border-top: 1px solid var(--line); }
+.cdr-team.is-winner { color: var(--text); font-weight: 700; box-shadow: inset 3px 0 0 var(--red); }
+.cdr-team.is-loser { color: var(--text-2); }
+.cdr-team__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cdr-bracket--teams .cdr-team__name { font-size: 12.5px; }
+.cdr-team__name--team { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.cdr-team__name--pair { white-space: normal; }
+.cdr-team__name--pair span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cdr-team__tbd { font-size: 12px; font-style: italic; font-weight: 400; color: var(--text-2); }
+.cdr-team__tbd strong { font-style: normal; }
+.cdr-seed {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px;
+  font-size: 10.5px; font-weight: 800; font-style: normal; color: #fff; background: var(--navy);
+}
+.cdr-seed:empty { background: none; }
+.cdr-team__score { display: flex; gap: 2px; font-variant-numeric: tabular-nums; }
+.cdr-team__score span { min-width: 18px; padding: 1px 0; border-radius: 4px; text-align: center; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.cdr-team__score span.is-won { font-weight: 800; color: var(--text); }
+.cdr-team.is-winner .cdr-team__score span.is-won { background: var(--red-soft); color: var(--red-dark); }
+.cdr-team__score--tie span { min-width: 26px; font-size: 15px; }
+.cdr-match__meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px;
+  border-top: 1px solid var(--line); background: #F8F9FB; font-size: 11px; color: var(--text-3);
+}
+.cdr-match__time { display: inline-flex; align-items: center; gap: 5px; }
+.cdr-match__raw { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+.cdr-badge {
+  display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--red-soft); color: var(--red-dark);
+  font-size: 10.5px; font-weight: 700; line-height: 1.6;
+}
+.cdr-badge--tv { background: var(--navy); color: #fff; }
+
+/* Campeón / clasificados (última columna) */
+.cdr-winner {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 14px; border-radius: 12px; color: #fff;
+  background: linear-gradient(135deg, var(--navy) 0%, #2A3752 100%); box-shadow: 0 8px 22px rgba(17, 27, 43, .22);
+}
+.cdr-winner__icon {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(242, 193, 78, .18); color: var(--cdr-gold);
+}
+.cdr-winner__icon svg { width: 20px; height: 20px; }
+.cdr-winner .cdr-team { display: block; min-width: 0; min-height: 0; padding: 0; font-size: 13px; font-weight: 700; color: #fff; }
+.cdr-winner .cdr-team__name, .cdr-winner .cdr-team__name span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.cdr-winner.is-empty { background: #fff; color: var(--text-2); box-shadow: none; border: 1px dashed var(--cdr-line); }
+.cdr-winner.is-empty .cdr-winner__icon { background: var(--gray-chip); color: var(--text-2); }
+.cdr-match--qualified .cdr-team { min-height: 46px; }
+
+/* ---------- Gráfico moderno: lienzo, cabeceras con progreso y rutas sobre los conectores ---------- */
+.cdr-bracket {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(17, 27, 43, .08) 1px, transparent 0) 0 0 / 18px 18px,
+    linear-gradient(180deg, #F7F8FA 0%, var(--gray-bg) 100%);
+  border: 1px solid var(--line);
+}
+.cdr-col__head {
+  position: relative; align-items: center; padding: 9px 12px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: #fff; box-shadow: 0 1px 2px rgba(17, 27, 43, .05);
+}
+.cdr-col__bar { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 3px; overflow: hidden; border-radius: 3px; background: var(--gray-chip); }
+.cdr-col__bar::after { content: ""; display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--red); transition: width .6s ease; }
+.cdr-col--final .cdr-col__head { padding-bottom: 9px; border-color: var(--navy); background: var(--navy); color: #fff; }
+.cdr-match { border-radius: 12px; }
+.cdr-match.is-done { box-shadow: 0 1px 2px rgba(17, 27, 43, .06), 0 4px 14px rgba(17, 27, 43, .05); }
+.cdr-winner:not(.is-empty) { box-shadow: 0 0 0 2px var(--cdr-gold), 0 10px 28px rgba(17, 27, 43, .28); }
+
+/* Conectores: grises si el partido está por jugar, más oscuros si ya hay ganador; la ruta del campeón en dorado y
+   la del participante señalado (ratón o foco) en rojo, por encima. */
+.cdr-col:not(.cdr-col--final) .cdr-slot.is-decided::after { border-color: #97A3B6; }
+.cdr-slot::before, .cdr-slot::after { transition: border-color .2s; }
+.cdr-col:not(.cdr-col--final) .cdr-slot.is-champ-out::after,
+.cdr-col + .cdr-col .cdr-slot.is-champ-in::before { border-color: var(--cdr-gold); }
+.cdr-bracket.is-tracing .cdr-col:not(.cdr-col--final) .cdr-slot.is-trace-out::after,
+.cdr-bracket.is-tracing .cdr-col + .cdr-col .cdr-slot.is-trace-in::before { border-color: var(--red); }
+.cdr-bracket.is-tracing .cdr-slot.is-trace-in .cdr-match { border-color: var(--red); box-shadow: 0 6px 18px rgba(200, 16, 46, .14); }
+
+/* Entrada escalonada de las rondas */
+@keyframes cdr-entra { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.cdr-bracket .cdr-col { animation: cdr-entra .45s ease both; animation-delay: calc(var(--i, 0) * 70ms); }
+@media (prefers-reduced-motion: reduce) {
+  .cdr-bracket .cdr-col { animation: none; }
+  .cdr-col__bar::after { transition: none; }
+}
+@media print {
+  .cdr-bracket { background: none; border: 0; }
+  .cdr-bracket .cdr-col { animation: none; }
+}
+
+/* Recorrido al pasar el ratón y búsqueda */
+.cdr-bracket.is-tracing .cdr-match:not(:has(.is-path)) { opacity: .45; }
+.cdr-bracket.is-tracing .cdr-team.is-path { background: #FFF6E5; }
+.is-searching .cdr-match:not(:has(.is-hit)), .is-searching .cdr-winner:not(:has(.is-hit)) { opacity: .32; }
+.is-searching .cdr-team.is-hit, .is-searching tr.is-hit { background: #FFF1BF; }
+.cdr-winner .cdr-team.is-hit, .cdr-winner .cdr-team.is-path { background: none; color: var(--cdr-gold); }
+
+.cdr-scroll {
+  position: absolute; top: 8px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px;
+  border: 1px solid var(--line); border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(17, 27, 43, .15);
+  font-size: 20px; line-height: 1; color: var(--text); cursor: pointer;
+}
+.cdr-scroll--prev { left: 6px; }
+.cdr-scroll--next { right: 6px; }
+
+/* ---------- Por rondas ---------- */
+.cdr-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.cdr-tabs::-webkit-scrollbar { display: none; }
+.cdr-tab {
+  flex: none; margin-bottom: -1px; padding: 10px 14px; border: 0; border-bottom: 3px solid transparent; background: none;
+  font-size: 13px; font-weight: 700; color: var(--text-2); cursor: pointer;
+}
+.cdr-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--red); }
+.cdr-rounds__title { display: flex; align-items: center; gap: 8px; margin: 20px 0 14px; font-size: 18px; font-weight: 700; }
+.cdr-rounds__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.cdr-rounds .cdr-team { min-height: 46px; font-size: 13px; }
+
+/* ---------- Liguilla ---------- */
+.cdr-section__title { margin: 36px 0 14px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.cdr-league .cdr-section__title:first-child { margin-top: 8px; }
+.cdr-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.cdr-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cdr-table th, .cdr-table td { padding: 11px 12px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cdr-table thead th { background: var(--gray-bg); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.cdr-table abbr { text-decoration: none; }
+.cdr-table tbody tr:last-child > * { border-bottom: 0; }
+.cdr-table .cdr-table__name { text-align: left; width: 100%; white-space: normal; font-weight: 600; }
+.cdr-table__pts { font-weight: 800; }
+.cdr-pos { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gray-chip); font-weight: 700; }
+.cdr-table tr.is-first .cdr-pos { background: var(--navy); color: #fff; }
+.cdr-days { display: grid; gap: 22px; }
+.cdr-day__title { margin-bottom: 10px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+
+/* ---------- Notas, cabezas de serie y leyenda ---------- */
+.cdr-notes { margin-top: 28px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: #fff; }
+.cdr-notes summary {
+  display: flex; align-items: center; gap: 10px; padding: 14px 18px; cursor: pointer; list-style: none;
+  font-size: 15px; font-weight: 700;
+}
+.cdr-notes summary::-webkit-details-marker { display: none; }
+.cdr-notes summary::after { content: "⌄"; margin-left: auto; font-size: 18px; line-height: 1; color: var(--text-2); transition: transform .2s; }
+.cdr-notes[open] summary::after { transform: rotate(180deg); }
+.cdr-notes summary svg { color: var(--red); }
+.cdr-notes__body { padding: 0 18px 18px 46px; font-size: 14px; line-height: 1.6; color: var(--text-3); }
+.cdr-notes__body p + p { margin-top: 10px; }
+.cdr-notes__body a { color: var(--red); text-decoration: underline; }
+.cdr-notes__body a { overflow-wrap: anywhere; }
+.cdr-notes__aviso { padding: 10px 12px; border-left: 3px solid var(--red); border-radius: 6px; background: var(--red-soft); color: var(--ink); font-weight: 600; }
+.cdr-seeds__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cdr-seeds__item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.cdr-seeds__name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cdr-seeds__pts { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.cdr-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; font-size: 12px; color: var(--text-2); }
+.cdr-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.cdr-legend__win { display: inline-block; width: 3px; height: 14px; border-radius: 2px; background: var(--red); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .cdr-match, .cdr-team, .cdr-notes summary::after { transition: none; }
+  .cdr-bracket { scroll-behavior: auto; }
+}
+
+@media (max-width: 860px) {
+  .cdr-picker__label { min-width: 0; }
+  .cdr-toolbar__actions { margin-left: 0; }
+  .cdr-search { flex-basis: 100%; max-width: none; order: 3; }
+  .cdr-toolbar__status { order: 4; }
+  .cdr-champion { padding: 16px 18px; }
+  .cdr-champion__name { font-size: 18px; }
+}
+@media (max-width: 640px) {
+  .cdr-icon-btn span { display: none; }
+  .cdr-icon-btn { padding: 8px 10px; }
+  .cdr-rounds__grid { grid-template-columns: minmax(0, 1fr); }
+  .cdr-notes__body { padding-left: 18px; }
+  .cdr-table th, .cdr-table td { padding: 9px 8px; }
+}
+
+@media (max-width:640px){
+  .cdr-table .cdr-insc__fed{display:none}
+}
+/* Imprimir el cuadro: solo la sección de cuadros, sin cabecera ni pie de la web */
+@media print{
+  body.cdr-imprimir .nav,body.cdr-imprimir .topo,body.cdr-imprimir main>.band:not(.cp-datos-band),
+  body.cdr-imprimir .cp-datos>:not(#cuadros){display:none!important}
+  .cp-subnav,.cdr-picker,.cdr-toolbar,.cdr-scroll,.cdr-legend,.cdr-filtro{display:none!important}
+  .cdr-bracket{display:grid;overflow:visible;background:none;border:0;padding:0;grid-template-columns:repeat(var(--cdr-cols,4),minmax(0,1fr))}
+  .cdr-bracket .cdr-col{animation:none}
+  .cdr-bracket-wrap.has-more::after{display:none}
+  .cdr-match,.cdr-winner{box-shadow:none;break-inside:avoid}
+  .cdr-winner{background:#fff;color:#000;border:2px solid #000}
+  .cdr-winner .cdr-team{color:#000}
+  .cdr-champion{background:#fff;color:#000;border:2px solid #000}
+  .cdr-champion__final{color:#333}
+  .cdr-notes{break-inside:avoid}
+}
+
+/* ---------- Móvil ---------- */
+.cp-solo-movil{display:none}
+@media (max-width:1000px){
+  .cp-body,.cp-ficha-body{grid-template-columns:minmax(0,1fr)}
+  /* primero las pruebas; la temporada pasa a los filtros y los documentos van detrás */
+  .cp-body .cp-side{position:static;order:2}
+  .cp-side .cp-anio{display:none}
+  .cp-solo-movil{display:flex}
+  .cp-mapa{display:none}
+  .cp-sec-jugados .cp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cp-lista{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cp-ficha-in{grid-template-columns:minmax(0,1fr) 200px;gap:28px}
+}
+@media (max-width:760px){
+  .cp-hero{padding-top:28px}
+  .cp-stats li{flex:1;min-width:0;padding:10px 12px}
+  .cp-stats b{font-size:24px}
+  .cp-grid,.cp-sec-jugados .cp-grid,.cp-lista{grid-template-columns:minmax(0,1fr)}
+  .cp-regla{padding:8px 6px 10px}.cp-regla-dias{font-size:8.5px}.cp-barra{font-size:0;padding:0}
+  .cp-q,.cp-q input{width:100%}
+  .cp-tools-r{width:100%}
+  .cp-t{grid-template-columns:96px minmax(0,1fr)}
+  .cp-ficha-in{grid-template-columns:minmax(0,1fr)}
+  .cp-ficha-cartel{max-width:240px;transform:none;order:-1}
+  .cp-cd-xl b{font-size:26px}
+}
+
+/* ---------- Horarios y resultados en filas (una por partido, en vez de una tarjeta) ---------- */
+.cdr-lista{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.cdr-fila{display:grid;grid-template-columns:52px minmax(0,1.15fr) minmax(0,1fr) 92px minmax(0,1fr) minmax(0,.8fr);align-items:center;gap:12px;padding:8px 14px;font-size:14px;line-height:1.3}
+.cdr-fila+.cdr-fila{border-top:1px solid var(--line)}
+.cdr-fila:nth-child(even){background:#fafafa}
+.cdr-fila[hidden]{display:none}
+.cdr-fila__h{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cdr-fila__ctx{min-width:0;font-size:12.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdr-fila__p{min-width:0;display:flex;flex-direction:column;font-weight:600;color:var(--ink)}
+.cdr-fila__p>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdr-fila__p1{text-align:right}
+.cdr-fila__p.is-winner{font-weight:800}
+.cdr-fila__p.is-winner>span:first-child::before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 2px 0;border-radius:50%;background:var(--red);vertical-align:middle}
+.cdr-fila__p2.is-winner>span:first-child::before{margin:0 6px 2px 0}
+.cdr-fila__p.is-loser{color:var(--text-2);font-weight:500}
+.cdr-fila__p.is-empty{color:var(--text-2);font-style:italic;font-weight:500}
+.cdr-fila__s{justify-self:center;display:flex;flex-direction:column;align-items:center;min-width:64px;padding:4px 8px;border-radius:8px;background:var(--ink);color:#fff;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+.cdr-fila__s small{font-size:10.5px;font-weight:700;opacity:.8}
+.cdr-fila__s.is-vs{background:transparent;color:var(--text-2);font-weight:700;text-transform:uppercase;font-size:11.5px}
+.cdr-fila__w{min-width:0;display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:12.5px;color:var(--text-2)}
+.cdr-fila__w>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdr-lista--res .cdr-fila{grid-template-columns:96px minmax(0,.9fr) minmax(0,1fr) 92px minmax(0,1fr)}
+.cdr-lista--res .cdr-fila__w{display:none}
+.cdr-lista--res .cdr-fila__h{font-size:13px}
+@media (max-width:760px){
+  .cdr-fila,.cdr-lista--res .cdr-fila{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"h ctx ctx" "p1 s p2" "w w w";row-gap:6px;column-gap:10px;padding:10px 12px}
+  .cdr-fila__h{grid-area:h}.cdr-fila__ctx{grid-area:ctx;text-align:right}
+  .cdr-fila__p1{grid-area:p1}.cdr-fila__s{grid-area:s}.cdr-fila__p2{grid-area:p2}
+  .cdr-fila__w{grid-area:w;justify-content:flex-start}
+  .cdr-fila__w:empty,.cdr-fila.is-done .cdr-fila__w{display:none}
+  .cdr-fila__p>span{white-space:normal;overflow-wrap:anywhere}
+  .cdr-fila__p{font-size:13.5px}
+}
+
+/* ---------- Horarios (por día) y resultados (por cuadro) plegables ---------- */
+.cdr-plega-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cdr-plega-h .cp-h{margin-bottom:0}
+.cdr-plega-h--sub{margin-top:28px;margin-bottom:12px}
+.cdr-plega-h--sub .cdr-section__title{margin:0}
+.cdr-plega-todo{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+.cdr-plega-todo:hover{border-color:var(--ink)}
+.cdr-plegables{display:grid;gap:10px;margin-top:16px}
+.cdr-plega-h--sub+.cdr-plegables{margin-top:0}
+.cdr-plega>summary{display:flex;align-items:center;gap:14px;padding:12px 14px 12px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;list-style:none;transition:border-color .15s,box-shadow .15s}
+.cdr-plega>summary::-webkit-details-marker{display:none}
+.cdr-plega>summary:hover{border-color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.cdr-plega>summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.cdr-plega__ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--gray-chip);color:var(--ink)}
+.cdr-plega__ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cdr-plega__t{min-width:0;display:flex;flex-direction:column;gap:2px}
+.cdr-plega__t b{font-size:15px;font-weight:800;color:var(--ink)}
+.cdr-plega__t small{font-size:12.5px;color:var(--text-2)}
+.cdr-plega__t em{font-style:normal;font-weight:700;color:var(--red)}
+/* El botón de la derecha: «Ver» con flecha abajo; abierto, «Ocultar» con la flecha arriba */
+.cdr-plega__btn{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:800}
+.cdr-plega__btn::before{content:"Ver"}
+.cdr-plega__btn::after{content:"";width:7px;height:7px;margin-top:-4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+.cdr-plega[open]>summary{border-radius:14px 14px 0 0;border-color:var(--ink);border-bottom-color:var(--line)}
+.cdr-plega[open]>summary .cdr-plega__ic{background:var(--ink);color:#fff}
+.cdr-plega[open] .cdr-plega__btn{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cdr-plega[open] .cdr-plega__btn::before{content:"Ocultar"}
+.cdr-plega[open] .cdr-plega__btn::after{transform:rotate(-135deg);margin-top:4px}
+.cdr-plega>.cdr-lista{border-top:0;border-color:var(--ink);border-radius:0 0 14px 14px}
+.cdr-plega[open]>.cdr-lista{animation:cdr-abre .2s ease-out}
+@keyframes cdr-abre{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cdr-plega[open]>.cdr-lista{animation:none}.cdr-plega__btn::after{transition:none}}
+@media (max-width:760px){
+  .cdr-plega__ic{display:none}
+  .cdr-plega__btn{padding:7px 10px}
+  .cdr-plega__btn::before{content:none}
+  .cdr-plega[open] .cdr-plega__btn::before{content:none}
+}

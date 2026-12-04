@@ -1,0 +1,294 @@
+// Páginas de competición (calendario, campeonatos y ficha de torneo): filtros en el navegador, cuentas atrás del plazo
+// de inscripción, cambio de temporada y botón «Compartir». El HTML llega completo del servidor: sin JS se ve todo.
+(() => {
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  // ---------- Temporada: cambia de año al elegirlo ----------
+  $$('select[data-autoenvio]').forEach(s => s.addEventListener('change', () => s.form.submit()));
+
+  // ---------- Filtros: categoría, tipo, federación, texto y «solo por celebrar» ----------
+  // Los elementos llevan data-cat, data-tipo, data-fed, data-estado y data-q; cada grupo (mes o sección) se oculta si se queda
+  // vacío. El estado de los filtros se guarda en la dirección (?cat=&tipo=&fed=&q=&pend=1) para poder compartirla.
+  const zona = document.querySelector('[data-filtrable]');
+  if (zona) {
+    // se vuelven a leer cuando llega contenido nuevo (los inscritos de la ficha se cargan aparte)
+    let items = [], grupos = [];
+    const leer = () => {
+      items = $$('[data-item]', zona).map(el => ({ el, cat: el.dataset.cat, tipo: el.dataset.tipo || '', fed: el.dataset.fed || '', estado: el.dataset.estado, q: norm(el.dataset.q) }));
+      grupos = $$('[data-grupo]', zona);
+    };
+    leer();
+    const q = zona.querySelector('[data-f-q]'), pend = zona.querySelector('[data-f-pend]');
+    const status = zona.querySelector('[data-f-status]'), vacio = zona.querySelector('[data-f-vacio]');
+    const f = { cat: '', tipo: '', fed: '', q: '', pend: false };
+    const conFed = !!zona.querySelector('[data-f-fed]');
+
+    const pulsa = (attr, val) => $$(`[${attr}]`, zona).forEach(b => b.setAttribute('aria-pressed', b.getAttribute(attr) === val));
+    const aplicar = (guardar = true) => {
+      const palabras = norm(f.q).split(/\s+/).filter(Boolean);
+      let n = 0;
+      items.forEach(it => {
+        const on = (!f.cat || it.cat === f.cat) && (!f.tipo || it.tipo === f.tipo) && (!f.fed || it.fed === f.fed)
+          && (!f.pend || it.estado !== 'finalizada') && palabras.every(w => it.q.includes(w));
+        it.el.hidden = !on;
+        if (on) n++;
+      });
+      // barras de la regla de cada mes: se ven si se ve su tarjeta
+      const visibles = new Set(items.filter(it => !it.el.hidden).map(it => it.el.dataset.id));
+      $$('[data-barra]', zona).forEach(b => { b.hidden = !visibles.has(b.dataset.barra); });
+      grupos.forEach(g => {
+        const vis = $$('[data-item]', g).filter(el => !el.hidden).length;
+        g.hidden = vis === 0;
+        const c = g.querySelector('[data-grupo-n]');
+        if (c) c.textContent = /\d+ prueba/.test(c.textContent) || c.dataset.pal ? `${vis} ${vis === 1 ? 'prueba' : 'pruebas'}` : vis;
+      });
+      const filtrando = f.cat || f.tipo || f.fed || f.q || f.pend;
+      // resultados plegados por cuadro: al filtrar se abren los que tienen algo
+      if (filtrando) $$('details[data-grupo]', zona).forEach(d => { if (!d.hidden) d.open = true; });
+      if (vacio) vacio.hidden = n > 0 || !items.length;
+      if (status) status.textContent = filtrando ? `${n} de ${items.length} con estos filtros.` : '';
+      if (guardar) {
+        const u = new URL(location.href);
+        // ?fed= solo es un filtro donde hay chips de federación (en los calendarios territoriales elige la federación)
+        [['cat', f.cat], ['tipo', f.tipo], ...(conFed ? [['fed', f.fed]] : []), ['q', f.q.trim()], ['pend', f.pend ? '1' : '']].forEach(([k, v]) => v ? u.searchParams.set(k, v) : u.searchParams.delete(k));
+        history.replaceState(null, '', u);
+      }
+    };
+    $$('[data-grupo-n]', zona).forEach(c => { if (/prueba/.test(c.textContent)) c.dataset.pal = '1'; });
+
+    zona.addEventListener('click', e => {
+      const b = e.target.closest('[data-f-cat],[data-f-tipo],[data-f-fed],[data-f-limpiar]');
+      if (!b) return;
+      if (b.hasAttribute('data-f-limpiar')) {
+        Object.assign(f, { cat: '', tipo: '', fed: '', q: '', pend: false });
+        if (q) q.value = ''; if (pend) pend.checked = false;
+        pulsa('data-f-cat', ''); pulsa('data-f-tipo', ''); pulsa('data-f-fed', '');
+      } else if (b.hasAttribute('data-f-cat')) { f.cat = b.dataset.fCat; pulsa('data-f-cat', f.cat); }
+      else if (b.hasAttribute('data-f-fed')) { f.fed = b.dataset.fFed; pulsa('data-f-fed', f.fed); }
+      else { f.tipo = b.dataset.fTipo; pulsa('data-f-tipo', f.tipo); }
+      aplicar();
+    });
+    let t;
+    if (q) q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.q = q.value; aplicar(); }, 200); });
+    if (pend) pend.addEventListener('change', () => { f.pend = pend.checked; aplicar(); });
+
+    // filtros que vienen en la dirección
+    const p = new URLSearchParams(location.search);
+    const existe = (attr, v) => v && zona.querySelector(`[${attr}="${CSS.escape(v)}"]`);
+    if (existe('data-f-cat', p.get('cat'))) { f.cat = p.get('cat'); pulsa('data-f-cat', f.cat); }
+    if (existe('data-f-tipo', p.get('tipo'))) { f.tipo = p.get('tipo'); pulsa('data-f-tipo', f.tipo); }
+    if (existe('data-f-fed', p.get('fed'))) { f.fed = p.get('fed'); pulsa('data-f-fed', f.fed); }
+    if (q && p.get('q')) { f.q = q.value = p.get('q'); }
+    if (pend && p.get('pend') === '1') { f.pend = pend.checked = true; }
+    if (f.cat || f.tipo || f.fed || f.q || f.pend) aplicar(false);
+    zona.addEventListener('fep:contenido', () => { leer(); if (f.cat || f.tipo || f.fed || f.q || f.pend) aplicar(false); });
+  }
+
+  // ---------- Inscritos de la ficha: la página sale sin esperarlos y se piden aparte (la API puede tardar) ----------
+  $$('[data-cargar]').filter(sec => sec.dataset.cargar).forEach(async sec => {
+    const fallo = () => {
+      sec.removeAttribute('aria-busy');
+      const p = sec.querySelector('.cdr-cargando');
+      if (p) p.textContent = 'El listado de inscritos no se puede cargar ahora mismo. Prueba a recargar la página en unos minutos.';
+    };
+    try {
+      const r = await fetch(sec.dataset.cargar, { headers: { Accept: 'text/html' } });
+      if (!r.ok) return fallo();
+      const t = document.createElement('template');
+      t.innerHTML = (await r.text()).trim();
+      const nueva = t.content.querySelector('section');
+      if (!nueva) return fallo();
+      sec.replaceWith(nueva);
+      // el número de parejas en el acceso de arriba
+      const n = $$('tr[data-item]', nueva).length, acceso = document.querySelector('.cp-subnav a[href="#inscritos"]');
+      if (acceso && n) acceso.insertAdjacentHTML('beforeend', ` <span class="n">${n}</span>`);
+      nueva.closest('[data-filtrable]')?.dispatchEvent(new Event('fep:contenido'));
+    } catch { fallo(); }
+  });
+
+  // ---------- Inscritos: desplegable de categoría y buscador de equipo/pareja ----------
+  // Con delegación en el documento, porque la sección llega aparte y sustituye a la de «cargando». Oculta con una clase
+  // (no con «hidden») para sumarse, sin pisarse, al filtro común de horarios, resultados e inscritos.
+  const filtrarInscritos = sec => {
+    const sel = sec.querySelector('[data-insc-cat]'), inp = sec.querySelector('[data-insc-q]');
+    const cat = sel ? sel.value : '', palabras = norm(inp ? inp.value : '').split(/\s+/).filter(Boolean);
+    const filas = $$('tr[data-item]', sec);
+    let n = 0;
+    filas.forEach(tr => {
+      const on = (!cat || tr.dataset.cat === cat) && palabras.every(w => norm(tr.dataset.q).includes(w));
+      tr.classList.toggle('is-insc-fuera', !on);
+      if (on && !tr.hidden) n++;
+      // equipos: si lo buscado es un integrante, se abre su lista
+      const det = tr.querySelector('details');
+      if (det && palabras.length) det.open = on && $$('li', det).some(li => palabras.every(w => norm(li.textContent).includes(w)));
+    });
+    $$('[data-insc-g]', sec).forEach(g => {
+      const vis = $$('tr[data-item]', g).filter(tr => !tr.hidden && !tr.classList.contains('is-insc-fuera')).length;
+      g.classList.toggle('is-insc-fuera', vis === 0);
+      const c = g.querySelector('[data-grupo-n]');
+      if (c) c.textContent = vis;
+    });
+    const filtrando = cat || palabras.length, tipo = sec.dataset.insc === 'equipos' ? ['equipo', 'equipos'] : ['pareja', 'parejas'];
+    const st = sec.querySelector('[data-insc-status]'), vacio = sec.querySelector('[data-insc-vacio]');
+    if (st) st.textContent = filtrando ? `${n} de ${filas.length} ${tipo[filas.length === 1 ? 0 : 1]}` : '';
+    if (vacio) vacio.hidden = n > 0;
+  };
+  document.addEventListener('change', e => { const s = e.target.closest('[data-insc-cat]'); if (s) filtrarInscritos(s.closest('[data-insc]')); });
+  let tInsc;
+  document.addEventListener('input', e => {
+    const i = e.target.closest('[data-insc-q]');
+    if (!i) return;
+    clearTimeout(tInsc); tInsc = setTimeout(() => filtrarInscritos(i.closest('[data-insc]')), 150);
+  });
+
+  // ---------- Cuentas atrás hasta el cierre de la inscripción (data-cierre con su zona horaria) ----------
+  const cds = $$('[data-cierre]').map(el => ({ el, fin: new Date(el.dataset.cierre) })).filter(c => !isNaN(c.fin));
+  if (cds.length) {
+    const pad = n => String(n).padStart(2, '0');
+    const tick = () => {
+      const now = Date.now();
+      cds.forEach(({ el, fin }) => {
+        let s = Math.floor((fin - now) / 1000);
+        if (s <= 0) { el.classList.add('cerrado'); el.innerHTML = '<span>Inscripción cerrada</span>'; return; }
+        el.classList.toggle('urgente', s < 86400);
+        const v = { d: Math.floor(s / 86400), h: pad(Math.floor(s % 86400 / 3600)), m: pad(Math.floor(s % 3600 / 60)), s: pad(s % 60) };
+        el.querySelectorAll('[data-u]').forEach(b => { b.textContent = v[b.dataset.u]; });
+      });
+    };
+    tick(); setInterval(tick, 1000);
+  }
+
+  // ---------- Compartir la ficha ----------
+  $$('[data-compartir]').forEach(b => b.addEventListener('click', async () => {
+    const datos = { title: document.title, url: location.href };
+    try {
+      if (navigator.share) { await navigator.share(datos); return; }
+      await navigator.clipboard.writeText(location.href);
+      const txt = b.querySelector('span') || b;
+      const t = txt.textContent; txt.textContent = 'Enlace copiado'; setTimeout(() => { txt.textContent = t; }, 2000);
+    } catch { /* cancelado */ }
+  }));
+
+  // ---------- Cuadros del torneo (diseño de web-fep-002): vista, rondas, búsqueda, recorrido y flechas ----------
+  const cdr = document.getElementById('cuadros');
+  if (cdr) {
+    const bracket = cdr.querySelector('[data-cdr-bracket]'), wrap = cdr.querySelector('[data-cdr-wrap]');
+    const rondas = cdr.querySelector('[data-cdr-rondas]'), buscar = cdr.querySelector('[data-cdr-buscar]');
+    const estado = cdr.querySelector('[data-cdr-estado]');
+    const VISTA = 'fep.cuadro.vista';
+    let vista = 'cuadro';
+    const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const flechas = () => {
+      if (!bracket || !wrap || wrap.hidden) return;
+      const max = bracket.scrollWidth - bracket.clientWidth;
+      wrap.querySelector('.cdr-scroll--prev').hidden = max <= 2 || bracket.scrollLeft <= 2;
+      wrap.querySelector('.cdr-scroll--next').hidden = max <= 2 || bracket.scrollLeft >= max - 2;
+      wrap.classList.toggle('has-more', max > 2 && bracket.scrollLeft < max - 2);
+    };
+    const activa = () => (vista === 'rondas' && rondas ? rondas : bracket) || cdr.querySelector('[data-cdr-zona]');
+
+    const aplicarBusqueda = (desplazar = false) => {
+      const q = norm(buscar ? buscar.value : '').trim();
+      const vistos = new Set();
+      $$('[data-cdr-zona]', cdr).concat($$('.cdr-seeds__list', cdr)).forEach(z => {
+        z.classList.toggle('is-searching', q.length >= 2);
+        $$('[data-k]', z).forEach(el => {
+          const hit = q.length >= 2 && !!el.dataset.k && el.dataset.k.includes(q);
+          el.classList.toggle('is-hit', hit);
+          if (hit && z === activa()) vistos.add(el.dataset.k);
+        });
+      });
+      if (estado) estado.textContent = q.length >= 2 ? (vistos.size ? `${vistos.size} ${vistos.size === 1 ? 'coincidencia' : 'coincidencias'}` : 'Sin coincidencias') : '';
+      if (desplazar && vistos.size) activa().querySelector('.is-hit')?.scrollIntoView({ block: 'center', inline: 'center', behavior: sinMovimiento() ? 'auto' : 'smooth' });
+    };
+
+    const ponerVista = (v, guardar = false) => {
+      if (!rondas || !wrap) return;
+      vista = v;
+      $$('.cdr-seg__btn', cdr).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === v)));
+      wrap.hidden = v !== 'cuadro';
+      rondas.hidden = v !== 'rondas';
+      if (guardar) { try { localStorage.setItem(VISTA, v); } catch { /* sin almacenamiento */ } }
+      if (v === 'cuadro') requestAnimationFrame(flechas);
+      aplicarBusqueda();
+    };
+
+    if (rondas && wrap) {
+      let v = null;
+      try { v = localStorage.getItem(VISTA); } catch { /* almacenamiento bloqueado */ }
+      ponerVista(v === 'cuadro' || v === 'rondas' ? v : (matchMedia('(max-width: 860px)').matches ? 'rondas' : 'cuadro'));
+      $$('.cdr-seg__btn', cdr).forEach(b => b.addEventListener('click', () => ponerVista(b.dataset.vista, true)));
+
+      // pestañas de rondas, con flechas del teclado
+      const tabs = $$('[role="tab"]', rondas);
+      const elegir = (t, foco = false) => {
+        tabs.forEach(x => {
+          const on = x === t;
+          x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1;
+          document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
+        });
+        if (foco) t.focus();
+        aplicarBusqueda();
+      };
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', () => elegir(t));
+        t.addEventListener('keydown', e => {
+          const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+          if (j === undefined) return;
+          e.preventDefault(); elegir(tabs[(j + tabs.length) % tabs.length], true);
+        });
+      });
+    }
+
+    if (bracket && wrap) {
+      // flechas para desplazar el cuadro, y sombra a la derecha mientras quede cuadro por ver
+      $$('.cdr-scroll', wrap).forEach(b => b.addEventListener('click', () => bracket.scrollBy({ left: Number(b.dataset.dir) * bracket.clientWidth * 0.8 })));
+      bracket.addEventListener('scroll', flechas, { passive: true });
+      addEventListener('resize', flechas);
+      flechas();
+
+      // recorrido de una pareja al pasar el ratón (o el foco) por ella
+      const ruta = k => {
+        $$('.is-trace-in,.is-trace-out', bracket).forEach(s => s.classList.remove('is-trace-in', 'is-trace-out'));
+        $$('.is-path', bracket).forEach(f => f.classList.remove('is-path'));
+        bracket.classList.toggle('is-tracing', !!k);
+        if (!k) return;
+        $$(`[data-k="${CSS.escape(k)}"]`, bracket).forEach(f => {
+          f.classList.add('is-path');
+          const slot = f.closest('.cdr-slot');
+          if (!slot) return;
+          slot.classList.add('is-trace-in');
+          if (f.classList.contains('is-winner')) slot.classList.add('is-trace-out');
+        });
+      };
+      bracket.addEventListener('pointerover', e => ruta(e.target.closest('[data-k]')?.dataset.k || null));
+      bracket.addEventListener('pointerleave', () => ruta(null));
+      bracket.addEventListener('focusout', () => ruta(null));
+    }
+
+    if (buscar) {
+      let t;
+      buscar.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => aplicarBusqueda(true), 150); });
+    }
+
+    // horarios y resultados plegables: «Desplegar todo» / «Plegar todo» (sin JS el botón no sale)
+    $$('[data-plegar-todo]').forEach(b => {
+      const caja = b.closest('.cdr-plega-h').nextElementSibling;
+      const dets = () => $$('details.cdr-plega', caja).filter(d => !d.hidden);
+      const texto = () => { b.textContent = dets().every(d => d.open) ? 'Plegar todo' : 'Desplegar todo'; };
+      b.hidden = false;
+      texto();
+      b.addEventListener('click', () => { const abrir = !dets().every(d => d.open); dets().forEach(d => { d.open = abrir; }); texto(); });
+      caja.addEventListener('toggle', texto, true);
+    });
+
+    // imprimir solo el cuadro
+    cdr.querySelector('[data-cdr-imprimir]')?.addEventListener('click', () => {
+      document.body.classList.add('cdr-imprimir');
+      addEventListener('afterprint', () => document.body.classList.remove('cdr-imprimir'), { once: true });
+      print();
+    });
+  }
+})();

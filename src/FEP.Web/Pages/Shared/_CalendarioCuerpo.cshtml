@@ -1,0 +1,281 @@
+@* Cuerpo común de los calendarios (FEP, federación territorial, menores y veteranos FFAA): columna lateral con la
+   temporada, la federación, los documentos y el mapa de meses; y las pruebas por meses con su regla de días y filtros. *@
+@model FEP.Web.Competicion.VistaCalendario
+@using FEP.Web.Competicion
+@{
+    var p = Model.Pagina;
+    var fed = Model.Federacion;
+}
+<div class="band b-white">
+<div class="wrap cp-body">
+@if (p is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>El calendario no está disponible ahora mismo</h2>
+    <p>Prueba de nuevo en unos minutos o consúltalo en la web actual.</p>
+    <a class="btn btn-red btn-sm" href="@Model.WebActual">Ver el calendario en la web actual</a>
+  </div>
+}
+else
+{
+  <aside class="cp-side" aria-label="Temporada y documentos">
+    <form class="cp-box cp-anio" method="get" action="@Model.Accion">
+      @if (fed is not null && Model.Federaciones is { } feds)
+      {
+        <label for="cpFed">Federación</label>
+        <div class="cp-sel cp-sel-fed">
+          <select id="cpFed" name="fed" data-autoenvio>
+          @foreach (var f in feds)
+          {
+            <option value="@f.Id" selected="@(f.Id == fed.Id)">@Federaciones.NombreCorto(f)</option>
+          }
+          </select>
+        </div>
+      }
+      <label for="cpAnio">Temporada</label>
+      <div class="cp-sel">
+        <select id="cpAnio" name="anio" data-autoenvio>
+        @foreach (var a in p.Anios)
+        {
+          <option value="@a" selected="@(a == p.Anio)">@a</option>
+        }
+        </select>
+        <noscript><button class="btn btn-red btn-sm" type="submit">Ver</button></noscript>
+      </div>
+    </form>
+
+    @if (fed is not null)
+    {
+      <div class="cp-box cp-fed">
+        @if (!string.IsNullOrWhiteSpace(fed.BanderaUrl))
+        {
+          <img src="@fed.BanderaUrl" alt="" width="56" height="56" loading="lazy" onerror="this.remove()">
+        }
+        <div>
+          <b>@Federaciones.Nombre(fed)</b>
+          <small>Organiza y publica este calendario. Inscripciones, horarios y resultados, en su web.</small>
+          @if (!string.IsNullOrWhiteSpace(fed.Web))
+          {
+            <a href="@fed.Web" rel="noopener">Web de la federación <span aria-hidden="true">↗</span></a>
+          }
+        </div>
+      </div>
+    }
+
+    @if (p.DocumentosDeLaTemporada is { } d && (d.CalendarioUrl ?? d.LicitacionUrl ?? d.CalendarioLicitacionUrl) is not null)
+    {
+      <div class="cp-box">
+        <h2 class="cp-box-h">Documentos</h2>
+        <ul class="cp-docs">
+        @if (d.CalendarioUrl is { } cu)
+        {
+          <li><a href="@cu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Calendario oficial</b>@if (d.Actualizado is { } act) {<small>Actualizado el @act.ToString("d 'de' MMMM 'de' yyyy", Formato.Es)</small>}</span></a></li>
+        }
+        @if (d.LicitacionUrl is { } lu)
+        {
+          <li><a href="@lu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>@(p.Tentativo ? $"Calendario tentativo {p.Anio}" : "Calendario en licitación")</b><small>@(p.Tentativo ? "PDF de las pruebas en licitación" : "Pruebas de la próxima temporada")</small></span></a></li>
+        }
+        @if (d.CalendarioLicitacionUrl is { } bu)
+        {
+          <li><a href="@bu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Bases de licitación</b><small>Requisitos para organizar</small></span></a></li>
+        }
+        </ul>
+      </div>
+    }
+
+    @if (p.SolicitudAbierta)
+    {
+      <a class="cp-box cp-licita" href="@Formato.OrganizarTorneo">
+        <small>Convocatoria abierta</small>
+        <b>¿Quieres organizar una prueba?</b>
+        <span>Presenta la solicitud de tu club o federación para el calendario de la próxima temporada.</span>
+        <em>Solicitar la organización →</em>
+      </a>
+    }
+
+    @if (Model.SinCalendario is { Count: > 0 } sinCal)
+    {
+      <div class="cp-box cp-sincal">
+        <h2 class="cp-box-h">Calendario en su web</h2>
+        <p>Estas federaciones no han cargado sus pruebas de @p.Anio en la FEP. Consúltalas en su web:</p>
+        <ul>
+        @foreach (var f in sinCal)
+        {
+          <li>@if (!string.IsNullOrWhiteSpace(f.Web)) {<a href="@f.Web" rel="noopener">@Federaciones.NombreCorto(f) <span aria-hidden="true">↗</span></a>} else {<span>@Federaciones.NombreCorto(f)</span>}</li>
+        }
+        </ul>
+      </div>
+    }
+
+    @if (p.Meses.Count > 0)
+    {
+      <nav class="cp-box cp-mapa" aria-label="Meses">
+        <h2 class="cp-box-h">Mapa de la temporada</h2>
+        <ol>
+        @foreach (var m in p.Meses)
+        {
+          <li><a href="#m-@m.Clave"><span>@m.Nombre.Split(' ')[0]</span><b>@m.Pruebas.Count</b></a></li>
+        }
+        @if (p.PorConfirmar.Count > 0)
+        {
+          <li><a href="#m-por-confirmar"><span>Por confirmar</span><b>@p.PorConfirmar.Count</b></a></li>
+        }
+        </ol>
+      </nav>
+    }
+  </aside>
+
+  <div class="cp-main" data-filtrable>
+    <div class="cp-tools" role="search">
+      <form class="cp-anio-in cp-solo-movil" method="get" action="@Model.Accion">
+        @if (fed is not null && Model.Federaciones is { } fedsM)
+        {
+          <label for="cpFedM">Federación</label>
+          <select id="cpFedM" name="fed" data-autoenvio>
+          @foreach (var f in fedsM)
+          {
+            <option value="@f.Id" selected="@(f.Id == fed.Id)">@Federaciones.NombreCorto(f)</option>
+          }
+          </select>
+        }
+        <label for="cpAnioM">Temporada</label>
+        <select id="cpAnioM" name="anio" data-autoenvio>
+        @foreach (var a in p.Anios)
+        {
+          <option value="@a" selected="@(a == p.Anio)">@a</option>
+        }
+        </select>
+        <noscript><button class="btn btn-red btn-sm" type="submit">Ver</button></noscript>
+      </form>
+      @if (Model.ChipsPorFederacion)
+      {
+        @if (p.PorFederacion.Count > 1)
+        {
+          <div class="cp-chips" role="group" aria-label="Federación">
+            <button type="button" data-f-fed="" aria-pressed="true">Todas <span class="n">@p.Total</span></button>
+            @foreach (var (clave, territorio, n) in p.PorFederacion)
+            {
+              <button type="button" data-f-fed="@clave" aria-pressed="false">@territorio <span class="n">@n</span></button>
+            }
+          </div>
+        }
+      }
+      else if (Formato.OrdenCategorias.Count(c => p.PorCategoria[c] > 0) > 1)
+      {
+        <div class="cp-chips" role="group" aria-label="Categoría">
+          <button type="button" data-f-cat="" aria-pressed="true">Todas <span class="n">@p.Total</span></button>
+          @foreach (var c in Formato.OrdenCategorias.Where(c => p.PorCategoria[c] > 0))
+          {
+            <button type="button" data-f-cat="@c" aria-pressed="false"><i class="dot @Formato.Etiquetas[c].Clase" aria-hidden="true"></i>@Formato.Etiquetas[c].Texto <span class="n">@p.PorCategoria[c]</span></button>
+          }
+        </div>
+      }
+      <div class="cp-tools-r">
+        <label class="cp-q"><span class="sr">Buscar prueba o sede</span>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input type="search" data-f-q placeholder="Prueba o sede" autocomplete="off"></label>
+        @if (!p.Tentativo && p.Pendientes > 0 && p.Pendientes < p.Total)
+        {
+          <label class="cp-check"><input type="checkbox" data-f-pend> Solo por celebrar</label>
+        }
+      </div>
+    </div>
+    <p class="cp-status" role="status" data-f-status></p>
+    @if (Model.SinRespuesta > 0)
+    {
+      <p class="cp-aviso" role="note">@(Model.SinRespuesta == 1 ? "El calendario de una federación no ha podido cargarse" : $"Los calendarios de {Model.SinRespuesta} federaciones no han podido cargarse") ahora mismo: vuelve a intentarlo en unos minutos.</p>
+    }
+    @if (Model.Aviso is { } aviso)
+    {
+      <details class="cp-aviso cp-norma">
+        <summary><b>@aviso.Titulo</b></summary>
+        @foreach (var parrafo in aviso.Parrafos)
+        {
+          <p>@parrafo</p>
+        }
+      </details>
+    }
+    @if (p.Tentativo)
+    {
+      <div class="cp-aviso cp-tentativo" role="note">
+        <b>Calendario tentativo @p.Anio</b>
+        <p>Estas pruebas están en licitación: las fechas son las previstas y las sedes se conocerán cuando se adjudiquen. El calendario oficial se publicará entonces.</p>
+        <div class="cp-t-cta">
+          @if (p.DocumentosDeLaTemporada?.LicitacionUrl is { } lic) {<a class="btn btn-red btn-sm" href="@lic">Calendario tentativo (PDF)</a>}
+          @if (p.DocumentosDeLaTemporada?.CalendarioLicitacionUrl is { } bases) {<a class="btn btn-line btn-sm" href="@bases">Bases de licitación</a>}
+          @if (p.SolicitudAbierta) {<a class="btn btn-line btn-sm" href="@Formato.OrganizarTorneo">Solicitar la organización</a>}
+        </div>
+      </div>
+    }
+
+    @if (p.Total == 0)
+    {
+      @if (fed is not null)
+      {
+        <div class="cp-empty cp-empty-fed">
+          <p>La @Federaciones.Nombre(fed) no ha cargado todavía sus pruebas de @p.Anio en la FEP.@(string.IsNullOrWhiteSpace(fed.Web) ? "" : " Su calendario está en su propia web.")</p>
+          @if (!string.IsNullOrWhiteSpace(fed.Web))
+          {
+            <a class="btn btn-red btn-sm" href="@fed.Web" rel="noopener">Ver el calendario en su web ↗</a>
+          }
+        </div>
+      }
+      else
+      {
+        <p class="cp-empty">Todavía no hay pruebas publicadas para @p.Anio.</p>
+      }
+    }
+    @foreach (var m in p.Meses)
+    {
+      <section class="cp-mes" id="m-@m.Clave" data-grupo aria-labelledby="h-@m.Clave">
+        <h2 class="cp-mes-h" id="h-@m.Clave">@m.Nombre <small data-grupo-n>@m.Pruebas.Count @(m.Pruebas.Count == 1 ? "prueba" : "pruebas")</small></h2>
+        @* Regla del mes: un día por columna (fines de semana sombreados) y cada prueba como una barra de su color. *@
+        <div class="cp-regla" style="--dias:@m.DiasDelMes;--carriles:@m.Carriles" aria-hidden="true">
+          <div class="cp-regla-dias">
+          @for (var dia = 1; dia <= m.DiasDelMes; dia++)
+          {
+            <span class="@(m.FinesDeSemana.Contains(dia) ? "fs" : null) @(m.Hoy == dia ? "hoy" : null)">@dia</span>
+          }
+          </div>
+          <div class="cp-regla-barras">
+          @foreach (var b in m.Barras)
+          {
+            var estilo = $"--d:{b.Desde};--h:{b.Hasta};--r:{b.Carril}";
+            var titulo = b.Prueba.Federacion is { } bf ? $"{bf} · {b.Prueba.Nombre}" : b.Prueba.Nombre;
+            if (b.Prueba.Enlace is { } be)
+            {
+              <a class="cp-barra @b.Prueba.Etiqueta.Clase is-@b.Prueba.Estado" style="@estilo" href="@be" tabindex="-1" data-barra="@b.Prueba.Id" title="@titulo"><span>@titulo</span></a>
+            }
+            else
+            {
+              <span class="cp-barra @b.Prueba.Etiqueta.Clase is-@b.Prueba.Estado" style="@estilo" data-barra="@b.Prueba.Id" title="@titulo"><span>@titulo</span></span>
+            }
+          }
+          </div>
+        </div>
+        <ol class="cp-lista">
+        @foreach (var f in m.Pruebas)
+        {
+          @await Html.PartialAsync("_PruebaCalendario", f)
+        }
+        </ol>
+      </section>
+    }
+    @if (p.PorConfirmar.Count > 0)
+    {
+      <section class="cp-mes" id="m-por-confirmar" data-grupo aria-labelledby="h-por-confirmar">
+        <h2 class="cp-mes-h" id="h-por-confirmar">Fecha y sede por confirmar <small data-grupo-n>@p.PorConfirmar.Count @(p.PorConfirmar.Count == 1 ? "prueba" : "pruebas")</small></h2>
+        <ol class="cp-lista">
+        @foreach (var f in p.PorConfirmar)
+        {
+          @await Html.PartialAsync("_PruebaCalendario", f with { Dias = "Por fijar", Mes = $"{p.Anio}" })
+        }
+        </ol>
+      </section>
+    }
+    <p class="cp-empty" data-f-vacio hidden>No hay pruebas con estos filtros. <button type="button" class="cp-link" data-f-limpiar>Quitar los filtros</button></p>
+    <p class="cp-nota">@(fed is null && !Model.ChipsPorFederacion ? "Las fechas y sedes pueden cambiar. El documento de referencia es el calendario oficial en PDF." : "Las fechas y sedes las publica cada federación territorial y pueden cambiar: confírmalas en su web.")</p>
+  </div>
+}
+</div>
+</div>

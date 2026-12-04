@@ -1,0 +1,51 @@
+@model FEP.Web.Competicion.PruebaFila
+@* Tarjeta de una prueba del calendario: arriba el cartel oficial de su torneo (o el logo de la FEP) con la fecha grande;
+   abajo el nombre, la sede y, si la inscripción está abierta, su cuenta atrás. Toda la tarjeta lleva a la ficha. *@
+<li class="cp-pc is-@Model.Estado @Model.Etiqueta.Clase@(Model.Cartel is null ? " sin-cartel" : "")" data-item data-id="@Model.Id" data-cat="@Model.Cat" data-estado="@Model.Estado" data-fed="@Model.Fed" data-q="@($"{Model.Nombre} {Model.Sede} {Model.Categoria} {Model.Federacion}")">
+  <div class="cp-pc-vis">
+    @if (Model.Cartel is { } c)
+    {
+      <img class="cp-pc-bg" src="@c" alt="" loading="lazy" aria-hidden="true">
+      <img class="cp-pc-img" src="@c" alt="" loading="lazy" onerror="this.closest('.cp-pc').classList.add('sin-cartel')">
+    }
+    <img class="cp-pc-logo" src="assets/img/logo-fep-negativo.svg" alt="" aria-hidden="true">
+    <div class="cp-pc-fecha"><b>@Model.Dias</b><small>@Model.Mes</small>@if (Model.DiaSemana is { } ds) {<i>@ds</i>}</div>
+    @if (Model.Cuando is { } cuando)
+    {
+      <span class="cp-pc-cuando is-@Model.Estado@(cuando == "Tentativa" ? " is-tentativa" : "")">@cuando</span>
+    }
+  </div>
+  <div class="cp-pc-in">
+    <div class="cp-pc-tags">
+      @if (Model.Federacion is { } fd) {<span class="tag cp-tag-fed">@fd</span>}
+      <span class="tag @Model.Etiqueta.Clase">@(Model.Categoria ?? Model.Etiqueta.Texto)</span>
+      @if (Model.Puntuable) {<span class="tag cp-tag-punt" title="Puntúa para el ranking FEP">Puntuable FEP</span>}
+    </div>
+    @if (Model.Enlace is { } e)
+    {
+      <h3><a href="@e">@Model.Nombre</a></h3>
+    }
+    else
+    {
+      <h3>@Model.Nombre</h3>
+    }
+    @if (Model.Sede is { } s)
+    {
+      <p class="cp-sede"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>@s</p>
+    }
+    @if (Model.Cierre is { } cierre)
+    {
+      <div class="cp-cd" data-cierre="@cierre"><span>Inscripción · cierra en</span><b data-u="d">–</b><small>d</small><b data-u="h">–</b><small>h</small><b data-u="m">–</b><small>min</small></div>
+    }
+    @if (Model.Accesos.Count > 0)
+    {
+      <nav class="cp-accesos" aria-label="Datos de @Model.Nombre">
+        @foreach (var (texto, enlace) in Model.Accesos) {<a href="@enlace">@texto</a>}
+      </nav>
+    }
+    @if (Model.Enlace is not null)
+    {
+      <span class="cp-pc-go" aria-hidden="true">Ver la ficha <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    }
+  </div>
+</li>

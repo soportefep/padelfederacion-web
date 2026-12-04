@@ -190,23 +190,32 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hero h1 .l1{display:block;font-weight:300;font-size:clamp(30px,3.6vw,52px);letter-spacing:2px}
 .hero h1 .l2{display:block;font-weight:800;font-size:clamp(58px,8.6vw,128px);letter-spacing:-.5px}
 .hero h1 .l3{display:block;font-weight:500;font-size:clamp(28px,3.4vw,48px);letter-spacing:3px;color:var(--gold)}
+/* Titular de una noticia (destacados que vienen de la API): un solo bloque, más contenido y como mucho 3 líneas */
+.hero h1.is-titular{max-width:860px}
+.hero h1 .l0{display:block;font-weight:800;font-size:clamp(34px,4.4vw,66px);line-height:.98;letter-spacing:.2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.hero p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .hero p{max-width:520px;margin:18px 0 26px;color:#d6d6d6;font-size:17px}
 .hero .cta-row{display:flex;gap:12px;flex-wrap:wrap}
-.dots{position:relative;z-index:3;margin-bottom:22px}
-.dots .wrap{display:flex;gap:8px}
-.dots button{width:28px;height:4px;border-radius:4px;background:rgba(255,255,255,.3);transition:.3s}
-.dots button[aria-selected="true"]{width:56px;background:#fff}
-
-/* Tarjetas sobre el hero */
+/* Las 4 noticias del carrusel sobre la portada (sustituyen a los puntos): la activa, con borde dorado y barra de tiempo */
 .over{position:relative;z-index:4;padding-bottom:40px}
-.over .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.oc{position:relative;display:block;height:250px;border-radius:var(--r);overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#111}
+.over .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.oc{position:relative;display:block;width:100%;height:150px;padding:0;border-radius:var(--r);overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#111;color:#fff;text-align:left;opacity:.72;transition:opacity .3s,border-color .3s}
 .oc img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.oc:hover,.oc:focus-visible,.oc.on{opacity:1}
 .oc:hover img{transform:scale(1.05)}
-.oc:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.1) 60%)}
-.oc .chip{position:absolute;top:14px;left:14px;z-index:2}
-.oc h3{position:absolute;left:18px;right:18px;bottom:16px;z-index:2;font-size:17px;font-weight:600;line-height:1.3}
-.oc h3 small{display:block;font-size:12px;color:var(--g400);font-weight:500;margin-bottom:4px}
+.oc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.oc:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.15) 70%)}
+.oc-t{position:absolute;left:16px;right:16px;bottom:14px;z-index:2;font-size:15px;font-weight:600;line-height:1.3}
+.oc-t small{display:block;font-size:12px;color:var(--g400);font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-tt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.oc.on .oc-t small{color:var(--gold)}
+.oc-bar{position:absolute;left:0;right:0;top:0;z-index:3;height:3px;background:rgba(255,255,255,.2)}
+.oc-bar i{display:block;height:100%;width:0;background:var(--gold)}
+.oc.on .oc-bar i{animation:oc-bar var(--hero-ms,7000ms) linear forwards}
+.hero.is-paused .oc.on .oc-bar i{animation-play-state:paused}
+@keyframes oc-bar{to{width:100%}}
+/* Sin animaciones (o carrusel parado): la barra de la activa, llena */
+@media (prefers-reduced-motion:reduce){.oc.on .oc-bar i{width:100%}}
 .play{position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-60%);width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.35)}
 .play svg{width:20px;height:20px;fill:#fff;margin-left:3px}
 
@@ -324,7 +333,43 @@ footer{padding:64px 0 0;background:#000;border-top:1px solid #1a1a1a}
 .legal{border-top:1px solid #1a1a1a;font-size:13px;color:var(--g500)}
 .legal .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:20px;padding-bottom:24px}
 .legal nav{display:flex;gap:18px;flex-wrap:wrap}
-.legal a:hover{color:#fff}
+.legal a:hover,.legal-ck:hover{color:#fff}
+.legal a,.legal-ck{text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:3px}
+.legal-ck{font-size:inherit;color:inherit}
+
+/* Enlace «Saltar al contenido principal»: invisible hasta que llega el foco con el teclado */
+.skip{position:absolute;left:16px;top:-100px;z-index:200;padding:10px 16px;border-radius:8px;background:var(--gold);color:var(--ink);font-weight:700}
+.skip:focus{top:12px}
+main:focus{outline:none}
+
+/* Aviso de cookies (Shared/_BannerCookies.cshtml + assets/js/cookies.js): abajo a la izquierda, sin tapar FEPi */
+.ck{position:fixed;left:24px;bottom:24px;z-index:110;width:min(600px,calc(100% - 48px));color:#fff;
+  background:#141414;border:1px solid rgba(255,255,255,.16);border-radius:var(--r);box-shadow:0 24px 60px -20px rgba(0,0,0,.9)}
+.ck[hidden],.ck [hidden]{display:none}
+.ck-in{padding:22px 24px}
+.ck-t{font-family:"Saira Condensed";font-size:24px;font-weight:800;text-transform:uppercase;line-height:1;margin-bottom:8px}
+.ck-t:focus{outline:none}
+.ck-d{font-size:14px;color:#cfcfcf}
+.ck-d a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.ck-cfg fieldset{border:0;display:grid;gap:10px;margin-top:16px}
+.ck-cat{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.06)}
+.ck-cat b{display:block;font-size:14px}
+.ck-cat small{display:block;font-size:13px;color:#a8a8a8;line-height:1.4}
+.ck-sw{appearance:none;flex:none;width:44px;height:24px;border-radius:24px;background:#4a4a4a;position:relative;cursor:pointer;transition:.2s}
+.ck-sw:before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.ck-sw:checked{background:var(--red)}
+.ck-sw:checked:before{transform:translateX(20px)}
+.ck-sw:disabled{opacity:.55;cursor:not-allowed}
+.ck-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
+/* Aceptar y Rechazar con el mismo peso visual (criterio de la AEPD) */
+.ck-main{background:#fff;color:var(--ink);min-width:120px}.ck-main:hover{background:var(--gold)}
+.ck-cfg-b,.ck-save{border:1.5px solid rgba(255,255,255,.5);margin-right:auto}.ck-cfg-b:hover,.ck-save:hover{background:#fff;color:var(--ink)}
+@media (max-width:640px){
+  .ck{left:8px;bottom:8px;width:calc(100% - 16px)}
+  .ck-in{padding:18px}
+  .ck-acts .btn{flex:1 1 40%}
+  .ck-cfg-b,.ck-save{flex-basis:100%!important;margin-right:0}
+}
 
 /* Menú móvil */
 .drawer{position:fixed;inset:0;z-index:90;visibility:hidden;overflow:hidden}
@@ -359,8 +404,10 @@ footer{padding:64px 0 0;background:#000;border-top:1px solid #1a1a1a}
   .strip .wrap{grid-template-columns:minmax(0,1fr)}
   .strip-c{grid-column:1;justify-content:center}
   .b-light{padding:56px 0}
-  .over .wrap{grid-template-columns:1fr 1fr}
-  .over .oc:nth-child(3){display:none}
+  /* las 4 noticias pasan a una fila que se desliza */
+  .over .wrap{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:38%;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;scrollbar-width:none;padding-top:2px;padding-bottom:2px}
+  .over .wrap::-webkit-scrollbar{display:none}
+  .oc{scroll-snap-align:start}
   .zone{grid-template-columns:1fr}
   .promo{grid-template-columns:1fr}
   .promo .pic{min-height:200px;order:-1}
@@ -395,9 +442,9 @@ footer{padding:64px 0 0;background:#000;border-top:1px solid #1a1a1a}
   .seg button{font-size:12px}
   .hero-c{align-items:flex-end;padding:calc(66.67vw - 34px) 0 24px}
   .over{padding-bottom:24px}
-  .over .wrap{grid-template-columns:1fr;gap:12px}
-  .over .oc:nth-child(2){display:none}
-  .oc{height:200px}
+  .over .wrap{grid-auto-columns:70%;gap:10px;scroll-padding-inline:16px}
+  .oc{height:112px;border-radius:14px}
+  .oc-t{left:12px;right:12px;bottom:10px;font-size:14px}
   .sec{padding:56px 0}
   .sh{flex-wrap:wrap}
   .reel{flex-basis:62%;min-width:0}

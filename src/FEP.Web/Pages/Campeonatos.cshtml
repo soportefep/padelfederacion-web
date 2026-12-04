@@ -1,0 +1,101 @@
+@page "/campeonatos"
+@model FEP.Web.Pages.CampeonatosModel
+@using FEP.Web.Competicion
+@{
+    var p = Model.Pagina;
+    ViewData["Title"] = $"Campeonatos {Model.AnioMostrado} · FEP";
+    ViewData["Descripcion"] = $"Campeonatos de España de pádel {Model.AnioMostrado}: torneos por parejas y por equipos, inscripciones abiertas, fechas, sedes y resultados.";
+    ViewData["ClaseBody"] = "page-cp";
+    var cifras = new List<(string, string)>();
+    if (p is not null)
+    {
+        if (p.Abiertos.Count > 0) { cifras.Add((p.Abiertos.Count.ToString(Formato.Es), "con inscripción abierta")); }
+        if (p.Proximos.Count > 0) { cifras.Add((p.Proximos.Count.ToString(Formato.Es), "próximos o en juego")); }
+        if (p.Jugados.Count > 0) { cifras.Add((p.Jugados.Count.ToString(Formato.Es), p.Jugados.Count == 1 ? "ya jugado" : "ya jugados")); }
+    }
+    var secciones = p is null ? [] : new (string Id, string Titulo, string Texto, IReadOnlyList<TorneoTarjeta> Lista)[]
+    {
+        ("abiertos", "Inscripción abierta", "Apúntate antes de que cierre el plazo. La inscripción se hace en la web actual.", p.Abiertos),
+        ("proximos", "Próximos y en juego", "Con la inscripción ya cerrada, por orden de fecha.", p.Proximos),
+        ("jugados", "Ya jugados", "Del más reciente al más antiguo. En la ficha tienes los cuadros y resultados.", p.Jugados),
+    };
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/competicion.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+@await Html.PartialAsync("_CabeceraCompeticion", ("campeonatos", "Campeonatos", $"Temporada {Model.AnioMostrado}", "Torneos oficiales de la FEP por parejas y por equipos: los que tienen la inscripción abierta, los próximos y en juego y los ya jugados.", (IReadOnlyList<(string, string)>)cifras))
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+@if (p is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>Los campeonatos no están disponibles ahora mismo</h2>
+    <p>Prueba de nuevo en unos minutos o consúltalos en la web actual.</p>
+    <a class="btn btn-red btn-sm" href="https://www.padelfederacion.es/Campeonatos">Ver los campeonatos en la web actual</a>
+  </div>
+}
+else
+{
+  <div class="cp-main" data-filtrable>
+    <div class="cp-tools cp-tools-c" role="search">
+      <form class="cp-anio-in" method="get" action="campeonatos">
+        <label for="cpAnio">Temporada</label>
+        <select id="cpAnio" name="anio" data-autoenvio>
+        @foreach (var a in p.Anios)
+        {
+          <option value="@a" selected="@(a == p.Anio)">@a</option>
+        }
+        </select>
+        <noscript><button class="btn btn-red btn-sm" type="submit">Ver</button></noscript>
+      </form>
+      <div class="cp-chips" role="group" aria-label="Tipo de torneo">
+        <button type="button" data-f-tipo="" aria-pressed="true">Todos</button>
+        @foreach (var (t, texto) in new[] { ("parejas", "Parejas"), ("equipos", "Equipos") }.Where(x => p.PorTipo[x.Item1] > 0))
+        {
+          <button type="button" data-f-tipo="@t" aria-pressed="false">@texto <span class="n">@p.PorTipo[t]</span></button>
+        }
+      </div>
+      <div class="cp-chips" role="group" aria-label="Categoría">
+        <button type="button" data-f-cat="" aria-pressed="true">Todas</button>
+        @foreach (var c in Formato.OrdenCategorias.Where(c => p.PorCategoria[c] > 0))
+        {
+          <button type="button" data-f-cat="@c" aria-pressed="false"><i class="dot @Formato.Etiquetas[c].Clase" aria-hidden="true"></i>@Formato.Etiquetas[c].Texto <span class="n">@p.PorCategoria[c]</span></button>
+        }
+      </div>
+      <label class="cp-q"><span class="sr">Buscar torneo o ciudad</span>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" data-f-q placeholder="Torneo o ciudad" autocomplete="off"></label>
+    </div>
+    <p class="cp-status" role="status" data-f-status></p>
+
+    @if (p.Total == 0)
+    {
+      <p class="cp-empty">Todavía no hay torneos publicados para la temporada @p.Anio.</p>
+    }
+    @foreach (var s in secciones.Where(s => s.Lista.Count > 0))
+    {
+      <section class="cp-sec cp-sec-@s.Id" id="@s.Id" data-grupo aria-labelledby="h-@s.Id">
+        <div class="cp-sec-h">
+          <h2 id="h-@s.Id">@s.Titulo <small data-grupo-n>@s.Lista.Count</small></h2>
+          <p>@s.Texto</p>
+        </div>
+        <div class="cp-grid">
+        @foreach (var t in s.Lista)
+        {
+          @await Html.PartialAsync("_TarjetaTorneo", t)
+        }
+        </div>
+      </section>
+    }
+    <p class="cp-empty" data-f-vacio hidden>No hay torneos con estos filtros. <button type="button" class="cp-link" data-f-limpiar>Quitar los filtros</button></p>
+    <p class="cp-nota">Todas las pruebas de la temporada están en el <a href="calendario?anio=@p.Anio">calendario FEP @p.Anio</a>.</p>
+  </div>
+}
+</div>
+</div>
+</main>
