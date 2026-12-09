@@ -530,6 +530,93 @@ public sealed class CompeticionPaginasTests
         Assert.DoesNotContain("data-filtrable", html, StringComparison.Ordinal);
     }
 
+    /// <summary>Un cuadro con un partido: el torneo ya está sorteado (la FEP lo sortea en SFEP tras el cierre).</summary>
+    private const string Sorteo = """
+        [{"categoria":"ABSOLUTO","genero":"M","nivel":1,"fase":null,"titulo":"","observaciones":null,
+          "rondas":[{"avance":1,"nombre":"Final","partidos":[
+            {"idPartido":9,"posicion":1,"pareja1":{"idPareja":555,"jugadores":["ANA FIRMADA","LUIS SINFIRMAR"],"cabezaDeSerie":null},
+             "pareja2":{"idPareja":null,"jugadores":["BYE"],"cabezaDeSerie":null},
+             "ganador":null,"resultado":null,"horario":null,"lugar":null,"pista":null,"streamingUrl":null,"incidencia":null}]}],
+          "campeon":null,"finalista":null}]
+        """;
+
+    [Theory]
+    [InlineData("2026-07-31T23:45:00", "2027-01-27", true, true, true)]    // cerrada y sorteada: firmar o certificado, como Camp_Equipos_Integrantes.asp
+    [InlineData("2026-07-31T23:45:00", "2027-01-27", false, true, false)]  // cerrada sin sortear: firmar sí, certificado aún no
+    [InlineData("2026-12-31T23:45:00", "2027-01-27", false, false, false)]  // abierta (el reloj de las pruebas es el 02/12/2026): todavía nada
+    [InlineData("2026-11-30T23:45:00", "2026-12-03", true, false, true)]   // empieza mañana: la firma cerró hoy a las 00:00 (24 h antes)
+    public async Task Con_la_inscripcion_cerrada_cada_integrante_enlaza_su_certificado_o_la_firma_de_las_autorizaciones(
+        string cierre, string inicio, bool conCertificado, bool conFirmar, bool sorteado)
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/28854", $$"""
+                {"id":28854,"federacion":0,"nombre":"Copa de prueba por equipos","fechaInicio":"{{inicio}}","fechaFin":"2027-01-29",
+                 "finInscripcion":"{{cierre}}","finInscripcionJugadores":null,"tipo":"EQUIPOS","modalidad":"VETERANOS",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/28854/equipos", """
+                {"idTorneo":28854,"grupos":[
+                  {"genero":"M","categoria":null,"nombre":"Masculino","equipos":[
+                    {"id":1,"nombre":"Equipo de prueba","club":null,"comunidad":null,"puntos":10,"jugadores":[
+                      {"nombre":"ANA FIRMADA","federacion":null,"ranking":null,"puntos":0,"idInscripcion":2295043,"firmado":true},
+                      {"nombre":"LUIS SINFIRMAR","federacion":null,"ranking":null,"puntos":0,"idInscripcion":2295044,"firmado":false},
+                      {"nombre":"OSCAR SINNUMERO","federacion":null,"ranking":null,"puntos":0}]}]}]}
+                """);
+        if (sorteado)
+        {
+            api.Responde("/api/v1/competicion/torneos/28854/cuadros", Sorteo);
+        }
+        using var web = new FabricaWeb(api);
+        _ = await GetAsync(web, "/torneo?id=28854");
+        var (_, seccion) = await GetAsync(web, "/torneo?id=28854&handler=inscritos&n=2");
+
+        const string certificado = "<a class=\"cdr-insc__doc\" href=\"certificado?id=2295043\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
+        const string firmar = "href=\"https://www.padelfederacion.es/Camp_Equipos_Firmar_Acceso.asp?Id=2295044\"";
+        Assert.Equal(conCertificado, seccion.Contains(certificado, StringComparison.Ordinal));
+        Assert.Equal(conFirmar, seccion.Contains(firmar, StringComparison.Ordinal));
+        Assert.DoesNotContain("certificado?id=2295044", seccion, StringComparison.Ordinal);   // sin firmar, no hay certificado
+        Assert.Contains("<li><span>Oscar Sinnumero</span></li>", seccion, StringComparison.Ordinal);   // sin número, sin enlaces
+    }
+
+    [Theory]
+    [InlineData("2026-07-31T23:45:00", "2027-01-27", true, true, true)]    // cerrada y sorteada: certificado de quien firmó, «Firmar» de quien no
+    [InlineData("2026-07-31T23:45:00", "2027-01-27", false, true, false)]  // cerrada sin sortear: aún sin certificado
+    [InlineData("2026-12-31T23:45:00", "2027-01-27", false, false, false)]  // abierta: todavía nada
+    [InlineData("2026-11-30T23:45:00", "2026-12-03", true, false, true)]   // empieza mañana: ya no se puede firmar
+    public async Task En_parejas_cada_jugador_enlaza_su_certificado_o_la_firma_de_las_clausulas(
+        string cierre, string inicio, bool conCertificado, bool conFirmar, bool sorteado)
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31321", $$"""
+                {"id":31321,"federacion":0,"nombre":"Cto. de prueba por parejas","fechaInicio":"{{inicio}}","fechaFin":"2027-01-29",
+                 "finInscripcion":"{{cierre}}","finInscripcionJugadores":null,"tipo":"PAREJAS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31321/inscritos", """
+                {"idTorneo":31321,"categorias":[
+                  {"categoria":"ABSOLUTO","genero":"M","nombre":null,"parejas":[
+                    {"idPareja":555,"jugadores":[{"nombre":"ANA FIRMADA","federacion":null,"ranking":null,"puntos":null,"firmado":true},
+                                                 {"nombre":"LUIS SINFIRMAR","federacion":null,"ranking":null,"puntos":null,"firmado":false}],"puntos":10}]}]}
+                """);
+        if (sorteado)
+        {
+            api.Responde("/api/v1/competicion/torneos/31321/cuadros", Sorteo);
+        }
+        using var web = new FabricaWeb(api);
+        _ = await GetAsync(web, "/torneo?id=31321");
+        var (_, seccion) = await GetAsync(web, "/torneo?id=31321&handler=inscritos&n=2");
+
+        const string certificado = "<a class=\"cdr-insc__doc\" href=\"certificado?pareja=555&amp;torneo=31321\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
+        const string firmar = "href=\"https://www.padelfederacion.es/Camp_Parejas_AccesoClausulas.asp?id=31321&amp;idinscripcion=555\" aria-label=\"Firmar las autorizaciones de Luis Sinfirmar\"";
+        Assert.Equal(conCertificado, seccion.Contains(certificado, StringComparison.Ordinal));
+        Assert.Equal(conFirmar, seccion.Contains(firmar, StringComparison.Ordinal));
+        Assert.DoesNotContain("Certificado de participación de Luis", seccion, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task En_un_torneo_por_equipos_los_inscritos_son_los_equipos_por_categoria_con_comunidad_e_integrantes()
     {

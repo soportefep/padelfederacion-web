@@ -15,6 +15,9 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/AvisoLegal", "Aviso_Legal");
     o.Conventions.AddPageRoute("/PoliticaPrivacidad", "Politica_Privacidad");
     o.Conventions.AddPageRoute("/PoliticaCookies", "Politica_Cookies");
+    o.Conventions.AddPageRoute("/Certificado", "Camp_Equipos_Certificado_Acceso.asp");
+    o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado.asp");
+    o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado");   // así la enlazaba la web actual
     // «Busco pareja» (/busco-pareja) ya atiende la dirección de la web de menores, Busco-Pareja?IdTorneo=…: las rutas no
     // distinguen mayúsculas.
 });
@@ -54,6 +57,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProxyAsistente();
 // «Busco pareja» de los torneos de menores: la web llama a FEP.Api desde el servidor, con su límite por visitante.
 FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
+// Certificados de participación de los torneos por equipos (con la clave personal; PDF compuesto en memoria).
+FEP.Web.Certificados.CertificadosExtensions.AddCertificados(builder.Services);
 
 var app = builder.Build();
 

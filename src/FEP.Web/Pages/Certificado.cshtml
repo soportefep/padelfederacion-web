@@ -1,0 +1,66 @@
+@page "/certificado"
+@model FEP.Web.Pages.CertificadoModel
+@{
+    ViewData["Title"] = "Certificado de participación · FEP";
+    ViewData["Descripcion"] = "Descarga del certificado de participación en un campeonato por equipos de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-cert">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a><span aria-hidden="true">›</span><span aria-current="page">Certificado de participación</span></nav>
+    <span class="kicker">Competición · @(Model.EsPareja ? "Parejas" : "Equipos")</span>
+    <h1 class="tt" id="h-cert"><span>Certificado</span><b>de participación</b></h1>
+    <p class="cp-lead">Certifica que vas a participar en un campeonato@(Model.EsPareja ? "" : " por equipos"). Se descarga en PDF con la clave personal de tu licencia.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (!Model.Valido)
+{
+  <div class="cp-error" role="alert">
+    <h2>Falta la inscripción</h2>
+    <p>Entra desde el enlace del certificado que aparece en los inscritos de la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else
+{
+  @if (Model.Error is { } error)
+  {
+    <p class="bus-aviso" role="alert">@error</p>
+  }
+  <section class="cp-sec" aria-labelledby="h-cert-f">
+    <h2 class="cp-h" id="h-cert-f">Descargar el certificado</h2>
+    @if (Model.SinFirmar)
+    {
+      <p class="bp-ok"><a href="@Model.EnlaceFirmar">Firma aquí las autorizaciones</a> y después vuelve a esta página para descargar el certificado.</p>
+    }
+    <ol class="cp-nota cert-pasos">
+      <li>@if (Model.EnlaceFirmar is not null) {<text>Firma las autorizaciones de la inscripción, si aún no lo has hecho: <a href="@Model.EnlaceFirmar">firmar las autorizaciones</a>.</text>} else {<text>Firma las autorizaciones de la inscripción, si aún no lo has hecho.</text>} Se pueden firmar hasta 24 horas antes del inicio del torneo y sin ellas no se puede descargar el certificado.</li>
+      <li>Escribe @(Model.EsPareja ? "tu número de licencia y su" : "la") clave personal@(Model.EsPareja ? "" : " de tu licencia"). Si no la sabes o no la recuerdas, <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">pídela aquí</a> y te la enviamos al email de tu licencia.</li>
+    </ol>
+    <form class="bus-form bp-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+      @if (Model.EsPareja)
+      {
+        <label><span>Número de licencia</span><input type="number" name="Licencia" value="@Model.Licencia" min="1" required inputmode="numeric" autocomplete="username"></label>
+      }
+      <label><span>Clave personal</span><input type="password" name="Clave" maxlength="50" required autocomplete="current-password"></label>
+      <button class="btn btn-red" type="submit">Descargar el certificado (PDF)</button>
+    </form>
+    <p class="cp-nota">El certificado se puede descargar después del sorteo del torneo, que la federación hace cuando se cierra la inscripción. Lleva tu nombre, tu DNI y tu número de licencia: no lo compartas.</p>
+  </section>
+}
+</div>
+</div>
+</main>

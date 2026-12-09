@@ -133,9 +133,13 @@ public sealed record EquipoInscritoDto(
     int Id, string? Nombre, string? Club, string? Comunidad, decimal? Puntos, IReadOnlyList<JugadorPublicoDto>? Jugadores,
     string? Capitan = null);
 
-/// <summary>Jugador de una pareja o un equipo: nombre, federación, ranking, puntos y (en los equipos) licencia y categoría por edad.</summary>
+/// <summary>
+/// Jugador de una pareja o un equipo: nombre, federación, ranking, puntos y (en los equipos) licencia, categoría por edad,
+/// número de inscripción (<c>IdTJ</c>) y si ha firmado las autorizaciones.
+/// </summary>
 public sealed record JugadorPublicoDto(
-    string Nombre, string? Federacion, int? Ranking, decimal? Puntos, int? Licencia = null, string? Categoria = null);
+    string Nombre, string? Federacion, int? Ranking, decimal? Puntos, int? Licencia = null, string? Categoria = null,
+    int? IdInscripcion = null, bool? Firmado = null);
 
 /// <summary>Cuadro de una categoría, género, nivel y fase (<c>GET /api/v1/competicion/torneos/{id}/cuadros</c>).</summary>
 public sealed record CuadroDto(

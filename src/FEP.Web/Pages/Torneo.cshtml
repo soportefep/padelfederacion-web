@@ -257,7 +257,7 @@ if (!cuadrosPrimero)
     {
       @await Html.PartialAsync("_DirectoTorneo", (Model.Directo, Num()))
     }
-    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos))
+    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta))
   </div>
   </div>
 }
@@ -288,7 +288,7 @@ else
 
   <div class="band b-white cp-datos-band">
   <div class="wrap">
-    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos))
+    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta))
   </div>
   </div>
 
