@@ -585,7 +585,7 @@
     ['Calendario de menores de las federaciones autonómicas', 'calendario-menores-ffaa', 'Calendarios', 'menores ffaa territoriales puntuables'],
     ['Calendario de veteranos de las federaciones autonómicas', 'calendario-veteranos-ffaa', 'Calendarios', 'veteranos ffaa territoriales puntuables'],
     ['Solicitar certificados', FEP + 'Certificados', 'Licencias', 'certificado licencia seguro'],
-    ['Solicita tu clave de acceso', FEP + 'Licencias_SolicitaClave.asp', 'Licencias', 'contraseña olvidada recordar'],
+    ['Solicita tu clave de acceso', 'solicitar-clave', 'Licencias', 'contraseña olvidada recordar clave personal'],   // página de la web nueva
     ['Contacto', FEP + 'Contacto', 'La Federación', 'telefono email correo'],
   ].map(([t, u, g, k]) => ({ t, u, g, k }));
   INDEX.unshift(...PORTADA);
