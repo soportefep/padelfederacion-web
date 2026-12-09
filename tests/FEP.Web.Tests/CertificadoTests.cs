@@ -51,8 +51,8 @@ public sealed partial class CertificadoTests
 
         Assert.Equal(HttpStatusCode.OK, estado);
         Assert.Contains("name=\"Clave\"", html, StringComparison.Ordinal);
-        Assert.Contains("href=\"https://www.padelfederacion.es/Camp_Equipos_Firmar_Acceso.asp?Id=2295043\"", html, StringComparison.Ordinal);
-        Assert.Contains("Licencias_SolicitaClave.asp", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"firmar-autorizaciones?id=2295043\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"solicitar-clave\"", html, StringComparison.Ordinal);
         Assert.Contains("<meta name=\"robots\" content=\"noindex\">", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Model.", html, StringComparison.Ordinal);   // ningún trozo de Razor pintado como texto
         Assert.DoesNotContain(api.Peticiones, p => p.Ruta.Contains("certificados", StringComparison.Ordinal));
@@ -106,7 +106,7 @@ public sealed partial class CertificadoTests
         Assert.Equal(HttpStatusCode.OK, estado);
         Assert.Contains("name=\"Licencia\"", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Clave\"", html, StringComparison.Ordinal);
-        Assert.Contains("href=\"https://www.padelfederacion.es/Camp_Parejas_AccesoClausulas.asp?id=31321&amp;idinscripcion=555\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"firmar-autorizaciones?pareja=555&amp;torneo=31321\"", html, StringComparison.Ordinal);
         Assert.Contains("action=\"certificado?pareja=555&amp;torneo=31321\"", html, StringComparison.Ordinal);
         Assert.Contains("si aún no lo has hecho: <a href=", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Model.", html, StringComparison.Ordinal);   // ningún trozo de Razor pintado como texto

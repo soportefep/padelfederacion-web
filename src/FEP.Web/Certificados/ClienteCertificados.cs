@@ -17,6 +17,20 @@ public sealed record CertificadoWeb(
 public sealed record FalloCertificado(int Estado, string Mensaje, string? Motivo);
 
 /// <summary>
+/// Inscripción cuyas autorizaciones se firman (<c>AutorizacionesInscripcionDto</c> de FEP.Api): un jugador de un equipo
+/// o los dos de una pareja. <c>Estado</c>: <c>abierta</c>, <c>inscripcion-abierta</c> o <c>plazo-cerrado</c>.
+/// </summary>
+public sealed record AutorizacionesWeb(
+    int Id, string Tipo, int IdTorneo, string Torneo, string? Equipo, DateOnly? FechaInicio, bool Menores, string Estado,
+    IReadOnlyList<JugadorAutorizacionesWeb> Jugadores);
+
+/// <summary>Jugador de la inscripción y si ya ha firmado.</summary>
+public sealed record JugadorAutorizacionesWeb(string Nombre, bool Firmado);
+
+/// <summary>Firma de las autorizaciones (<c>FirmaAutorizacionesDto</c> de FEP.Api).</summary>
+public sealed record FirmaWeb(int? Licencia, string? Clave, bool AceptaLopd, bool? AceptaImagenes, string? Tutor, string? DniTutor);
+
+/// <summary>
 /// Certificados de participación desde FEP.Api (<c>POST /api/v1/competicion/certificados/equipos/{id}</c> y
 /// <c>…/parejas/{id}</c>), desde el
 /// servidor de la web: el navegador nunca habla con la API. Manda la IP del visitante en <c>X-Forwarded-For</c>.
@@ -34,9 +48,45 @@ public sealed class ClienteCertificados(HttpClient http)
     /// la API no responde o falla (5xx salvo 503).
     /// </summary>
     public Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> ParejasAsync(int id, int? licencia, string? clave, string ip, CancellationToken ct) =>
-        PedirAsync(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/certificados/parejas/{id}"), JsonContent.Create(new { licencia, clave }, options: Json), ip, ct);
+        PedirAsync<CertificadoWeb>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/certificados/parejas/{id}"), JsonContent.Create(new { licencia, clave }, options: Json), ip, ct);
 
-    private async Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> PedirAsync(string ruta, HttpContent cuerpo, string ip, CancellationToken ct)
+    /// <summary>
+    /// La inscripción (jugador de un equipo o pareja) cuyas autorizaciones se firman; <c>null</c> si no existe. Lanza si la
+    /// API no responde o falla.
+    /// </summary>
+    public async Task<AutorizacionesWeb?> AutorizacionesAsync(bool pareja, int id, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(Ruta(pareja, id), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<AutorizacionesWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Firma las autorizaciones con la clave personal; la inscripción ya firmada, o por qué no. Lanza si la API falla.</summary>
+    public Task<(AutorizacionesWeb? Datos, FalloCertificado? Fallo)> FirmarAsync(bool pareja, int id, FirmaWeb firma, string ip, CancellationToken ct) =>
+        PedirAsync<AutorizacionesWeb>(Ruta(pareja, id), JsonContent.Create(firma, options: Json), ip, ct, "No se han podido firmar las autorizaciones.");
+
+    /// <summary>Pide que se mande la clave personal al email de la licencia: a qué email (oculto en parte), o por qué no.</summary>
+    public async Task<(string? Email, FalloCertificado? Fallo)> SolicitarClaveAsync(int? licencia, string? tipo, string? dni, DateOnly? fechaNacimiento,
+        string ip, CancellationToken ct)
+    {
+        var (datos, fallo) = await PedirAsync<JsonElement>("api/v1/licencias/clave-personal",
+            JsonContent.Create(new { licencia, tipo, dni, fechaNacimiento }, options: Json), ip, ct, "Ahora mismo no podemos mandarte la clave.").ConfigureAwait(false);
+        return (fallo is null && datos.TryGetProperty("email", out var e) ? e.GetString() : null, fallo);
+    }
+
+    private static string Ruta(bool pareja, int id) =>
+        string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/autorizaciones/{(pareja ? "parejas" : "equipos")}/{id}");
+
+    private Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> PedirAsync(string ruta, HttpContent cuerpo, string ip, CancellationToken ct) =>
+        PedirAsync<CertificadoWeb>(ruta, cuerpo, ip, ct);
+
+    private async Task<(T? Datos, FalloCertificado? Fallo)> PedirAsync<T>(string ruta, HttpContent cuerpo, string ip, CancellationToken ct,
+        string generico = "Ahora mismo no se puede descargar el certificado.")
     {
         using var peticion = new HttpRequestMessage(HttpMethod.Post, new Uri(ruta, UriKind.Relative)) { Content = cuerpo };
         peticion.Headers.Accept.ParseAdd("application/json");
@@ -44,8 +94,8 @@ public sealed class ClienteCertificados(HttpClient http)
         using var respuesta = await http.SendAsync(peticion, ct).ConfigureAwait(false);
         if (respuesta.IsSuccessStatusCode)
         {
-            return (await respuesta.Content.ReadFromJsonAsync<CertificadoWeb>(Json, ct).ConfigureAwait(false)
-                ?? throw new HttpRequestException("La API devolvió un certificado vacío."), null);
+            var datos = await respuesta.Content.ReadFromJsonAsync<T>(Json, ct).ConfigureAwait(false);
+            return datos is null ? throw new HttpRequestException("La API devolvió una respuesta vacía.") : (datos, null);
         }
 
         if ((int)respuesta.StatusCode >= 500 && respuesta.StatusCode != HttpStatusCode.ServiceUnavailable)
@@ -79,10 +129,10 @@ public sealed class ClienteCertificados(HttpClient http)
             HttpStatusCode.Forbidden => "La clave no es la de la licencia de este jugador.",
             HttpStatusCode.NotFound => "No hay ninguna inscripción con ese número.",
             HttpStatusCode.TooManyRequests => "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
-            HttpStatusCode.ServiceUnavailable => "Ahora mismo no se puede descargar el certificado. Vuelve a intentarlo más tarde.",
-            _ => "Ahora mismo no se puede descargar el certificado.",
+            HttpStatusCode.ServiceUnavailable => $"{generico} Vuelve a intentarlo más tarde.",
+            _ => generico,
         };
-        return (null, new FalloCertificado((int)respuesta.StatusCode, mensaje, motivo));
+        return (default, new FalloCertificado((int)respuesta.StatusCode, mensaje, motivo));
     }
 }
 

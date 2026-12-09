@@ -15,3 +15,15 @@
 .bp-baja{margin:0 0 18px}
 .bp-tabla th[scope=row]{font-weight:600}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+/* Firmar las autorizaciones y pedir la clave personal */
+.firma-form{display:grid;gap:18px;max-width:760px}
+.firma-bloque{border:1px solid var(--g200);border-radius:14px;padding:16px 18px 18px;margin:0}
+.firma-bloque legend{padding:0 6px;font-family:"Saira Condensed",sans-serif;font-size:20px;font-weight:800;text-transform:uppercase}
+.firma-bloque .cp-det{margin:4px 0 12px}
+.firma-bloque .cp-nota{margin-top:0}
+.firma-bloque .bp-form{margin-bottom:0}
+.firma-check{display:flex;gap:10px;align-items:flex-start;font-weight:600}
+.firma-check input,.firma-radios input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--red)}
+.firma-radios{display:flex;flex-wrap:wrap;gap:10px 28px}
+.firma-radios label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
+.firma-jug{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}

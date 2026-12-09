@@ -18,6 +18,12 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/Certificado", "Camp_Equipos_Certificado_Acceso.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado");   // así la enlazaba la web actual
+    o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Equipos_Firmar_Acceso.asp");
+    o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Equipos_Firmar_Acceso");
+    o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Parejas_AccesoClausulas.asp");
+    o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Parejas_AccesoClausulas");
+    o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave.asp");
+    o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave");
     // «Busco pareja» (/busco-pareja) ya atiende la dirección de la web de menores, Busco-Pareja?IdTorneo=…: las rutas no
     // distinguen mayúsculas.
 });

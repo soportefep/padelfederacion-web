@@ -573,7 +573,7 @@ public sealed class CompeticionPaginasTests
         var (_, seccion) = await GetAsync(web, "/torneo?id=28854&handler=inscritos&n=2");
 
         const string certificado = "<a class=\"cdr-insc__doc\" href=\"certificado?id=2295043\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
-        const string firmar = "href=\"https://www.padelfederacion.es/Camp_Equipos_Firmar_Acceso.asp?Id=2295044\"";
+        const string firmar = "href=\"firmar-autorizaciones?id=2295044\"";
         Assert.Equal(conCertificado, seccion.Contains(certificado, StringComparison.Ordinal));
         Assert.Equal(conFirmar, seccion.Contains(firmar, StringComparison.Ordinal));
         Assert.DoesNotContain("certificado?id=2295044", seccion, StringComparison.Ordinal);   // sin firmar, no hay certificado
@@ -611,7 +611,7 @@ public sealed class CompeticionPaginasTests
         var (_, seccion) = await GetAsync(web, "/torneo?id=31321&handler=inscritos&n=2");
 
         const string certificado = "<a class=\"cdr-insc__doc\" href=\"certificado?pareja=555&amp;torneo=31321\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
-        const string firmar = "href=\"https://www.padelfederacion.es/Camp_Parejas_AccesoClausulas.asp?id=31321&amp;idinscripcion=555\" aria-label=\"Firmar las autorizaciones de Luis Sinfirmar\"";
+        const string firmar = "href=\"firmar-autorizaciones?pareja=555&amp;torneo=31321\" aria-label=\"Firmar las autorizaciones de Luis Sinfirmar\"";
         Assert.Equal(conCertificado, seccion.Contains(certificado, StringComparison.Ordinal));
         Assert.Equal(conFirmar, seccion.Contains(firmar, StringComparison.Ordinal));
         Assert.DoesNotContain("Certificado de participación de Luis", seccion, StringComparison.Ordinal);

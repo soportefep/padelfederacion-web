@@ -11,14 +11,14 @@ namespace FEP.Web.Pages;
 /// que lo daba con solo el DNI); las dos direcciones siguen funcionando. Es el certificado de que el jugador va a
 /// participar, para pedirlo antes del torneo. El jugador escribe la clave personal de su licencia (en parejas, también su
 /// número de licencia) y se descarga el PDF, que se compone en memoria (no se guarda). Antes tiene que haber firmado las
-/// autorizaciones (Camp_Equipos_Firmar_Acceso.asp o, en parejas, Camp_Parejas_AccesoClausulas.asp de la web actual). Las
+/// autorizaciones (página firmar-autorizaciones). Las
 /// reglas las pone FEP.Api; aquí se limita cuántas peticiones hace cada visitante.
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class CertificadoModel(ClienteCertificados api, LimiteCertificados limite, TimeProvider reloj, ILogger<CertificadoModel> log) : PageModel
 {
-    /// <summary>Firma de las autorizaciones en la web actual (hace falta antes del certificado).</summary>
-    public const string UrlFirmar = "https://www.padelfederacion.es/Camp_Equipos_Firmar_Acceso.asp?Id=";
+    /// <summary>Firma de las autorizaciones de un jugador de un equipo (hace falta antes del certificado).</summary>
+    public const string UrlFirmar = "firmar-autorizaciones?id=";
 
     /// <summary>Las autorizaciones se firman como mucho estas horas antes del inicio del torneo (como en FEP.Api).</summary>
     public const int HorasFirmaAntesDelInicio = 24;
@@ -30,8 +30,8 @@ public sealed class CertificadoModel(ClienteCertificados api, LimiteCertificados
     public static bool FirmaAbierta(DateOnly? inicio, DateTime ahoraMadrid) =>
         inicio is not { } i || ahoraMadrid < i.ToDateTime(TimeOnly.MinValue).AddHours(-HorasFirmaAntesDelInicio);
 
-    /// <summary>Firma de las cláusulas de una pareja en la web actual: <c>?id=</c> el torneo e <c>&amp;idinscripcion=</c> la pareja.</summary>
-    public const string UrlFirmarPareja = "https://www.padelfederacion.es/Camp_Parejas_AccesoClausulas.asp";
+    /// <summary>Firma de las autorizaciones de una pareja: <c>?pareja=</c> la inscripción y <c>&amp;torneo=</c> el torneo.</summary>
+    public const string UrlFirmarPareja = "firmar-autorizaciones";
 
     /// <summary>
     /// Equipos: jugador inscrito (<c>IdTJ</c>; <c>?Id=</c> en la web antigua: no distingue mayúsculas). En la dirección
@@ -67,7 +67,7 @@ public sealed class CertificadoModel(ClienteCertificados api, LimiteCertificados
 
     /// <summary>Dónde se firman las autorizaciones; <c>null</c> si no se sabe (una pareja sin su torneo).</summary>
     public string? EnlaceFirmar => EsPareja
-        ? Torneo is > 0 ? $"{UrlFirmarPareja}?id={Torneo}&idinscripcion={Pareja}" : null
+        ? $"{UrlFirmarPareja}?pareja={Pareja}" + (Torneo is > 0 ? $"&torneo={Torneo}" : "")
         : UrlFirmar + Id;
 
     public string EnlacePagina => EsPareja ? $"certificado?pareja={Pareja}" + (Torneo is > 0 ? $"&torneo={Torneo}" : "") : $"certificado?id={Id}";
