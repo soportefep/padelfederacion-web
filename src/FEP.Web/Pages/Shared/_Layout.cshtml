@@ -15,9 +15,10 @@
 <link rel="icon" type="image/svg+xml" href="assets/img/favicon/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon/icon-192x192.png">
 <link rel="apple-touch-icon" href="assets/img/favicon/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@@300;500;700;800&family=Saira:wght@@400;500;600;700&display=swap" rel="stylesheet">
+@* Tipografías alojadas en la web (assets/fonts, declaradas en styles.css). Se adelantan las dos que se ven nada más
+   entrar: el texto (Saira) y los titulares (Saira Condensed 800). Las precargas de fuentes siempre llevan crossorigin. *@
+<link rel="preload" href="assets/fonts/saira-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/saira-condensed-latin-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/styles.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/fepi.css" asp-append-version="true">
 @await RenderSectionAsync("Scripts", required: true)

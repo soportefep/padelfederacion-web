@@ -124,6 +124,26 @@ public sealed class PortadaTests
         await PortadaAsync(web, ruta);
     }
 
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/propuestas.html")]
+    public async Task Las_tipografias_se_sirven_desde_la_propia_web_y_no_desde_google(string ruta)
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos());
+        var html = await PortadaAsync(web, ruta);
+        Assert.DoesNotContain("fonts.googleapis.com", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("fonts.gstatic.com", html, StringComparison.Ordinal);
+
+        // los archivos que declara styles.css existen y se sirven como fuente
+        using var cliente = web.CreateClient();
+        foreach (var fuente in new[] { "saira-latin-var", "saira-condensed-latin-300", "saira-condensed-latin-500", "saira-condensed-latin-700", "saira-condensed-latin-800" })
+        {
+            var r = await cliente.GetAsync(new Uri($"/assets/fonts/{fuente}.woff2", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            Assert.Equal("font/woff2", r.Content.Headers.ContentType?.MediaType);
+        }
+    }
+
     [Fact]
     public async Task Index_html_es_la_portada_de_razor_y_no_la_maqueta_estatica()
     {
