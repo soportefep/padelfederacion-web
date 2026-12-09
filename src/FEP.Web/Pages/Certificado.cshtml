@@ -47,7 +47,7 @@ else
       <p class="bp-ok"><a href="@Model.EnlaceFirmar">Firma aquí las autorizaciones</a> y después vuelve a esta página para descargar el certificado.</p>
     }
     <ol class="cp-nota cert-pasos">
-      <li>Firma las autorizaciones de la inscripción, si aún no lo has hecho: <a href="@Model.EnlaceFirmar">firmar las autorizaciones</a>. Sin ellas no se puede descargar el certificado.</li>
+      <li>Firma las autorizaciones de la inscripción, si aún no lo has hecho: <a href="@Model.EnlaceFirmar">firmar las autorizaciones</a>. Se pueden firmar hasta 24 horas antes del inicio del torneo y sin ellas no se puede descargar el certificado.</li>
       <li>Escribe la clave personal de tu licencia. Si no la sabes o no la recuerdas, <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">pídela aquí</a> y te la enviamos al email de tu licencia.</li>
     </ol>
     <form class="bus-form bp-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()

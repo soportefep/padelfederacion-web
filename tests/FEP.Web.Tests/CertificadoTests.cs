@@ -93,6 +93,30 @@ public sealed partial class CertificadoTests
     }
 
     [Fact]
+    public async Task Fuera_del_plazo_de_firma_da_el_mensaje_y_no_destaca_el_enlace_para_firmar()
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, RutaApi,
+            """{"title":"No disponible","status":409,"detail":"No firmaste las autorizaciones de la inscripción y el plazo para firmarlas terminó 24 horas antes del inicio del torneo, así que no se puede descargar el certificado de participación.","motivo":"plazo-firma-cerrado"}""",
+            HttpStatusCode.Conflict);
+        using var web = new FabricaWeb(api);
+        using var r = await PostAsync(web.CreateClient(), "ClaveT2");
+        var html = await r.Content.ReadAsStringAsync();
+
+        Assert.Contains("el plazo para firmarlas terminó 24 horas antes del inicio", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Firma aquí las autorizaciones", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("2026-12-01T23:59:59", true)]    // empieza el 3: se firma hasta el 1 a las 23:59
+    [InlineData("2026-12-02T00:00:00", false)]
+    public void El_plazo_de_firma_acaba_24_horas_antes_del_dia_de_inicio(string ahora, bool abierta)
+    {
+        Assert.Equal(abierta, FEP.Web.Pages.CertificadoModel.FirmaAbierta(new DateOnly(2026, 12, 3),
+            DateTime.Parse(ahora, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.True(FEP.Web.Pages.CertificadoModel.FirmaAbierta(null, DateTime.MaxValue));   // sin fecha, no se cierra
+    }
+
+    [Fact]
     public async Task Con_una_clave_equivocada_da_el_mensaje_de_la_api_y_no_el_pdf()
     {
         var api = new ApiFalsa().Responde(HttpMethod.Post, RutaApi,

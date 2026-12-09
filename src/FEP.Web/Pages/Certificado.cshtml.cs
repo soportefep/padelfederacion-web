@@ -19,6 +19,16 @@ public sealed class CertificadoModel(ClienteCertificados api, LimiteCertificados
     /// <summary>Firma de las autorizaciones en la web actual (hace falta antes del certificado).</summary>
     public const string UrlFirmar = "https://www.padelfederacion.es/Camp_Equipos_Firmar_Acceso.asp?Id=";
 
+    /// <summary>Las autorizaciones se firman como mucho estas horas antes del inicio del torneo (como en FEP.Api).</summary>
+    public const int HorasFirmaAntesDelInicio = 24;
+
+    /// <summary>
+    /// Si aún se pueden firmar las autorizaciones: hasta 24 horas antes de las 00:00 (hora de Madrid) del día que empieza
+    /// el torneo (solo se sabe el día). Sin fecha de inicio, no se cierra: lo decide la página de firma.
+    /// </summary>
+    public static bool FirmaAbierta(DateOnly? inicio, DateTime ahoraMadrid) =>
+        inicio is not { } i || ahoraMadrid < i.ToDateTime(TimeOnly.MinValue).AddHours(-HorasFirmaAntesDelInicio);
+
     /// <summary>Jugador inscrito (<c>IdTJ</c>; <c>?Id=</c> en la web antigua: no distingue mayúsculas).</summary>
     [BindProperty(SupportsGet = true)] public int? Id { get; set; }
 

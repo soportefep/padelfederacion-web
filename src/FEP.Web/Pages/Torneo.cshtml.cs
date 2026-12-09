@@ -110,6 +110,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
             Ficha = f with { Cartel = r.CartelUrl };
         }
 
+        FirmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? r?.FechaInicio, ahora);
         Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy);
         BuscoPareja = await FEP.Web.BuscoPareja.SeccionBuscoPareja.CargarAsync(HttpContext, Ficha?.Cat, Ficha?.Estado, id, ct);
 
@@ -155,7 +156,8 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         }
 
         var numero = (N ?? 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
-        return Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, "", id, porPuntos));
+        var firmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime);
+        return Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, "", id, porPuntos, firmaAbierta));
     }
 
     /// <summary>
@@ -181,6 +183,9 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         }
         return File(libro.Bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", libro.Archivo);
     }
+
+    /// <summary>Aún se pueden firmar las autorizaciones (hasta 24 horas antes del inicio): si no, no sale «Firmar».</summary>
+    public bool FirmaAbierta { get; private set; } = true;
 
     /// <summary>El torneo es por equipos (sus inscritos son equipos, no parejas).</summary>
     public bool DeEquipos { get; private set; }

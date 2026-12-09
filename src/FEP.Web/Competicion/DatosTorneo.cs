@@ -13,8 +13,11 @@ public sealed record CategoriaTorneo(string Clave, string Nombre, int Parejas);
 /// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
 /// <param name="Licencia">Número de licencia (equipos).</param>
 /// <param name="Categoria">Categoría por edad con la que se inscribió (equipos: ABSOLUTO, JUNIOR, CAT35…).</param>
+/// <param name="IdInscripcion">Número del jugador inscrito (equipos: <c>IdTJ</c>), para firmar las autorizaciones y el certificado.</param>
+/// <param name="Firmado">Si ya ha firmado las autorizaciones (equipos).</param>
 public sealed record JugadorFila(
-    string Nombre, string? Federacion, int? Ranking, string? Puntos = null, decimal? Valor = null, int? Licencia = null, string? Categoria = null);
+    string Nombre, string? Federacion, int? Ranking, string? Puntos = null, decimal? Valor = null, int? Licencia = null, string? Categoria = null,
+    int? IdInscripcion = null, bool Firmado = false);
 
 /// <summary>Pareja inscrita.</summary>
 /// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
@@ -379,7 +382,8 @@ public sealed record DatosTorneo(
                                 string.IsNullOrWhiteSpace(j.Federacion) || SinTildes(e.Nombre!).Contains(SinTildes(j.Federacion.Trim()), StringComparison.Ordinal)
                                     ? null : Formato.Nombre(j.Federacion), null,
                                 j.Puntos is { } pj and > 0 ? pj.ToString("#,0.##", Formato.Es) : null, j.Puntos, j.Licencia is > 0 ? j.Licencia : null,
-                                string.IsNullOrWhiteSpace(j.Categoria) ? null : Formato.Texto(j.Categoria)))],
+                                string.IsNullOrWhiteSpace(j.Categoria) ? null : Formato.Texto(j.Categoria),
+                                j.IdInscripcion is > 0 ? j.IdInscripcion : null, j.Firmado == true))],
                         e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan)))
                     .ToList();
                 listaEquipos.Add(new EquiposCategoria(clave, nombre, filas));
