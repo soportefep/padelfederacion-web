@@ -42,6 +42,7 @@ public sealed class BuscadoresTests
 
         Assert.Contains("<option value=\"1\">Federación Andaluza de Pádel</option>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("bus-tabla", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"solicitar-clave\"", html, StringComparison.Ordinal);   // apartado «Solicita tu clave»
     }
 
     [Fact]
