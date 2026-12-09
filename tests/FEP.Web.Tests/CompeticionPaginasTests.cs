@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using FEP.Web.Api;
 using FEP.Web.Competicion;
 
@@ -877,6 +878,34 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("<tr class=\"is-first\">", clasif, StringComparison.Ordinal);
         // Y el horario de cada partido, ya jugado, en su tarjeta.
         Assert.Contains("</svg>vie 11 dic · 10:00 · Pista 1</span>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task En_un_grupo_los_partidos_de_la_misma_jornada_van_juntos()
+    {
+        // Como en el Máster de menores: la API da cada partido de la jornada como una ronda aparte con el mismo nombre.
+        var api = ConCompeticion().Responde("/api/v1/competicion/torneos/31320/cuadros", """
+            [{"categoria":"INFANTIL","genero":"M","nivel":1,"fase":"GrupoA","titulo":"","observaciones":null,
+              "rondas":[
+                {"avance":1,"nombre":"Jornada 1","partidos":[
+                  {"idPartido":1,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"]},"pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"]},"ganador":1,"resultado":"6/2-6/3"}]},
+                {"avance":1,"nombre":"Jornada 1","partidos":[
+                  {"idPartido":2,"posicion":2,"pareja1":{"idPareja":3,"jugadores":["EVA PRUEBA","FE PRUEBA"]},"pareja2":{"idPareja":4,"jugadores":["GIL PRUEBA","HUGO PRUEBA"]},"ganador":2,"resultado":"6/3-6/4"}]},
+                {"avance":2,"nombre":"Jornada 2","partidos":[
+                  {"idPartido":3,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"]},"pareja2":{"idPareja":3,"jugadores":["EVA PRUEBA","FE PRUEBA"]},"ganador":1,"resultado":"6/1-6/1"}]},
+                {"avance":2,"nombre":"Jornada 2","partidos":[
+                  {"idPartido":4,"posicion":2,"pareja1":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"]},"pareja2":{"idPareja":4,"jugadores":["GIL PRUEBA","HUGO PRUEBA"]},"ganador":1,"resultado":"7/5-6/4"}]}],
+              "campeon":null,"finalista":null}]
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        var dias = html[html.IndexOf("class=\"cdr-days\"", StringComparison.Ordinal)..html.IndexOf("class=\"cdr-clasif\"", StringComparison.Ordinal)];
+        Assert.Equal(1, Regex.Count(dias, ">Jornada 1</h4>"));
+        Assert.Equal(1, Regex.Count(dias, ">Jornada 2</h4>"));
+        Assert.Equal(2, Regex.Count(dias, "class=\"cdr-rounds__grid\""));   // una línea por jornada, con sus dos partidos
+        Assert.Contains("2 jornadas", html, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Jornada 1, partido 2\"", dias, StringComparison.Ordinal);
     }
 
     [Fact]

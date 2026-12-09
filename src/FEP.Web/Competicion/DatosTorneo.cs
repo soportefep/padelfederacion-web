@@ -415,6 +415,13 @@ public sealed record DatosTorneo(
                     })
                     .Where(r => r.Partidos.Count > 0)
                     .ToList();
+                if (grupo)
+                {
+                    // En grupos la API da cada partido como una ronda aparte («Jornada 1», «Jornada 1»…): una jornada, una línea.
+                    rondas = [.. rondas.GroupBy(r => r.Nombre, StringComparer.OrdinalIgnoreCase)
+                        .Select(g => new RondaCuadro(g.First().Nombre, g.Count() == 1 ? g.First().Partidos
+                            : [.. g.SelectMany(r => r.Partidos).Select((p, i) => p with { Posicion = i + 1 })]) { Avance = g.First().Avance })];
+                }
                 partidos.AddRange(rondas.SelectMany(r => r.Partidos));
 
                 var id = Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null);
