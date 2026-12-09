@@ -1,8 +1,8 @@
 @page "/eliminar-inscripcion"
 @model FEP.Web.Pages.EliminarInscripcionModel
 @{
-    ViewData["Title"] = "Eliminar la inscripción · FEP";
-    ViewData["Descripcion"] = "Eliminar la inscripción de una pareja en un torneo de la Federación Española de Pádel, hasta el cierre de la inscripción.";
+    ViewData["Title"] = "Eliminar o modificar la inscripción · FEP";
+    ViewData["Descripcion"] = "Eliminar o modificar la inscripción de una pareja en un torneo de la Federación Española de Pádel, hasta el cierre de la inscripción.";
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
@@ -19,10 +19,10 @@
 <div class="band b-black">
 <section class="cp-hero" aria-labelledby="h-elim">
   <div class="wrap">
-    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Eliminar la inscripción</span></nav>
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Eliminar o modificar la inscripción</span></nav>
     <span class="kicker">Competición · Parejas</span>
-    <h1 class="tt" id="h-elim"><span>Eliminar</span><b>la inscripción</b></h1>
-    <p class="cp-lead">Si uno de los dos se lesiona o queréis cambiar de pareja, eliminad la inscripción antes del cierre. Para cambiar de pareja, después os inscribís de nuevo.</p>
+    <h1 class="tt" id="h-elim"><span>Eliminar o modificar</span><b>la inscripción</b></h1>
+    <p class="cp-lead">Para modificar la inscripción (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse. Se puede hasta el cierre de la inscripción.</p>
   </div>
 </section>
 </div>
@@ -42,7 +42,7 @@ else if (Model.Pareja is not > 0 || (d is null && !Model.ApiCaida))
 {
   <div class="cp-error" role="alert">
     <h2>@(Model.Pareja is > 0 ? "No encontramos la inscripción" : "Falta la inscripción")</h2>
-    <p>Entra desde el enlace «Eliminar» que aparece junto a vuestra pareja en los inscritos de la ficha del torneo. Si ya la eliminasteis, ya no aparece.</p>
+    <p>Entra desde el enlace «Eliminar o modificar» que aparece junto a vuestra pareja en los inscritos de la ficha del torneo. Si ya la eliminasteis, ya no aparece.</p>
     <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
   </div>
 }
@@ -73,6 +73,7 @@ else
       {
         <p class="bus-aviso" role="alert">@error</p>
       }
+      <p class="bus-aviso">Para modificar la inscripción (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse desde la ficha del torneo, pagando de nuevo la inscripción completa. La federación devuelve el importe de la inscripción eliminada.</p>
       <form class="firma-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
         <input type="hidden" name="Torneo" value="@d.IdTorneo">
         <fieldset class="firma-bloque">

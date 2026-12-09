@@ -617,7 +617,7 @@ public sealed class CompeticionPaginasTests
         Assert.DoesNotContain("Certificado de participación de Luis", seccion, StringComparison.Ordinal);
         // Con la inscripción abierta, la pareja se puede eliminar (con su código de inscripción).
         Assert.Equal(cierre.StartsWith("2026-12-31", StringComparison.Ordinal),
-            seccion.Contains("href=\"eliminar-inscripcion?pareja=555\" aria-label=\"Eliminar la inscripción de Ana Firmada y Luis Sinfirmar\"", StringComparison.Ordinal));
+            seccion.Contains("href=\"eliminar-inscripcion?pareja=555\" aria-label=\"Eliminar o modificar la inscripción de Ana Firmada y Luis Sinfirmar\"", StringComparison.Ordinal));
     }
 
     [Fact]

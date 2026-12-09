@@ -12,7 +12,8 @@ namespace FEP.Web.Pages;
 /// elimina y se vuelve a inscribir, pagando de nuevo; la devolución la gestiona la FEP.
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class EliminarInscripcionModel(ClienteCertificados api, LimiteCertificados limite, ILogger<EliminarInscripcionModel> log) : PageModel
+public sealed class EliminarInscripcionModel(
+    ClienteCertificados api, Competicion.ContenidoCompeticion contenido, LimiteCertificados limite, ILogger<EliminarInscripcionModel> log) : PageModel
 {
     /// <summary>La pareja inscrita (<c>IdInsc</c>).</summary>
     [BindProperty(SupportsGet = true)] public int? Pareja { get; set; }
@@ -73,6 +74,10 @@ public sealed class EliminarInscripcionModel(ClienteCertificados api, LimiteCert
                 if (fallo is null)
                 {
                     Eliminada = true;
+                    if (Torneo is > 0)
+                    {
+                        contenido.OlvidarInscritos(Torneo.Value);   // que la ficha deje de enseñarla ya
+                    }
                     return Page();
                 }
 
