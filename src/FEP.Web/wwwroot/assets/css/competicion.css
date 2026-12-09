@@ -374,6 +374,7 @@ a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .cdr-insc__doc{margin-left:auto;font-size:12px;font-weight:600;color:var(--red);white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
 .cdr-insc__doc--firmar{color:var(--text-2, #555)}
 .cdr-insc__doc:hover{text-decoration-thickness:2px}
+.cdr-insc__j .cdr-insc__doc{margin-left:10px}
 /* Inscritos: desplegable de categoría y buscador propios */
 .cdr-insc-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:4px 0 18px}
 .cdr-insc-tools__cat select,.cdr-insc-tools__orden select{min-width:240px;max-width:100%;padding:10px 36px 10px 14px;border-radius:999px;border:1px solid var(--bd-2);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px;appearance:none;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}

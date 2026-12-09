@@ -565,6 +565,38 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("<li><span>Oscar Sinnumero</span></li>", seccion, StringComparison.Ordinal);   // sin número, sin enlaces
     }
 
+    [Theory]
+    [InlineData("2026-07-31T23:45:00", "2027-01-27", true, true)]    // cerrada: certificado de quien firmó, «Firmar» de quien no
+    [InlineData("2026-12-31T23:45:00", "2027-01-27", false, false)]  // abierta: todavía nada
+    [InlineData("2026-11-30T23:45:00", "2026-12-03", true, false)]   // empieza mañana: ya no se puede firmar
+    public async Task En_parejas_cada_jugador_enlaza_su_certificado_o_la_firma_de_las_clausulas(
+        string cierre, string inicio, bool conCertificado, bool conFirmar)
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31321", $$"""
+                {"id":31321,"federacion":0,"nombre":"Cto. de prueba por parejas","fechaInicio":"{{inicio}}","fechaFin":"2027-01-29",
+                 "finInscripcion":"{{cierre}}","finInscripcionJugadores":null,"tipo":"PAREJAS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31321/inscritos", """
+                {"idTorneo":31321,"categorias":[
+                  {"categoria":"ABSOLUTO","genero":"M","nombre":null,"parejas":[
+                    {"idPareja":555,"jugadores":[{"nombre":"ANA FIRMADA","federacion":null,"ranking":null,"puntos":null,"firmado":true},
+                                                 {"nombre":"LUIS SINFIRMAR","federacion":null,"ranking":null,"puntos":null,"firmado":false}],"puntos":10}]}]}
+                """);
+        using var web = new FabricaWeb(api);
+        _ = await GetAsync(web, "/torneo?id=31321");
+        var (_, seccion) = await GetAsync(web, "/torneo?id=31321&handler=inscritos&n=2");
+
+        const string certificado = "<a class=\"cdr-insc__doc\" href=\"certificado?pareja=555&amp;torneo=31321\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
+        const string firmar = "href=\"https://www.padelfederacion.es/Camp_Parejas_AccesoClausulas.asp?id=31321&amp;idinscripcion=555\" aria-label=\"Firmar las autorizaciones de Luis Sinfirmar\"";
+        Assert.Equal(conCertificado, seccion.Contains(certificado, StringComparison.Ordinal));
+        Assert.Equal(conFirmar, seccion.Contains(firmar, StringComparison.Ordinal));
+        Assert.DoesNotContain("Certificado de participación de Luis", seccion, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task En_un_torneo_por_equipos_los_inscritos_son_los_equipos_por_categoria_con_comunidad_e_integrantes()
     {

@@ -54,6 +54,7 @@ public sealed partial class CertificadoTests
         Assert.Contains("href=\"https://www.padelfederacion.es/Camp_Equipos_Firmar_Acceso.asp?Id=2295043\"", html, StringComparison.Ordinal);
         Assert.Contains("Licencias_SolicitaClave.asp", html, StringComparison.Ordinal);
         Assert.Contains("<meta name=\"robots\" content=\"noindex\">", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Model.", html, StringComparison.Ordinal);   // ningún trozo de Razor pintado como texto
         Assert.DoesNotContain(api.Peticiones, p => p.Ruta.Contains("certificados", StringComparison.Ordinal));
     }
 
@@ -90,6 +91,45 @@ public sealed partial class CertificadoTests
         Assert.Equal("text/html", r.Content.Headers.ContentType?.MediaType);
         Assert.Contains("tienes que firmar las autorizaciones", html, StringComparison.Ordinal);
         Assert.Contains(">Firma aquí las autorizaciones</a>", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/certificado?pareja=555&torneo=31321")]
+    [InlineData("/Camp_Parejas_DescargarCertificado.asp?idinscripcion=555&id=31321")]   // las direcciones de la web actual
+    [InlineData("/Camp_Parejas_DescargarCertificado?idinscripcion=555&id=31321")]
+    public async Task En_parejas_pide_licencia_y_clave_y_enlaza_la_firma_de_las_clausulas(string ruta)
+    {
+        var api = new ApiFalsa();
+        using var web = new FabricaWeb(api);
+        var (estado, html) = await GetAsync(web.CreateClient(), ruta);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("name=\"Licencia\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Clave\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://www.padelfederacion.es/Camp_Parejas_AccesoClausulas.asp?id=31321&amp;idinscripcion=555\"", html, StringComparison.Ordinal);
+        Assert.Contains("action=\"certificado?pareja=555&amp;torneo=31321\"", html, StringComparison.Ordinal);
+        Assert.Contains("si aún no lo has hecho: <a href=", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Model.", html, StringComparison.Ordinal);   // ningún trozo de Razor pintado como texto
+    }
+
+    [Fact]
+    public async Task En_parejas_con_su_licencia_y_su_clave_descarga_el_pdf()
+    {
+        const string ruta = "/api/v1/competicion/certificados/parejas/555";
+        var api = new ApiFalsa().Responde(HttpMethod.Post, ruta, Datos.Replace("2295043", "555", StringComparison.Ordinal));
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        var (_, html) = await GetAsync(cliente, "/certificado?pareja=555&torneo=31321");
+        using var cuerpo = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Licencia"] = "990201", ["Clave"] = "ClaveR1",
+            ["__RequestVerificationToken"] = WebUtility.HtmlDecode(Token().Match(html).Groups[1].Value),
+        });
+        using var r = await cliente.PostAsync(new Uri("/certificado?pareja=555&torneo=31321", UriKind.Relative), cuerpo);
+
+        Assert.Equal("application/pdf", r.Content.Headers.ContentType?.MediaType);
+        var peticion = JsonDocument.Parse(Assert.Single(api.Peticiones, p => p.Ruta == ruta).Cuerpo!).RootElement;
+        Assert.Equal((990201, "ClaveR1"), (peticion.GetProperty("licencia").GetInt32(), peticion.GetProperty("clave").GetString()));
     }
 
     [Fact]

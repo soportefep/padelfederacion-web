@@ -117,7 +117,9 @@
             {
               <tr data-item data-cat="@c.Clave" data-i="@((p.Orden - 1).ToString(inv))" data-pts="@((p.Valor ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" data-q="@string.Join(' ', p.Jugadores.Select(j => j.Nombre))">
                 <td><span class="cdr-pos">@pos</span></td>
-                <td class="cdr-table__name">@foreach (var j in p.Jugadores) {<span class="cdr-insc__j">@j.Nombre@if (j.Ranking is { } rk) {<small>Rk @rk</small>}</span>}</td>
+                @* Con la inscripción cerrada, cada jugador: su certificado de participación si ha firmado las cláusulas o, hasta 24 h
+                   antes del inicio, «Firmar» (Camp_Parejas_AccesoClausulas.asp de la web actual, que pide licencia y clave). *@
+                <td class="cdr-table__name">@foreach (var j in p.Jugadores) {<span class="cdr-insc__j">@j.Nombre@if (j.Ranking is { } rk) {<small>Rk @rk</small>}@if (Model.PorPuntos && p.Id is { } idp) {@if (j.Firmado) {<a class="cdr-insc__doc" href="certificado?pareja=@idp.ToString(inv)&amp;torneo=@Model.IdTorneo.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>} else if (Model.FirmaAbierta) {<a class="cdr-insc__doc cdr-insc__doc--firmar" href="@($"{FEP.Web.Pages.CertificadoModel.UrlFirmarPareja}?id={Model.IdTorneo.ToString(inv)}&idinscripcion={idp.ToString(inv)}")" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>}}</span>}</td>
                 <td class="cdr-insc__fed">@foreach (var j in p.Jugadores) {<span>@(j.Federacion ?? "—")</span>}</td>
                 <td class="cdr-table__pts">@(p.Puntos ?? "—")</td>
               </tr>

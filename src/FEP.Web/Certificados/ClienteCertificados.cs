@@ -17,7 +17,8 @@ public sealed record CertificadoWeb(
 public sealed record FalloCertificado(int Estado, string Mensaje, string? Motivo);
 
 /// <summary>
-/// Certificados de participación desde FEP.Api (<c>POST /api/v1/competicion/certificados/equipos/{id}</c>), desde el
+/// Certificados de participación desde FEP.Api (<c>POST /api/v1/competicion/certificados/equipos/{id}</c> y
+/// <c>…/parejas/{id}</c>), desde el
 /// servidor de la web: el navegador nunca habla con la API. Manda la IP del visitante en <c>X-Forwarded-For</c>.
 /// </summary>
 public sealed class ClienteCertificados(HttpClient http)
@@ -25,10 +26,19 @@ public sealed class ClienteCertificados(HttpClient http)
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Los datos con la clave personal, o por qué no. Lanza si la API no responde o falla (5xx salvo 503).</summary>
-    public async Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> EquiposAsync(int id, string? clave, string ip, CancellationToken ct)
+    public Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> EquiposAsync(int id, string? clave, string ip, CancellationToken ct) =>
+        PedirAsync(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/certificados/equipos/{id}"), JsonContent.Create(new { clave }, options: Json), ip, ct);
+
+    /// <summary>
+    /// Los datos del jugador de la pareja <paramref name="id"/> con esa licencia y su clave personal, o por qué no. Lanza si
+    /// la API no responde o falla (5xx salvo 503).
+    /// </summary>
+    public Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> ParejasAsync(int id, int? licencia, string? clave, string ip, CancellationToken ct) =>
+        PedirAsync(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/certificados/parejas/{id}"), JsonContent.Create(new { licencia, clave }, options: Json), ip, ct);
+
+    private async Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> PedirAsync(string ruta, HttpContent cuerpo, string ip, CancellationToken ct)
     {
-        var ruta = string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/certificados/equipos/{id}");
-        using var peticion = new HttpRequestMessage(HttpMethod.Post, new Uri(ruta, UriKind.Relative)) { Content = JsonContent.Create(new { clave }, options: Json) };
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, new Uri(ruta, UriKind.Relative)) { Content = cuerpo };
         peticion.Headers.Accept.ParseAdd("application/json");
         peticion.Headers.TryAddWithoutValidation("X-Forwarded-For", ip);
         using var respuesta = await http.SendAsync(peticion, ct).ConfigureAwait(false);
@@ -67,7 +77,7 @@ public sealed class ClienteCertificados(HttpClient http)
         mensaje ??= respuesta.StatusCode switch
         {
             HttpStatusCode.Forbidden => "La clave no es la de la licencia de este jugador.",
-            HttpStatusCode.NotFound => "No hay ningún jugador inscrito con ese número.",
+            HttpStatusCode.NotFound => "No hay ninguna inscripción con ese número.",
             HttpStatusCode.TooManyRequests => "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
             HttpStatusCode.ServiceUnavailable => "Ahora mismo no se puede descargar el certificado. Vuelve a intentarlo más tarde.",
             _ => "Ahora mismo no se puede descargar el certificado.",

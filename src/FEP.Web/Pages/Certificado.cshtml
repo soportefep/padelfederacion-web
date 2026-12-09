@@ -17,20 +17,20 @@
 <section class="cp-hero" aria-labelledby="h-cert">
   <div class="wrap">
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a><span aria-hidden="true">›</span><span aria-current="page">Certificado de participación</span></nav>
-    <span class="kicker">Competición · Equipos</span>
+    <span class="kicker">Competición · @(Model.EsPareja ? "Parejas" : "Equipos")</span>
     <h1 class="tt" id="h-cert"><span>Certificado</span><b>de participación</b></h1>
-    <p class="cp-lead">Certifica que vas a participar en un campeonato por equipos. Se descarga en PDF con la clave personal de tu licencia.</p>
+    <p class="cp-lead">Certifica que vas a participar en un campeonato@(Model.EsPareja ? "" : " por equipos"). Se descarga en PDF con la clave personal de tu licencia.</p>
   </div>
 </section>
 </div>
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp">
-@if (Model.Id is not > 0)
+@if (!Model.Valido)
 {
   <div class="cp-error" role="alert">
-    <h2>Falta el jugador</h2>
-    <p>Entra desde el enlace del certificado que aparece en la ficha de tu equipo.</p>
+    <h2>Falta la inscripción</h2>
+    <p>Entra desde el enlace del certificado que aparece en los inscritos de la ficha del torneo.</p>
     <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
   </div>
 }
@@ -47,10 +47,14 @@ else
       <p class="bp-ok"><a href="@Model.EnlaceFirmar">Firma aquí las autorizaciones</a> y después vuelve a esta página para descargar el certificado.</p>
     }
     <ol class="cp-nota cert-pasos">
-      <li>Firma las autorizaciones de la inscripción, si aún no lo has hecho: <a href="@Model.EnlaceFirmar">firmar las autorizaciones</a>. Se pueden firmar hasta 24 horas antes del inicio del torneo y sin ellas no se puede descargar el certificado.</li>
-      <li>Escribe la clave personal de tu licencia. Si no la sabes o no la recuerdas, <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">pídela aquí</a> y te la enviamos al email de tu licencia.</li>
+      <li>@if (Model.EnlaceFirmar is not null) {<text>Firma las autorizaciones de la inscripción, si aún no lo has hecho: <a href="@Model.EnlaceFirmar">firmar las autorizaciones</a>.</text>} else {<text>Firma las autorizaciones de la inscripción, si aún no lo has hecho.</text>} Se pueden firmar hasta 24 horas antes del inicio del torneo y sin ellas no se puede descargar el certificado.</li>
+      <li>Escribe @(Model.EsPareja ? "tu número de licencia y su" : "la") clave personal@(Model.EsPareja ? "" : " de tu licencia"). Si no la sabes o no la recuerdas, <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">pídela aquí</a> y te la enviamos al email de tu licencia.</li>
     </ol>
     <form class="bus-form bp-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+      @if (Model.EsPareja)
+      {
+        <label><span>Número de licencia</span><input type="number" name="Licencia" value="@Model.Licencia" min="1" required inputmode="numeric" autocomplete="username"></label>
+      }
       <label><span>Clave personal</span><input type="password" name="Clave" maxlength="50" required autocomplete="current-password"></label>
       <button class="btn btn-red" type="submit">Descargar el certificado (PDF)</button>
     </form>

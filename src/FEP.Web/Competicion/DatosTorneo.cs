@@ -21,7 +21,8 @@ public sealed record JugadorFila(
 
 /// <summary>Pareja inscrita.</summary>
 /// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
-public sealed record ParejaFila(int Orden, IReadOnlyList<JugadorFila> Jugadores, string? Puntos, decimal? Valor = null);
+/// <param name="Id">Número de la inscripción (<c>IdInsc</c>), para el certificado y la firma de las cláusulas.</param>
+public sealed record ParejaFila(int Orden, IReadOnlyList<JugadorFila> Jugadores, string? Puntos, decimal? Valor = null, int? Id = null);
 
 /// <summary>Inscritos de una categoría.</summary>
 public sealed record InscritosCategoria(string Clave, string Nombre, IReadOnlyList<ParejaFila> Parejas);
@@ -352,8 +353,8 @@ public sealed record DatosTorneo(
                         i + 1,
                         [.. (p.Jugadores ?? []).Where(j => !string.IsNullOrWhiteSpace(j.Nombre))
                             .Select(j => new JugadorFila(Formato.Nombre(j.Nombre), string.IsNullOrWhiteSpace(j.Federacion) ? null : Formato.Nombre(j.Federacion), j.Ranking is > 0 ? j.Ranking : null,
-                                Valor: j.Puntos))],
-                        p.Puntos is { } pt and > 0 ? pt.ToString("0.##", Formato.Es) : null, p.Puntos))
+                                Valor: j.Puntos, Firmado: j.Firmado == true))],
+                        p.Puntos is { } pt and > 0 ? pt.ToString("0.##", Formato.Es) : null, p.Puntos, p.IdPareja is > 0 ? p.IdPareja : null))
                     .Where(p => p.Jugadores.Count > 0)
                     .ToList();
                 listaInscritos.Add(new InscritosCategoria(clave, nombre, parejas));
