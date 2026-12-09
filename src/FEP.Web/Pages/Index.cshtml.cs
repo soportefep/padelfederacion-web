@@ -10,6 +10,9 @@ public sealed class IndexModel(ContenidoPortada contenido) : PageModel
     /// <summary>Noticias de la API en JSON para <c>window.FEP_NOTICIAS</c>; <c>null</c> = usar <c>noticias.js</c>.</summary>
     public string? NoticiasJson { get; private set; }
 
+    /// <summary>Carrusel de la portada: el destacado fijo y las últimas noticias (o el respaldo sin API).</summary>
+    public IReadOnlyList<DestacadoHero> Destacados { get; private set; } = DestacadosPortada.Desde(null);
+
     /// <summary>Federaciones del selector «Tu federación».</summary>
     public IReadOnlyList<FederacionWeb> Federaciones { get; private set; } = [];
 
@@ -42,6 +45,7 @@ public sealed class IndexModel(ContenidoPortada contenido) : PageModel
         {
             NoticiasJson = JsonSerializer.Serialize(noticias, NoticiaWeb.Json);
         }
+        Destacados = DestacadosPortada.Desde(noticias);
         Federaciones = await contenido.FederacionesAsync(ct);
 
         if (await contenido.CompeticionAsync(ct) is { } competicion)

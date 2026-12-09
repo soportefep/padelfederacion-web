@@ -8,7 +8,16 @@ using Microsoft.Extensions.WebEncoders;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddRazorPages(o => o.Conventions.AddPageRoute("/Index", "index.html"));
+// Rutas de la web actual que se conservan (enlaces guardados y buscadores): misma página con la dirección antigua.
+builder.Services.AddRazorPages(o =>
+{
+    o.Conventions.AddPageRoute("/Index", "index.html");
+    o.Conventions.AddPageRoute("/AvisoLegal", "Aviso_Legal");
+    o.Conventions.AddPageRoute("/PoliticaPrivacidad", "Politica_Privacidad");
+    o.Conventions.AddPageRoute("/PoliticaCookies", "Politica_Cookies");
+    // «Busco pareja» (/busco-pareja) ya atiende la dirección de la web de menores, Busco-Pareja?IdTorneo=…: las rutas no
+    // distinguen mayúsculas.
+});
 // Razor escribe tildes y eñes tal cual (por defecto las convierte en &#xF3;…). Sigue escapando <, >, & y comillas.
 builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 builder.Services.AddMemoryCache();
@@ -16,7 +25,7 @@ builder.Services.AddMemoryCache();
 // Dirección de FEP.Api. Si no es válida, la web no arranca (mejor fallar al desplegar que funcionar mal).
 builder.Services.AddOptions<OpcionesFepApi>()
     .Bind(builder.Configuration.GetSection(OpcionesFepApi.Seccion))
-    .Validate(o => o.EsValida(), "FepApi:UrlBase debe ser una URL https (http solo en localhost) y FepApi:TiempoMaximoSegundos estar entre 1 y 30.")
+    .Validate(o => o.EsValida(), "FepApi:UrlBase debe ser una URL https (http solo en localhost) y FepApi:TiempoMaximoSegundos estar entre 1 y 30 (TiempoInscritosSegundos, entre 1 y 120).")
     .ValidateOnStart();
 
 // La web llama a la API desde el servidor (no desde el navegador): no necesita CORS y la dirección de la API no se expone.
@@ -26,7 +35,16 @@ builder.Services.AddHttpClient<ClienteFepApi>((sp, http) =>
     http.BaseAddress = o.Base;
     http.Timeout = TimeSpan.FromSeconds(o.TiempoMaximoSegundos);
 });
+// El mismo cliente con más tiempo de espera, solo para los inscritos de un torneo (se piden aparte de la ficha).
+builder.Services.AddHttpClient(ClienteFepApi.Lento, (sp, http) =>
+{
+    var o = sp.GetRequiredService<IOptions<OpcionesFepApi>>().Value;
+    http.BaseAddress = o.Base;
+    http.Timeout = TimeSpan.FromSeconds(o.TiempoInscritosSegundos);
+});
 builder.Services.AddScoped<ContenidoPortada>();
+// Calendario, campeonatos y ficha de torneo (con la misma caché que la portada).
+builder.Services.AddScoped<FEP.Web.Competicion.ContenidoCompeticion>();
 // Buscadores de personas (licencias y ranking), con su límite por visitante.
 builder.Services.AddScoped<FEP.Web.Buscadores.BuscadorRanking>();
 builder.Services.AddSingleton<FEP.Web.Buscadores.LimiteBusquedas>();
@@ -34,6 +52,8 @@ builder.Services.AddSingleton<FEP.Web.Buscadores.LimiteBusquedas>();
 builder.Services.AddSingleton(TimeProvider.System);
 // FEPi: la web reenvía las preguntas del chat a FEP.Api (el navegador sigue sin llamar a la API).
 builder.Services.AddProxyAsistente();
+// «Busco pareja» de los torneos de menores: la web llama a FEP.Api desde el servidor, con su límite por visitante.
+FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
 
 var app = builder.Build();
 

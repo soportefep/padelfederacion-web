@@ -1,0 +1,28 @@
+@page "/calendario"
+@model FEP.Web.Pages.CalendarioModel
+@using FEP.Web.Competicion
+@{
+    var p = Model.Pagina;
+    ViewData["Title"] = p?.Tentativo == true ? $"Calendario tentativo {Model.AnioMostrado} · FEP" : $"Calendario FEP {Model.AnioMostrado} · FEP";
+    ViewData["Descripcion"] = $"Calendario oficial de la Federación Española de Pádel {Model.AnioMostrado}: Campeonatos de España, circuitos de menores y veteranos y pádel en silla, mes a mes.";
+    ViewData["ClaseBody"] = "page-cp";
+    var cifras = new List<(string, string)>();
+    if (p is not null)
+    {
+        cifras.Add((p.Total.ToString(Formato.Es), p.Tentativo ? $"pruebas previstas en {p.Anio}" : $"pruebas en {p.Anio}"));
+        if (!p.Tentativo && p.Pendientes > 0 && p.Pendientes < p.Total) { cifras.Add((p.Pendientes.ToString(Formato.Es), "por celebrar")); }
+        if (p.Proxima is { } px) { cifras.Add(($"{px.Dias} {px.Mes}", p.Tentativo ? "primera prueba prevista" : "próxima prueba")); }
+        if (p.Tentativo) { cifras.Add(("En licitación", "fechas y sedes por confirmar")); }
+    }
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/competicion.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+@await Html.PartialAsync("_CabeceraCompeticion", ("calendario", p?.Tentativo == true ? "Calendario tentativo" : "Calendario FEP", $"Temporada {Model.AnioMostrado}", p?.Tentativo == true ? $"Pruebas previstas para {Model.AnioMostrado}, todavía en licitación: las fechas y las sedes pueden cambiar hasta que se adjudiquen." : "Todas las pruebas oficiales de la FEP: Campeonatos de España, circuitos nacionales de menores y veteranos, pádel en silla y selecciones autonómicas.", (IReadOnlyList<(string, string)>)cifras))
+
+@await Html.PartialAsync("_CalendarioCuerpo", new VistaCalendario(p, "calendario", "https://www.padelfederacion.es/CalendarioFEP"))
+</main>

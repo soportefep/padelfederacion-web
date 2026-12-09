@@ -1,0 +1,31 @@
+@* Aviso de cookies (primera capa) y panel de configuración (segunda capa), como describe la Política de cookies
+   de la web actual (https://www.padelfederacion.es/Politica_Cookies): aceptar, rechazar o configurar, con acceso a la
+   política; se puede volver a abrir desde «Configurar cookies» en el pie. Sale oculto: lo muestra assets/js/cookies.js
+   si este navegador aún no ha elegido (cookie «fep_cookies»). Ventana no modal: no bloquea la navegación. *@
+<section class="ck" id="ck" role="dialog" aria-modal="false" aria-labelledby="ckT" aria-describedby="ckD" hidden>
+  <div class="ck-in">
+    <h2 class="ck-t" id="ckT" tabindex="-1">Usamos cookies</h2>
+    <p class="ck-d" id="ckD">Usamos cookies propias, necesarias para que la web funcione, y, si nos das permiso, cookies de análisis para saber cómo se usa y mejorarla. Puedes aceptarlas, rechazarlas o elegir cuáles. Más información en la <a href="politica-cookies">Política de cookies</a>.</p>
+
+    <div class="ck-cfg" id="ckCfg" hidden>
+      <fieldset>
+        <legend class="sr">Tipos de cookies</legend>
+        <div class="ck-cat">
+          <div><b id="ckTec">Técnicas y de preferencias</b><small id="ckTecD">Imprescindibles: mantienen la sesión, recuerdan el idioma que eliges y esta misma elección. Siempre activas.</small></div>
+          <input type="checkbox" class="ck-sw" checked disabled aria-labelledby="ckTec" aria-describedby="ckTecD">
+        </div>
+        <div class="ck-cat">
+          <div><b id="ckAna">Análisis</b><small id="ckAnaD">Estadísticas anónimas de visitas para mejorar la web.</small></div>
+          <input type="checkbox" class="ck-sw" id="ckAnaSw" aria-labelledby="ckAna" aria-describedby="ckAnaD">
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="ck-acts">
+      <button type="button" class="btn btn-sm ck-cfg-b" id="ckCfgB" aria-expanded="false" aria-controls="ckCfg">Configurar</button>
+      <button type="button" class="btn btn-sm ck-save" id="ckSave" hidden>Guardar mi elección</button>
+      <button type="button" class="btn btn-sm ck-main" data-ck="0">Rechazar</button>
+      <button type="button" class="btn btn-sm ck-main" data-ck="1">Aceptar todas</button>
+    </div>
+  </div>
+</section>

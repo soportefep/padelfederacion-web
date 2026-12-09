@@ -1,0 +1,82 @@
+@* Tarjeta de un partido con el diseño de los cuadros (web-fep-002, cuadro.html): una fila por pareja con su cabeza de
+   serie y los juegos de cada set; abajo, el horario, la retransmisión o lo que acompaña al resultado.
+   Modo: «cuadro» (en el cuadro y por rondas), «horario» (con la hora y el cuadro arriba) o «resultado». *@
+@model (FEP.Web.Competicion.PartidoFila P, string Modo)
+@using FEP.Web.Competicion
+@{
+    var p = Model.P;
+    var modo = Model.Modo;
+    var conSets = p.Juegos1 is not null;
+
+    void Fila(ParejaPartido? pa, int lado, IReadOnlyList<Juego>? juegos)
+    {
+        var gana = p.Ganador == lado;
+        var pierde = p.Ganador is not null && !gana;
+        var real = pa is { Real: true };
+        <div class="cdr-team@(gana ? " is-winner" : "")@(pierde ? " is-loser" : "")@(real ? "" : " is-empty")" data-k="@(real ? pa!.Clave : null)">
+          <span class="cdr-seed" aria-label="@(pa?.CabezaDeSerie is { } s ? $"Cabeza de serie {s}" : null)">@pa?.CabezaDeSerie</span>
+          @if (real && pa!.EsEquipo)
+          {
+            <span class="cdr-team__name cdr-team__name--team" title="@pa.Nombres">@pa.Nombres</span>
+          }
+          else if (real)
+          {
+            <span class="cdr-team__name cdr-team__name--pair" title="@pa!.Nombres">@foreach (var j in pa.Jugadores) {<span>@j</span>}</span>
+          }
+          else
+          {
+            <span class="cdr-team__tbd">@(pa?.Hueco ?? "Por determinar")</span>
+          }
+          @if (juegos is not null)
+          {
+            <span class="cdr-team__score@(p.DeEquipos ? " cdr-team__score--tie" : "")">@foreach (var j in juegos) {<span class="@(j.Gana ? "is-won" : null)">@j.Valor</span>}</span>
+          }
+          @if (gana) {<span class="sr"> (gana)</span>}
+        </div>
+    }
+}
+<article class="cdr-match@(p.Jugado ? " is-done" : "")@(p.Pendiente ? " is-pending" : "")@(p.Exento ? " is-bye" : "")" aria-label="@p.Ronda, partido @p.Posicion">
+  @if (modo == "horario")
+  {
+    <p class="cdr-match__ctx"><b>@p.Hora</b> · @p.Cuadro · @p.Ronda</p>
+  }
+  else if (modo == "resultado")
+  {
+    <p class="cdr-match__ctx">@p.Cuadro · @p.Ronda</p>
+  }
+  @{ Fila(p.Pareja1, 1, p.Juegos1); Fila(p.Pareja2, 2, p.Juegos2); }
+  @{
+      var hayMeta = p.Nota is not null || p.Streaming || (p.Jugado && !conSets && p.Resultado is not null) || p.Incidencia is not null
+          || (!p.Jugado && (p.Horario is not null || p.Donde is not null || p.Marcador))
+          || (modo == "horario" && p.Donde is not null)
+          // en el cuadro, el horario de cada enfrentamiento sale siempre, también cuando ya se ha jugado
+          || (modo == "cuadro" && (p.Horario is not null || p.Donde is not null));
+  }
+  @if (hayMeta)
+  {
+    <div class="cdr-match__meta">
+      @if (p.StreamingUrl is null && p.VideoUrl is { } pv) {<a class="cdr-tv" href="@pv" target="_blank" rel="noopener" title="Ver la retransmisión en YouTube" aria-label="Ver la retransmisión en YouTube">📺</a>}
+      else if (p.Streaming && p.StreamingUrl is null) {<a class="cdr-tv" href="#directo" title="@(p.Jugado ? "Partido retransmitido" : "Se retransmitirá") en el canal de YouTube de la FEP" aria-label="@(p.Jugado ? "Partido retransmitido" : "Se retransmitirá")">📺</a>}
+      @if (p.Nota is { } nota) {<span class="cdr-badge">@nota</span>}
+      @if (p.Incidencia is { } inc) {<span class="cdr-badge">@inc</span>}
+      @if (p.Jugado && !conSets && p.Resultado is { } raw) {<span class="cdr-match__raw">@raw</span>}
+      @if (!p.Jugado || modo is "horario" or "cuadro")
+      {
+        var cuando = modo == "horario" ? p.Donde
+            : string.Join(" · ", new[] { p.Horario?.ToString("ddd d MMM · HH:mm", Formato.Es).Replace(".", ""), p.Donde }.Where(x => !string.IsNullOrEmpty(x)));
+        if (!string.IsNullOrEmpty(cuando))
+        {
+          <span class="cdr-match__time"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>@cuando</span>
+        }
+        if (!p.Jugado && p.StreamingUrl is { } tv)
+        {
+          <a class="cdr-badge cdr-badge--tv" href="@tv" target="_blank" rel="noopener">En directo ↗</a>
+        }
+        if (!p.Jugado && p.Marcador)
+        {
+          <a class="cdr-badge cdr-badge--live" href="#marcador-@p.IdPartido" title="Marcador en directo">En juego</a>
+        }
+      }
+    </div>
+  }
+</article>

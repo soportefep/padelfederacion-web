@@ -1,0 +1,42 @@
+/* Páginas legales (Pages/AvisoLegal, PoliticaPrivacidad, PoliticaCookies): texto largo de lectura cómoda sobre
+   banda blanca, con un índice lateral fijo en escritorio. La cabecera es la de competición (competicion.css). */
+.lg-hero .cp-lead{max-width:680px}
+.lg-hero .tt b{font-size:clamp(40px,5.4vw,76px)}
+
+.lg{display:grid;grid-template-columns:260px minmax(0,1fr);gap:56px;padding-top:56px;padding-bottom:88px;color:var(--ink)}
+.lg-side{position:sticky;top:calc(var(--nav-h,72px) + 24px);align-self:start;display:grid;gap:20px}
+.lg-side h2{font-family:"Saira Condensed";font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#5a5a5a;margin-bottom:8px}
+.lg-side ol,.lg-side ul{list-style:none;display:grid;gap:2px;font-size:14px}
+.lg-side a{display:block;padding:6px 10px;border-radius:8px;border-left:2px solid transparent;color:#3d3d3d}
+.lg-side a:hover{background:#f1f1f1;color:var(--ink)}
+.lg-side a[aria-current="true"]{border-left-color:var(--red);background:#f6f6f6;color:var(--ink);font-weight:600}
+.lg-box{padding:16px;border-radius:14px;background:#f4f4f4;font-size:14px;color:#3d3d3d}
+.lg-box b{display:block;color:var(--ink)}
+.lg-box .btn{margin-top:10px}
+
+.lg-doc{max-width:760px;font-size:16px;line-height:1.7;color:#262626}
+.lg-doc > * + *{margin-top:14px}
+.lg-doc h2{font-family:"Saira Condensed";font-size:26px;font-weight:800;text-transform:uppercase;line-height:1.1;color:var(--ink);margin-top:44px;padding-top:4px;scroll-margin-top:calc(var(--nav-h,72px) + 24px)}
+.lg-doc h2:first-child{margin-top:0}
+.lg-doc h3{font-size:17px;font-weight:700;color:var(--ink);margin-top:26px}
+.lg-doc a{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.lg-doc a:hover{color:var(--red-d)}
+.lg-doc ul,.lg-doc ol{padding-left:22px;display:grid;gap:6px}
+.lg-doc ul.lg-abc{list-style:none;padding-left:0}
+.lg-doc li::marker{color:var(--red)}
+.lg-doc .lg-dest{font-weight:600}
+.lg-doc dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;padding:18px 20px;border-radius:14px;background:#f4f4f4}
+.lg-doc dt{font-weight:700;color:var(--ink)}
+.lg-doc dd{margin:0}
+.lg-doc .lg-fecha{font-size:14px;color:#5a5a5a;border-top:1px solid #e4e4e4;padding-top:16px;margin-top:40px}
+.lg-doc .lg-cfg{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:18px 20px;border-radius:14px;background:var(--ink);color:#fff}
+.lg-doc .lg-cfg p{flex:1 1 260px;margin:0;font-size:15px;color:#d6d6d6}
+
+@media (max-width:900px){
+  .lg{grid-template-columns:1fr;gap:32px;padding-top:36px;padding-bottom:64px}
+  .lg-side{position:static}
+  .lg-side .lg-toc{display:none}
+  .lg-doc{font-size:15px}
+  .lg-doc dl{grid-template-columns:1fr;gap:2px}
+  .lg-doc dd + dt{margin-top:8px}
+}

@@ -1,0 +1,59 @@
+@* Partido en una fila (horarios y resultados de la ficha): menos alto que la tarjeta del cuadro (_PartidoCuadro).
+   «horario»: hora · cuadro y ronda · pareja 1 · marcador · pareja 2 · sede y pista.
+   «resultado»: ronda · día y hora · pareja 1 · marcador · pareja 2 (el cuadro va en la cabecera del grupo). *@
+@model (FEP.Web.Competicion.PartidoFila P, string Modo)
+@using FEP.Web.Competicion
+@{
+    var p = Model.P;
+    var horario = Model.Modo == "horario";
+    // Marcador desde la pareja 1: «6-3 6-4» (en equipos, «3-0»); si no se entiende, el resultado tal cual.
+    string? marcador = p.Juegos1 is { } j1 && p.Juegos2 is { } j2
+        ? string.Join(" ", j1.Zip(j2, (a, b) => $"{a.Valor}-{b.Valor}"))
+        : p.Jugado ? p.Resultado : null;
+    var cuando = p.Horario?.ToString("ddd d MMM · HH:mm", Formato.Es).Replace(".", "");
+    // «Absoluto · Masculino · 4ª Categoría · Cuartos» → «Masc. · 4ª Cat. · Cuartos» (el texto entero, en el title).
+    var ctx = System.Text.RegularExpressions.Regex.Replace($"{p.Cuadro} · {p.Ronda}", @"^Absolut[oa]\s*·\s*", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        .Replace("Masculino", "Masc.").Replace("Femenino", "Fem.").Replace("Categoría", "Cat.");
+
+    void Pareja(ParejaPartido? pa, int lado)
+    {
+        var gana = p.Ganador == lado;
+        var pierde = p.Ganador is not null && !gana;
+        <span class="cdr-fila__p cdr-fila__p@(lado)@(gana ? " is-winner" : "")@(pierde ? " is-loser" : "")@(pa is { Real: true } ? "" : " is-empty")">
+          @if (pa is { Real: true })
+          {
+            foreach (var j in pa.Jugadores) {<span>@j</span>}
+          }
+          else
+          {
+            <span>@(pa?.Hueco ?? "Por determinar")</span>
+          }
+          @if (gana) {<span class="sr"> (gana)</span>}
+        </span>
+    }
+}
+<li class="cdr-fila@(p.Jugado ? " is-done" : "")" data-item data-cat="@p.Clave" data-q="@($"{p.Pareja1?.Nombres} {p.Pareja2?.Nombres}")">
+  @if (horario)
+  {
+    <b class="cdr-fila__h">@(p.Hora ?? "—")</b>
+    <span class="cdr-fila__ctx" title="@p.Cuadro · @p.Ronda">@ctx</span>
+  }
+  else
+  {
+    <b class="cdr-fila__h">@p.Ronda</b>
+    <span class="cdr-fila__ctx">@cuando</span>
+  }
+  @{ Pareja(p.Pareja1, 1); }
+  <span class="cdr-fila__s@(marcador is null ? " is-vs" : "")">@(marcador ?? "vs")@if (p.Nota is { } nota && !string.Equals(nota, marcador, StringComparison.OrdinalIgnoreCase)) {<small>@nota</small>}@if (p.Incidencia is { } inc && !string.Equals(inc, marcador, StringComparison.OrdinalIgnoreCase)) {<small>@inc</small>}</span>
+  @{ Pareja(p.Pareja2, 2); }
+  @if ((horario && p.Donde is not null) || p.Streaming || (!p.Jugado && (p.StreamingUrl is not null || p.Marcador)))
+  {
+    <span class="cdr-fila__w">
+      @if (horario && p.Donde is { } donde) {<span title="@donde">@donde</span>}
+      @if (!p.Jugado && p.StreamingUrl is { } tv) {<a class="cdr-badge cdr-badge--tv" href="@tv" target="_blank" rel="noopener">En directo ↗</a>}
+      else if (p.VideoUrl is { } pv) {<a class="cdr-tv" href="@pv" target="_blank" rel="noopener" title="Ver la retransmisión en YouTube" aria-label="Ver la retransmisión en YouTube">📺</a>}
+      else if (p.Streaming) {<a class="cdr-tv" href="#directo" title="@(p.Jugado ? "Partido retransmitido" : "Se retransmitirá") en el canal de YouTube de la FEP" aria-label="@(p.Jugado ? "Partido retransmitido" : "Se retransmitirá")">📺</a>}
+      @if (!p.Jugado && p.Marcador) {<a class="cdr-badge cdr-badge--live" href="#marcador-@p.IdPartido" title="Marcador en directo">En juego</a>}
+    </span>
+  }
+</li>

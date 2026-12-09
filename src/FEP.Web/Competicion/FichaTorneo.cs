@@ -1,0 +1,137 @@
+using System.Globalization;
+using FEP.Web.Api;
+
+namespace FEP.Web.Competicion;
+
+/// <summary>Categoría de inscripción lista para la tabla.</summary>
+public sealed record CategoriaFila(string Nombre, string? Genero, string? Cuota, string? Nacidos, string? Ranking, bool LicenciaRenovada);
+
+/// <summary>
+/// Ficha de un torneo (la antigua <c>Torneos_Previo.asp</c> → <c>Camp_Parejas</c>, <c>Camp_Silla</c> o <c>Camp_Equipos</c>):
+/// datos, plazo de inscripción, sede, categorías, documentos y jueces. Inscripción, inscritos y cuadros siguen en la web
+/// actual hasta que la API los dé. Si la API no da la ficha, se pinta solo la cabecera con el resumen del listado.
+/// </summary>
+/// <param name="Completa">Viene de la ficha de la API (si no, del resumen del listado: sin categorías, sede ni documentos).</param>
+/// <param name="Estado">abierta, proxima, en-juego, finalizada o cancelado.</param>
+public sealed record FichaTorneo(
+    int Id, string Nombre, string Tipo, string TipoClave, string Cat, string Fechas, string? Dias, string? Mes, string? Lugar,
+    string? Cartel, string Estado, string? Cierre, string? CierreTexto, string? CierreJugadoresTexto, ClubTorneoDto? Club,
+    IReadOnlyList<CategoriaFila> Categorias, IReadOnlyList<DocumentoTorneoDto> Documentos, IReadOnlyList<JuezTorneoDto> Jueces,
+    IReadOnlyList<string> InfoAdicional, IReadOnlyList<string> InfoInscripcion, IReadOnlyList<string> Observaciones,
+    bool PagoTpv, bool Wildcard, int Entrenadores, bool Completa)
+{
+    public (string Texto, string Clase) Etiqueta => Formato.Etiquetas[Cat];
+
+    public string EnlaceWebActual => Formato.EnlaceWebActual(Id);
+
+    /// <summary>
+    /// El lugar donde se juega en Google Maps: por las coordenadas del club si las tiene y, si no, buscando el club, su
+    /// dirección y la ciudad. <c>null</c> si no se sabe dónde es.
+    /// </summary>
+    public string? Mapa { get; init; }
+
+    internal static string? MapaDe(ClubTorneoDto? club, string? ciudad)
+    {
+        if (club is { Latitud: { } la, Longitud: { } lo } && (la != 0 || lo != 0))
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"https://www.google.com/maps/search/?api=1&query={la},{lo}");
+        }
+        var partes = new[] { club?.Nombre, club?.Direccion, ciudad }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => Formato.Texto(p)).ToList();
+        return partes.Count == 0 ? null : "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(string.Join(", ", partes));
+    }
+
+    /// <summary>Web del club con su esquema (en la base de datos muchas vienen sin «https://»).</summary>
+    public string? WebClub => Club?.Web is { } w && !string.IsNullOrWhiteSpace(w)
+        ? (w.Trim().StartsWith("http", StringComparison.OrdinalIgnoreCase) ? w.Trim() : "https://" + w.Trim())
+        : null;
+
+    /// <param name="grupos">Grupos de su prueba del calendario (la ficha no los trae; salen del listado si está en él).</param>
+    internal static FichaTorneo DesdeDetalle(TorneoDetalleDto t, IReadOnlyList<string>? grupos, DateTime ahoraMadrid)
+    {
+        var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
+        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid && !Formato.SinCancelado(t.Nombre).Cancelado;
+        var tipo = t.Tipo?.Trim().ToUpperInvariant();
+        return new FichaTorneo(
+            t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(tipo), Formato.CatDeTorneo(t.Modalidad, grupos),
+            Formato.FechasLargas(inicio, fin), Bloque(inicio, fin).Dias, Bloque(inicio, fin).Mes,
+            LugarDe(t.Ciudad, t.Club?.Nombre), string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
+            EstadoDe(abierta, inicio, fin, ahoraMadrid, Formato.SinCancelado(t.Nombre).Cancelado),
+            abierta ? Formato.ConZona(t.FinInscripcion!.Value) : null,
+            t.FinInscripcion is { } fi ? Formato.Plazo(fi) : null,
+            t.FinInscripcionJugadores is { } fj ? Formato.Plazo(fj) : null,
+            t.Club,
+            [.. (t.Categorias ?? []).Select(Categoria)],
+            [.. (t.Documentos ?? []).Where(d => !string.IsNullOrWhiteSpace(d.Url))],
+            [.. (t.Jueces ?? []).Where(j => !string.IsNullOrWhiteSpace(j.Nombre))],
+            Formato.Parrafos(t.InfoAdicional), Formato.Parrafos(t.InfoInscripcion), Formato.Parrafos(t.Observaciones),
+            t.PagoTpv, t.Wildcard, t.Entrenadores, Completa: true)
+        {
+            Mapa = MapaDe(t.Club, t.Ciudad),
+        };
+    }
+
+    internal static FichaTorneo DesdeResumen(TorneoResumenDto t, DateTime ahoraMadrid)
+    {
+        var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
+        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid && !Formato.SinCancelado(t.Nombre).Cancelado;
+        return new FichaTorneo(
+            t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(t.Tipo?.Trim().ToUpperInvariant()),
+            Formato.CatDeTorneo(t.Modalidad, t.Grupos), Formato.FechasLargas(inicio, fin), Bloque(inicio, fin).Dias, Bloque(inicio, fin).Mes,
+            LugarDe(t.Ciudad, t.Club), string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
+            EstadoDe(abierta, inicio, fin, ahoraMadrid, Formato.SinCancelado(t.Nombre).Cancelado),
+            abierta ? Formato.ConZona(t.FinInscripcion!.Value) : null,
+            t.FinInscripcion is { } fi ? Formato.Plazo(fi) : null, null, null,
+            [], [], [], [], [], [], false, false, 0, Completa: false)
+        {
+            Mapa = MapaDe(null, string.Join(", ", new[] { t.Club, t.Ciudad }.Where(p => !string.IsNullOrWhiteSpace(p)))),
+        };
+    }
+
+    private static (DateOnly? Inicio, DateOnly? Fin) Fechas_(DateOnly? inicio, DateOnly? fin) =>
+        inicio is { } a ? (a, fin is { } b && b >= a ? b : a) : (null, null);
+
+    private static (string? Dias, string? Mes) Bloque(DateOnly? inicio, DateOnly? fin) =>
+        inicio is { } a && fin is { } b ? Formato.Bloque(a, b) : (null, null);
+
+    private static string ClaveTipo(string? tipo) => tipo is "PAREJAS" ? "parejas" : tipo is "EQUIPOS" ? "equipos" : "otro";
+
+    private static string EstadoDe(bool abierta, DateOnly? inicio, DateOnly? fin, DateTime ahoraMadrid, bool cancelado = false)
+    {
+        var hoy = DateOnly.FromDateTime(ahoraMadrid);
+        return cancelado ? "cancelado"
+            : abierta ? "abierta"
+            : fin is { } f && f < hoy ? "finalizada"
+            : inicio is { } i && i <= hoy ? "en-juego"
+            : "proxima";
+    }
+
+    private static string? LugarDe(string? ciudad, string? club)
+    {
+        var partes = new[] { ciudad, club }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => Formato.Texto(p)).ToList();
+        return partes.Count == 0 ? null : string.Join(" · ", partes);
+    }
+
+    private static CategoriaFila Categoria(CategoriaInscripcionDto c)
+    {
+        var desde = c.AnioNacimientoDesde is > 0 ? c.AnioNacimientoDesde : null;
+        var hasta = c.AnioNacimientoHasta is > 0 ? c.AnioNacimientoHasta : null;
+        var nacidos = (desde, hasta) switch
+        {
+            ({ } d, { } h) when d == h => $"En {d}",
+            ({ } d, { } h) => $"{d}–{h}",
+            ({ } d, null) => $"Desde {d}",
+            (null, { } h) => $"Hasta {h}",
+            _ => null,
+        };
+        var rd = c.RankingDesde is > 0 ? c.RankingDesde : null;
+        var rh = c.RankingHasta is > 0 ? c.RankingHasta : null;
+        var ranking = (rd, rh) switch
+        {
+            ({ } d, { } h) => $"Puestos {d}–{h}",
+            ({ } d, null) => $"Desde el puesto {d}",
+            (null, { } h) => $"Hasta el puesto {h}",
+            _ => null,
+        };
+        return new CategoriaFila(Formato.Texto(c.Nombre), Formato.Genero(c.Genero), Formato.Euros(c.Cuota), nacidos, ranking, c.ExigeLicenciaRenovada);
+    }
+}

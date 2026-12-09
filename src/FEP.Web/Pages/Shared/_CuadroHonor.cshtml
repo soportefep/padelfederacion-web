@@ -1,0 +1,20 @@
+@* Cuadro de honor de un torneo: el campeón (y el finalista) de cada cuadro ya terminado, con enlace a su cuadro. Va el
+   primero en la ficha en cuanto hay campeones. Modelo: (cuadros con campeón, Id del torneo, número de sección). *@
+@model (IReadOnlyList<FEP.Web.Competicion.CuadroTorneo> Cuadros, int IdTorneo, string Numero)
+@{
+    var trofeo = "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z M17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3";
+}
+<section class="cp-sec cdr cdr-honor-sec" id="resultados" aria-labelledby="h-honor">
+  <h2 class="cp-h" id="h-honor"><span>@Model.Numero</span>Cuadro de honor</h2>
+  <ul class="cdr-honor">
+  @foreach (var c in Model.Cuadros)
+  {
+    <li>
+      <a class="cdr-winner" href="torneo?id=@Model.IdTorneo&amp;cuadro=@c.Id#cuadros">
+        <span class="cdr-winner__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <span class="cdr-honor__t"><small>@c.Titulo</small><b>@c.Campeon!.Nombres</b>@if (c.Finalista is { } fin) {<span>Final ante @fin.Nombres</span>}</span>
+      </a>
+    </li>
+  }
+  </ul>
+</section>

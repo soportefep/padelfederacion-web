@@ -1,0 +1,86 @@
+@* Ilustración de pádel de la cabecera de competición (decorativa): pista en perspectiva con su red y cristales, pala y
+   bola con su trayectoria, en línea blanca con acentos dorado y rojo como el resto de la web. Cada pestaña añade su
+   motivo: «calendario» una hoja de calendario; «campeonatos» un trofeo. *@
+@model string
+<svg class="cp-ilus" viewBox="0 0 560 360" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="cpPista" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".02"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".07"/>
+    </linearGradient>
+    <radialGradient id="cpBola" cx=".35" cy=".3" r=".75">
+      <stop offset="0" stop-color="#fff2a8"/>
+      <stop offset=".55" stop-color="#fcbc00"/>
+      <stop offset="1" stop-color="#d48f00"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Pista: suelo, cristales del fondo, líneas y red -->
+  <g class="cp-ilus-pista" fill="none" stroke="#fff" stroke-linejoin="round">
+    <path d="M60 340 L500 340 L400 70 L160 70 Z" fill="url(#cpPista)" stroke-opacity=".22" stroke-width="2"/>
+    <path d="M160 70 V22 H400 V70" stroke-opacity=".14" stroke-width="2"/>
+    <path d="M160 46 H400 M220 22 V70 M280 22 V70 M340 22 V70" stroke-opacity=".07" stroke-width="1.5"/>
+    <path d="M60 340 V262 L160 22 M500 340 V262 L400 22" stroke-opacity=".07" stroke-width="1.5"/>
+    <path d="M86 270 H474 M140 125 H420 M280 270 V125" stroke-opacity=".18" stroke-width="1.5"/>
+    <!-- red -->
+    <path d="M112 196 H448" stroke-opacity=".55" stroke-width="2.5"/>
+    <path d="M112 196 V176 H448 V196" stroke-opacity=".3" stroke-width="1.5"/>
+    <path d="M140 176 V196 M168 176 V196 M196 176 V196 M224 176 V196 M252 176 V196 M280 176 V196 M308 176 V196 M336 176 V196 M364 176 V196 M392 176 V196 M420 176 V196 M112 186 H448"
+          stroke-opacity=".12" stroke-width="1"/>
+  </g>
+
+  <!-- Trayectoria de la bola -->
+  <path class="cp-ilus-tray" d="M250 110 C300 40 400 30 452 118" fill="none" stroke="#e30613" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 10"/>
+
+  <!-- Pala -->
+  <g class="cp-ilus-pala" transform="translate(468 214) rotate(28)">
+    <path d="M0 -84 C46 -84 62 -50 62 -8 C62 38 32 66 0 68 C-32 66 -62 38 -62 -8 C-62 -50 -46 -84 0 -84 Z"
+          fill="#151515" stroke="#fcbc00" stroke-width="4"/>
+    <path d="M0 -70 C36 -70 48 -44 48 -9 C48 28 25 52 0 54 C-25 52 -48 28 -48 -9 C-48 -44 -36 -70 0 -70 Z"
+          fill="none" stroke="#fcbc00" stroke-opacity=".35" stroke-width="1.5"/>
+    <g fill="#fcbc00" fill-opacity=".55">
+      <circle cx="-24" cy="-42" r="3.4"/><circle cx="-8" cy="-46" r="3.4"/><circle cx="8" cy="-46" r="3.4"/><circle cx="24" cy="-42" r="3.4"/>
+      <circle cx="-32" cy="-24" r="3.4"/><circle cx="-16" cy="-28" r="3.4"/><circle cx="0" cy="-30" r="3.4"/><circle cx="16" cy="-28" r="3.4"/><circle cx="32" cy="-24" r="3.4"/>
+      <circle cx="-34" cy="-6" r="3.4"/><circle cx="-18" cy="-10" r="3.4"/><circle cx="0" cy="-12" r="3.4"/><circle cx="18" cy="-10" r="3.4"/><circle cx="34" cy="-6" r="3.4"/>
+      <circle cx="-30" cy="12" r="3.4"/><circle cx="-14" cy="8" r="3.4"/><circle cx="2" cy="6" r="3.4"/><circle cx="18" cy="8" r="3.4"/><circle cx="32" cy="12" r="3.4"/>
+      <circle cx="-20" cy="28" r="3.4"/><circle cx="-4" cy="25" r="3.4"/><circle cx="12" cy="25" r="3.4"/><circle cx="26" cy="28" r="3.4"/>
+    </g>
+    <path d="M-14 66 L-8 84 H8 L14 66" fill="#151515" stroke="#fcbc00" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="-9" y="84" width="18" height="48" rx="5" fill="#e30613"/>
+    <path d="M-9 94 H9 M-9 104 H9 M-9 114 H9 M-9 124 H9" stroke="#0a0a0a" stroke-opacity=".35" stroke-width="2"/>
+  </g>
+
+  <!-- Bola -->
+  <g class="cp-ilus-bola">
+    <circle cx="452" cy="118" r="17" fill="url(#cpBola)"/>
+    <path d="M438 108 C447 114 447 124 438 130 M466 106 C457 112 457 124 466 130" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <ellipse class="cp-ilus-sombra" cx="430" cy="300" rx="26" ry="5" fill="#000" fill-opacity=".45"/>
+
+  @if (Model == "calendario")
+  {
+    <!-- Hoja de calendario -->
+    <g transform="translate(86 74) rotate(-8)">
+      <rect x="0" y="0" width="128" height="118" rx="14" fill="#fff"/>
+      <path d="M0 14 A14 14 0 0 1 14 0 H114 A14 14 0 0 1 128 14 V34 H0 Z" fill="#e30613"/>
+      <rect x="28" y="-8" width="8" height="20" rx="4" fill="#0a0a0a"/><rect x="92" y="-8" width="8" height="20" rx="4" fill="#0a0a0a"/>
+      <g fill="#0a0a0a" fill-opacity=".14">
+        <rect x="14" y="46" width="16" height="12" rx="3"/><rect x="36" y="46" width="16" height="12" rx="3"/><rect x="58" y="46" width="16" height="12" rx="3"/><rect x="80" y="46" width="16" height="12" rx="3"/><rect x="102" y="46" width="12" height="12" rx="3"/>
+        <rect x="14" y="66" width="16" height="12" rx="3"/><rect x="36" y="66" width="16" height="12" rx="3"/><rect x="80" y="66" width="16" height="12" rx="3"/><rect x="102" y="66" width="12" height="12" rx="3"/>
+        <rect x="14" y="86" width="16" height="12" rx="3"/><rect x="36" y="86" width="16" height="12" rx="3"/><rect x="58" y="86" width="16" height="12" rx="3"/><rect x="80" y="86" width="16" height="12" rx="3"/>
+      </g>
+      <rect x="58" y="66" width="16" height="12" rx="3" fill="#fcbc00"/>
+      <circle cx="66" cy="72" r="11" fill="none" stroke="#e30613" stroke-width="2.5"/>
+    </g>
+  }
+  else
+  {
+    <!-- Trofeo -->
+    <g transform="translate(108 62)" fill="none" stroke="#fcbc00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M24 0 H96 V34 C96 62 80 80 60 80 C40 80 24 62 24 34 Z" fill="#fcbc00" fill-opacity=".14"/>
+      <path d="M24 10 H6 V22 C6 38 16 46 28 48 M96 10 H114 V22 C114 38 104 46 92 48"/>
+      <path d="M60 80 V100 M38 122 H82 L76 100 H44 Z" fill="#fcbc00" fill-opacity=".14"/>
+      <path d="M60 22 L65 33 L77 34 L68 42 L71 54 L60 48 L49 54 L52 42 L43 34 L55 33 Z" fill="#fcbc00" stroke-width="2"/>
+    </g>
+  }
+</svg>

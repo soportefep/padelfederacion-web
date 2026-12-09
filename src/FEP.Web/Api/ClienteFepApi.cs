@@ -13,6 +13,9 @@ public sealed class ClienteFepApi(HttpClient http)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Cliente con el tiempo de espera largo (<see cref="OpcionesFepApi.TiempoInscritosSegundos"/>) para los inscritos.</summary>
+    public const string Lento = "FepApiLento";
+
     /// <summary>Últimas noticias publicadas (<c>GET /api/v1/contenidos/noticias</c>), de la más reciente a la más antigua.</summary>
     public Task<PaginaDto<NoticiaResumenDto>> NoticiasAsync(int limite, CancellationToken ct) =>
         GetAsync<PaginaDto<NoticiaResumenDto>>(
@@ -26,6 +29,52 @@ public sealed class ClienteFepApi(HttpClient http)
     public Task<CalendarioDto> CalendarioAsync(int federacion, int anio, CancellationToken ct) =>
         GetAsync<CalendarioDto>(
             string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/calendario?federacion={federacion}&anio={anio}"), ct);
+
+    /// <summary>Años con pruebas visibles en el calendario de una federación, del más reciente (<c>GET /api/v1/competicion/calendario/anios</c>).</summary>
+    public async Task<IReadOnlyList<int>> AniosCalendarioAsync(int federacion, CancellationToken ct) =>
+        await GetAsync<List<int>>(
+            string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/calendario/anios?federacion={federacion}"), ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Ficha de un torneo (<c>GET /api/v1/competicion/torneos/{id}</c>); <c>null</c> si no existe o no es visible (404).
+    /// </summary>
+    public async Task<TorneoDetalleDto?> TorneoAsync(int id, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(
+            new Uri(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{id}"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<TorneoDetalleDto>(Json, ct).ConfigureAwait(false)
+            ?? throw new HttpRequestException("La API devolvió una respuesta vacía en la ficha del torneo.");
+    }
+
+    /// <summary>Inscritos de un torneo (<c>GET /api/v1/competicion/torneos/{id}/inscritos</c>); <c>null</c> si no existe (404).</summary>
+    public Task<InscritosTorneoDto?> InscritosTorneoAsync(int id, CancellationToken ct) =>
+        GetONullAsync<InscritosTorneoDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{id}/inscritos"), ct);
+
+    /// <summary>Equipos inscritos en un torneo por equipos (<c>GET /api/v1/competicion/torneos/{id}/equipos</c>); <c>null</c> si no existe (404).</summary>
+    public Task<EquiposInscritosDto?> EquiposTorneoAsync(int id, CancellationToken ct) =>
+        GetONullAsync<EquiposInscritosDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{id}/equipos"), ct);
+
+    /// <summary>Cuadros de un torneo con sus partidos (<c>GET /api/v1/competicion/torneos/{id}/cuadros</c>); <c>null</c> si no existe (404).</summary>
+    public async Task<IReadOnlyList<CuadroDto>?> CuadrosTorneoAsync(int id, CancellationToken ct) =>
+        await GetONullAsync<List<CuadroDto>>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{id}/cuadros"), ct).ConfigureAwait(false);
+
+    /// <summary>GET que devuelve <c>null</c> con un 404 y lanza con cualquier otro error.</summary>
+    private async Task<T?> GetONullAsync<T>(string ruta, CancellationToken ct) where T : class
+    {
+        using var respuesta = await http.GetAsync(new Uri(ruta, UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<T>(Json, ct).ConfigureAwait(false)
+            ?? throw new HttpRequestException($"La API devolvió una respuesta vacía en «{ruta}».");
+    }
 
     /// <summary>
     /// Torneos de una temporada con la inscripción abierta ahora, el que cierra antes primero

@@ -5,63 +5,99 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Hero (carrusel de destacados) ----------
-  const HERO = [
-    { k: 'FIP World Cup · Qatar 2026', t: ['Histórico doblete', 'Campeones', 'del mundo'],
-      p: 'Las selecciones masculina y femenina conquistan el Mundial de Qatar. España vuelve a lo más alto del pádel mundial.',
-      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2976', b: 'Leer la crónica' },
-    { k: 'Selección española', t: ['Dos Copas', 'del Mundo', 'en casa'],
-      p: 'Javier Rodríguez Piris presenta al presidente del COE los dos trofeos conquistados en Qatar.',
-      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2986', b: 'Leer la noticia' },
-    { k: 'VI Copa de España Ligas Autonómicas · HEAD', t: ['El Prat', 'corona', 'a sus campeones'],
-      p: 'Los mejores equipos de las ligas autonómicas se dieron cita en Barcelona.',
-      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2984', b: 'Ver resultados' },
-    { k: 'Cto. de España Infantil y Junior · Aragón', t: ['El futuro', 'Brilla', 'en Aragón'],
-      p: 'Las promesas del pádel español cierran en Aragón un Campeonato de España Infantil y Junior de récord.',
-      h: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2977', b: 'Leer la noticia' }
-  ];
+  // Textos de cada destacado (Index.cshtml → window.FEP_HERO, de Portada/DestacadosPortada.cs): el primero fijo y
+  // detrás las últimas noticias. t = líneas del titular: 3 = titular de portada (fina · grande · dorada); 1 = noticia.
+  const HERO = window.FEP_HERO || [];
   const slides = $$('.hero .slide');
-  const dots = $$('.dots button');
-  const hK = $('hK'), hT = $('hT'), hP = $('hP'), hL = $('hL');
-  let cur = 0, heroTimer;
+  // Los destacados en foto (Index.cshtml, .over-h): hacen de pestañas del destacado
+  const tabs = $$('.over-h [role="tab"]');
+  const hero = document.querySelector('.hero');
+  const hC = $('hC'), hK = $('hK'), hT = $('hT'), hP = $('hP'), hL = $('hL');
+  let cur = 0;
 
-  function showSlide(i) {
+  function showSlide(i, foco) {
     cur = i;
     slides.forEach((s, k) => s.classList.toggle('on', k === i));
-    dots.forEach((d, k) => d.setAttribute('aria-selected', k === i));
+    tabs.forEach((t, k) => {
+      t.classList.toggle('on', k === i);
+      t.setAttribute('aria-selected', k === i);
+      t.tabIndex = k === i ? 0 : -1;
+    });
+    const tab = tabs[i];
+    if (tab) {
+      hC.setAttribute('aria-labelledby', tab.id);
+      if (foco) tab.focus();
+      // en la fila deslizable (tablet y móvil), la activa a la vista sin mover la página
+      const fila = tab.parentElement;
+      if (fila.scrollWidth > fila.clientWidth) fila.scrollTo({ left: tab.offsetLeft - tabs[0].offsetLeft, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
     const d = HERO[i];
+    if (!d) return;
     hK.textContent = d.k;
-    hT.replaceChildren(...d.t.map((txt, n) => {
+    const titular = d.t.length === 1;
+    hT.classList.toggle('is-titular', titular);
+    // con un espacio entre líneas: se ven en bloque, pero el lector de pantalla las uniría («dobleteCampeones»)
+    hT.replaceChildren(...d.t.flatMap((txt, n) => {
       const s = document.createElement('span');
-      s.className = 'l' + (n + 1);
+      s.className = 'l' + (titular ? 0 : n + 1);
       s.textContent = txt;
-      return s;
+      return n ? [' ', s] : [s];
     }));
     hP.textContent = d.p;
     hL.href = d.h;
     hL.textContent = d.b;
-    clearTimeout(heroTimer);
-    if (!reduceMotion) heroTimer = setTimeout(() => showSlide((cur + 1) % slides.length), 7000);
   }
   // el carrusel solo existe en la portada (main.js también se usa en especiales.html)
   if (slides.length && hK) {
-    dots.forEach((d, i) => d.addEventListener('click', () => showSlide(i)));
+    tabs.forEach((t, i) => t.addEventListener('click', () => showSlide(i)));
+    // pestañas: flechas, Inicio y Fin cambian de destacado (patrón WAI-ARIA)
+    tabs[0]?.parentElement.addEventListener('keydown', e => {
+      const n = tabs.length;
+      const ir = { ArrowRight: cur + 1, ArrowDown: cur + 1, ArrowLeft: cur - 1, ArrowUp: cur - 1, Home: 0, End: n - 1 }[e.key];
+      if (ir === undefined) return;
+      e.preventDefault();
+      showSlide((ir + n) % n, true);
+    });
+    // Avance automático: lo marca la barra de la activa (animación CSS de 7 s); al terminar, la siguiente.
+    // Con «reducir movimiento» no hay animación y no avanza solo. Se para con el ratón encima o el foco dentro (WCAG 2.2.2).
+    hero.addEventListener('animationend', e => { if (e.animationName === 'oc-bar') showSlide((cur + 1) % slides.length); });
+    const pausa = () => hero.classList.toggle('is-paused', hero.matches(':hover') || hero.contains(document.activeElement));
+    ['mouseenter', 'mouseleave', 'focusin', 'focusout'].forEach(ev => hero.addEventListener(ev, () => setTimeout(pausa)));
     showSlide(0);
   }
 
   const pad = n => String(n).padStart(2, '0');
+  // Vuelve a empezar las animaciones CSS de un elemento (Web Animations API; sin el truco de forzar el layout con offsetWidth)
+  const reiniciar = el => el.getAnimations().forEach(a => { a.currentTime = 0; a.play(); });
+
+  // ---------- Fechas en español (Intl): «12 dic», «12–14 dic», «28 nov – 2 dic», «4 dic 2026», «4 dic, 9:30» ----------
+  const fDia = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
+  const fDiaAnio = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fDiaHora = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const fMes = new Intl.DateTimeFormat('es-ES', { month: 'long' });
+  const dia = s => new Date(s + 'T00:00:00');
+  // fecha de una noticia («2026-12-04») → «4 dic 2026»
+  const fechaNoticia = s => fDiaAnio.format(dia(s));
 
   // ---------- Menú superior fijo: se compacta al hacer scroll ----------
   const navBar = document.querySelector('.nav');
   const inscBar = $('insc');
   const root = document.documentElement;
-  const onScroll = () => {
-    const stuck = navBar.getBoundingClientRect().top <= 0 && scrollY > 40;
-    navBar.classList.toggle('is-stuck', stuck);
-    // la barra de inscripción abierta queda fija justo debajo del menú y se compacta a la vez que él
-    if (inscBar) inscBar.classList.toggle('is-stuck', stuck);
+  // «Al bajar más de N px»: un centinela invisible de N px arriba del todo; cuando sale de la pantalla, se ha bajado.
+  // IntersectionObserver avisa solo al cruzar el límite (sin escuchar cada evento de scroll ni medir el layout).
+  const alBajar = (px, fn) => {
+    const s = document.createElement('div');
+    s.setAttribute('aria-hidden', 'true');
+    s.style.cssText = `position:absolute;top:0;left:0;width:1px;height:${px}px;pointer-events:none;visibility:hidden`;
+    document.body.prepend(s);
+    new IntersectionObserver(([e]) => fn(!e.isIntersecting)).observe(s);
   };
-  addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  // pasada la franja superior (38 px), el menú queda pegado arriba y se compacta;
+  // la barra de inscripción abierta queda fija justo debajo del menú y se compacta a la vez que él
+  alBajar(40, stuck => {
+    navBar.classList.toggle('is-stuck', stuck);
+    if (inscBar) inscBar.classList.toggle('is-stuck', stuck);
+  });
   // alturas reales del menú y de la barra (cambian al compactarse): para colocar la barra y los saltos a secciones
   new ResizeObserver(() => {
     root.style.setProperty('--nav-h', navBar.offsetHeight + 'px');
@@ -71,12 +107,7 @@
 
   // ---------- Próximas citas (assets/js/calendario.js): utilidades compartidas ----------
   const CAT = { abs: ['Absoluto', 'c-abs'], men: ['Menores', 'c-men'], vet: ['Veteranos', 'c-vet'], sil: ['En silla', 'c-sil'] };
-  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const dia = s => new Date(s + 'T00:00:00');
-  const rango = (a, b) => {
-    const x = dia(a), y = dia(b);
-    return x.getMonth() === y.getMonth() ? `${x.getDate()}–${y.getDate()} ${MES[x.getMonth()]}` : `${x.getDate()} ${MES[x.getMonth()]} – ${y.getDate()} ${MES[y.getMonth()]}`;
-  };
+  const rango = (a, b) => fDia.formatRange(dia(a), dia(b));
   const hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
   // FEP_CALENDARIO_API: el que pone el servidor con los datos de FEP.Api; si la API no respondió, el de calendario.js.
   const proximas = (window.FEP_CALENDARIO_API || window.FEP_CALENDARIO || []).filter(c => dia(c.fin) >= hoy0).sort((a, b) => dia(a.inicio) - dia(b.inicio));
@@ -89,7 +120,7 @@
     // Foto fija por categoría (galerías de la FEP): absoluto, Copa de España (El Prat); menores, Máster Final de Menores
     // 2026; veteranos, Cto. España por Equipos Veteranos +50 (2026); silla, concentración de la Selección en silla (2025).
     const IMG = { abs: 'assets/img/calendario/absoluto.jpg', men: 'assets/img/calendario/menores.jpg', vet: 'assets/img/calendario/veteranos.jpg', sil: 'assets/img/calendario/silla.jpg' };
-    const MESL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const nombreMes = (anio, mes) => { const m = fMes.format(new Date(anio, mes, 1)); return m[0].toUpperCase() + m.slice(1); };
     const meses = new Map();
     // Cada prueba va al mes en que empieza; las que ya han empezado y no han terminado (p. ej. «1 ene – 31 dic», en
     // licitación), al mes actual: así el calendario nunca abre con un mes pasado.
@@ -100,7 +131,7 @@
     calMonths.innerHTML = [...meses.entries()].map(([k, cs]) => {
       const anio = Math.floor(k / 12), tent = tentativo(anio);
       return `
-      <div class="cal-month${tent ? ' tent' : ''}"><h3>${MESL[k % 12]} <small>${anio} · ${cs.length} ${cs.length === 1 ? 'prueba' : 'pruebas'}</small></h3>
+      <div class="cal-month${tent ? ' tent' : ''}"><h3>${nombreMes(anio, k % 12)} <small>${anio} · ${cs.length} ${cs.length === 1 ? 'prueba' : 'pruebas'}</small></h3>
         ${tent ? '<span class="cal-tent-b" title="Fechas y sedes provisionales, pendientes de aprobación oficial">Calendario tentativo</span>' : ''}
         ${cs.map(c => `<a class="cal-card ${CAT[c.cat][1]}" data-c="${c.cat}" data-ini="${c.inicio}" data-fin="${c.fin}" href="${escH(c.enlace)}"><img src="${IMG[c.cat]}" alt="" loading="lazy">
           <span class="top"><span class="tag">${CAT[c.cat][0]}</span>${abierta(c) ? '<span class="open">Inscripción abierta</span>' : tent ? '<span class="tent">Tentativo</span>' : ''}</span>
@@ -187,6 +218,14 @@
     const ctImgs = [...document.querySelectorAll('.ct-feat img')];
     const ctNum = $('ctNum'), ctStage = $('ctStage'), ctTitle = $('ctTitle'), ctLink = $('ctLink'), ctProg = $('ctProg');
     let at = 0, ctTimer, ctVisible = false;
+    // la línea dorada va del centro del primer punto al de la fase activa
+    function linea() {
+      const box = ctSteps.getBoundingClientRect(), mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 - box.top; };
+      const first = mid(steps[0]), last = mid(steps[steps.length - 1]);
+      ctSteps.style.setProperty('--ct-top', first + 'px');
+      ctSteps.style.setProperty('--ct-bot', (box.height - last) + 'px');
+      ctSteps.style.setProperty('--ct-line', (mid(steps[at]) - first) + 'px');
+    }
     function goStep(i, user) {
       at = (i + steps.length) % steps.length;
       const s = steps[at];
@@ -197,23 +236,20 @@
       ctStage.textContent = (s.classList.contains('final') ? '🏆 ' : '') + s.querySelector('small').textContent;
       ctTitle.textContent = s.querySelector('b').textContent;
       ctLink.href = 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + s.dataset.id;
-      // la línea dorada va del centro del primer punto al de la fase activa
-      const box = ctSteps.getBoundingClientRect(), mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 - box.top; };
-      const first = mid(steps[0]), last = mid(steps[steps.length - 1]);
-      ctSteps.style.setProperty('--ct-top', first + 'px');
-      ctSteps.style.setProperty('--ct-bot', (box.height - last) + 'px');
-      ctSteps.style.setProperty('--ct-line', (mid(s) - first) + 'px');
-      ctProg.classList.remove('run');
+      linea();
       clearTimeout(ctTimer);
       // avanza solo mientras la sección está a la vista y el usuario no ha elegido una fase
-      if (!reduceMotion && ctVisible && !user) {
-        void ctProg.offsetWidth; ctProg.classList.add('run');
+      const corre = !reduceMotion && ctVisible && !user;
+      ctProg.classList.toggle('run', corre);
+      if (corre) {
+        reiniciar(ctProg);
         ctTimer = setTimeout(() => goStep(at + 1), 6000);
       }
     }
     steps.forEach((li, i) => li.querySelector('button').addEventListener('click', () => goStep(i, true)));
     new IntersectionObserver(([e]) => { ctVisible = e.isIntersecting; goStep(at); }, { threshold: .35 }).observe(ctSteps.parentElement);
-    addEventListener('resize', () => goStep(at, true));
+    // si cambia el tamaño de la lista (ventana, fuentes que terminan de cargar…), solo se recoloca la línea
+    new ResizeObserver(linea).observe(ctSteps);
     goStep(0);
   }
 
@@ -250,7 +286,7 @@
       rdAt = (i + rdCards.length) % rdCards.length;
       rdCards.forEach((c, k) => {
         c.classList.toggle('on', k === rdAt);
-        const bar = c.querySelector('.rd-bar i'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+        reiniciar(c.querySelector('.rd-bar i'));
       });
       clearTimeout(rdTimer);
       if (!reduceMotion) rdTimer = setTimeout(() => rdPlay(rdHover ? rdAt : rdAt + 1), 4000);
@@ -333,8 +369,8 @@
   const evs = document.querySelector('.evs');
   if (evs) {
     const evList = $('evList');
-    const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    const fechaH = d => `${d.getDate()} ${MESC[d.getMonth()]}${d.getHours() || d.getMinutes() ? `, ${d.getHours()}:${pad(d.getMinutes())}` : ''}`;
+    // «4 dic» o, si lleva hora, «4 dic, 9:30»
+    const fechaH = d => (d.getHours() || d.getMinutes() ? fDiaHora : fDia).format(d);
     const now0 = Date.now();
     const cards = $$('.evc').sort((a, b) => {
       const ea = new Date(a.dataset.end) < now0, eb = new Date(b.dataset.end) < now0;
@@ -469,14 +505,26 @@
     drawerMenu.append(det);
   });
 
+  // <dialog> modal: showModal() deja el foco dentro y el resto inerte; al cerrar, el foco vuelve solo a la hamburguesa.
+  // La hoja entra desde la derecha y el velo aparece (Web Animations API); al cerrar, la misma animación al revés.
+  const sheet = drawer.querySelector('.sheet'), scrim = drawer.querySelector('.scrim');
+  const animarDrawer = abrir => reduceMotion ? [] : [
+    sheet.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)', direction: abrir ? 'normal' : 'reverse' }),
+    scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, direction: abrir ? 'normal' : 'reverse' }),
+  ];
+  let cerrando = false;
   function setDrawer(open) {
-    drawer.classList.toggle('open', open);
-    drawer.setAttribute('aria-hidden', !open);
+    if (open ? drawer.open && !cerrando : !drawer.open || cerrando) return;
     burger.setAttribute('aria-expanded', open);
-    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) { cerrando = false; drawer.getAnimations({ subtree: true }).forEach(a => a.cancel()); drawer.showModal(); animarDrawer(true); return; }
+    cerrando = true;
+    Promise.all(animarDrawer(false).map(a => a.finished)).then(() => { if (cerrando) { cerrando = false; drawer.close(); } }, () => {});
   }
   burger.addEventListener('click', () => setDrawer(true));
   drawer.querySelectorAll('[data-close], .sheet a').forEach(el => el.addEventListener('click', () => setDrawer(false)));
+  // Escape: se cierra con la animación en lugar de desaparecer de golpe
+  drawer.addEventListener('cancel', e => { e.preventDefault(); setDrawer(false); });
+  drawer.addEventListener('close', () => burger.setAttribute('aria-expanded', 'false'));
 
   // ---------- Portales aún no publicados (Mi Club): aviso "Próximamente" en lugar de navegar ----------
   // Cuando exista el portal, basta con poner su URL en el href y quitar data-soon / aria-disabled.
@@ -533,7 +581,9 @@
     ...['Selección', 'Absoluto', 'Menores', 'Veteranos', 'FEP'].map(c => [`Noticias ${c === 'FEP' ? 'de la FEP' : c.toLowerCase()}`, `#noticias-${c}`, 'Noticias', `noticias actualidad ${c}`]),
     ...CATS.slice(0, 3).map(([c, n, k]) => [`Selección ${n.toLowerCase()}`, `#seleccion-${c}`, 'Selección Española', `seleccion espanola equipo nacional ${k}`]),
     ['Ranking de equipos absolutos', FEP + 'Ranking_Equipos_Absolutos', 'Rankings', 'equipos'],
-    ['Calendarios territoriales', FEP + 'CalendarioFT', 'Calendarios', 'federaciones autonomicas'],
+    ['Calendarios territoriales', 'calendario-territorial', 'Calendarios', 'federaciones autonomicas'],
+    ['Calendario de menores de las federaciones autonómicas', 'calendario-menores-ffaa', 'Calendarios', 'menores ffaa territoriales puntuables'],
+    ['Calendario de veteranos de las federaciones autonómicas', 'calendario-veteranos-ffaa', 'Calendarios', 'veteranos ffaa territoriales puntuables'],
     ['Solicitar certificados', FEP + 'Certificados', 'Licencias', 'certificado licencia seguro'],
     ['Solicita tu clave de acceso', FEP + 'Licencias_SolicitaClave.asp', 'Licencias', 'contraseña olvidada recordar'],
     ['Contacto', FEP + 'Contacto', 'La Federación', 'telefono email correo'],
@@ -607,16 +657,16 @@
   if (fdGuide) {
     const que = $('fdQue'), cat = $('fdCat'), amb = $('fdAmb'), dest = $('fdDest');
     const RANK = { absoluto: 'Ranking_Absoluto', menores: 'Ranking_Menores', veteranos: 'Ranking_Veteranos', equipos: 'Ranking_Equipos_Absolutos', silla: 'Ranking_Silla_Ruedas' };
-    const CAL_FFAA = { absoluto: 'CalendarioFT', menores: 'Calendario_Menores_FFAA', veteranos: 'Calendario_Veteranos_FFAA' };
+    const CAL_FFAA = { absoluto: 'calendario-territorial', menores: 'calendario-menores-ffaa', veteranos: 'calendario-veteranos-ffaa' };
     const resolver = () => {
       const c = cat.value, ct = cat.selectedOptions[0].text.toLowerCase();
       switch (que.value) {
         case 'ranking': return [RANK[c], `Ranking ${ct}`];
-        case 'campeonato': return ['Campeonatos', `Campeonatos de España · ${ct}`];
+        case 'campeonato': return ['campeonatos', `Campeonatos · ${ct}`];
         case 'licencia': return ['buscar-licencia', 'Buscador de licencias'];   // página de la web nueva
         case 'club': return ['Clubes', 'Directorio de clubes'];
         default:
-          if (amb.value === 'fep' || !CAL_FFAA[c]) return ['CalendarioFEP', `Calendario nacional FEP${amb.value === 'ffaa' ? ` (${ct})` : ''}`];
+          if (amb.value === 'fep' || !CAL_FFAA[c]) return ['calendario', `Calendario nacional FEP${amb.value === 'ffaa' ? ` (${ct})` : ''}`];
           return [CAL_FFAA[c], `Calendario territorial · ${ct}`];
       }
     };
@@ -627,8 +677,8 @@
       dest.querySelector('b').textContent = resolver()[1];
     };
     [que, cat, amb].forEach(s => s.addEventListener('change', update));
-    // Las páginas que ya existen en la web nueva (buscar-…) van sin la dirección de la web actual delante.
-    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = d.startsWith('buscar-') ? d : FEP + d; });
+    // Las páginas que ya existen en la web nueva (buscar-…, calendario…, campeonatos) van sin la dirección de la web actual delante.
+    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos)/.test(d) ? d : FEP + d; });
     update();
   }
 
@@ -659,9 +709,7 @@
     // el foco vuelve al inicio (logo) para que el teclado siga desde arriba
     document.querySelector('.nav .brand')?.focus({ preventScroll: true });
   });
-  const toTopShow = () => toTop.classList.toggle('is-on', scrollY > 700);
-  addEventListener('scroll', toTopShow, { passive: true });
-  toTopShow();
+  alBajar(700, bajado => toTop.classList.toggle('is-on', bajado));
 
   // ---------- Franja superior: idiomas (ES · EN · FR · DE · IT · JA · ZH) ----------
   // Se recuerda la elección en este navegador. La web aún no está traducida: cuando lo esté, aquí se cambia de idioma.
@@ -689,8 +737,7 @@
     if (!N.length || !mag) return;
     // n.url: enlace que da la API (la noticia o una web externa); noticias.js no lo trae y se va a la web actual.
     const url = n => e(n.url || 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + n.id);
-    const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    const fecha = s => { const d = new Date(s + 'T00:00:00'); return `${d.getDate()} ${MESC[d.getMonth()]} ${d.getFullYear()}`; };
+    const fecha = fechaNoticia;
     const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
     // 1 · mosaico «Lo último»: una grande + cuatro
@@ -720,8 +767,7 @@
     const S = window.FEP_SELECCION || [], tabs = document.getElementById('selTabs'), body = document.getElementById('selBody');
     if (!S.length || !tabs) return;
     const url = id => 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + id;
-    const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    const fecha = s => { const d = new Date(s + 'T00:00:00'); return `${d.getDate()} ${MESC[d.getMonth()]} ${d.getFullYear()}`; };
+    const fecha = fechaNoticia;
     const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const MED = { oro: 'Oro', plata: 'Plata', bronce: 'Bronce' };
     const pinta = k => {
@@ -734,8 +780,8 @@
             <ul>${t.logros.map(l => `<li><span class="md ${l.medalla}" title="${MED[l.medalla]}">${MED[l.medalla]}</span><span><b>${e(l.titulo)}</b><small>${e(l.evento)}</small></span></li>`).join('')}</ul></div>
           <div class="sel-list">${rest.map(n => `<a class="sel-row" href="${url(n.id)}"><img src="${n.img}" alt="" loading="lazy"><span><time>${fecha(n.fecha)}</time><b>${e(n.titulo)}</b></span></a>`).join('')}</div>
         </div>`;
-      // reinicia la animación de entrada
-      body.style.animation = 'none'; void body.offsetWidth; body.style.animation = '';
+      // animación de entrada en cada cambio de pestaña (Web Animations API)
+      if (!reduceMotion) body.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease' });
     };
     tabs.innerHTML = S.map((t, i) => `<button type="button" role="tab" id="selTab-${t.key}" aria-selected="${i === 0}" data-k="${t.key}">${e(t.nombre)}</button>`).join('');
     const pick = b => { tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); pinta(b.dataset.k); };

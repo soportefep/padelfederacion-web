@@ -1,0 +1,28 @@
+@* Columna lateral de las páginas legales: índice de la página (si lo tiene), las otras páginas legales, el
+   ejercicio de derechos (formulario ArSol de la DPO, en la web actual) y el acceso a la configuración de cookies.
+   Modelo: (Activa, Indice). Indice: (id del apartado, texto). *@
+@model (string Activa, IReadOnlyList<(string Id, string Texto)> Indice)
+<aside class="lg-side" aria-label="Información legal">
+  @if (Model.Indice.Count > 0)
+  {
+  <nav class="lg-toc" aria-labelledby="lg-toc-t">
+    <h2 id="lg-toc-t">En esta página</h2>
+    <ol>
+    @foreach (var (id, texto) in Model.Indice)
+    {
+      <li><a href="#@id">@texto</a></li>
+    }
+    </ol>
+  </nav>
+  }
+  <div class="lg-box">
+    <b>Tus datos, tus derechos</b>
+    Puedes acceder a tus datos, rectificarlos, suprimirlos u oponerte a su tratamiento.
+    <a class="btn btn-red btn-sm" href="https://www.padelfederacion.es/Arsol.html" target="_blank" rel="noopener">Ejercer mis derechos<span class="sr"> (se abre en una pestaña nueva)</span></a>
+  </div>
+  <div class="lg-box">
+    <b>Cookies</b>
+    Cambia cuando quieras las cookies que aceptas en esta web.
+    <button type="button" class="btn btn-line btn-sm" data-cookies-config>Configurar cookies</button>
+  </div>
+</aside>

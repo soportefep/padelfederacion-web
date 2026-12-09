@@ -5,8 +5,9 @@
   const filtro = document.getElementById('espFiltro');
   if (!grid) return;
 
-  const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const fecha = s => { const d = new Date(s + 'T00:00:00'); return `${d.getDate()} ${MESC[d.getMonth()]} ${d.getFullYear()}`; };
+  // «2026-12-04» → «4 dic 2026»
+  const fDiaAnio = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fecha = s => fDiaAnio.format(new Date(s + 'T00:00:00'));
   const e = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const noticia = id => 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + id;
   const TIPO = { mundial: 'Mundial', europeo: 'Europeo' };
