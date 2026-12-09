@@ -159,8 +159,9 @@
   </div>
 </header>
 
-<!-- Menú móvil: accesos rápidos + secciones (se generan desde el menú principal) + enlaces de la franja superior -->
-<div class="drawer" id="drawer" aria-hidden="true">
+<!-- Menú móvil: accesos rápidos + secciones (se generan desde el menú principal) + enlaces de la franja superior.
+     <dialog> modal (main.js lo abre con showModal()): el foco queda dentro, el resto de la página queda inerte y Escape lo cierra. -->
+<dialog class="drawer" id="drawer" aria-label="Menú">
   <div class="scrim" data-close></div>
   <nav class="sheet" aria-label="Menú principal">
     <div class="head"><img src="assets/img/logo-fep-negativo.svg" alt="Federación Española de Pádel" width="394" height="184"><button class="ico" data-close aria-label="Cerrar menú"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -183,7 +184,7 @@
     </div></details>
     <div class="quick"><a href="https://www.padelfederacion.es/Ley_De_Transparencia">Transparencia</a><a href="https://www.padelfederacion.es/Contacto">Contacto</a><a href="https://www.padelfederacion.es/gESTION/ControlAcceso.asp">Extranet</a></div>
   </nav>
-</div>
+</dialog>
 
 @RenderBody()
 

@@ -17,7 +17,7 @@
     {
         ("abiertos", "Inscripción abierta", "Apúntate antes de que cierre el plazo. La inscripción se hace en la web actual.", p.Abiertos),
         ("proximos", "Próximos y en juego", "Con la inscripción ya cerrada, por orden de fecha.", p.Proximos),
-        ("jugados", "Ya jugados", "Del más reciente al más antiguo. En la ficha tienes los cuadros y resultados.", p.Jugados),
+        ("jugados", "Ya jugados", "Por meses, del más reciente al más antiguo. En la ficha tienes los cuadros y resultados.", p.Jugados),
     };
 }
 @section Scripts {
@@ -84,12 +84,33 @@ else
           <h2 id="h-@s.Id">@s.Titulo <small data-grupo-n>@s.Lista.Count</small></h2>
           <p>@s.Texto</p>
         </div>
-        <div class="cp-grid">
-        @foreach (var t in s.Lista)
+        @if (s.Id == "jugados")
         {
-          @await Html.PartialAsync("_TarjetaTorneo", t)
+          @* Los ya jugados, por meses (del más reciente al más antiguo); el filtro oculta los meses que deja vacíos. *@
+          foreach (var mes in s.Lista.GroupBy(t => new DateOnly(t.Inicio.Year, t.Inicio.Month, 1)).OrderByDescending(g => g.Key))
+          {
+            var nombreMes = mes.Key.ToString("MMMM 'de' yyyy", Formato.Es);
+            var n = mes.Count();
+            <div class="cp-mes cp-mes-jug" data-grupo>
+              <h3 class="cp-mes-h">@(char.ToUpper(nombreMes[0], Formato.Es) + nombreMes[1..]) <small data-grupo-n>@n @(n == 1 ? "prueba" : "pruebas")</small></h3>
+              <div class="cp-grid">
+              @foreach (var t in mes.OrderByDescending(t => t.Fin).ThenBy(t => t.Id))
+              {
+                @await Html.PartialAsync("_TarjetaTorneo", t)
+              }
+              </div>
+            </div>
+          }
         }
-        </div>
+        else
+        {
+          <div class="cp-grid">
+          @foreach (var t in s.Lista)
+          {
+            @await Html.PartialAsync("_TarjetaTorneo", t)
+          }
+          </div>
+        }
       </section>
     }
     <p class="cp-empty" data-f-vacio hidden>No hay torneos con estos filtros. <button type="button" class="cp-link" data-f-limpiar>Quitar los filtros</button></p>

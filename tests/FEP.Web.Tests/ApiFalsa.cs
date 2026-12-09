@@ -17,13 +17,23 @@ public sealed class ApiFalsa : HttpMessageHandler
 
     public int Llamadas { get; private set; }
 
+    /// <summary>Peticiones recibidas: método, ruta con consulta, cuerpo y cabecera X-Forwarded-For.</summary>
+    public List<(string Metodo, string Ruta, string? Cuerpo, string? Ip)> Peticiones { get; } = [];
+
     public ApiFalsa Responde(string rutaYConsulta, string json, HttpStatusCode estado = HttpStatusCode.OK)
     {
         respuestas[rutaYConsulta] = (estado, json);
         return this;
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    /// <summary>Respuesta solo para un método (p. ej. POST); tiene prioridad sobre la de la ruta sin método.</summary>
+    public ApiFalsa Responde(HttpMethod metodo, string rutaYConsulta, string json, HttpStatusCode estado = HttpStatusCode.OK)
+    {
+        respuestas[metodo.Method + " " + rutaYConsulta] = (estado, json);
+        return this;
+    }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Llamadas++;
         if (Caida)
@@ -31,8 +41,15 @@ public sealed class ApiFalsa : HttpMessageHandler
             throw new HttpRequestException("No se puede conectar con la API (falsa).");
         }
         var ruta = request.RequestUri!.PathAndQuery;
-        var (estado, json) = respuestas.TryGetValue(ruta, out var r) ? r : (HttpStatusCode.NotFound, "{}");
-        return Task.FromResult(new HttpResponseMessage(estado) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
+        var cuerpo = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+        var ip = request.Headers.TryGetValues("X-Forwarded-For", out var ips) ? string.Join(",", ips) : null;
+        lock (Peticiones)
+        {
+            Peticiones.Add((request.Method.Method, ruta, cuerpo, ip));
+        }
+        var (estado, json) = respuestas.TryGetValue(request.Method.Method + " " + ruta, out var m) ? m
+            : respuestas.TryGetValue(ruta, out var r) ? r : (HttpStatusCode.NotFound, "{}");
+        return new HttpResponseMessage(estado) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
     }
 
     /// <summary>Respuestas con la forma del contrato de FEP.Api (docs/api/openapi.json), con datos inventados.</summary>
@@ -136,6 +153,7 @@ public sealed class FabricaWeb(ApiFalsa api) : WebApplicationFactory<Program>
             s.AddHttpClient(ClienteFepApi.Lento).ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddSingleton<TimeProvider>(new RelojFijo());
             s.AddHttpClient(nameof(FEP.Web.Asistente.ProxyAsistente)).ConfigurePrimaryHttpMessageHandler(() => Api);
+            s.AddHttpClient<FEP.Web.BuscoPareja.ClienteBuscoPareja>().ConfigurePrimaryHttpMessageHandler(() => Api);
         });
     }
 }

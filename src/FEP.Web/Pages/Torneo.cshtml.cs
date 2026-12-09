@@ -23,6 +23,9 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
     /// <summary>Inscritos, cuadros, horarios y resultados (vacíos si la API aún no los da).</summary>
     public DatosTorneo Datos { get; private set; } = DatosTorneo.Construir(null, null);
 
+    /// <summary>Vídeo, marcadores en directo y partidos retransmitidos (sección «Directo»).</summary>
+    public DirectoTorneo Directo { get; private set; } = DirectoTorneo.Vacio;
+
     /// <summary>La API no ha dado ni inscritos ni cuadros (no responde o aún no tiene esos datos): se enlaza la web actual.</summary>
     public bool DatosNoDisponibles { get; private set; }
 
@@ -58,20 +61,32 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         var (cua, rCua) = await cuadros;
         // En los torneos por equipos, los inscritos son los equipos (otro listado de la API).
         DeEquipos = EsDeEquipos(torneo?.Tipo ?? r?.Tipo);
+        // Marcadores en directo: solo los que la API da por «en juego» (publicados, de hoy) y nunca en un torneo terminado; un
+        // partido con resultado tampoco está en juego (lo resuelve DatosTorneo). La gestión deja los marcadores publicados
+        // para siempre, así que sin esto un torneo pasado saldría «en directo».
+        var hoy = DateOnly.FromDateTime(contenido.Ahora.DateTime);
+        if (torneo is not null)
+        {
+            torneo = torneo with { Marcadores = torneo.FechaFin is { } fin && fin < hoy ? [] : [.. (torneo.Marcadores ?? []).Where(m => m.EnJuego ?? true)] };
+        }
+        var conMarcador = (torneo?.Marcadores ?? []).Select(m => m.IdPartido).OfType<int>().ToHashSet();
+        var retransmitidos = (torneo?.Retransmitidos ?? []).ToHashSet();
+        var videos = (torneo?.Videos ?? []).Select(v => (v.IdPartido, Id: DirectoTorneo.Id(v.Url))).Where(v => v.Id is not null)
+            .DistinctBy(v => v.IdPartido).ToDictionary(v => v.IdPartido, v => v.Id!);
         ResultadoFicha? rInsc;
         if (DeEquipos)
         {
             var equipos = contenido.EquiposEnCache(id);
             InscritosPendientes = equipos is null;
             rInsc = equipos?.Resultado;
-            Datos = DatosTorneo.Construir(null, cua, equipos?.Valor);
+            Datos = DatosTorneo.Construir(null, cua, equipos?.Valor, conMarcador, videos, retransmitidos);
         }
         else
         {
             var inscritos = contenido.InscritosEnCache(id);
             InscritosPendientes = inscritos is null;
             rInsc = inscritos?.Resultado;
-            Datos = DatosTorneo.Construir(inscritos?.Valor, cua);
+            Datos = DatosTorneo.Construir(inscritos?.Valor, cua, conMarcador: conMarcador, videos: videos, retransmitidos: retransmitidos);
         }
         DatosNoDisponibles = !InscritosPendientes && rInsc != ResultadoFicha.Ok && rCua != ResultadoFicha.Ok;
         // En caché pero sin listado (la API no lo tiene o falló): la sección sigue saliendo y el navegador pide su aviso
@@ -94,6 +109,9 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         {
             Ficha = f with { Cartel = r.CartelUrl };
         }
+
+        Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy);
+        BuscoPareja = await FEP.Web.BuscoPareja.SeccionBuscoPareja.CargarAsync(HttpContext, Ficha?.Cat, Ficha?.Estado, id, ct);
 
         if (Ficha is null)
         {
@@ -119,7 +137,10 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
         // El tipo sale de la ficha (en caché: la acaba de pedir la página) o, si no la hay, del listado.
         var (torneo, _) = await contenido.TorneoAsync(id, ct);
-        var tipo = torneo?.Tipo ?? (await contenido.BuscarResumenAsync(id, ct))?.Tipo;
+        var resumen = torneo is null ? await contenido.BuscarResumenAsync(id, ct) : null;
+        var tipo = torneo?.Tipo ?? resumen?.Tipo;
+        // Con el plazo de inscripción abierto, el listado va por fecha de inscripción; cerrado, por puntos.
+        var porPuntos = !((torneo?.FinInscripcion ?? resumen?.FinInscripcion) is { } cierre && cierre > contenido.Ahora.DateTime);
         DatosTorneo datos;
         ResultadoFicha resultado;
         if (EsDeEquipos(tipo))
@@ -134,11 +155,38 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         }
 
         var numero = (N ?? 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
-        return Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, ""));
+        return Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, "", id, porPuntos));
+    }
+
+    /// <summary>
+    /// Listado de inscritos en Excel (<c>torneo?handler=excel&amp;id=…&amp;cat=…&amp;orden=desc|asc</c>): la categoría elegida
+    /// (o todas) en el orden elegido. 404 si no hay nada que descargar.
+    /// </summary>
+    public async Task<IActionResult> OnGetExcelAsync([FromQuery] string? cat, [FromQuery] string? orden, CancellationToken ct)
+    {
+        if (IdPedido is not { } id || id <= 0)
+        {
+            return NotFound();
+        }
+
+        var (torneo, _) = await contenido.TorneoAsync(id, ct);
+        var resumen = torneo is null ? await contenido.BuscarResumenAsync(id, ct) : null;
+        var datos = EsDeEquipos(torneo?.Tipo ?? resumen?.Tipo)
+            ? DatosTorneo.Construir(null, null, (await contenido.EquiposAsync(id, ct)).Valor)
+            : DatosTorneo.Construir((await contenido.InscritosAsync(id, ct)).Valor, null);
+        var nombre = torneo?.Nombre ?? resumen?.Nombre ?? $"Torneo {id}";
+        if (ListadoInscritosExcel.Crear(datos, nombre, cat, orden is "asc" or "desc" ? orden : null) is not { } libro)
+        {
+            return NotFound();
+        }
+        return File(libro.Bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", libro.Archivo);
     }
 
     /// <summary>El torneo es por equipos (sus inscritos son equipos, no parejas).</summary>
     public bool DeEquipos { get; private set; }
+
+    /// <summary>«Busco pareja» (solo torneos de menores con la inscripción abierta); <c>null</c> si no toca o la API falla.</summary>
+    public FEP.Web.BuscoPareja.BuscoParejaTorneoWeb? BuscoPareja { get; private set; }
 
     private static bool EsDeEquipos(string? tipo) => string.Equals(tipo?.Trim(), "EQUIPOS", StringComparison.OrdinalIgnoreCase);
 }

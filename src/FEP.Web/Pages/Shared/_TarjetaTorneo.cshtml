@@ -1,6 +1,6 @@
 @model FEP.Web.Competicion.TorneoTarjeta
 @{
-    var estado = Model.Estado switch { "abierta" => "Inscripción abierta", "en-juego" => "En juego", "finalizada" => "Finalizado", _ => null };
+    var estado = Model.Estado switch { "abierta" => "Inscripción abierta", "en-juego" => "En juego", "finalizada" => "Finalizado", "cancelado" => "Cancelado", _ => null };
 }
 <article class="cp-t is-@Model.Estado" data-item data-cat="@Model.Cat" data-tipo="@Model.TipoClave" data-estado="@Model.Estado" data-q="@($"{Model.Nombre} {Model.Lugar}")">
   <a class="cp-t-cartel" href="@Model.Enlace" tabindex="-1" aria-hidden="true">

@@ -12,7 +12,7 @@ public sealed record CategoriaFila(string Nombre, string? Genero, string? Cuota,
 /// actual hasta que la API los dé. Si la API no da la ficha, se pinta solo la cabecera con el resumen del listado.
 /// </summary>
 /// <param name="Completa">Viene de la ficha de la API (si no, del resumen del listado: sin categorías, sede ni documentos).</param>
-/// <param name="Estado">abierta, proxima, en-juego o finalizada.</param>
+/// <param name="Estado">abierta, proxima, en-juego, finalizada o cancelado.</param>
 public sealed record FichaTorneo(
     int Id, string Nombre, string Tipo, string TipoClave, string Cat, string Fechas, string? Dias, string? Mes, string? Lugar,
     string? Cartel, string Estado, string? Cierre, string? CierreTexto, string? CierreJugadoresTexto, ClubTorneoDto? Club,
@@ -24,10 +24,21 @@ public sealed record FichaTorneo(
 
     public string EnlaceWebActual => Formato.EnlaceWebActual(Id);
 
-    /// <summary>Mapa de la sede (OpenStreetMap), si el club tiene coordenadas.</summary>
-    public string? Mapa => Club is { Latitud: { } la, Longitud: { } lo } && (la != 0 || lo != 0)
-        ? string.Create(CultureInfo.InvariantCulture, $"https://www.openstreetmap.org/?mlat={la}&mlon={lo}#map=16/{la}/{lo}")
-        : null;
+    /// <summary>
+    /// El lugar donde se juega en Google Maps: por las coordenadas del club si las tiene y, si no, buscando el club, su
+    /// dirección y la ciudad. <c>null</c> si no se sabe dónde es.
+    /// </summary>
+    public string? Mapa { get; init; }
+
+    internal static string? MapaDe(ClubTorneoDto? club, string? ciudad)
+    {
+        if (club is { Latitud: { } la, Longitud: { } lo } && (la != 0 || lo != 0))
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"https://www.google.com/maps/search/?api=1&query={la},{lo}");
+        }
+        var partes = new[] { club?.Nombre, club?.Direccion, ciudad }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => Formato.Texto(p)).ToList();
+        return partes.Count == 0 ? null : "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(string.Join(", ", partes));
+    }
 
     /// <summary>Web del club con su esquema (en la base de datos muchas vienen sin «https://»).</summary>
     public string? WebClub => Club?.Web is { } w && !string.IsNullOrWhiteSpace(w)
@@ -38,13 +49,13 @@ public sealed record FichaTorneo(
     internal static FichaTorneo DesdeDetalle(TorneoDetalleDto t, IReadOnlyList<string>? grupos, DateTime ahoraMadrid)
     {
         var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
-        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid;
+        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid && !Formato.SinCancelado(t.Nombre).Cancelado;
         var tipo = t.Tipo?.Trim().ToUpperInvariant();
         return new FichaTorneo(
-            t.Id, Formato.Texto(t.Nombre), Formato.TipoTexto(t.Tipo), ClaveTipo(tipo), Formato.CatDeTorneo(t.Modalidad, grupos),
+            t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(tipo), Formato.CatDeTorneo(t.Modalidad, grupos),
             Formato.FechasLargas(inicio, fin), Bloque(inicio, fin).Dias, Bloque(inicio, fin).Mes,
             LugarDe(t.Ciudad, t.Club?.Nombre), string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
-            EstadoDe(abierta, inicio, fin, ahoraMadrid),
+            EstadoDe(abierta, inicio, fin, ahoraMadrid, Formato.SinCancelado(t.Nombre).Cancelado),
             abierta ? Formato.ConZona(t.FinInscripcion!.Value) : null,
             t.FinInscripcion is { } fi ? Formato.Plazo(fi) : null,
             t.FinInscripcionJugadores is { } fj ? Formato.Plazo(fj) : null,
@@ -53,21 +64,27 @@ public sealed record FichaTorneo(
             [.. (t.Documentos ?? []).Where(d => !string.IsNullOrWhiteSpace(d.Url))],
             [.. (t.Jueces ?? []).Where(j => !string.IsNullOrWhiteSpace(j.Nombre))],
             Formato.Parrafos(t.InfoAdicional), Formato.Parrafos(t.InfoInscripcion), Formato.Parrafos(t.Observaciones),
-            t.PagoTpv, t.Wildcard, t.Entrenadores, Completa: true);
+            t.PagoTpv, t.Wildcard, t.Entrenadores, Completa: true)
+        {
+            Mapa = MapaDe(t.Club, t.Ciudad),
+        };
     }
 
     internal static FichaTorneo DesdeResumen(TorneoResumenDto t, DateTime ahoraMadrid)
     {
         var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
-        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid;
+        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid && !Formato.SinCancelado(t.Nombre).Cancelado;
         return new FichaTorneo(
-            t.Id, Formato.Texto(t.Nombre), Formato.TipoTexto(t.Tipo), ClaveTipo(t.Tipo?.Trim().ToUpperInvariant()),
+            t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(t.Tipo?.Trim().ToUpperInvariant()),
             Formato.CatDeTorneo(t.Modalidad, t.Grupos), Formato.FechasLargas(inicio, fin), Bloque(inicio, fin).Dias, Bloque(inicio, fin).Mes,
             LugarDe(t.Ciudad, t.Club), string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
-            EstadoDe(abierta, inicio, fin, ahoraMadrid),
+            EstadoDe(abierta, inicio, fin, ahoraMadrid, Formato.SinCancelado(t.Nombre).Cancelado),
             abierta ? Formato.ConZona(t.FinInscripcion!.Value) : null,
             t.FinInscripcion is { } fi ? Formato.Plazo(fi) : null, null, null,
-            [], [], [], [], [], [], false, false, 0, Completa: false);
+            [], [], [], [], [], [], false, false, 0, Completa: false)
+        {
+            Mapa = MapaDe(null, string.Join(", ", new[] { t.Club, t.Ciudad }.Where(p => !string.IsNullOrWhiteSpace(p)))),
+        };
     }
 
     private static (DateOnly? Inicio, DateOnly? Fin) Fechas_(DateOnly? inicio, DateOnly? fin) =>
@@ -78,10 +95,11 @@ public sealed record FichaTorneo(
 
     private static string ClaveTipo(string? tipo) => tipo is "PAREJAS" ? "parejas" : tipo is "EQUIPOS" ? "equipos" : "otro";
 
-    private static string EstadoDe(bool abierta, DateOnly? inicio, DateOnly? fin, DateTime ahoraMadrid)
+    private static string EstadoDe(bool abierta, DateOnly? inicio, DateOnly? fin, DateTime ahoraMadrid, bool cancelado = false)
     {
         var hoy = DateOnly.FromDateTime(ahoraMadrid);
-        return abierta ? "abierta"
+        return cancelado ? "cancelado"
+            : abierta ? "abierta"
             : fin is { } f && f < hoy ? "finalizada"
             : inicio is { } i && i <= hoy ? "en-juego"
             : "proxima";

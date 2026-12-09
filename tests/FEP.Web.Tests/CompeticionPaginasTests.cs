@@ -123,6 +123,38 @@ public sealed class CompeticionPaginasTests
         Assert.DoesNotContain("Inscripción cerrada", jugados, StringComparison.Ordinal);
     }
 
+    /// <summary>Nombres reales de 2026: la BD no marca la cancelación, comunicación la escribe en el nombre.</summary>
+    [Theory]
+    [InlineData("📢CANCELADO  ❌ CIRCUITO DE VETERANOS 3 (cÓRDOBA)", "CIRCUITO DE VETERANOS 3 (cÓRDOBA)", true)]
+    [InlineData("TYC 1 (cancelado)", "TYC 1", true)]
+    [InlineData("Open Madrid - CANCELADA", "Open Madrid", true)]
+    [InlineData("CIRCUITO DE VETERANOS 2 (GUIPÚZCOA)", "CIRCUITO DE VETERANOS 2 (GUIPÚZCOA)", false)]
+    public void Los_torneos_cancelados_se_reconocen_por_el_nombre(string nombre, string limpio, bool cancelado) =>
+        Assert.Equal((limpio, cancelado), Formato.SinCancelado(nombre));
+
+    [Fact]
+    public async Task Los_campeonatos_cancelados_llevan_su_etiqueta_sin_el_aviso_en_el_nombre_ni_inscripcion()
+    {
+        var api = ConCompeticion().Responde("/api/v1/competicion/torneos?federacion=0&temporada=2026&liga=false&limite=100", """
+            {"total":2,"pagina":1,"limite":100,"items":[
+              {"id":30197,"federacion":0,"nombre":"📢CANCELADO  ❌ CIRCUITO DE VETERANOS 3 (cÓRDOBA)","fechaInicio":"2026-10-30","fechaFin":"2026-11-01","finInscripcion":"2026-10-20T12:00:00","tipo":"PAREJAS","grupos":["veteranos"]},
+              {"id":5,"federacion":0,"nombre":"TYC 9 (cancelado)","fechaInicio":"2026-12-18","fechaFin":"2026-12-20","finInscripcion":"2026-12-10T12:00:00","tipo":"PAREJAS","grupos":["menores"]}]}
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/campeonatos");
+
+        var proximos = html[html.IndexOf("id=\"proximos\"", StringComparison.Ordinal)..html.IndexOf("id=\"jugados\"", StringComparison.Ordinal)];
+        var jugados = html[html.IndexOf("id=\"jugados\"", StringComparison.Ordinal)..];
+        // Con el plazo aún abierto, pero cancelado: ni en «abiertos» ni con cuenta atrás; va con los próximos por su fecha.
+        Assert.DoesNotContain("TYC 9", html[..html.IndexOf("id=\"proximos\"", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("<a href=\"torneo?id=5\">TYC 9</a>", proximos, StringComparison.Ordinal);
+        Assert.Contains("cp-estado is-cancelado\">Cancelado</span>", proximos, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cierre", proximos, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"torneo?id=30197\">CIRCUITO DE VETERANOS 3 (cÓRDOBA)</a>", jugados, StringComparison.Ordinal);
+        Assert.Contains("cp-estado is-cancelado\">Cancelado</span>", jugados, StringComparison.Ordinal);
+        Assert.DoesNotContain("CANCELADO", html.Replace("is-cancelado", "", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task La_ficha_pinta_categorias_sede_documentos_y_jueces_sin_el_HTML_de_la_gestion()
     {
@@ -135,7 +167,7 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("<span class=\"tag c-sil\">En silla</span>", html, StringComparison.Ordinal);
         Assert.Contains("<td>Hasta 2010</td>", html, StringComparison.Ordinal);
         Assert.Contains("<td>25 €</td>", html, StringComparison.Ordinal);
-        Assert.Contains("https://www.openstreetmap.org/?mlat=40.27&amp;mlon=-3.92", html, StringComparison.Ordinal);
+        Assert.Contains("https://www.google.com/maps/search/?api=1&amp;query=40.27,-3.92", html, StringComparison.Ordinal);
         Assert.Contains("href=\"https://www.club.example\"", html, StringComparison.Ordinal);
         Assert.Contains("Juez de Prueba", html, StringComparison.Ordinal);
         Assert.Contains("<p>Primera línea</p>", html, StringComparison.Ordinal);
@@ -194,6 +226,224 @@ public sealed class CompeticionPaginasTests
             """);
 
     [Fact]
+    public async Task La_ficha_tiene_su_directo_con_video_marcadores_y_partidos_retransmitidos()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Cto. España en Silla de prueba","fechaInicio":"2026-12-11","fechaFin":"2026-12-13",
+                 "finInscripcion":"2026-12-01T12:00:00","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":true,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[],
+                 "videoUrl":"https://www.youtube.com/watch?v=L34o95OpQMo",
+                 "marcadores":[{"idPartido":7,"url":"https://www.padelfederacion.es/ArbitrajeCtoFep.asp?Id=ABC123"},
+                               {"idPartido":null,"url":"https://www.padelfederacion.es/ArbitrajeCtoFep.asp?Id=XYZ"}]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31320/cuadros", """
+                [{"categoria":"ABSOLUTA","genero":"M","nivel":1,"fase":null,"titulo":"","observaciones":null,
+                  "rondas":[{"avance":3,"nombre":"Cuartos","partidos":[
+                    {"idPartido":5,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"],"cabezaDeSerie":1},
+                     "pareja2":{"idPareja":5,"jugadores":["IVA PRUEBA","JUAN PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":1,"resultado":"6/1-6/2","horario":"2026-12-11T18:00:00+01:00","lugar":"Club de prueba","pista":"Central","streamingUrl":null,"streaming":true,"incidencia":null}]},
+                  {"avance":2,"nombre":"Semifinales","partidos":[
+                    {"idPartido":7,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"],"cabezaDeSerie":1},
+                     "pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":null,"resultado":null,"horario":"2026-12-12T10:00:00+01:00","lugar":"Club de prueba","pista":"Central","streamingUrl":null,"streaming":true,"incidencia":null},
+                    {"idPartido":8,"posicion":2,"pareja1":{"idPareja":3,"jugadores":["EVA PRUEBA","FE PRUEBA"],"cabezaDeSerie":null},
+                     "pareja2":{"idPareja":4,"jugadores":["GIL PRUEBA","HUGO PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":null,"resultado":null,"horario":"2026-12-12T12:00:00+01:00","lugar":"Club de prueba","pista":"2","streamingUrl":null,"streaming":false,"incidencia":null}]}],
+                  "campeon":null,"finalista":null}]
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        Assert.Contains("href=\"#directo\"><span class=\"cp-live\" aria-hidden=\"true\"></span>Directo</a>", html, StringComparison.Ordinal);
+        var directo = html[html.IndexOf("id=\"directo\"", StringComparison.Ordinal)..html.IndexOf("id=\"datos\"", StringComparison.Ordinal)];
+        // Carátula del vídeo que carga el reproductor sin cookies al pulsarla.
+        Assert.Contains("src=\"https://i.ytimg.com/vi/L34o95OpQMo/maxresdefault.jpg\"", directo, StringComparison.Ordinal);
+        Assert.Contains("data-yt=\"https://www.youtube-nocookie.com/embed/L34o95OpQMo?autoplay=1&amp;rel=0\"", directo, StringComparison.Ordinal);
+        Assert.Contains("https://www.youtube.com/@FedEspPadel/live", directo, StringComparison.Ordinal);
+        // Solo el partido marcado como retransmitido (VS), con su hora y pista.
+        Assert.Contains("<b>Ana Prueba / Bea Prueba vs Carlos Prueba / Dani Prueba</b>", directo, StringComparison.Ordinal);
+        Assert.DoesNotContain("<b>Eva Prueba / Fe Prueba vs", directo, StringComparison.Ordinal);
+        // Marcadores: el del partido 7 con su nombre y ancla; el que no tiene partido, genérico.
+        Assert.Contains("id=\"marcador-7\"", directo, StringComparison.Ordinal);
+        Assert.Contains("src=\"https://www.padelfederacion.es/ArbitrajeCtoFep.asp?Id=ABC123\" title=\"Marcador en directo: Ana Prueba / Bea Prueba vs Carlos Prueba / Dani Prueba\"", directo, StringComparison.Ordinal);
+        Assert.Contains("title=\"Marcador en directo: Partido sin identificar\"", directo, StringComparison.Ordinal);
+        // En los cuadros y horarios, el partido lleva a su retransmisión y a su marcador.
+        var datos = html[html.IndexOf("id=\"datos\"", StringComparison.Ordinal)..];
+        Assert.Contains("class=\"cdr-tv\" href=\"#directo\" title=\"Se retransmitirá en el canal de YouTube de la FEP\"", datos, StringComparison.Ordinal);
+        Assert.Contains("class=\"cdr-tv\" href=\"#directo\" title=\"Partido retransmitido en el canal de YouTube de la FEP\"", datos, StringComparison.Ordinal);
+        // Programación: el 7 se está jugando (tiene marcador) y el de cuartos ya se emitió, con su resultado y la grabación.
+        Assert.Contains("2 partidos retransmitidos", directo, StringComparison.Ordinal);
+        Assert.Contains("class=\"dz-pill is-vivo\" href=\"#marcador-7\"", directo, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"dz-res\">6-1 6-2</span>", directo, StringComparison.Ordinal);
+        Assert.Contains("Ver grabación", directo, StringComparison.Ordinal);
+        Assert.Contains("class=\"cdr-badge cdr-badge--live\" href=\"#marcador-7\"", datos, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Cada_partido_lleva_a_su_retransmision_del_arbitraje_activo()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Cto. de prueba","fechaInicio":"2026-12-11","fechaFin":"2026-12-13",
+                 "finInscripcion":"2026-12-01T12:00:00","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[],
+                 "marcadores":[{"idPartido":7,"url":"https://www.padelfederacion.es/ArbitrajeCtoFep.asp?Id=ABC123"}],
+                 "videos":[{"idPartido":7,"url":"https://www.youtube.com/watch?v=AbCdEfGhIj1"},
+                           {"idPartido":8,"url":"https://www.youtube.com/watch?v=ZyXwVuTsRq2"}]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31320/cuadros", """
+                [{"categoria":"ABSOLUTA","genero":"M","nivel":1,"fase":null,"titulo":"",
+                  "rondas":[{"avance":2,"nombre":"Semifinales","partidos":[
+                    {"idPartido":7,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"],"cabezaDeSerie":1},
+                     "pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":null,"resultado":null,"horario":"2026-12-12T10:00:00+01:00","lugar":"Club de prueba","pista":"Central","streamingUrl":null,"streaming":true,"incidencia":null},
+                    {"idPartido":8,"posicion":2,"pareja1":{"idPareja":3,"jugadores":["EVA PRUEBA","FE PRUEBA"],"cabezaDeSerie":null},
+                     "pareja2":{"idPareja":4,"jugadores":["GIL PRUEBA","HUGO PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":1,"resultado":"6/3-6/4","horario":"2026-12-12T12:00:00+01:00","lugar":"Club de prueba","pista":"2","streamingUrl":null,"streaming":false,"incidencia":null}]}]}]
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        var directo = html[html.IndexOf("id=\"directo\"", StringComparison.Ordinal)..html.IndexOf("id=\"datos\"", StringComparison.Ordinal)];
+        // El reproductor sale con la retransmisión del partido que se está jugando.
+        Assert.Contains("src=\"https://i.ytimg.com/vi/AbCdEfGhIj1/maxresdefault.jpg\"", directo, StringComparison.Ordinal);
+        Assert.Contains("En directo · Ana Prueba / Bea Prueba vs Carlos Prueba / Dani Prueba", directo, StringComparison.Ordinal);
+        // El 8 no estaba marcado VS, pero tiene vídeo: entra en la programación con su grabación, que se ve en el reproductor.
+        Assert.Contains("2 partidos retransmitidos", directo, StringComparison.Ordinal);
+        Assert.Contains("data-yt-play=\"https://www.youtube-nocookie.com/embed/ZyXwVuTsRq2?autoplay=1&amp;rel=0\"", directo, StringComparison.Ordinal);
+        Assert.Contains("▶ Grabación", directo, StringComparison.Ordinal);
+        // La card del marcador mide lo que el marcador (350 x 120) y lleva a la retransmisión de su partido.
+        Assert.Contains("width=\"350\" height=\"120\"", directo, StringComparison.Ordinal);
+        Assert.Contains("class=\"dz-pill is-ver dz-marcador-ver\" data-yt-play=\"https://www.youtube-nocookie.com/embed/AbCdEfGhIj1?autoplay=1&amp;rel=0\"", directo, StringComparison.Ordinal);
+        // En los cuadros, el 📺 abre el vídeo exacto de cada partido.
+        var datos = html[html.IndexOf("id=\"datos\"", StringComparison.Ordinal)..];
+        Assert.Contains("class=\"cdr-tv\" href=\"https://www.youtube.com/watch?v=AbCdEfGhIj1\" target=\"_blank\"", datos, StringComparison.Ordinal);
+        Assert.Contains("class=\"cdr-tv\" href=\"https://www.youtube.com/watch?v=ZyXwVuTsRq2\" target=\"_blank\"", datos, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Un_torneo_terminado_no_sale_en_directo_aunque_sus_marcadores_sigan_publicados()
+    {
+        // Reloj de los tests: 02/12/2026. El torneo acabó el 29/11; la gestión dejó el marcador publicado.
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Torneo pasado","fechaInicio":"2026-11-27","fechaFin":"2026-11-29",
+                 "finInscripcion":"2026-11-20T12:00:00","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[],
+                 "marcadores":[{"idPartido":7,"url":"https://www.padelfederacion.es/ArbitrajeCtoFep.asp?Id=ABC123"}],
+                 "videos":[{"idPartido":7,"url":"https://www.youtube.com/watch?v=AbCdEfGhIj1"}]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31320/cuadros", """
+                [{"categoria":"ABSOLUTA","genero":"M","nivel":1,"fase":null,"titulo":"",
+                  "rondas":[{"avance":1,"nombre":"Final","partidos":[
+                    {"idPartido":7,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"],"cabezaDeSerie":1},
+                     "pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":null,"resultado":null,"horario":"2026-11-29T10:00:00+01:00","lugar":"Club de prueba","pista":"Central","streamingUrl":null,"streaming":true,"incidencia":null}]}]}]
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        var directo = html[html.IndexOf("id=\"directo\"", StringComparison.Ordinal)..html.IndexOf("id=\"datos\"", StringComparison.Ordinal)];
+        Assert.DoesNotContain("En directo", directo, StringComparison.Ordinal);
+        Assert.DoesNotContain("En juego", directo, StringComparison.Ordinal);
+        Assert.DoesNotContain("Siguiente", directo, StringComparison.Ordinal);
+        Assert.DoesNotContain("Próximo", directo, StringComparison.Ordinal);
+        Assert.DoesNotContain("ArbitrajeCtoFep", directo, StringComparison.Ordinal);
+        Assert.Contains("Ahora mismo no hay ningún marcador en directo", directo, StringComparison.Ordinal);
+        // La grabación sigue disponible.
+        Assert.Contains("src=\"https://i.ytimg.com/vi/AbCdEfGhIj1/maxresdefault.jpg\"", directo, StringComparison.Ordinal);
+        Assert.DoesNotContain("cdr-badge--live", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Los_partidos_con_marcador_se_retransmiten_y_la_programacion_va_por_dias()
+    {
+        // El 8 no está marcado VS ni tiene vídeo, pero tiene marcador (oculto): se retransmite.
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Cto. de prueba","fechaInicio":"2026-12-11","fechaFin":"2026-12-13",
+                 "finInscripcion":"2026-12-01T12:00:00","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[],"marcadores":[],"videos":[],"retransmitidos":[8]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31320/cuadros", """
+                [{"categoria":"ABSOLUTA","genero":"M","nivel":1,"fase":null,"titulo":"",
+                  "rondas":[{"avance":2,"nombre":"Semifinales","partidos":[
+                    {"idPartido":7,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"],"cabezaDeSerie":1},
+                     "pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":null,"resultado":null,"horario":"2026-12-12T10:00:00+01:00","lugar":"Club de prueba","pista":"Central","streamingUrl":null,"streaming":true,"incidencia":null},
+                    {"idPartido":8,"posicion":2,"pareja1":{"idPareja":3,"jugadores":["EVA PRUEBA","FE PRUEBA"],"cabezaDeSerie":null},
+                     "pareja2":{"idPareja":4,"jugadores":["GIL PRUEBA","HUGO PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":null,"resultado":null,"horario":"2026-12-11T18:00:00+01:00","lugar":"Club de prueba","pista":"2","streamingUrl":null,"streaming":false,"incidencia":null}]}]}]
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        var directo = html[html.IndexOf("id=\"directo\"", StringComparison.Ordinal)..html.IndexOf("id=\"datos\"", StringComparison.Ordinal)];
+        Assert.Contains("2 partidos retransmitidos", directo, StringComparison.Ordinal);
+        var viernes = directo.IndexOf("<span>Viernes 11 de diciembre</span>", StringComparison.Ordinal);
+        var sabado = directo.IndexOf("<span>Sábado 12 de diciembre</span>", StringComparison.Ordinal);
+        Assert.True(viernes > 0 && sabado > viernes, "los días van en orden");
+        Assert.True(directo.IndexOf("<b>Eva Prueba / Fe Prueba vs", StringComparison.Ordinal) is var eva && eva > viernes && eva < sabado);
+        var datos = html[html.IndexOf("id=\"datos\"", StringComparison.Ordinal)..];
+        var tarjeta8 = datos[datos.IndexOf("aria-label=\"Semifinales, partido 2\"", StringComparison.Ordinal)..];
+        Assert.Contains("class=\"cdr-tv\"", tarjeta8[..tarjeta8.IndexOf("</article>", StringComparison.Ordinal)], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Dos_marcadores_del_mismo_partido_no_rompen_la_ficha()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Cto. de prueba","fechaInicio":"2026-12-01","fechaFin":"2026-12-03",
+                 "finInscripcion":"2026-11-20T12:00:00","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[],
+                 "marcadores":[{"idPartido":7,"url":"https://www.padelfederacion.es/ArbitrajeCtoFep.asp?Id=VIEJO","enJuego":true},
+                               {"idPartido":7,"url":"https://www.padelfederacion.es/ArbitrajeCtoFep.asp?Id=NUEVO","enJuego":true}],
+                 "retransmitidos":[7]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31320/cuadros", """
+                [{"categoria":"ABSOLUTA","genero":"M","nivel":1,"fase":null,"titulo":"",
+                  "rondas":[{"avance":1,"nombre":"Final","partidos":[
+                    {"idPartido":7,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"],"cabezaDeSerie":1},
+                     "pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":null,"resultado":null,"horario":"2026-12-02T10:00:00+01:00","lugar":"Club de prueba","pista":"Central","streamingUrl":null,"streaming":false,"incidencia":null}]}]}]
+                """);
+        using var web = new FabricaWeb(api);
+        var (codigo, html) = await GetAsync(web, "/torneo?id=31320");
+
+        Assert.Equal(HttpStatusCode.OK, codigo);
+        Assert.Contains("ArbitrajeCtoFep.asp?Id=NUEVO", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("ArbitrajeCtoFep.asp?Id=VIEJO", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Un_marcador_que_la_api_no_da_en_juego_no_sale()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Torneo en curso","fechaInicio":"2026-12-01","fechaFin":"2026-12-03",
+                 "finInscripcion":"2026-11-20T12:00:00","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[],
+                 "marcadores":[{"idPartido":null,"url":"https://www.padelfederacion.es/ArbitrajeCtoFep.asp?Id=AYER","enJuego":false}]}
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        Assert.DoesNotContain("ArbitrajeCtoFep.asp?Id=AYER", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Sin_marcadores_ni_video_ni_retransmisiones_no_hay_directo()
+    {
+        using var web = new FabricaWeb(ConDatosDelTorneo());
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        Assert.DoesNotContain("id=\"directo\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"#directo\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task La_ficha_pinta_inscritos_cuadros_horarios_y_resultados_filtrables_por_categoria()
     {
         using var web = new FabricaWeb(ConDatosDelTorneo());
@@ -229,11 +479,14 @@ public sealed class CompeticionPaginasTests
         Assert.DoesNotContain("<details class=\"cdr-plega\" data-grupo open", html, StringComparison.Ordinal);
         Assert.Matches("<b>Domingo 13 de diciembre</b>\\s*<small><span data-grupo-n>1</span> partido · 11:30</small>", html);
         Assert.Contains("<span class=\"cdr-plega__btn\" aria-hidden=\"true\"></span>", html, StringComparison.Ordinal);
-        // Cuadro de honor y partidos jugados por cuadro, con su campeón; inscritos con su federación y ranking.
+        // Cuadro de honor (sin la lista repetida de partidos jugados ni las cabezas de serie); inscritos con federación y ranking.
         Assert.Contains("id=\"resultados\"", html, StringComparison.Ordinal);
         Assert.Contains("<b>Ana Prueba / Bea Prueba</b><span>Final ante Carlos Prueba / Dani Prueba</span>", html, StringComparison.Ordinal);
-        Assert.Matches("<small><span data-grupo-n>1</span> partido · Final · Campeón: <em>Ana Prueba / Bea Prueba</em></small>", html);
-        Assert.Contains("<b class=\"cdr-fila__h\">Final</b>", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"h-honor\"><span>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Partidos jugados", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Cabezas de serie", html, StringComparison.Ordinal);
+        // El horario de cada enfrentamiento sale en el cuadro, también si ya se ha jugado.
+        Assert.Contains("</svg>dom 13 dic · 11:30 · Club de prueba · Pista 2</span>", html, StringComparison.Ordinal);
         Assert.Contains("id=\"inscritos\"", html, StringComparison.Ordinal);
         Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba<small>Rk 12</small></span>", html, StringComparison.Ordinal);
         Assert.Contains("<span>Madrid</span>", html, StringComparison.Ordinal);
@@ -291,8 +544,8 @@ public sealed class CompeticionPaginasTests
             .Responde("/api/v1/competicion/torneos/28854/equipos", """
                 {"idTorneo":28854,"grupos":[
                   {"genero":"M","categoria":"Primera categoría","nombre":"Masculino · Primera categoría","equipos":[
-                    {"id":1,"nombre":"CLUB DE PRUEBA . SHOT","club":"Club Internacional","comunidad":"MADRID","puntos":236,
-                     "jugadores":[{"nombre":"ANA PRUEBA","federacion":"MAD","ranking":null,"puntos":3770}]},
+                    {"id":1,"nombre":"CLUB DE PRUEBA . SHOT","club":"Club Internacional","comunidad":"MADRID","puntos":236,"capitan":"CAPITANA DE PRUEBA",
+                     "jugadores":[{"nombre":"ANA PRUEBA","federacion":"MAD","ranking":null,"puntos":3770,"licencia":123456,"categoria":"CAT35"}]},
                     {"id":2,"nombre":"PADEL EJEMPLO","club":"Padel Ejemplo","comunidad":"BALEARES","puntos":0,
                      "jugadores":[{"nombre":"LUIS EJEMPLO","federacion":"EJEMPLO","ranking":null,"puntos":0}]}]},
                   {"genero":"F","categoria":"Primera categoría","nombre":"Femenino · Primera categoría","equipos":[
@@ -331,6 +584,41 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("<a href=\"#inscritos\">Inscritos <span class=\"n\">3</span></a>", despues, StringComparison.Ordinal);
         // Y sin «data-cargar» (ni vacío): el script pediría la propia página y cambiaría la sección por otra.
         Assert.DoesNotContain("data-cargar", despues, StringComparison.Ordinal);
+
+        // Orden por puntos y descarga en Excel de lo elegido.
+        Assert.Contains("<select data-insc-orden>", seccion, StringComparison.Ordinal);
+        Assert.Contains("data-pts=\"236\"", seccion, StringComparison.Ordinal);
+        // Plazo de inscripción ya cerrado: por defecto, por puntos (y así se descarga).
+        Assert.Contains("<option value=\"desc\" selected=\"selected\">Puntos: de mayor a menor</option>", seccion, StringComparison.Ordinal);
+        Assert.Contains("href=\"torneo?handler=excel&amp;id=28854&amp;orden=desc\"", seccion, StringComparison.Ordinal);
+        var clave = System.Text.RegularExpressions.Regex.Match(seccion, "<option value=\"([^\"]+)\">Masculino · Primera categoría").Groups[1].Value;
+
+        using var cliente = web.CreateClient();
+        var xls = await cliente.GetAsync(new Uri($"/torneo?handler=excel&id=28854&cat={clave}&orden=asc", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, xls.StatusCode);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xls.Content.Headers.ContentType?.MediaType);
+        Assert.EndsWith(".xlsx", xls.Content.Headers.ContentDisposition?.FileNameStar ?? xls.Content.Headers.ContentDisposition?.FileName?.Trim('"'), StringComparison.Ordinal);
+        using var zip = new System.IO.Compression.ZipArchive(await xls.Content.ReadAsStreamAsync());
+        using var lector = new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        var hoja = await lector.ReadToEndAsync();
+        // Como la maqueta de la federación: recuadro con el logo (C2:F9), título, categoría y, de cada equipo, capitán/a y
+        // la tabla Num, Licencia, Jugador/a y Puntos desde la columna C.
+        foreach (var texto in new[]
+        {
+            "<mergeCell ref=\"C2:F9\"/>", "<mergeCell ref=\"C10:F10\"/>", "<mergeCell ref=\"C12:G12\"/>", "<drawing r:id=\"rId1\"/>",
+            "Capitán/a: CAPITANA DE PRUEBA", ">Num<", ">Licencia<", ">Jugador/a<", ">Puntos equipo<", "Ana Prueba", "<v>123456</v>", "<v>3770</v>",
+        })
+        {
+            Assert.Contains(texto, hoja, StringComparison.Ordinal);
+        }
+        Assert.DoesNotContain("Cat Fecha", hoja, StringComparison.Ordinal);
+        Assert.NotNull(zip.GetEntry("xl/media/image1.png"));
+        // Solo la categoría elegida, de menos a más puntos (Padel Ejemplo, 0, antes que el de 236).
+        Assert.DoesNotContain("Femenino Uno", hoja, StringComparison.Ordinal);
+        Assert.True(hoja.IndexOf("PADEL EJEMPLO", StringComparison.Ordinal) < hoja.IndexOf("CLUB DE PRUEBA", StringComparison.Ordinal));
+
+        var (noHay, _) = await GetAsync(web, "/torneo?handler=excel&id=28854&cat=no-existe");
+        Assert.Equal(HttpStatusCode.NotFound, noHay);
     }
 
     [Fact]
@@ -389,6 +677,116 @@ public sealed class CompeticionPaginasTests
         // Los ya jugados: resultados y cuadros.
         var jugados = campeonatos[campeonatos.IndexOf("id=\"jugados\"", StringComparison.Ordinal)..];
         Assert.Matches("torneo\\?id=\\d+#resultados\">Resultados</a><a href=\"torneo\\?id=\\d+#cuadros\">Cuadros</a><a href=\"torneo\\?id=\\d+#inscritos\">Inscritos</a>", jugados);
+    }
+
+    [Fact]
+    public async Task Los_campeonatos_ya_jugados_van_agrupados_por_meses_del_mas_reciente_al_mas_antiguo()
+    {
+        var api = ConCompeticion().Responde("/api/v1/competicion/torneos?federacion=0&temporada=2026&liga=false&limite=100", """
+            {"total":3,"pagina":1,"limite":100,"items":[
+              {"id":1,"federacion":0,"nombre":"Octubre uno","fechaInicio":"2026-10-02","fechaFin":"2026-10-04","finInscripcion":"2026-09-25T12:00:00","tipo":"PAREJAS","grupos":["menores"]},
+              {"id":2,"federacion":0,"nombre":"Noviembre uno","fechaInicio":"2026-11-06","fechaFin":"2026-11-08","finInscripcion":"2026-10-30T12:00:00","tipo":"PAREJAS","grupos":["menores"]},
+              {"id":3,"federacion":0,"nombre":"Noviembre dos","fechaInicio":"2026-11-20","fechaFin":"2026-11-22","finInscripcion":"2026-11-13T12:00:00","tipo":"EQUIPOS","grupos":["veteranos"]}]}
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/campeonatos");
+
+        var jugados = html[html.IndexOf("id=\"jugados\"", StringComparison.Ordinal)..];
+        var noviembre = jugados.IndexOf("<h3 class=\"cp-mes-h\">Noviembre de 2026 <small data-grupo-n>2 pruebas</small></h3>", StringComparison.Ordinal);
+        var octubre = jugados.IndexOf("<h3 class=\"cp-mes-h\">Octubre de 2026 <small data-grupo-n>1 prueba</small></h3>", StringComparison.Ordinal);
+        Assert.True(noviembre > 0 && octubre > noviembre, "los meses van del más reciente al más antiguo");
+        // Dentro del mes, del más reciente al más antiguo.
+        Assert.True(jugados.IndexOf("Noviembre dos", StringComparison.Ordinal) < jugados.IndexOf("Noviembre uno", StringComparison.Ordinal));
+        Assert.True(jugados.IndexOf("Noviembre uno", StringComparison.Ordinal) < octubre);
+    }
+
+    [Fact]
+    public async Task Con_la_inscripcion_cerrada_la_ficha_empieza_por_lo_que_se_juega_y_los_inscritos_van_por_puntos()
+    {
+        var api = ConDatosDelTorneo()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Cto. España en Silla de prueba","fechaInicio":"2026-11-27","fechaFin":"2026-11-29",
+                 "finInscripcion":"2026-11-20T12:00:00","finInscripcionJugadores":null,"tipo":"PAREJAS","modalidad":"ABSOLUTO",
+                 "ciudad":"Arroyomolinos","provincia":28,"club":null,"cartelUrl":null,"pagoTpv":true,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":"Información de prueba","infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[{"id":"1","nombre":"Absoluta","genero":"M","cuota":25,"anioNacimientoDesde":0,"anioNacimientoHasta":0,
+                   "rankingDesde":0,"rankingHasta":0,"exigeLicenciaRenovada":false}],
+                 "jueces":[],"documentos":[{"nombre":"Normativa","url":"https://www.padelfederacion.es/docs/normativa.pdf"}]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31320/inscritos", """
+                {"idTorneo":31320,"categorias":[
+                  {"categoria":"ABSOLUTA","genero":"M","nombre":null,"parejas":[
+                    {"idPareja":1,"jugadores":[{"nombre":"ANA PRUEBA","federacion":"MADRID","ranking":null,"puntos":null},{"nombre":"BEA PRUEBA","federacion":null,"ranking":null,"puntos":null}],"puntos":350},
+                    {"idPareja":2,"jugadores":[{"nombre":"CARLOS PRUEBA","federacion":null,"ranking":null,"puntos":null},{"nombre":"DANI PRUEBA","federacion":null,"ranking":null,"puntos":null}],"puntos":900}]}]}
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, seccion) = await GetAsync(web, "/torneo?id=31320&handler=inscritos&n=4");
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        // Cuadro de honor, documentos, cuadros, horarios, inscritos y, al final, categorías e información.
+        int En(string s) => html.IndexOf(s, StringComparison.Ordinal);
+        var orden = new[] { En("id=\"h-honor\""), En("id=\"h-docs\""), En("id=\"h-cuadros\""), En("id=\"h-horarios\""), En("id=\"h-inscritos\""), En("id=\"h-cat\""), En("id=\"h-info\"") };
+        Assert.All(orden, i => Assert.True(i > 0));
+        Assert.Equal(orden.Order(), orden);
+        Assert.Contains("<span>01</span>Cuadro de honor", html, StringComparison.Ordinal);
+        Assert.Contains("<span>02</span>Documentos", html, StringComparison.Ordinal);
+        // Sin club en la ficha: el lugar lleva a Google Maps buscando la ciudad.
+        Assert.Contains("https://www.google.com/maps/search/?api=1&amp;query=Arroyomolinos", html, StringComparison.Ordinal);
+
+        // Inscritos por puntos: Carlos (900) delante de Ana (350), que se inscribió antes (data-i para volver a ese orden).
+        foreach (var pagina in new[] { html, seccion })
+        {
+            Assert.True(pagina.IndexOf("Carlos Prueba", pagina.IndexOf("id=\"h-inscritos\"", StringComparison.Ordinal), StringComparison.Ordinal)
+                < pagina.IndexOf("Ana Prueba", pagina.IndexOf("id=\"h-inscritos\"", StringComparison.Ordinal), StringComparison.Ordinal));
+            Assert.Contains("<option value=\"desc\" selected=\"selected\">", pagina, StringComparison.Ordinal);
+            Assert.Matches("data-i=\"1\" data-pts=\"900\"[^>]*>\\s*<td><span class=\"cdr-pos\">1</span>", pagina);
+        }
+    }
+
+    [Fact]
+    public async Task Con_la_inscripcion_abierta_los_inscritos_van_por_fecha_de_inscripcion()
+    {
+        using var web = new FabricaWeb(ConDatosDelTorneo());
+        var (_, seccion) = await GetAsync(web, "/torneo?id=31320&handler=inscritos&n=4");
+
+        Assert.Contains("<option value=\"\" selected=\"selected\">Orden de inscripción</option>", seccion, StringComparison.Ordinal);
+        Assert.Contains("href=\"torneo?handler=excel&amp;id=31320\"", seccion, StringComparison.Ordinal);
+        // La ficha abierta sigue con categorías e información antes que los inscritos.
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+        Assert.True(html.IndexOf("id=\"h-cat\"", StringComparison.Ordinal) < html.IndexOf("id=\"h-inscritos\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Una_liguilla_lleva_su_clasificacion_debajo_de_las_jornadas()
+    {
+        var api = ConCompeticion().Responde("/api/v1/competicion/torneos/31320/cuadros", """
+            [{"categoria":"ABSOLUTA","genero":"M","nivel":1,"fase":"Grupo A","titulo":"","observaciones":null,
+              "rondas":[
+                {"avance":1,"nombre":"Jornada 1","partidos":[
+                  {"idPartido":1,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"]},"pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"]},
+                   "ganador":1,"resultado":"6/2-6/3","horario":"2026-12-11T10:00:00+01:00","lugar":null,"pista":"1"}]},
+                {"avance":2,"nombre":"Jornada 2","partidos":[
+                  {"idPartido":2,"posicion":1,"pareja1":{"idPareja":3,"jugadores":["EVA PRUEBA","FE PRUEBA"]},"pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"]},
+                   "ganador":1,"resultado":"6/3-4/6-10/8","horario":"2026-12-11T12:00:00+01:00","lugar":null,"pista":"1"}]},
+                {"avance":3,"nombre":"Jornada 3","partidos":[
+                  {"idPartido":3,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"]},"pareja2":{"idPareja":3,"jugadores":["EVA PRUEBA","FE PRUEBA"]},
+                   "ganador":2,"resultado":"6/4-7/5","horario":"2026-12-12T10:00:00+01:00","lugar":null,"pista":"1"}]}],
+              "campeon":null,"finalista":null}]
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        var clasif = html[html.IndexOf("class=\"cdr-clasif\"", StringComparison.Ordinal)..];
+        Assert.True(html.IndexOf("Jornada 3", StringComparison.Ordinal) < html.IndexOf("class=\"cdr-clasif\"", StringComparison.Ordinal));
+        // Eva/Fe 2-0, Ana/Bea 1-1 y Carlos/Dani 0-2, con sets y juegos.
+        var eva = clasif.IndexOf("Eva Prueba / Fe Prueba", StringComparison.Ordinal);
+        var ana = clasif.IndexOf("Ana Prueba / Bea Prueba", StringComparison.Ordinal);
+        var carlos = clasif.IndexOf("Carlos Prueba / Dani Prueba", StringComparison.Ordinal);
+        Assert.True(eva > 0 && eva < ana && ana < carlos);
+        Assert.Matches("Eva Prueba / Fe Prueba</span></td>\\s*<td>2</td>\\s*<td><b>2</b></td>\\s*<td>0</td>\\s*<td>4-1</td>\\s*<td>33-26</td>", clasif);
+        Assert.Contains("<tr class=\"is-first\">", clasif, StringComparison.Ordinal);
+        // Y el horario de cada partido, ya jugado, en su tarjeta.
+        Assert.Contains("</svg>vie 11 dic · 10:00 · Pista 1</span>", html, StringComparison.Ordinal);
     }
 
     [Fact]

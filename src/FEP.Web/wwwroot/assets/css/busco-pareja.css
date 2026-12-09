@@ -1,0 +1,17 @@
+/* «Busco pareja» de menores: página propia y sección de la ficha del torneo. Usa las clases de competición y buscadores. */
+.bp-form{max-width:none;margin:14px 0 18px}
+.bp-form textarea{font:inherit;padding:11px 12px;border:1px solid var(--g200);border-radius:10px;background:#fff;color:var(--ink);resize:vertical}
+.bp-form textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+.bp-ancho{grid-column:1/-1}
+.bp-trampa{position:absolute!important;left:-10000px;width:1px;height:1px;overflow:hidden}
+.bp-legal{font-size:11px;line-height:1.5;color:var(--g500,#6b7280);margin:0}
+.bp-ok{padding:12px 14px;border-radius:10px;background:#e9f7ef;color:#0f5132;font-weight:600}
+.bp-bases{margin:0;padding-left:20px;display:grid;gap:6px}
+.bp-ficha{padding:12px 14px;border:1px solid var(--g200);border-radius:10px;margin:0 0 12px}
+.bp-ficha p{margin:2px 0}
+.bp-obs{white-space:pre-line;font-size:13px}
+.bp-acc{white-space:nowrap}
+.bp-acc .btn{margin:2px 0}
+.bp-baja{margin:0 0 18px}
+.bp-tabla th[scope=row]{font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}

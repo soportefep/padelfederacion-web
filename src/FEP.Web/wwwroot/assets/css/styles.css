@@ -372,12 +372,13 @@ main:focus{outline:none}
 }
 
 /* Menú móvil */
-.drawer{position:fixed;inset:0;z-index:90;visibility:hidden;overflow:hidden}
-.drawer.open{visibility:visible}
-.drawer .scrim{position:absolute;inset:0;background:rgba(0,0,0,.6);opacity:0;transition:opacity .25s}
-.drawer.open .scrim{opacity:1}
-.drawer .sheet{position:absolute;inset:0 0 0 auto;width:min(420px,90vw);background:#0b0b0b;border-left:1px solid var(--line);padding:18px 20px 28px;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto}
-.drawer.open .sheet{transform:none}
+/* <dialog> modal a pantalla completa y transparente: el velo (.scrim) y la hoja (.sheet) van dentro. La entrada y la
+   salida las anima main.js (Web Animations API); cerrado, el navegador lo oculta (display:none). */
+.drawer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:inherit;overflow:hidden}
+.drawer::backdrop{background:transparent}
+html:has(.drawer[open]){overflow:hidden}
+.drawer .scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.drawer .sheet{position:absolute;inset:0 0 0 auto;width:min(420px,90vw);background:#0b0b0b;border-left:1px solid var(--line);padding:18px 20px 28px;overflow-y:auto;overscroll-behavior:contain}
 .drawer .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .drawer .head img{height:46px}
 .drawer details{border-bottom:1px solid var(--line)}
@@ -955,8 +956,8 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 .sel-tabs button{padding:10px 20px;border-radius:999px;font-family:"Saira Condensed",sans-serif;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);transition:background .2s,color .2s}
 .sel-tabs button:hover{color:var(--fg)}
 .sel-tabs button[aria-selected="true"]{background:var(--red);color:#fff}
-.sel-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;animation:selIn .35s ease}
-@keyframes selIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sel-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
+/* la animación de entrada de .sel-body la hace main.js (body.animate) en cada cambio de pestaña */
 .sel-lead{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:440px;border-radius:22px;overflow:hidden;color:#fff;padding:28px;isolation:isolate;background:#111}
 .sel-lead img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .6s}
 .sel-lead:hover img{transform:scale(1.04)}

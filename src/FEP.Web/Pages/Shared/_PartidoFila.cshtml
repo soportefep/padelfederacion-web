@@ -46,12 +46,14 @@
   @{ Pareja(p.Pareja1, 1); }
   <span class="cdr-fila__s@(marcador is null ? " is-vs" : "")">@(marcador ?? "vs")@if (p.Nota is { } nota && !string.Equals(nota, marcador, StringComparison.OrdinalIgnoreCase)) {<small>@nota</small>}@if (p.Incidencia is { } inc && !string.Equals(inc, marcador, StringComparison.OrdinalIgnoreCase)) {<small>@inc</small>}</span>
   @{ Pareja(p.Pareja2, 2); }
-  @if ((horario && p.Donde is not null) || (!p.Jugado && (p.StreamingUrl is not null || p.Streaming)))
+  @if ((horario && p.Donde is not null) || p.Streaming || (!p.Jugado && (p.StreamingUrl is not null || p.Marcador)))
   {
     <span class="cdr-fila__w">
       @if (horario && p.Donde is { } donde) {<span title="@donde">@donde</span>}
       @if (!p.Jugado && p.StreamingUrl is { } tv) {<a class="cdr-badge cdr-badge--tv" href="@tv" target="_blank" rel="noopener">En directo ↗</a>}
-      else if (!p.Jugado && p.Streaming) {<span class="cdr-badge cdr-badge--tv" title="Partido retransmitido">TV</span>}
+      else if (p.VideoUrl is { } pv) {<a class="cdr-tv" href="@pv" target="_blank" rel="noopener" title="Ver la retransmisión en YouTube" aria-label="Ver la retransmisión en YouTube">📺</a>}
+      else if (p.Streaming) {<a class="cdr-tv" href="#directo" title="@(p.Jugado ? "Partido retransmitido" : "Se retransmitirá") en el canal de YouTube de la FEP" aria-label="@(p.Jugado ? "Partido retransmitido" : "Se retransmitirá")">📺</a>}
+      @if (!p.Jugado && p.Marcador) {<a class="cdr-badge cdr-badge--live" href="#marcador-@p.IdPartido" title="Marcador en directo">En juego</a>}
     </span>
   }
 </li>

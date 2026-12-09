@@ -12,4 +12,10 @@
     <InternalsVisibleTo Include="FEP.Web.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Logo de la cabecera del listado de inscritos en Excel. -->
+    <None Remove="Competicion\logo-fep-excel.png" />
+    <EmbeddedResource Include="Competicion\logo-fep-excel.png" LogicalName="FEP.Web.logo-fep-excel.png" />
+  </ItemGroup>
+
 </Project>

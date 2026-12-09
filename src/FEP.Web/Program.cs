@@ -15,6 +15,8 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/AvisoLegal", "Aviso_Legal");
     o.Conventions.AddPageRoute("/PoliticaPrivacidad", "Politica_Privacidad");
     o.Conventions.AddPageRoute("/PoliticaCookies", "Politica_Cookies");
+    // «Busco pareja» (/busco-pareja) ya atiende la dirección de la web de menores, Busco-Pareja?IdTorneo=…: las rutas no
+    // distinguen mayúsculas.
 });
 // Razor escribe tildes y eñes tal cual (por defecto las convierte en &#xF3;…). Sigue escapando <, >, & y comillas.
 builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
@@ -50,6 +52,8 @@ builder.Services.AddSingleton<FEP.Web.Buscadores.LimiteBusquedas>();
 builder.Services.AddSingleton(TimeProvider.System);
 // FEPi: la web reenvía las preguntas del chat a FEP.Api (el navegador sigue sin llamar a la API).
 builder.Services.AddProxyAsistente();
+// «Busco pareja» de los torneos de menores: la web llama a FEP.Api desde el servidor, con su límite por visitante.
+FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
 
 var app = builder.Build();
 

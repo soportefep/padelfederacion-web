@@ -10,17 +10,26 @@ namespace FEP.Web.Competicion;
 public sealed record CategoriaTorneo(string Clave, string Nombre, int Parejas);
 
 /// <summary>Jugador inscrito, listo para pintar.</summary>
-public sealed record JugadorFila(string Nombre, string? Federacion, int? Ranking, string? Puntos = null);
+/// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
+/// <param name="Licencia">Número de licencia (equipos).</param>
+/// <param name="Categoria">Categoría por edad con la que se inscribió (equipos: ABSOLUTO, JUNIOR, CAT35…).</param>
+public sealed record JugadorFila(
+    string Nombre, string? Federacion, int? Ranking, string? Puntos = null, decimal? Valor = null, int? Licencia = null, string? Categoria = null);
 
 /// <summary>Pareja inscrita.</summary>
-public sealed record ParejaFila(int Orden, IReadOnlyList<JugadorFila> Jugadores, string? Puntos);
+/// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
+public sealed record ParejaFila(int Orden, IReadOnlyList<JugadorFila> Jugadores, string? Puntos, decimal? Valor = null);
 
 /// <summary>Inscritos de una categoría.</summary>
 public sealed record InscritosCategoria(string Clave, string Nombre, IReadOnlyList<ParejaFila> Parejas);
 
-/// <summary>Equipo inscrito, listo para pintar (solo nombres, federación y puntos).</summary>
+/// <summary>Equipo inscrito, listo para pintar.</summary>
 /// <param name="Comunidad">La que representa (copas) o la de su club.</param>
-public sealed record EquipoFila(int Orden, string Nombre, string? Club, string? Comunidad, string? Puntos, IReadOnlyList<JugadorFila> Jugadores);
+/// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
+/// <param name="Capitan">Nombre del capitán/a (solo sale en el Excel, como en la web actual).</param>
+public sealed record EquipoFila(
+    int Orden, string Nombre, string? Club, string? Comunidad, string? Puntos, IReadOnlyList<JugadorFila> Jugadores, decimal? Valor = null,
+    string? Capitan = null);
 
 /// <summary>Equipos inscritos de un género y una categoría.</summary>
 public sealed record EquiposCategoria(string Clave, string Nombre, IReadOnlyList<EquipoFila> Equipos);
@@ -90,6 +99,18 @@ public sealed record PartidoFila(
 
     /// <summary>Se retransmite (la gestión solo guarda eso; la dirección, si la hay, va en <see cref="StreamingUrl"/>).</summary>
     public bool Streaming { get; init; }
+
+    /// <summary>Identificador del partido en la gestión (para enlazar su marcador on-line).</summary>
+    public int? IdPartido { get; init; }
+
+    /// <summary>Vídeo de YouTube (id) de su retransmisión, del arbitraje activo de la gestión.</summary>
+    public string? VideoId { get; init; }
+
+    /// <summary>Enlace a su retransmisión en YouTube.</summary>
+    public string? VideoUrl => VideoId is { } v ? $"https://www.youtube.com/watch?v={v}" : null;
+
+    /// <summary>Tiene marcador on-line activo (se sigue en la sección «Directo» de la ficha).</summary>
+    public bool Marcador { get; init; }
 
     /// <summary>Posición del partido en su ronda (desde 1).</summary>
     public int Posicion { get; init; }
@@ -169,6 +190,98 @@ public sealed record CuadroTorneo(
 
     public int Parejas =>
         Rondas.SelectMany(r => r.Partidos).SelectMany(p => new[] { p.Pareja1, p.Pareja2 }).Where(p => p is { Real: true }).Select(p => p!.Clave).Distinct().Count();
+
+    /// <summary>
+    /// Clasificación de una liguilla o grupo (vacía en las eliminatorias), calculada con los partidos jugados porque la API
+    /// no la da: por partidos ganados y, a igualdad, por diferencia de sets y de juegos. En equipos, los «sets» son los
+    /// partidos ganados y perdidos dentro de cada eliminatoria («2/1»).
+    /// </summary>
+    public IReadOnlyList<FilaClasificacion> Clasificacion
+    {
+        get
+        {
+            if (!EsGrupo)
+            {
+                return [];
+            }
+            var filas = new Dictionary<string, FilaClasificacion>(StringComparer.Ordinal);
+            FilaClasificacion Fila(ParejaPartido p) => filas.TryGetValue(p.Clave, out var f) ? f : filas[p.Clave] = new FilaClasificacion(p);
+            foreach (var p in Rondas.SelectMany(r => r.Partidos))
+            {
+                if (p.Pareja1 is not { Real: true } a || p.Pareja2 is not { Real: true } b)
+                {
+                    continue;
+                }
+                var (fa, fb) = (Fila(a), Fila(b));
+                if (p.Ganador is not (1 or 2))
+                {
+                    continue;
+                }
+                fa.Jugados++;
+                fb.Jugados++;
+                (p.Ganador == 1 ? fa : fb).Ganados++;
+                (p.Ganador == 1 ? fb : fa).Perdidos++;
+                if (p.Juegos1 is { } j1 && p.Juegos2 is { } j2)
+                {
+                    for (var i = 0; i < Math.Min(j1.Count, j2.Count); i++)
+                    {
+                        fa.JuegosAFavor += j1[i].Valor;
+                        fa.JuegosEnContra += j2[i].Valor;
+                        fb.JuegosAFavor += j2[i].Valor;
+                        fb.JuegosEnContra += j1[i].Valor;
+                        if (DeEquipos)
+                        {
+                            // eliminatoria «2/1»: el «set» es el marcador de partidos
+                            (fa.SetsAFavor, fa.SetsEnContra) = (fa.SetsAFavor + j1[i].Valor, fa.SetsEnContra + j2[i].Valor);
+                            (fb.SetsAFavor, fb.SetsEnContra) = (fb.SetsAFavor + j2[i].Valor, fb.SetsEnContra + j1[i].Valor);
+                        }
+                        else if (j1[i].Gana)
+                        {
+                            fa.SetsAFavor++;
+                            fb.SetsEnContra++;
+                        }
+                        else if (j2[i].Gana)
+                        {
+                            fb.SetsAFavor++;
+                            fa.SetsEnContra++;
+                        }
+                    }
+                }
+            }
+            var orden = filas.Values
+                .OrderByDescending(f => f.Ganados).ThenBy(f => f.Perdidos)
+                .ThenByDescending(f => f.SetsAFavor - f.SetsEnContra).ThenByDescending(f => f.JuegosAFavor - f.JuegosEnContra)
+                .ThenBy(f => f.Pareja.Nombres, StringComparer.Create(Formato.Es, ignoreCase: true))
+                .ToList();
+            for (var i = 0; i < orden.Count; i++)
+            {
+                orden[i].Posicion = i + 1;
+            }
+            return orden;
+        }
+    }
+}
+
+/// <summary>Fila de la clasificación de una liguilla o grupo.</summary>
+public sealed class FilaClasificacion(ParejaPartido pareja)
+{
+    public ParejaPartido Pareja { get; } = pareja;
+
+    public int Posicion { get; internal set; }
+
+    public int Jugados { get; internal set; }
+
+    public int Ganados { get; internal set; }
+
+    public int Perdidos { get; internal set; }
+
+    public int SetsAFavor { get; internal set; }
+
+    public int SetsEnContra { get; internal set; }
+
+    public int JuegosAFavor { get; internal set; }
+
+    public int JuegosEnContra { get; internal set; }
 }
 
 /// <summary>Partidos de un día.</summary>
@@ -204,7 +317,12 @@ public sealed record DatosTorneo(
     public CuadroTorneo? Elegido(string? id) =>
         Cuadros is not { Count: > 0 } c ? null : c.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase)) ?? c[0];
 
-    internal static DatosTorneo Construir(InscritosTorneoDto? inscritos, IReadOnlyList<CuadroDto>? cuadros, EquiposInscritosDto? equipos = null)
+    /// <param name="conMarcador">Partidos (<c>idPartido</c>) con marcador on-line activo.</param>
+    /// <param name="videos">Vídeo de YouTube (id) de la retransmisión de cada partido (<c>idPartido</c>).</param>
+    /// <param name="retransmitidos">Partidos (<c>idPartido</c>) con marcador en el arbitraje activo: todos se retransmiten.</param>
+    internal static DatosTorneo Construir(
+        InscritosTorneoDto? inscritos, IReadOnlyList<CuadroDto>? cuadros, EquiposInscritosDto? equipos = null, IReadOnlySet<int>? conMarcador = null,
+        IReadOnlyDictionary<int, string>? videos = null, IReadOnlySet<int>? retransmitidos = null)
     {
         var nombres = new Dictionary<string, string>(StringComparer.Ordinal);
         var orden = new List<string>();
@@ -230,8 +348,9 @@ public sealed record DatosTorneo(
                     .Select((p, i) => new ParejaFila(
                         i + 1,
                         [.. (p.Jugadores ?? []).Where(j => !string.IsNullOrWhiteSpace(j.Nombre))
-                            .Select(j => new JugadorFila(Formato.Nombre(j.Nombre), string.IsNullOrWhiteSpace(j.Federacion) ? null : Formato.Nombre(j.Federacion), j.Ranking is > 0 ? j.Ranking : null))],
-                        p.Puntos is { } pt and > 0 ? pt.ToString("0.##", Formato.Es) : null))
+                            .Select(j => new JugadorFila(Formato.Nombre(j.Nombre), string.IsNullOrWhiteSpace(j.Federacion) ? null : Formato.Nombre(j.Federacion), j.Ranking is > 0 ? j.Ranking : null,
+                                Valor: j.Puntos))],
+                        p.Puntos is { } pt and > 0 ? pt.ToString("0.##", Formato.Es) : null, p.Puntos))
                     .Where(p => p.Jugadores.Count > 0)
                     .ToList();
                 listaInscritos.Add(new InscritosCategoria(clave, nombre, parejas));
@@ -259,7 +378,9 @@ public sealed record DatosTorneo(
                             .Select(j => new JugadorFila(Formato.Nombre(j.Nombre),
                                 string.IsNullOrWhiteSpace(j.Federacion) || SinTildes(e.Nombre!).Contains(SinTildes(j.Federacion.Trim()), StringComparison.Ordinal)
                                     ? null : Formato.Nombre(j.Federacion), null,
-                                j.Puntos is { } pj and > 0 ? pj.ToString("#,0.##", Formato.Es) : null))]))
+                                j.Puntos is { } pj and > 0 ? pj.ToString("#,0.##", Formato.Es) : null, j.Puntos, j.Licencia is > 0 ? j.Licencia : null,
+                                string.IsNullOrWhiteSpace(j.Categoria) ? null : Formato.Texto(j.Categoria)))],
+                        e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan)))
                     .ToList();
                 listaEquipos.Add(new EquiposCategoria(clave, nombre, filas));
             }
@@ -284,7 +405,7 @@ public sealed record DatosTorneo(
                     {
                         var nombreRonda = string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : Formato.Texto(r.Nombre);
                         var ps = (r.Partidos ?? []).OrderBy(p => p.Posicion)
-                            .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p)).ToList();
+                            .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, conMarcador, videos, retransmitidos)).ToList();
                         return new RondaCuadro(nombreRonda, ps) { Avance = r.Avance };
                     })
                     .Where(r => r.Partidos.Count > 0)
@@ -336,7 +457,8 @@ public sealed record DatosTorneo(
 
     private static readonly Regex Set = new(@"(\d{1,2})\s*/\s*(\d{1,2})", RegexOptions.CultureInvariant);
 
-    private static PartidoFila Partido(string clave, string cuadro, string ronda, int avance, PartidoDto p)
+    private static PartidoFila Partido(string clave, string cuadro, string ronda, int avance, PartidoDto p, IReadOnlySet<int>? conMarcador,
+        IReadOnlyDictionary<int, string>? videos, IReadOnlySet<int>? retransmitidos)
     {
         var horario = p.Horario is { } h ? TimeZoneInfo.ConvertTime(h, ContenidoCompeticion.Madrid) : (DateTimeOffset?)null;
         var donde = string.Join(" · ", new[] { p.Lugar, p.Pista is { } pista && !string.IsNullOrWhiteSpace(pista) && !pista.Contains("pista", StringComparison.OrdinalIgnoreCase) ? $"Pista {pista.Trim()}" : p.Pista }
@@ -372,7 +494,11 @@ public sealed record DatosTorneo(
             string.IsNullOrWhiteSpace(p.Incidencia) ? null : Formato.Texto(p.Incidencia))
         {
             Donde = donde.Length == 0 ? null : donde,
-            Streaming = p.Streaming || p.StreamingUrl is not null,
+            VideoId = p.IdPartido is { } idv && videos?.TryGetValue(idv, out var vid) == true ? vid : null,
+            Streaming = p.Streaming || p.StreamingUrl is not null
+                || (p.IdPartido is { } ids && (videos?.ContainsKey(ids) == true || retransmitidos?.Contains(ids) == true || conMarcador?.Contains(ids) == true)),
+            IdPartido = p.IdPartido,
+            Marcador = p.IdPartido is { } idp && conMarcador?.Contains(idp) == true && ganador is null && resultado is null,
             Posicion = p.Posicion,
             Juegos1 = j1,
             Juegos2 = j2,

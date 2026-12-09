@@ -46,17 +46,21 @@
   }
   @{ Fila(p.Pareja1, 1, p.Juegos1); Fila(p.Pareja2, 2, p.Juegos2); }
   @{
-      var hayMeta = p.Nota is not null || (p.Jugado && !conSets && p.Resultado is not null) || p.Incidencia is not null
-          || (!p.Jugado && (p.Horario is not null || p.Donde is not null || p.Streaming))
-          || (modo == "horario" && p.Donde is not null);
+      var hayMeta = p.Nota is not null || p.Streaming || (p.Jugado && !conSets && p.Resultado is not null) || p.Incidencia is not null
+          || (!p.Jugado && (p.Horario is not null || p.Donde is not null || p.Marcador))
+          || (modo == "horario" && p.Donde is not null)
+          // en el cuadro, el horario de cada enfrentamiento sale siempre, también cuando ya se ha jugado
+          || (modo == "cuadro" && (p.Horario is not null || p.Donde is not null));
   }
   @if (hayMeta)
   {
     <div class="cdr-match__meta">
+      @if (p.StreamingUrl is null && p.VideoUrl is { } pv) {<a class="cdr-tv" href="@pv" target="_blank" rel="noopener" title="Ver la retransmisión en YouTube" aria-label="Ver la retransmisión en YouTube">📺</a>}
+      else if (p.Streaming && p.StreamingUrl is null) {<a class="cdr-tv" href="#directo" title="@(p.Jugado ? "Partido retransmitido" : "Se retransmitirá") en el canal de YouTube de la FEP" aria-label="@(p.Jugado ? "Partido retransmitido" : "Se retransmitirá")">📺</a>}
       @if (p.Nota is { } nota) {<span class="cdr-badge">@nota</span>}
       @if (p.Incidencia is { } inc) {<span class="cdr-badge">@inc</span>}
       @if (p.Jugado && !conSets && p.Resultado is { } raw) {<span class="cdr-match__raw">@raw</span>}
-      @if (!p.Jugado || modo == "horario")
+      @if (!p.Jugado || modo is "horario" or "cuadro")
       {
         var cuando = modo == "horario" ? p.Donde
             : string.Join(" · ", new[] { p.Horario?.ToString("ddd d MMM · HH:mm", Formato.Es).Replace(".", ""), p.Donde }.Where(x => !string.IsNullOrEmpty(x)));
@@ -64,13 +68,13 @@
         {
           <span class="cdr-match__time"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>@cuando</span>
         }
-        if (p.StreamingUrl is { } tv)
+        if (!p.Jugado && p.StreamingUrl is { } tv)
         {
           <a class="cdr-badge cdr-badge--tv" href="@tv" target="_blank" rel="noopener">En directo ↗</a>
         }
-        else if (p.Streaming)
+        if (!p.Jugado && p.Marcador)
         {
-          <span class="cdr-badge cdr-badge--tv" title="Partido retransmitido">TV</span>
+          <a class="cdr-badge cdr-badge--live" href="#marcador-@p.IdPartido" title="Marcador en directo">En juego</a>
         }
       }
     </div>

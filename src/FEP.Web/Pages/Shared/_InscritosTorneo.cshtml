@@ -1,7 +1,9 @@
 @* Sección «Inscritos» de la ficha de un torneo. Sale dentro de la ficha si los inscritos ya estaban en caché; si no, la
    ficha la pinta «cargando» (Pendiente) y competicion.js la sustituye por la que devuelve torneo?handler=inscritos.
-   Modelo: (Datos, Pendiente, Resultado de la API, enlace a la web actual, número de sección, dirección para cargarla). *@
-@model (FEP.Web.Competicion.DatosTorneo Datos, bool Pendiente, FEP.Web.Competicion.ResultadoFicha? Resultado, string WebActual, string Numero, string Url)
+   Modelo: (Datos, Pendiente, Resultado de la API, enlace a la web actual, número de sección, dirección para cargarla, torneo,
+   por puntos). Mientras el plazo de inscripción está abierto, el listado sale por fecha de inscripción; cerrado, por puntos
+   (de mayor a menor). Cada fila lleva en data-i su puesto en la inscripción, para volver a ese orden desde el desplegable. *@
+@model (FEP.Web.Competicion.DatosTorneo Datos, bool Pendiente, FEP.Web.Competicion.ResultadoFicha? Resultado, string WebActual, string Numero, string Url, int IdTorneo, bool PorPuntos)
 @{
     var d = Model.Datos;
     // Grupos del listado (categorías de parejas o género y categoría de equipos), para el desplegable y el buscador propios.
@@ -10,12 +12,16 @@
         : (d.Inscritos ?? []).Where(c => c.Parejas.Count > 0).Select(c => (c.Clave, c.Nombre, N: c.Parejas.Count)).ToList();
     var conListado = !Model.Pendiente && d.TotalInscritos > 0;
     var porEquipos = d.Equipos is not null;
+    IEnumerable<T> Orden<T>(IEnumerable<T> filas, Func<T, decimal?> puntos, Func<T, int> orden) =>
+        Model.PorPuntos ? filas.OrderByDescending(x => puntos(x) ?? 0).ThenBy(orden) : filas;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
 <section class="cp-sec" id="inscritos" data-grupo aria-labelledby="h-inscritos" @* los data-* salen aunque sean null: sin cargar pendiente, ni se escribe *@@(Model.Pendiente ? Html.Raw($"data-cargar=\"{System.Text.Encodings.Web.HtmlEncoder.Default.Encode(Model.Url)}\"") : null) aria-busy="@(Model.Pendiente ? "true" : null)" data-insc="@(conListado ? (porEquipos ? "equipos" : "parejas") : null)">
   <h2 class="cp-h" id="h-inscritos"><span>@Model.Numero</span>Inscritos</h2>
   @if (conListado)
   {
-    @* Filtro propio del listado: categoría (si hay más de una) y búsqueda de equipo, club o jugador/a (competicion.js). *@
+    @* Filtro propio del listado: categoría (si hay más de una), orden por puntos, búsqueda de equipo, club o jugador/a y
+       descarga en Excel de lo elegido (competicion.js le añade la categoría y el orden al enlace). *@
     <div class="cdr-insc-tools" role="search" aria-label="Filtrar inscritos">
       @if (grupos.Count > 1)
       {
@@ -32,6 +38,15 @@
       <label class="cp-q"><span class="sr">@(porEquipos ? "Buscar equipo, club o jugador/a" : "Buscar pareja o jugador/a")</span>
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input type="search" data-insc-q placeholder="@(porEquipos ? "Buscar equipo, club o jugador/a" : "Buscar pareja o jugador/a")" autocomplete="off"></label>
+      <label class="cdr-insc-tools__orden"><span class="sr">Ordenar</span>
+        <select data-insc-orden>
+          <option value="" selected="@(!Model.PorPuntos)">Orden de inscripción</option>
+          <option value="desc" selected="@Model.PorPuntos">Puntos: de mayor a menor</option>
+          <option value="asc">Puntos: de menor a mayor</option>
+        </select>
+      </label>
+      <a class="btn btn-line btn-sm cdr-insc-tools__xls" data-insc-excel href="torneo?handler=excel&amp;id=@Model.IdTorneo@(Model.PorPuntos ? "&orden=desc" : "")" download>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Descargar Excel</a>
       <p class="cdr-insc-tools__st" role="status" data-insc-status></p>
     </div>
     <p class="cp-empty" data-insc-vacio hidden>@(porEquipos ? "Ningún equipo" : "Ninguna pareja") con esta búsqueda.</p>
@@ -63,10 +78,10 @@
           <table class="cdr-table">
             <thead><tr><th scope="col">Nº</th>@if (conComunidad) {<th scope="col">Comunidad</th>}<th scope="col" class="cdr-table__name">Equipo</th><th scope="col">Puntos</th></tr></thead>
             <tbody>
-            @foreach (var e in c.Equipos)
+            @foreach (var (e, pos) in Orden(c.Equipos, x => x.Valor, x => x.Orden).Select((x, i) => (x, i + 1)))
             {
-              <tr data-item data-cat="@c.Clave" data-q="@string.Join(' ', new[] { e.Nombre, e.Club, e.Comunidad }.Concat(e.Jugadores.Select(j => j.Nombre)).Where(x => x is not null))">
-                <td><span class="cdr-pos">@e.Orden</span></td>
+              <tr data-item data-cat="@c.Clave" data-i="@((e.Orden - 1).ToString(inv))" data-pts="@((e.Valor ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" data-q="@string.Join(' ', new[] { e.Nombre, e.Club, e.Comunidad }.Concat(e.Jugadores.Select(j => j.Nombre)).Where(x => x is not null))">
+                <td><span class="cdr-pos">@pos</span></td>
                 @if (conComunidad) {<td class="cdr-insc__com">@(e.Comunidad ?? "—")</td>}
                 <td class="cdr-table__name">
                   <span class="cdr-insc__j">@e.Nombre@if (e.Club is { } club && !e.Nombre.Contains(club, StringComparison.OrdinalIgnoreCase)) {<small>@club</small>}</span>
@@ -96,10 +111,10 @@
           <table class="cdr-table">
             <thead><tr><th scope="col">Nº</th><th scope="col" class="cdr-table__name">Pareja</th><th scope="col">Federación</th><th scope="col">Puntos</th></tr></thead>
             <tbody>
-            @foreach (var p in c.Parejas)
+            @foreach (var (p, pos) in Orden(c.Parejas, x => x.Valor, x => x.Orden).Select((x, i) => (x, i + 1)))
             {
-              <tr data-item data-cat="@c.Clave" data-q="@string.Join(' ', p.Jugadores.Select(j => j.Nombre))">
-                <td><span class="cdr-pos">@p.Orden</span></td>
+              <tr data-item data-cat="@c.Clave" data-i="@((p.Orden - 1).ToString(inv))" data-pts="@((p.Valor ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" data-q="@string.Join(' ', p.Jugadores.Select(j => j.Nombre))">
+                <td><span class="cdr-pos">@pos</span></td>
                 <td class="cdr-table__name">@foreach (var j in p.Jugadores) {<span class="cdr-insc__j">@j.Nombre@if (j.Ranking is { } rk) {<small>Rk @rk</small>}</span>}</td>
                 <td class="cdr-insc__fed">@foreach (var j in p.Jugadores) {<span>@(j.Federacion ?? "—")</span>}</td>
                 <td class="cdr-table__pts">@(p.Puntos ?? "—")</td>

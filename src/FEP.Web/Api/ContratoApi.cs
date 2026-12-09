@@ -43,7 +43,15 @@ public sealed record TorneoDetalleDto(
     int Id, int Federacion, string Nombre, DateOnly? FechaInicio, DateOnly? FechaFin, DateTime? FinInscripcion,
     DateTime? FinInscripcionJugadores, string? Tipo, string? Modalidad, string? Ciudad, ClubTorneoDto? Club, string? CartelUrl,
     bool PagoTpv, bool Wildcard, int Entrenadores, string? InfoAdicional, string? InfoInscripcion, string? Observaciones,
-    IReadOnlyList<CategoriaInscripcionDto>? Categorias, IReadOnlyList<JuezTorneoDto>? Jueces, IReadOnlyList<DocumentoTorneoDto>? Documentos);
+    IReadOnlyList<CategoriaInscripcionDto>? Categorias, IReadOnlyList<JuezTorneoDto>? Jueces, IReadOnlyList<DocumentoTorneoDto>? Documentos,
+    string? VideoUrl = null, IReadOnlyList<MarcadorTorneoDto>? Marcadores = null, IReadOnlyList<VideoPartidoDto>? Videos = null,
+    IReadOnlyList<int>? Retransmitidos = null);
+
+/// <summary>Marcador on-line de un partido (<c>MarcadorTorneoDto</c>): página del marcador en directo para un iframe.</summary>
+public sealed record MarcadorTorneoDto(int? IdPartido, string Url, bool? EnJuego = null);
+
+/// <summary>Retransmisión en YouTube de un partido (<c>VideoPartidoDto</c>), del arbitraje activo de la gestión.</summary>
+public sealed record VideoPartidoDto(int IdPartido, string Url);
 
 /// <summary>Club sede de un torneo (<c>ClubTorneoDto</c>).</summary>
 public sealed record ClubTorneoDto(string Id, string Nombre, string? Direccion, string? Web, decimal? Latitud, decimal? Longitud);
@@ -120,12 +128,14 @@ public sealed record EquiposInscritosDto(int IdTorneo, IReadOnlyList<GrupoEquipo
 /// <param name="Nombre">«Masculino · Primera categoría».</param>
 public sealed record GrupoEquiposDto(string Genero, string? Categoria, string? Nombre, IReadOnlyList<EquipoInscritoDto>? Equipos);
 
-/// <summary>Equipo inscrito: nombre, club, comunidad, puntos y sus jugadores (solo nombre, federación y puntos).</summary>
+/// <summary>Equipo inscrito: nombre, club, comunidad, puntos, capitán/a (solo el nombre) y sus jugadores.</summary>
 public sealed record EquipoInscritoDto(
-    int Id, string? Nombre, string? Club, string? Comunidad, decimal? Puntos, IReadOnlyList<JugadorPublicoDto>? Jugadores);
+    int Id, string? Nombre, string? Club, string? Comunidad, decimal? Puntos, IReadOnlyList<JugadorPublicoDto>? Jugadores,
+    string? Capitan = null);
 
-/// <summary>Jugador de una pareja: solo nombre, federación y ranking.</summary>
-public sealed record JugadorPublicoDto(string Nombre, string? Federacion, int? Ranking, decimal? Puntos);
+/// <summary>Jugador de una pareja o un equipo: nombre, federación, ranking, puntos y (en los equipos) licencia y categoría por edad.</summary>
+public sealed record JugadorPublicoDto(
+    string Nombre, string? Federacion, int? Ranking, decimal? Puntos, int? Licencia = null, string? Categoria = null);
 
 /// <summary>Cuadro de una categoría, género, nivel y fase (<c>GET /api/v1/competicion/torneos/{id}/cuadros</c>).</summary>
 public sealed record CuadroDto(

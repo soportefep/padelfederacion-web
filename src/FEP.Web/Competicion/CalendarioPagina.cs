@@ -4,7 +4,7 @@ namespace FEP.Web.Competicion;
 
 /// <summary>Prueba del calendario lista para pintar.</summary>
 /// <param name="Cat">abs, men, vet, sil u otr.</param>
-/// <param name="Estado">proxima, en-juego o finalizada (en hoy de Madrid).</param>
+/// <param name="Estado">proxima, en-juego, finalizada (en hoy de Madrid) o cancelado (lo dice el nombre).</param>
 /// <param name="Enlace">Ficha del torneo en la web nueva, si la prueba tiene torneo.</param>
 /// <param name="Cartel">Cartel de su torneo, si lo tiene.</param>
 /// <param name="Cuando">«Faltan 12 días», «Empieza mañana», «En juego», «Finalizada»…</param>
@@ -107,12 +107,14 @@ public sealed record CalendarioPagina(
                 var fin = p.FechaFin is { } f && f >= p.FechaInicio ? f : p.FechaInicio;
                 var (dias, mes) = Formato.Bloque(p.FechaInicio, fin);
                 var porConfirmar = fin.DayNumber - p.FechaInicio.DayNumber >= DiasPorConfirmar;
-                var estado = fin < hoy ? "finalizada" : p.FechaInicio <= hoy ? "en-juego" : "proxima";
                 var idTorneo = p.IdTorneo ?? (deducidos.TryGetValue(p.Id, out var deducido) ? deducido : null);
                 var torneo = idTorneo is { } id ? porTorneo.GetValueOrDefault(id) : null;
-                var abierta = torneo?.FinInscripcion is { } c && c > ahora;
+                var (nombre, cancelado) = Formato.SinCancelado(p.Campeonato);
+                cancelado |= torneo is not null && Formato.SinCancelado(torneo.Nombre).Cancelado;
+                var estado = cancelado ? "cancelado" : fin < hoy ? "finalizada" : p.FechaInicio <= hoy ? "en-juego" : "proxima";
+                var abierta = !cancelado && torneo?.FinInscripcion is { } c && c > ahora;
                 var fila = new PruebaFila(
-                    p.Id, Formato.Texto(p.Campeonato), Portada.CompeticionPortada.CatDeGrupos(p.Grupos) ?? "otr",
+                    p.Id, nombre, Portada.CompeticionPortada.CatDeGrupos(p.Grupos) ?? "otr",
                     string.IsNullOrWhiteSpace(p.Categoria) ? null : p.Categoria.Trim(),
                     dias, mes, Formato.Iso(p.FechaInicio), Formato.Iso(fin),
                     string.IsNullOrWhiteSpace(p.Sede) ? null : Formato.Texto(p.Sede),
@@ -157,8 +159,8 @@ public sealed record CalendarioPagina(
         return new(
             cal.Anio, anios.Count > 0 ? anios : [cal.Anio], meses, porConfirmarLista,
             territorial ? null : cal.Documentos, !territorial && cal.SolicitudOrganizacionAbierta,
-            conFecha.Select(f => f.Fila).FirstOrDefault(f => f.Estado != "finalizada"),
-            conFecha.Count(f => f.Fila.Estado != "finalizada"),
+            conFecha.Select(f => f.Fila).FirstOrDefault(f => f.Estado is not ("finalizada" or "cancelado")),
+            conFecha.Count(f => f.Fila.Estado is not ("finalizada" or "cancelado")),
             Formato.OrdenCategorias.ToDictionary(c => c, c => todas.Count(f => f.Cat == c)),
             tentativo)
         {
@@ -288,9 +290,13 @@ public sealed record CalendarioPagina(
         return res;
     }
 
-    /// <summary>«Faltan 12 días», «Empieza mañana», «Empieza hoy», «En juego» o «Finalizada».</summary>
+    /// <summary>«Faltan 12 días», «Empieza mañana», «Empieza hoy», «En juego», «Finalizada» o «Cancelado».</summary>
     private static string Cuando(string estado, DateOnly inicio, DateOnly hoy)
     {
+        if (estado == "cancelado")
+        {
+            return "Cancelado";
+        }
         if (estado == "finalizada")
         {
             return "Finalizada";

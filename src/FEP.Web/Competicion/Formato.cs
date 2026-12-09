@@ -147,6 +147,32 @@ internal static partial class Formato
     /// <summary>Nombre listo para pintar (sin entidades HTML).</summary>
     internal static string Texto(string? s) => CompeticionPortada.Texto(s);
 
+    /// <summary>
+    /// Torneo cancelado. La BD no tiene una marca para eso: comunicación lo escribe en el nombre («📢CANCELADO ❌ CIRCUITO DE
+    /// VETERANOS 3 (CÓRDOBA)», «TYC 1 (cancelado)»). Devuelve el nombre sin el aviso (para pintarlo con la etiqueta
+    /// «Cancelado») y si lo estaba.
+    /// </summary>
+    internal static (string Nombre, bool Cancelado) SinCancelado(string? s)
+    {
+        var t = Texto(s);
+        if (!Cancelado_().IsMatch(t))
+        {
+            return (t, false);
+        }
+        var limpio = Cancelado_().Replace(t, " ");
+        limpio = AvisoCancelado().Replace(limpio, " ");
+        limpio = Espacios().Replace(limpio, " ").Trim(' ', '-', '–', '—', '·', ':', '|', ',');
+        return (limpio.Length == 0 ? t : limpio, true);
+    }
+
+    /// <summary>«cancelado/a(s)» como palabra, con su paréntesis o corchete si lo lleva.</summary>
+    [GeneratedRegex(@"[(\[]?\s*\bcancelad[oa]s?\b\s*[)\]]?", RegexOptions.IgnoreCase)]
+    private static partial Regex Cancelado_();
+
+    /// <summary>Emojis con los que se anuncia la cancelación (📢 ❌ 🚫 ⛔ y el selector de variante).</summary>
+    [GeneratedRegex("📢|❌|🚫|⛔|️")]
+    private static partial Regex AvisoCancelado();
+
     private static readonly HashSet<string> Particulas = new(StringComparer.Ordinal) { "de", "del", "la", "las", "los", "y", "i", "e" };
 
     /// <summary>

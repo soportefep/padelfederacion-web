@@ -30,7 +30,7 @@
       let n = 0;
       items.forEach(it => {
         const on = (!f.cat || it.cat === f.cat) && (!f.tipo || it.tipo === f.tipo) && (!f.fed || it.fed === f.fed)
-          && (!f.pend || it.estado !== 'finalizada') && palabras.every(w => it.q.includes(w));
+          && (!f.pend || (it.estado !== 'finalizada' && it.estado !== 'cancelado')) && palabras.every(w => it.q.includes(w));
         it.el.hidden = !on;
         if (on) n++;
       });
@@ -134,7 +134,36 @@
     if (st) st.textContent = filtrando ? `${n} de ${filas.length} ${tipo[filas.length === 1 ? 0 : 1]}` : '';
     if (vacio) vacio.hidden = n > 0;
   };
-  document.addEventListener('change', e => { const s = e.target.closest('[data-insc-cat]'); if (s) filtrarInscritos(s.closest('[data-insc]')); });
+  // Orden por puntos (data-pts) dentro de cada tabla; «Orden de inscripción» vuelve al de la página (data-i).
+  const ordenarInscritos = sec => {
+    const orden = sec.querySelector('[data-insc-orden]')?.value || '';
+    $$('tbody', sec).forEach(tb => {
+      const filas = $$('tr[data-item]', tb);
+      filas.forEach((tr, i) => { if (tr.dataset.i === undefined) tr.dataset.i = i; });
+      const pts = tr => parseFloat(tr.dataset.pts) || 0;
+      filas.sort((a, b) => orden === 'desc' ? pts(b) - pts(a) || a.dataset.i - b.dataset.i
+        : orden === 'asc' ? pts(a) - pts(b) || a.dataset.i - b.dataset.i
+        : a.dataset.i - b.dataset.i);
+      filas.forEach((tr, i) => { tb.appendChild(tr); const n = tr.querySelector('.cdr-pos'); if (n) n.textContent = i + 1; });
+    });
+  };
+  // El Excel descarga lo que se está viendo: la categoría y el orden elegidos.
+  const enlaceExcel = sec => {
+    const a = sec.querySelector('[data-insc-excel]');
+    if (!a) return;
+    const url = new URL(a.getAttribute('href'), location.href);
+    const cat = sec.querySelector('[data-insc-cat]')?.value || '', orden = sec.querySelector('[data-insc-orden]')?.value || '';
+    cat ? url.searchParams.set('cat', cat) : url.searchParams.delete('cat');
+    orden ? url.searchParams.set('orden', orden) : url.searchParams.delete('orden');
+    a.href = url.href;
+  };
+  document.addEventListener('change', e => {
+    const s = e.target.closest('[data-insc-cat], [data-insc-orden]');
+    if (!s) return;
+    const sec = s.closest('[data-insc]');
+    if (s.matches('[data-insc-orden]')) ordenarInscritos(sec); else filtrarInscritos(sec);
+    enlaceExcel(sec);
+  });
   let tInsc;
   document.addEventListener('input', e => {
     const i = e.target.closest('[data-insc-q]');
@@ -158,6 +187,34 @@
     };
     tick(); setInterval(tick, 1000);
   }
+
+  // ---------- Vídeo del torneo: la carátula se cambia por el reproductor al pulsarla (sin cookies de YouTube antes) ----------
+  $$('[data-yt]').forEach(b => b.addEventListener('click', () => {
+    const f = document.createElement('iframe');
+    f.src = b.dataset.yt;
+    f.title = 'Vídeo del torneo';
+    f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    f.allowFullscreen = true;
+    f.className = 'dz-yt-frame';
+    b.replaceWith(f);
+  }, { once: true }));
+
+  // Retransmisión de un partido de la programación: se carga en el reproductor de la sección.
+  $$('[data-yt-play]').forEach(b => b.addEventListener('click', () => {
+    const player = document.querySelector('.dz-player');
+    if (!player) return;
+    const f = document.createElement('iframe');
+    f.src = b.dataset.ytPlay;
+    f.title = b.dataset.ytTitulo || 'Retransmisión del partido';
+    f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    f.allowFullscreen = true;
+    f.className = 'dz-yt-frame';
+    const actual = player.querySelector('.dz-yt, .dz-yt-frame, .dz-tv');
+    if (actual) actual.replaceWith(f); else player.prepend(f);
+    $$('.dz-item.is-viendo').forEach(i => i.classList.toggle('is-viendo', false));
+    b.closest('.dz-item')?.classList.add('is-viendo');
+    player.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }));
 
   // ---------- Compartir la ficha ----------
   $$('[data-compartir]').forEach(b => b.addEventListener('click', async () => {
@@ -246,8 +303,8 @@
       // flechas para desplazar el cuadro, y sombra a la derecha mientras quede cuadro por ver
       $$('.cdr-scroll', wrap).forEach(b => b.addEventListener('click', () => bracket.scrollBy({ left: Number(b.dataset.dir) * bracket.clientWidth * 0.8 })));
       bracket.addEventListener('scroll', flechas, { passive: true });
-      addEventListener('resize', flechas);
-      flechas();
+      // también al cambiar el tamaño del cuadro (ventana, cambio de vista…); el observador avisa una vez al empezar
+      new ResizeObserver(flechas).observe(bracket);
 
       // recorrido de una pareja al pasar el ratón (o el foco) por ella
       const ruta = k => {

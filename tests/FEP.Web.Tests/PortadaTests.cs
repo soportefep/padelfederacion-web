@@ -125,6 +125,16 @@ public sealed class PortadaTests
     }
 
     [Fact]
+    public async Task Index_html_es_la_portada_de_razor_y_no_la_maqueta_estatica()
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos());
+        var html = await PortadaAsync(web, "/index.html");
+
+        // Solo el marco común (_Layout) lleva el botón «Configurar cookies»; la maqueta de wwwroot no lo tenía.
+        Assert.Contains("data-cookies-config", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Especiales_lleva_su_clase_y_sus_scripts_y_la_cabecera_comun()
     {
         using var web = new FabricaWeb(ApiFalsa.ConDatos());

@@ -1,14 +1,15 @@
-@* Cuadros, horarios, resultados e inscritos de un torneo, con el diseño de los cuadros de web-fep-002 (cuadro.html):
-   selector de género, categoría y cuadro; campeones; vista «Cuadro» o «Por rondas»; buscador; cabezas de serie y
-   leyenda. Horarios, resultados e inscritos llevan un filtro común por categoría y jugador (competicion.js).
+@* Cuadros, horarios e inscritos de un torneo, con el diseño de los cuadros de web-fep-002 (cuadro.html): selector de
+   género, categoría y cuadro; campeones; vista «Cuadro» o «Por rondas»; buscador y leyenda; en las liguillas y grupos,
+   la clasificación debajo de las jornadas. Horarios e inscritos llevan un filtro común por categoría y jugador
+   (competicion.js). El cuadro de honor va aparte (_CuadroHonor), arriba de la ficha.
    Todo llega pintado del servidor: sin JS se ve el cuadro y el resto completo.
-   Modelo: (Datos, EnlaceWebActual, NoDisponibles, Numero de la primera sección, Id del torneo, ?cuadro= pedido). *@
-@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, int Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes)
+   Modelo: (Datos, EnlaceWebActual, NoDisponibles, numeración de secciones, Id del torneo, ?cuadro= pedido, inscritos
+   pendientes, inscritos ordenados por puntos —plazo de inscripción cerrado— o por fecha de inscripción). *@
+@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, FEP.Web.Competicion.NumeroSeccion Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes, bool PorPuntos)
 @using FEP.Web.Competicion
 @{
     var d = Model.Datos;
-    var n = Model.Numero;
-    string Num() => (n++).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+    string Num() => Model.Numero.Siguiente();
     string Enlace(CuadroTorneo c) => $"torneo?id={Model.IdTorneo}&cuadro={c.Id}#cuadros";
     var trofeo = "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z M17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3";
 }
@@ -16,7 +17,7 @@
 {
   <section class="cp-sec" id="datos" aria-labelledby="h-datos">
     @* los accesos del calendario y de campeonatos (#inscritos, #cuadros…) caen aquí mientras no haya datos *@
-    <span id="inscritos"></span><span id="cuadros"></span><span id="horarios"></span><span id="resultados"></span>
+    <span id="inscritos"></span><span id="cuadros"></span><span id="horarios"></span>@if (d.ConCampeon.Count == 0) {<span id="resultados"></span>}
     <h2 class="cp-h" id="h-datos"><span>@(Num())</span>Inscritos, cuadros y resultados</h2>
     @if (Model.NoDisponibles)
     {
@@ -32,10 +33,11 @@
 else
 {
 <div class="cp-datos cdr" id="datos" data-filtrable>
+  @* los accesos «Resultados» de campeonatos y del calendario caen en el cuadro de honor o, si aún no lo hay, aquí *@
+  @if (d.ConCampeon.Count == 0) {<span id="resultados"></span>}
   <nav class="cp-subnav" aria-label="Datos del torneo">
     @if (d.Cuadros is { Count: > 0 }) {<a href="#cuadros">Cuadros <span class="n">@d.Cuadros.Count</span></a>}
     @if (d.Horarios.Count > 0) {<a href="#horarios">Horarios</a>}
-    @if (d.Resultados.Count > 0 || d.ConCampeon.Count > 0) {<a href="#resultados">Resultados</a>}
     @if (Model.InscritosPendientes) {<a href="#inscritos">Inscritos</a>} else if (d.TieneInscritos) {<a href="#inscritos">Inscritos <span class="n">@d.TotalInscritos</span></a>}
   </nav>
 
@@ -135,7 +137,7 @@ else
 
       @if (sel.EsGrupo)
       {
-        @* Liguilla o grupo: los partidos por jornada (la clasificación aún no la da la API). *@
+        @* Liguilla o grupo: los partidos por jornada y, debajo, la clasificación (la API no la da: sale de los resultados). *@
         <div class="cdr-days" data-cdr-zona>
         @foreach (var r in sel.Rondas)
         {
@@ -147,6 +149,41 @@ else
           </div>
         }
         </div>
+        var clasif = sel.Clasificacion;
+        if (clasif.Count > 0)
+        {
+          <div class="cdr-clasif" data-cdr-zona>
+            <h4 class="cdr-day__title">Clasificación</h4>
+            <div class="cdr-table-wrap">
+              <table class="cdr-table">
+                <thead><tr>
+                  <th scope="col"><abbr title="Posición">Pos.</abbr></th>
+                  <th scope="col" class="cdr-table__name">@(sel.DeEquipos ? "Equipo" : "Pareja")</th>
+                  <th scope="col"><abbr title="Partidos jugados">PJ</abbr></th>
+                  <th scope="col"><abbr title="Partidos ganados">PG</abbr></th>
+                  <th scope="col"><abbr title="Partidos perdidos">PP</abbr></th>
+                  <th scope="col"><abbr title="@(sel.DeEquipos ? "Partidos ganados y perdidos dentro de las eliminatorias" : "Sets ganados y perdidos")">@(sel.DeEquipos ? "Part." : "Sets")</abbr></th>
+                  @if (!sel.DeEquipos) {<th scope="col"><abbr title="Juegos ganados y perdidos">Juegos</abbr></th>}
+                </tr></thead>
+                <tbody>
+                @foreach (var c in clasif)
+                {
+                  <tr class="@(c.Posicion == 1 && c.Jugados > 0 ? "is-first" : null)">
+                    <td><span class="cdr-pos">@c.Posicion</span></td>
+                    <td class="cdr-table__name"><span class="cdr-team" data-k="@c.Pareja.Clave">@c.Pareja.Nombres</span></td>
+                    <td>@c.Jugados</td>
+                    <td><b>@c.Ganados</b></td>
+                    <td>@c.Perdidos</td>
+                    <td>@c.SetsAFavor-@c.SetsEnContra</td>
+                    @if (!sel.DeEquipos) {<td>@c.JuegosAFavor-@c.JuegosEnContra</td>}
+                  </tr>
+                }
+                </tbody>
+              </table>
+            </div>
+            <p class="cdr-clasif__nota">Ordenada por partidos ganados, diferencia de @(sel.DeEquipos ? "partidos" : "sets y de juegos"). La clasificación oficial es la que publique la organización.</p>
+          </div>
+        }
       }
       else
       {
@@ -235,17 +272,6 @@ else
         </details>
       }
 
-      @if (sel.CabezasDeSerie.Count > 0)
-      {
-        <h3 class="cdr-section__title">Cabezas de serie</h3>
-        <ol class="cdr-seeds__list">
-        @foreach (var s in sel.CabezasDeSerie)
-        {
-          <li class="cdr-seeds__item" data-k="@s.Clave"><span class="cdr-seed">@s.CabezaDeSerie</span><span class="cdr-seeds__name">@s.Nombres</span></li>
-        }
-        </ol>
-      }
-
       <p class="cdr-legend">
         <span><span class="cdr-seed">1</span> cabeza de serie</span>
         <span><span class="cdr-legend__win"></span> pasa de ronda</span>
@@ -255,10 +281,10 @@ else
     </section>
   }
 
-  @if (d.Horarios.Count > 0 || d.Resultados.Count > 0 || d.TieneInscritos || Model.InscritosPendientes)
+  @if (d.Horarios.Count > 0 || d.TieneInscritos || Model.InscritosPendientes)
   {
     <div class="cp-tools cp-tools-c cdr-filtro" role="search">
-      <p class="cdr-filtro__t">Horarios, resultados e inscritos</p>
+      <p class="cdr-filtro__t">@(d.Horarios.Count > 0 ? "Horarios e inscritos" : "Inscritos")</p>
       @if (d.Categorias.Count > 1)
       {
         <div class="cp-chips" role="group" aria-label="Categoría">
@@ -311,67 +337,10 @@ else
     </section>
   }
 
-  @if (d.Resultados.Count > 0 || d.ConCampeon.Count > 0)
-  {
-    <section class="cp-sec" id="resultados" data-grupo aria-labelledby="h-resultados">
-      <h2 class="cp-h" id="h-resultados"><span>@(Num())</span>Resultados</h2>
-      @if (d.ConCampeon.Count > 0)
-      {
-        <div data-grupo>
-          <h3 class="cdr-section__title">Cuadro de honor</h3>
-          <ul class="cdr-honor">
-          @foreach (var c in d.ConCampeon)
-          {
-            <li data-item data-cat="@c.Clave" data-q="@($"{c.Campeon?.Nombres} {c.Finalista?.Nombres}")">
-              <a class="cdr-winner" href="@Enlace(c)">
-                <span class="cdr-winner__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-                <span class="cdr-honor__t"><small>@c.Titulo</small><b>@c.Campeon!.Nombres</b>@if (c.Finalista is { } fin) {<span>Final ante @fin.Nombres</span>}</span>
-              </a>
-            </li>
-          }
-          </ul>
-        </div>
-      }
-      @if (d.Resultados.Count > 0)
-      {
-        @* Partidos jugados por cuadro, de la final hacia atrás, todos plegados: se abre el que se quiera ver (el filtro
-           abre los que tienen algo). *@
-        var ordenCuadros = (d.Cuadros ?? []).Select((c, i) => (c.Titulo, i)).GroupBy(x => x.Titulo).ToDictionary(g => g.Key, g => g.First().i);
-        var porCuadro = d.Resultados.GroupBy(p => p.Cuadro).OrderBy(g => ordenCuadros.GetValueOrDefault(g.Key, int.MaxValue)).ToList();
-        var campeones = d.ConCampeon.GroupBy(c => c.Titulo).ToDictionary(g => g.Key, g => g.First().Campeon?.Nombres);
-        <div class="cdr-plega-h cdr-plega-h--sub">
-          <h3 class="cdr-section__title">Partidos jugados <small>@d.Resultados.Count</small></h3>
-          @if (porCuadro.Count > 1) {<button type="button" class="cdr-plega-todo" data-plegar-todo hidden>Desplegar todo</button>}
-        </div>
-        <div class="cdr-plegables">
-        @foreach (var g in porCuadro)
-        {
-          var (desde, hasta) = (g.MaxBy(p => p.Avance)!.Ronda, g.MinBy(p => p.Avance)!.Ronda);
-          <details class="cdr-plega" data-grupo>
-            <summary>
-              <span class="cdr-plega__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="@trofeo"/></svg></span>
-              <span class="cdr-plega__t"><b>@g.Key</b>
-                <small><span data-grupo-n>@g.Count()</span> @(g.Count() == 1 ? "partido" : "partidos") · @(desde == hasta ? desde : $"{desde} → {hasta}")@if (campeones.GetValueOrDefault(g.Key) is { } cam) {<text> · Campeón: <em>@cam</em></text>}</small>
-              </span>
-              <span class="cdr-plega__btn" aria-hidden="true"></span>
-            </summary>
-            <ul class="cdr-lista cdr-lista--res">
-            @foreach (var p in g.OrderBy(p => p.Avance).ThenBy(p => p.Posicion))
-            {
-              @await Html.PartialAsync("_PartidoFila", (p, "resultado"))
-            }
-            </ul>
-          </details>
-        }
-        </div>
-      }
-    </section>
-  }
-
   @if (d.TieneInscritos || Model.InscritosPendientes)
   {
     var numInsc = Num();
-    @await Html.PartialAsync("_InscritosTorneo", (d, Model.InscritosPendientes, (FEP.Web.Competicion.ResultadoFicha?)null, Model.WebActual, numInsc, $"torneo?handler=inscritos&id={Model.IdTorneo}&n={int.Parse(numInsc, System.Globalization.CultureInfo.InvariantCulture)}"))
+    @await Html.PartialAsync("_InscritosTorneo", (d, Model.InscritosPendientes, (FEP.Web.Competicion.ResultadoFicha?)null, Model.WebActual, numInsc, $"torneo?handler=inscritos&id={Model.IdTorneo}&n={int.Parse(numInsc, System.Globalization.CultureInfo.InvariantCulture)}", Model.IdTorneo, Model.PorPuntos))
   }
   <p class="cp-empty" data-f-vacio hidden>Nada con estos filtros. <button type="button" class="cp-link" data-f-limpiar>Quitar los filtros</button></p>
 </div>

@@ -5,7 +5,7 @@ namespace FEP.Web.Competicion;
 /// <summary>Torneo en la página de campeonatos.</summary>
 /// <param name="TipoClave">parejas, equipos u otro (para el filtro).</param>
 /// <param name="Cat">abs, men, vet, sil, sel u otr.</param>
-/// <param name="Estado">abierta (plazo de inscripción abierto), proxima, en-juego o finalizada.</param>
+/// <param name="Estado">abierta (plazo de inscripción abierto), proxima, en-juego, finalizada o cancelado (lo dice el nombre).</param>
 /// <param name="Cierre">Fin del plazo con su zona, si está abierto (para la cuenta atrás).</param>
 /// <param name="CierreTexto">Fin del plazo en palabras, si está abierto.</param>
 /// <param name="CerroEl">Si el plazo de inscripción ya ha cerrado: cuándo cerró («1 de diciembre»), para la etiqueta.</param>
@@ -47,26 +47,28 @@ public sealed record CampeonatosPagina(
                 var (dias, mes) = Formato.Bloque(inicio, fin);
                 var abierta = t.FinInscripcion is { } c && c > ahoraMadrid;
                 var tipo = t.Tipo?.Trim().ToUpperInvariant();
+                var (nombre, cancelado) = Formato.SinCancelado(t.Nombre);
+                abierta &= !cancelado;
                 return new TorneoTarjeta(
-                    t.Id, Formato.Texto(t.Nombre), Formato.TipoTexto(t.Tipo),
+                    t.Id, nombre, Formato.TipoTexto(t.Tipo),
                     tipo is "PAREJAS" ? "parejas" : tipo is "EQUIPOS" ? "equipos" : "otro",
                     Formato.CatDeTorneo(t.Modalidad, t.Grupos), dias, mes,
                     Portada.CompeticionPortada.Fechas(inicio, fin),
                     Lugar(t.Ciudad, t.Club),
                     string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
-                    abierta ? "abierta" : fin < hoy ? "finalizada" : inicio <= hoy ? "en-juego" : "proxima",
+                    cancelado ? "cancelado" : abierta ? "abierta" : fin < hoy ? "finalizada" : inicio <= hoy ? "en-juego" : "proxima",
                     abierta ? Formato.ConZona(t.FinInscripcion!.Value) : null,
                     abierta ? Formato.Plazo(t.FinInscripcion!.Value) : null,
                     inicio, fin,
-                    !abierta && fin >= hoy && t.FinInscripcion is { } cerro ? cerro.ToString("d 'de' MMMM", Formato.Es) : null);
+                    !abierta && !cancelado && fin >= hoy && t.FinInscripcion is { } cerro ? cerro.ToString("d 'de' MMMM", Formato.Es) : null);
             })
             .ToList();
 
         return new(
             anio, anios.Count > 0 ? anios : [anio],
             [.. tarjetas.Where(t => t.Estado == "abierta").OrderBy(t => t.Cierre, StringComparer.Ordinal).ThenBy(t => t.Inicio)],
-            [.. tarjetas.Where(t => t.Estado is "en-juego" or "proxima").OrderBy(t => t.Inicio).ThenBy(t => t.Id)],
-            [.. tarjetas.Where(t => t.Estado == "finalizada").OrderByDescending(t => t.Fin).ThenBy(t => t.Id)],
+            [.. tarjetas.Where(t => t.Estado is "en-juego" or "proxima" || (t.Estado == "cancelado" && t.Fin >= hoy)).OrderBy(t => t.Inicio).ThenBy(t => t.Id)],
+            [.. tarjetas.Where(t => t.Estado == "finalizada" || (t.Estado == "cancelado" && t.Fin < hoy)).OrderByDescending(t => t.Fin).ThenBy(t => t.Id)],
             Formato.OrdenCategorias.ToDictionary(c => c, c => tarjetas.Count(t => t.Cat == c)),
             new[] { "parejas", "equipos" }.ToDictionary(c => c, c => tarjetas.Count(t => t.TipoClave == c)));
     }
