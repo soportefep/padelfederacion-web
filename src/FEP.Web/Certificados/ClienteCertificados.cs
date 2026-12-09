@@ -27,6 +27,10 @@ public sealed record AutorizacionesWeb(
 /// <summary>Jugador de la inscripción y si ya ha firmado.</summary>
 public sealed record JugadorAutorizacionesWeb(string Nombre, bool Firmado);
 
+/// <summary>Pareja inscrita, para eliminar su inscripción (<c>InscripcionParejaDto</c> de FEP.Api; sin el código).</summary>
+public sealed record InscripcionParejaWeb(
+    int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, IReadOnlyList<string> Jugadores);
+
 /// <summary>Firma de las autorizaciones (<c>FirmaAutorizacionesDto</c> de FEP.Api).</summary>
 public sealed record FirmaWeb(int? Licencia, string? Clave, bool AceptaLopd, bool? AceptaImagenes, string? Tutor, string? DniTutor);
 
@@ -79,6 +83,26 @@ public sealed class ClienteCertificados(HttpClient http)
         return (fallo is null && datos.TryGetProperty("email", out var e) ? e.GetString() : null, fallo);
     }
 
+    /// <summary>La pareja inscrita; <c>null</c> si no existe o ya se eliminó. Lanza si la API no responde o falla.</summary>
+    public async Task<InscripcionParejaWeb?> ParejaInscritaAsync(int id, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(RutaPareja(id), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<InscripcionParejaWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Elimina la inscripción de la pareja con su código de inscripción; <c>null</c> si se ha eliminado, o por qué no.</summary>
+    public async Task<FalloCertificado?> EliminarInscripcionAsync(int id, string? codigo, string ip, CancellationToken ct) =>
+        (await PedirAsync<JsonElement>(RutaPareja(id) + "/eliminar", JsonContent.Create(new { codigo }, options: Json), ip, ct,
+            "Ahora mismo no se puede eliminar la inscripción.").ConfigureAwait(false)).Fallo;
+
+    private static string RutaPareja(int id) => string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/inscripciones/parejas/{id}");
+
     private static string Ruta(bool pareja, int id) =>
         string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/autorizaciones/{(pareja ? "parejas" : "equipos")}/{id}");
 
@@ -92,6 +116,11 @@ public sealed class ClienteCertificados(HttpClient http)
         peticion.Headers.Accept.ParseAdd("application/json");
         peticion.Headers.TryAddWithoutValidation("X-Forwarded-For", ip);
         using var respuesta = await http.SendAsync(peticion, ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NoContent)
+        {
+            return (default, null);   // Hecho, sin nada que devolver (eliminar una inscripción).
+        }
+
         if (respuesta.IsSuccessStatusCode)
         {
             var datos = await respuesta.Content.ReadFromJsonAsync<T>(Json, ct).ConfigureAwait(false);

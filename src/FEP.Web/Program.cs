@@ -24,6 +24,8 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Parejas_AccesoClausulas");
     o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave.asp");
     o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave");
+    o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcion.asp");
+    o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcionOK.asp");
     // «Busco pareja» (/busco-pareja) ya atiende la dirección de la web de menores, Busco-Pareja?IdTorneo=…: las rutas no
     // distinguen mayúsculas.
 });
