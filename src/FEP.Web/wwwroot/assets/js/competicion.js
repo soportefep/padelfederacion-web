@@ -121,7 +121,7 @@
       if (on && !tr.hidden) n++;
       // equipos: si lo buscado es un integrante, se abre su lista
       const det = tr.querySelector('details');
-      if (det && palabras.length) det.open = on && $$('li', det).some(li => palabras.every(w => norm(li.textContent).includes(w)));
+      if (det && palabras.length) det.open = on && $$('[data-jug]', det).some(f => palabras.every(w => norm(f.textContent).includes(w)));
     });
     $$('[data-insc-g]', sec).forEach(g => {
       const vis = $$('tr[data-item]', g).filter(tr => !tr.hidden && !tr.classList.contains('is-insc-fuera')).length;

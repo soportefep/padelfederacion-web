@@ -31,6 +31,18 @@ public sealed record JugadorAutorizacionesWeb(string Nombre, bool Firmado);
 public sealed record InscripcionParejaWeb(
     int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, IReadOnlyList<string> Jugadores);
 
+/// <summary>Equipo inscrito, para eliminarlo (<c>InscripcionEquipoDto</c> de FEP.Api; sin el código ni el contacto).</summary>
+public sealed record InscripcionEquipoWeb(
+    int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, string Nombre,
+    string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeEliminar);
+
+/// <summary>Clubes preinscritos en un torneo por equipos (<c>ClubesPreinscritosDto</c> de FEP.Api).</summary>
+public sealed record ClubesPreinscritosWeb(int IdTorneo, string Torneo, string? Modalidad, bool PorFederacion, IReadOnlyList<ClubPreinscritoWeb> Clubes);
+
+/// <summary>Un club preinscrito: nombre, comunidad, fecha, equipos y si ya tiene el código para crearlos.</summary>
+public sealed record ClubPreinscritoWeb(
+    string Nombre, string? Comunidad, DateOnly? Fecha, int EquiposMasculinos, int EquiposFemeninos, int EquiposMixtos, bool CodigoEnviado);
+
 /// <summary>Firma de las autorizaciones (<c>FirmaAutorizacionesDto</c> de FEP.Api).</summary>
 public sealed record FirmaWeb(int? Licencia, string? Clave, bool AceptaLopd, bool? AceptaImagenes, string? Tutor, string? DniTutor);
 
@@ -100,6 +112,40 @@ public sealed class ClienteCertificados(HttpClient http)
     public async Task<FalloCertificado?> EliminarInscripcionAsync(int id, string? codigo, string ip, CancellationToken ct) =>
         (await PedirAsync<JsonElement>(RutaPareja(id) + "/eliminar", JsonContent.Create(new { codigo }, options: Json), ip, ct,
             "Ahora mismo no se puede eliminar la inscripción.").ConfigureAwait(false)).Fallo;
+
+    /// <summary>El equipo inscrito; <c>null</c> si no existe o ya se eliminó. Lanza si la API no responde o falla.</summary>
+    public async Task<InscripcionEquipoWeb?> EquipoInscritoAsync(int id, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(RutaEquipo(id), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<InscripcionEquipoWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Elimina el equipo con su código de equipo; <c>null</c> si se ha eliminado, o por qué no.</summary>
+    public async Task<FalloCertificado?> EliminarEquipoAsync(int id, string? codigo, string ip, CancellationToken ct) =>
+        (await PedirAsync<JsonElement>(RutaEquipo(id) + "/eliminar", JsonContent.Create(new { codigo }, options: Json), ip, ct,
+            "Ahora mismo no se puede eliminar el equipo.").ConfigureAwait(false)).Fallo;
+
+    /// <summary>Clubes preinscritos de un torneo por equipos; <c>null</c> si no existe o no es visible. Lanza si la API falla.</summary>
+    public async Task<ClubesPreinscritosWeb?> ClubesPreinscritosAsync(int idTorneo, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(
+            new Uri(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{idTorneo}/clubes-preinscritos"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<ClubesPreinscritosWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    private static string RutaEquipo(int id) => string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/inscripciones/equipos/{id}");
 
     private static string RutaPareja(int id) => string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/inscripciones/parejas/{id}");
 

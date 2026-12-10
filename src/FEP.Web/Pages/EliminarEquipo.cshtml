@@ -1,0 +1,100 @@
+@page "/eliminar-equipo"
+@model FEP.Web.Pages.EliminarEquipoModel
+@{
+    ViewData["Title"] = "Eliminar o modificar un equipo · FEP";
+    ViewData["Descripcion"] = "Eliminar o modificar un equipo inscrito en un torneo por equipos de la Federación Española de Pádel, hasta el cierre de la inscripción.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var cierre = d?.FinInscripcion?.ToString("d 'de' MMMM 'a las' HH:mm", es);
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-elim">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Eliminar o modificar un equipo</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-elim"><span>Eliminar o modificar</span><b>un equipo</b></h1>
+    <p class="cp-lead">Hasta el cierre de la inscripción, el club puede eliminar un equipo con el código del equipo. Para modificarlo, por ahora, hay que eliminarlo y volver a crearlo con el código del club.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (Model.Eliminado)
+{
+  <section class="cp-sec" aria-labelledby="h-elim-ok">
+    <h2 class="cp-h" id="h-elim-ok">Equipo eliminado</h2>
+    <p class="bp-ok" role="status">El equipo y sus jugadores se han eliminado de la inscripción.</p>
+    <p class="cp-nota">Si el club quiere inscribir otro equipo, puede crearlo con el código del club mientras siga abierta la inscripción.</p>
+    @if (Model.Torneo is > 0) {<p><a class="btn btn-line btn-sm" href="torneo?id=@Model.Torneo">Volver al torneo</a></p>}
+  </section>
+}
+else if (Model.Equipo is not > 0 || (d is null && !Model.ApiCaida))
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.Equipo is > 0 ? "No encontramos el equipo" : "Falta el equipo")</h2>
+    <p>Entra desde el enlace «Eliminar o modificar» que aparece junto al equipo en los inscritos de la ficha del torneo. Si ya lo eliminasteis, ya no aparece.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se puede eliminar el equipo. Prueba en unos minutos.</p>
+  </div>
+}
+else
+{
+  <section class="cp-sec" aria-labelledby="h-elim-i">
+    <h2 class="cp-h" id="h-elim-i">@d.Torneo</h2>
+    <div class="bp-ficha">
+      <p>Equipo: <strong>@d.Nombre</strong>@if (d.Genero is { } g) {<text> · @g</text>}</p>
+      @if (d.Capitan is { } cap) {<p>Capitán/a: <strong>@cap</strong></p>}
+      @if (d.Jugadores.Count > 0) {<p>Jugadores: @string.Join(", ", d.Jugadores)</p>}
+      @if (cierre is not null) {<p>La inscripción de los equipos @(d.Abierta ? "cierra" : "cerró") el @cierre.</p>}
+    </div>
+
+    @if (!d.SePuedeEliminar)
+    {
+      <p class="bus-aviso" role="status">Los equipos de la Copa no se eliminan desde la web. Ponte en contacto con la federación.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else if (!d.Abierta)
+    {
+      <p class="bus-aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede eliminar desde la web. Ponte en contacto con la federación.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else
+    {
+      @if (Model.Error is { } error)
+      {
+        <p class="bus-aviso" role="alert">@error</p>
+      }
+      <form class="firma-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+        <input type="hidden" name="Torneo" value="@d.IdTorneo">
+        <fieldset class="firma-bloque">
+          <legend>Código del equipo</legend>
+          <p class="cp-nota">Es el código que mandamos por email al responsable del club y al capitán/a al crear el equipo. Solo sirve el de este equipo.</p>
+          <div class="bus-form bp-form">
+            <label><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          </div>
+        </fieldset>
+        <label class="firma-check"><input type="checkbox" name="Confirmo" value="true" required> Quiero eliminar este equipo y sus jugadores de la inscripción.</label>
+        <div><button class="btn btn-red" type="submit">Eliminar el equipo</button></div>
+      </form>
+    }
+  </section>
+}
+</div>
+</div>
+</main>

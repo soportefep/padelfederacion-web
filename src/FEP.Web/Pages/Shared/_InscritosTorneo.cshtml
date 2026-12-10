@@ -3,7 +3,7 @@
    Modelo: (Datos, Pendiente, Resultado de la API, enlace a la web actual, número de sección, dirección para cargarla, torneo,
    por puntos). Mientras el plazo de inscripción está abierto, el listado sale por fecha de inscripción; cerrado, por puntos
    (de mayor a menor). Cada fila lleva en data-i su puesto en la inscripción, para volver a ese orden desde el desplegable. *@
-@model (FEP.Web.Competicion.DatosTorneo Datos, bool Pendiente, FEP.Web.Competicion.ResultadoFicha? Resultado, string WebActual, string Numero, string Url, int IdTorneo, bool PorPuntos, bool FirmaAbierta, bool Sorteado)
+@model (FEP.Web.Competicion.DatosTorneo Datos, bool Pendiente, FEP.Web.Competicion.ResultadoFicha? Resultado, string WebActual, string Numero, string Url, int IdTorneo, bool PorPuntos, bool FirmaAbierta, bool Sorteado, bool EquiposAbiertos)
 @{
     var d = Model.Datos;
     // Grupos del listado (categorías de parejas o género y categoría de equipos), para el desplegable y el buscador propios.
@@ -84,13 +84,43 @@
                 <td><span class="cdr-pos">@pos</span></td>
                 @if (conComunidad) {<td class="cdr-insc__com">@(e.Comunidad ?? "—")</td>}
                 <td class="cdr-table__name">
-                  <span class="cdr-insc__j">@e.Nombre@if (e.Club is { } club && !e.Nombre.Contains(club, StringComparison.OrdinalIgnoreCase)) {<small>@club</small>}</span>
+                  @* Con la inscripción de equipos abierta, «Eliminar o modificar» el equipo (eliminar-equipo, con el código del equipo;
+                     antes Camp_Equipos_Modificar.asp + Camp_Equipos_ModificarEquipo.asp). *@
+                  <span class="cdr-insc__j">@e.Nombre@if (e.Club is { } club && !e.Nombre.Contains(club, StringComparison.OrdinalIgnoreCase)) {<small>@club</small>}@if (Model.EquiposAbiertos && e.Id is { } idEq) {<a class="cdr-insc__doc cdr-insc__doc--firmar cdr-insc__elim" href="eliminar-equipo?equipo=@idEq.ToString(inv)" aria-label="Eliminar o modificar el equipo @e.Nombre">Eliminar o modificar</a>}</span>
                   @if (e.Jugadores.Count > 0)
                   {
-                    <details class="cdr-insc__int"><summary>Integrantes (@e.Jugadores.Count)</summary>
-                      @* Con la inscripción cerrada, como Camp_Equipos_Integrantes.asp: «Firmar» las autorizaciones (firmar-autorizaciones, hasta 24 h antes del inicio) si aún
-                         no lo ha hecho, o su certificado de participación si ya firmó. *@
-                      <ul>@foreach (var j in e.Jugadores) {<li><span>@j.Nombre@if (j.Federacion is { } fed) {<small>@fed</small>}</span>@if (Model.PorPuntos && j.IdInscripcion is { } idTj) {@if (j.Firmado) {@if (Model.Sorteado) {<a class="cdr-insc__doc" href="certificado?id=@idTj.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-insc__doc cdr-insc__doc--firmar" href="@(FEP.Web.Pages.CertificadoModel.UrlFirmar + idTj.ToString(inv))" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>}}@if (j.Puntos is { } pj) {<b class="cdr-insc__pts" title="Puntos">@pj</b>}</li>}</ul>
+                    var conLic = e.Jugadores.Any(j => j.Licencia is not null);
+                    var conCat = e.Jugadores.Any(j => j.Categoria is not null);
+                    var conAut = Model.PorPuntos && e.Jugadores.Any(j => j.IdInscripcion is not null);
+                    var firmados = e.Jugadores.Count(j => j.IdInscripcion is not null && j.Firmado);
+                    var maxPts = e.Jugadores.Max(j => j.Valor ?? 0);
+                    <details class="cdr-insc__int"><summary>Integrantes (@e.Jugadores.Count)@if (conAut) {<span class="cdr-insc__res"> · @firmados de @e.Jugadores.Count(j => j.IdInscripcion is not null) han firmado</span>}</summary>
+                      @* Tabla de jugadores: nombre (con su federación si no es la del equipo), licencia, categoría por edad y puntos,
+                         con una barra relativa al que más tiene. Con la inscripción cerrada, como Camp_Equipos_Integrantes.asp, el
+                         estado de las autorizaciones: «Firmar» (firmar-autorizaciones, hasta 24 h antes del inicio) si aún no ha
+                         firmado, o su certificado de participación (tras el sorteo) si ya firmó. *@
+                      <div class="cdr-jug-wrap">
+                        <table class="cdr-jug">
+                          <thead><tr><th scope="col" class="cdr-jug__num">Nº</th><th scope="col" class="cdr-jug__nom">Jugador/a</th>@if (conLic) {<th scope="col">Licencia</th>}@if (conCat) {<th scope="col">Categoría</th>}<th scope="col" class="cdr-jug__pts">Puntos</th>@if (conAut) {<th scope="col">Autorizaciones</th>}</tr></thead>
+                          <tbody>
+                          @foreach (var (j, nj) in e.Jugadores.Select((x, i) => (x, i + 1)))
+                          {
+                            var iniciales = string.Concat(j.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+                            <tr data-jug>
+                              <td class="cdr-jug__num">@nj</td>
+                              <td class="cdr-jug__nom"><span class="cdr-jug__av" aria-hidden="true">@iniciales</span><span>@j.Nombre@if (j.Federacion is { } fed) {<small>@fed</small>}</span></td>
+                              @if (conLic) {<td class="cdr-jug__lic" data-l="Licencia">@(j.Licencia?.ToString(inv) ?? "—")</td>}
+                              @if (conCat) {<td data-l="Categoría">@if (j.Categoria is { } cat) {<span class="cdr-jug__cat">@cat</span>} else {<text>—</text>}</td>}
+                              <td class="cdr-jug__pts" data-l="Puntos">@if (j.Puntos is { } pj) {<b class="cdr-insc__pts" title="Puntos">@pj</b>} else {<text>—</text>}@if (maxPts > 0) {<span class="cdr-jug__bar" aria-hidden="true"><i style="width:@(Math.Round((j.Valor ?? 0) * 100 / maxPts).ToString(inv))%"></i></span>}</td>
+                              @if (conAut)
+                              {
+                                <td class="cdr-jug__aut" data-l="Autorizaciones">@if (j.IdInscripcion is { } idTj) {@if (j.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">Firmadas</span>@if (Model.Sorteado) {<a class="cdr-insc__doc" href="certificado?id=@idTj.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-insc__doc cdr-insc__doc--firmar" href="@(FEP.Web.Pages.CertificadoModel.UrlFirmar + idTj.ToString(inv))" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>} else {<span class="cdr-jug__est">Sin firmar</span>}} else {<text>—</text>}</td>
+                              }
+                            </tr>
+                          }
+                          </tbody>
+                        </table>
+                      </div>
                     </details>
                   }
                 </td>

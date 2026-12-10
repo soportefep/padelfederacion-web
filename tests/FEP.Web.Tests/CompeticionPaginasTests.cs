@@ -578,7 +578,13 @@ public sealed class CompeticionPaginasTests
         Assert.Equal(conCertificado, seccion.Contains(certificado, StringComparison.Ordinal));
         Assert.Equal(conFirmar, seccion.Contains(firmar, StringComparison.Ordinal));
         Assert.DoesNotContain("certificado?id=2295044", seccion, StringComparison.Ordinal);   // sin firmar, no hay certificado
-        Assert.Contains("<li><span>Oscar Sinnumero</span></li>", seccion, StringComparison.Ordinal);   // sin número, sin enlaces
+        Assert.Contains("<span>Oscar Sinnumero</span></td>", seccion, StringComparison.Ordinal);
+        // Con la inscripción cerrada, la tabla lleva la columna de autorizaciones (sin número, sin enlaces: «—») y el resumen.
+        var cerrada = !cierre.StartsWith("2026-12-31", StringComparison.Ordinal);
+        Assert.Equal(cerrada, seccion.Contains("<th scope=\"col\">Autorizaciones</th>", StringComparison.Ordinal));
+        Assert.Equal(cerrada, seccion.Contains("<span class=\"cdr-insc__res\"> · 1 de 2 han firmado</span>", StringComparison.Ordinal));
+        Assert.Equal(cerrada, seccion.Contains("<span class=\"cdr-jug__est cdr-jug__est--ok\">Firmadas</span>", StringComparison.Ordinal));
+        Assert.Equal(cerrada, seccion.Contains("<td class=\"cdr-jug__aut\" data-l=\"Autorizaciones\">—</td>", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -646,9 +652,12 @@ public sealed class CompeticionPaginasTests
 
         var (_, ficha) = await GetAsync(web, "/torneo?id=28854");
         Assert.Contains("Cargando el listado de inscritos", ficha, StringComparison.Ordinal);
+        Assert.Contains("href=\"clubes-preinscritos?torneo=28854\">Clubes preinscritos</a>", ficha, StringComparison.Ordinal);
 
         var (estado, seccion) = await GetAsync(web, "/torneo?id=28854&handler=inscritos&n=2");
         Assert.Equal(HttpStatusCode.OK, estado);
+        // Sin plazo de inscripción de equipos abierto, los equipos no se pueden eliminar.
+        Assert.DoesNotContain("eliminar-equipo", seccion, StringComparison.Ordinal);
         Assert.Contains("Masculino · Primera categoría <small data-grupo-n>2</small>", seccion, StringComparison.Ordinal);
         Assert.Contains("<th scope=\"col\">Comunidad</th>", seccion, StringComparison.Ordinal);
         Assert.Contains("<td class=\"cdr-insc__com\">MADRID</td>", seccion, StringComparison.Ordinal);
@@ -656,8 +665,14 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("CLUB DE PRUEBA . SHOT<small>Club Internacional</small>", seccion, StringComparison.Ordinal);
         Assert.Contains("<summary>Integrantes (1)</summary>", seccion, StringComparison.Ordinal);
         // Cada integrante con sus puntos (como en la web actual); la federación no se repite si es la del equipo.
-        Assert.Contains("<li><span>Ana Prueba<small>Mad</small></span><b class=\"cdr-insc__pts\" title=\"Puntos\">3.770</b></li>", seccion, StringComparison.Ordinal);
-        Assert.Contains("<li><span>Luis Ejemplo</span></li>", seccion, StringComparison.Ordinal);
+        // En una tabla: iniciales, nombre y federación, licencia, categoría y puntos con su barra.
+        Assert.Contains("<th scope=\"col\" class=\"cdr-jug__nom\">Jugador/a</th><th scope=\"col\">Licencia</th><th scope=\"col\">Categoría</th>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-jug__av\" aria-hidden=\"true\">AP</span><span>Ana Prueba<small>Mad</small></span>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"cdr-jug__lic\" data-l=\"Licencia\">123456</td>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-jug__cat\">CAT35</span>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"cdr-insc__pts\" title=\"Puntos\">3.770</b><span class=\"cdr-jug__bar\" aria-hidden=\"true\"><i style=\"width:100%\"></i></span>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<span>Luis Ejemplo</span></td>", seccion, StringComparison.Ordinal);
+        Assert.DoesNotContain("Autorizaciones</th>", seccion, StringComparison.Ordinal);   // sin números de inscripción
         // El club no se repite si ya va en el nombre del equipo.
         Assert.Contains("<span class=\"cdr-insc__j\">PADEL EJEMPLO</span>", seccion, StringComparison.Ordinal);
         Assert.Contains("<td class=\"cdr-table__pts\">236</td>", seccion, StringComparison.Ordinal);
@@ -710,6 +725,32 @@ public sealed class CompeticionPaginasTests
 
         var (noHay, _) = await GetAsync(web, "/torneo?handler=excel&id=28854&cat=no-existe");
         Assert.Equal(HttpStatusCode.NotFound, noHay);
+    }
+
+    [Fact]
+    public async Task Con_la_inscripcion_de_equipos_abierta_cada_equipo_se_puede_eliminar_o_modificar()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/28855", """
+                {"id":28855,"federacion":0,"nombre":"Campeonato de prueba por equipos","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+                 "finInscripcion":"2099-07-31T23:45:00","finInscripcionJugadores":"2099-09-30T23:45:00","tipo":"EQUIPOS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/28855/equipos", """
+                {"idTorneo":28855,"grupos":[
+                  {"genero":"M","categoria":null,"nombre":"Masculino","equipos":[
+                    {"id":741,"nombre":"Club Ejemplo - Equipo 2","club":"Club Ejemplo","comunidad":null,"puntos":0,"jugadores":[]}]}]}
+                """);
+        using var web = new FabricaWeb(api);
+
+        var (_, seccion) = await GetAsync(web, "/torneo?id=28855&handler=inscritos&n=2");
+        Assert.Contains("href=\"eliminar-equipo?equipo=741\" aria-label=\"Eliminar o modificar el equipo Club Ejemplo - Equipo 2\">Eliminar o modificar</a>", seccion, StringComparison.Ordinal);
+
+        // Ya en caché: dentro de la ficha también.
+        var (_, ficha) = await GetAsync(web, "/torneo?id=28855");
+        Assert.Contains("href=\"eliminar-equipo?equipo=741\"", ficha, StringComparison.Ordinal);
     }
 
     [Fact]

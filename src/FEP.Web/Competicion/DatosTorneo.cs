@@ -33,7 +33,7 @@ public sealed record InscritosCategoria(string Clave, string Nombre, IReadOnlyLi
 /// <param name="Capitan">Nombre del capitán/a (solo sale en el Excel, como en la web actual).</param>
 public sealed record EquipoFila(
     int Orden, string Nombre, string? Club, string? Comunidad, string? Puntos, IReadOnlyList<JugadorFila> Jugadores, decimal? Valor = null,
-    string? Capitan = null);
+    string? Capitan = null, int? Id = null);
 
 /// <summary>Equipos inscritos de un género y una categoría.</summary>
 public sealed record EquiposCategoria(string Clave, string Nombre, IReadOnlyList<EquipoFila> Equipos);
@@ -385,7 +385,7 @@ public sealed record DatosTorneo(
                                 j.Puntos is { } pj and > 0 ? pj.ToString("#,0.##", Formato.Es) : null, j.Puntos, j.Licencia is > 0 ? j.Licencia : null,
                                 string.IsNullOrWhiteSpace(j.Categoria) ? null : Formato.Texto(j.Categoria),
                                 j.IdInscripcion is > 0 ? j.IdInscripcion : null, j.Firmado == true))],
-                        e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan)))
+                        e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan), e.Id > 0 ? e.Id : null))
                     .ToList();
                 listaEquipos.Add(new EquiposCategoria(clave, nombre, filas));
             }

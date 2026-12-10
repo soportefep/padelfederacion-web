@@ -5,7 +5,7 @@
    Todo llega pintado del servidor: sin JS se ve el cuadro y el resto completo.
    Modelo: (Datos, EnlaceWebActual, NoDisponibles, numeración de secciones, Id del torneo, ?cuadro= pedido, inscritos
    pendientes, inscritos ordenados por puntos —plazo de inscripción cerrado— o por fecha de inscripción). *@
-@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, FEP.Web.Competicion.NumeroSeccion Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes, bool PorPuntos, bool FirmaAbierta)
+@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, FEP.Web.Competicion.NumeroSeccion Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes, bool PorPuntos, bool FirmaAbierta, bool EquiposAbiertos)
 @using FEP.Web.Competicion
 @{
     var d = Model.Datos;
@@ -340,7 +340,7 @@ else
   @if (d.TieneInscritos || Model.InscritosPendientes)
   {
     var numInsc = Num();
-    @await Html.PartialAsync("_InscritosTorneo", (d, Model.InscritosPendientes, (FEP.Web.Competicion.ResultadoFicha?)null, Model.WebActual, numInsc, $"torneo?handler=inscritos&id={Model.IdTorneo}&n={int.Parse(numInsc, System.Globalization.CultureInfo.InvariantCulture)}", Model.IdTorneo, Model.PorPuntos, Model.FirmaAbierta, d.Cuadros is { Count: > 0 }))
+    @await Html.PartialAsync("_InscritosTorneo", (d, Model.InscritosPendientes, (FEP.Web.Competicion.ResultadoFicha?)null, Model.WebActual, numInsc, $"torneo?handler=inscritos&id={Model.IdTorneo}&n={int.Parse(numInsc, System.Globalization.CultureInfo.InvariantCulture)}", Model.IdTorneo, Model.PorPuntos, Model.FirmaAbierta, d.Cuadros is { Count: > 0 }, Model.EquiposAbiertos))
   }
   <p class="cp-empty" data-f-vacio hidden>Nada con estos filtros. <button type="button" class="cp-link" data-f-limpiar>Quitar los filtros</button></p>
 </div>
