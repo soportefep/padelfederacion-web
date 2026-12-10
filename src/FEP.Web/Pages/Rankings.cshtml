@@ -1,0 +1,251 @@
+@page "/rankings"
+@model FEP.Web.Pages.RankingsModel
+@using FEP.Web.Api
+@using FEP.Web.Pages
+@using FEP.Web.Rankings
+@using System.Globalization
+@{
+    var es = CultureInfo.GetCultureInfo("es-ES");
+    var activa = Model.Activa;
+    var elegido = Model.Elegido;
+    var rk = elegido?.Ranking;
+    var titulo = activa?.Titulo ?? "Rankings";
+    var subtitulo = elegido is null ? "FEP" : activa!.Categorias.Count > 1 ? $"{elegido.CategoriaTexto} · {elegido.GeneroTexto}" : elegido.GeneroTexto;
+    ViewData["Title"] = (elegido is null ? "Rankings" : $"{titulo} {subtitulo}") + " · FEP";
+    ViewData["Descripcion"] = activa?.Entradilla ?? "Rankings oficiales de la Federación Española de Pádel: absoluto, menores, veteranos y pádel en silla de ruedas.";
+    ViewData["ClaseBody"] = "page-cp page-rk";
+    string Pts(decimal? p) => p?.ToString("#,##0.##", es) ?? "—";
+    string Num(int? n) => n?.ToString("N0", es) ?? "—";
+    string Est(int licencia) => string.Create(CultureInfo.InvariantCulture, $"estadisticas?id={licencia}");
+    var lista = Model.Encontrados ?? Model.Clasificacion?.Items;
+    var conEvolucion = lista?.Any(p => p.Sube is not null) == true;
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/rankings.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-rk">
+  <div class="wrap">
+    @await Html.PartialAsync("_IlustracionPadel", "campeonatos")
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Competición</span><span aria-hidden="true">›</span><a href="rankings">Rankings</a>@if (activa is not null) {<span aria-hidden="true">›</span><span aria-current="page">@titulo</span>}</nav>
+    <span class="kicker">Competición · Rankings</span>
+    <h1 class="tt" id="h-rk"><span>@titulo</span><b>@subtitulo</b></h1>
+    <p class="cp-lead">@(activa?.Entradilla ?? "Rankings oficiales de la Federación Española de Pádel.")</p>
+    @if (rk is not null)
+    {
+      <ul class="cp-stats">
+        <li><b>@Num(rk.Jugadores ?? Model.Clasificacion?.Total)</b><small>jugadores</small></li>
+        @if (rk.Pruebas is { } pruebas)
+        {
+          <li><b>@Num(pruebas)</b><small>pruebas sumando</small></li>
+        }
+        @if (rk.FechaActualizacion is { } f)
+        {
+          <li><b>@f.ToString("d MMM", es)</b><small>actualizado @f.Year</small></li>
+        }
+      </ul>
+    }
+    <nav class="cp-tabs" aria-label="Rankings">
+    @foreach (var s in Model.Secciones ?? [])
+    {
+      <a href="@RankingsModel.Enlace(s.Clave)" aria-current="@(s == activa ? "page" : null)">@(s.Clave switch { "absoluto" => "Absoluto", "menores" => "Menores", "veteranos" => "Veteranos", "silla" => "Silla de ruedas", _ => s.Titulo })</a>
+    }
+      <a href="https://www.padelfederacion.es/Ranking_Equipos_Absolutos">Equipos</a>
+      <a href="estadisticas">Estadísticas de jugador/a</a>
+    </nav>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 rk-pag">
+@if (Model.Secciones is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>Los rankings no están disponibles ahora mismo</h2>
+    <p>Prueba de nuevo en unos minutos o consúltalos en la web actual.</p>
+    <a class="btn btn-red btn-sm" href="https://www.padelfederacion.es/Ranking_Absoluto">Ver los rankings en la web actual</a>
+  </div>
+}
+else if (activa is null || elegido is null)
+{
+  <p class="cp-empty">Todavía no hay rankings publicados.</p>
+}
+else
+{
+  <div class="cp-tools cp-tools-c rk-tools">
+    @if (activa.Categorias.Count > 1)
+    {
+      <div class="cp-chips" role="group" aria-label="Categoría">
+      @foreach (var (cat, texto) in activa.Categorias)
+      {
+        <a class="rk-chip" href="@RankingsModel.Enlace(activa.Clave, cat, elegido.Genero)" aria-current="@(cat == elegido.Categoria ? "true" : null)">@texto</a>
+      }
+      </div>
+    }
+    @if (activa.Generos(elegido.Categoria) is { Count: > 1 } generos)
+    {
+      <div class="cp-chips" role="group" aria-label="Género">
+      @foreach (var (g, texto) in generos)
+      {
+        <a class="rk-chip" href="@RankingsModel.Enlace(activa.Clave, elegido.Categoria, g)" aria-current="@(g == elegido.Genero ? "true" : null)">@texto</a>
+      }
+      </div>
+    }
+    <form class="rk-buscar" method="get" action="rankings" role="search">
+      <input type="hidden" name="s" value="@activa.Clave">
+      <input type="hidden" name="cat" value="@elegido.Categoria">
+      <input type="hidden" name="g" value="@elegido.Genero">
+      <label class="cp-q"><span class="sr">Buscar en este ranking por nombre o licencia</span>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" name="q" value="@Model.Q" placeholder="Nombre o nº de licencia" maxlength="120" autocomplete="off"></label>
+      <button class="btn btn-red btn-sm" type="submit">Buscar</button>
+    </form>
+  </div>
+
+  <div class="rk-meta">
+    <h2 class="rk-nombre">@rk!.Nombre</h2>
+    @if (rk.FechaActualizacion is { } fa)
+    {
+      <span>Actualizado el @fa.ToString("d 'de' MMMM 'de' yyyy", es)</span>
+    }
+    @if (!string.IsNullOrWhiteSpace(rk.PdfUrl))
+    {
+      <a class="rk-pdf" href="@rk.PdfUrl" target="_blank" rel="noopener">Descargar el ranking en PDF</a>
+    }
+  </div>
+
+  @if (Model.Aviso is not null)
+  {
+    <p class="bus-aviso" role="alert">@Model.Aviso</p>
+  }
+  else if (Model.Encontrados is not null)
+  {
+    <p class="rk-res" role="status">@(Model.Encontrados.Count switch { 0 => "No aparece nadie con esa búsqueda en este ranking.", 1 => "1 jugador/a encontrado.", var n => $"{n} jugadores encontrados." }) <a href="@RankingsModel.Enlace(activa.Clave, elegido.Categoria, elegido.Genero)">Ver el ranking completo</a></p>
+  }
+  else if (Model.Clasificacion is null)
+  {
+    <div class="cp-error" role="alert">
+      <h2>Este ranking no está disponible ahora mismo</h2>
+      <p>Prueba de nuevo en unos minutos.</p>
+    </div>
+  }
+
+  @if (Model.Podio is { Count: > 0 } podio)
+  {
+    <section class="rk-podio" aria-labelledby="rk-podio-t">
+      <h3 id="rk-podio-t" class="sr">Podio de @rk.Nombre</h3>
+      <ol class="rk-podio__lista">
+      @for (var i = 0; i < podio.Count; i++)
+      {
+        var p = podio[i];
+        // El sitio en el podio va por orden (con un empate, dos jugadores tienen el mismo puesto pero no el mismo cajón).
+        var medalla = i switch { 0 => "oro", 1 => "plata", _ => "bronce" };
+        var color = p.Posicion switch { 1 => "oro", 2 => "plata", _ => "bronce" };
+        <li class="rk-podio__item rk-podio__item--@medalla" data-medalla="@color">
+          <span class="sr">Puesto @p.Posicion:</span>
+          <a class="rk-podio__jugador" href="@Est(p.Licencia)">
+            <span class="rk-podio__foto">
+              <span class="rk-podio__ini" aria-hidden="true">@RankingsModel.Iniciales(p.Jugador)</span>
+              @if (!string.IsNullOrWhiteSpace(p.FotoUrl))
+              {
+                <img src="@p.FotoUrl" alt="" width="120" height="120" loading="lazy" decoding="async" data-foto>
+              }
+              <span class="rk-podio__medalla" aria-hidden="true">@p.Posicion</span>
+            </span>
+            <span class="rk-podio__nombre">@p.Jugador</span>
+          </a>
+          <span class="rk-podio__lic">Licencia @p.Licencia</span>
+          <span class="rk-podio__pts"><b>@Pts(p.PuntosAverage)</b> puntos</span>
+          <span class="rk-podio__torn">@Num(p.TorneosAverage) @(p.TorneosAverage == 1 ? "torneo" : "torneos") en el ranking</span>
+          <span class="rk-podio__cajon" aria-hidden="true">@p.Posicion</span>
+        </li>
+      }
+      </ol>
+    </section>
+  }
+
+  @if (lista is { Count: > 0 })
+  {
+    <div class="cdr">
+    <div class="cdr-table-wrap">
+      <table class="cdr-table rk-tabla">
+        <caption class="sr">@rk.Nombre</caption>
+        <thead><tr>
+          <th scope="col">Puesto</th>
+          <th scope="col">Licencia</th>
+          <th scope="col" class="cdr-table__name">Jugador/a</th>
+          <th scope="col"><abbr title="Torneos jugados">Torneos</abbr></th>
+          <th scope="col"><abbr title="Puntos de todos los torneos">Puntos</abbr></th>
+          <th scope="col"><abbr title="Torneos que forman el average">Torn. rnk</abbr></th>
+          <th scope="col"><abbr title="Puntos del average: ordenan el ranking">Puntos rnk</abbr></th>
+          @if (conEvolucion) { <th scope="col"><abbr title="Puestos que ha subido o bajado desde la actualización anterior (entre paréntesis, actualizaciones en ese puesto)">Evolución</abbr></th> }
+        </tr></thead>
+        <tbody>
+        @foreach (var p in lista)
+        {
+          <tr class="@(p.Posicion == 1 ? "is-first" : null)">
+            <td>@if (p.Posicion > 0) {<span class="cdr-pos">@p.Posicion</span>} else {<text>—</text>}</td>
+            <td><a href="@Est(p.Licencia)">@p.Licencia</a></td>
+            <td class="cdr-table__name"><a href="@Est(p.Licencia)">@p.Jugador</a></td>
+            <td>@Num(p.Torneos)</td>
+            <td>@Pts(p.Puntos)</td>
+            <td>@Num(p.TorneosAverage)</td>
+            <td class="cdr-table__pts">@Pts(p.PuntosAverage)</td>
+            @if (conEvolucion)
+            {
+              <td class="rk-evo">@if (p.Sube is { } sube)
+              {
+                <span class="@(sube > 0 ? "rk-sube" : sube < 0 ? "rk-baja" : "rk-igual")" aria-label="@(sube > 0 ? $"Sube {sube}" : sube < 0 ? $"Baja {-sube}" : "Igual")">@(sube > 0 ? "▲" : sube < 0 ? "▼" : "=")@(sube != 0 ? Math.Abs(sube).ToString(CultureInfo.InvariantCulture) : "")</span>@if (p.JornadasPuesto is { } j) {<small> (@j)</small>}
+              }</td>
+            }
+          </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+    </div>
+
+    @if (Model.Encontrados is null && Model.TotalPaginas > 1)
+    {
+      <nav class="rk-paginas" aria-label="Páginas del ranking">
+        @if (Model.Pagina > 1) { <a href="@RankingsModel.Enlace(activa.Clave, elegido.Categoria, elegido.Genero, Model.Pagina - 1)" rel="prev">‹ Anterior</a> }
+        <span>Puestos @(((Model.Pagina - 1) * ContenidoRankings.PorPagina + 1).ToString("N0", es))–@(Math.Min(Model.Pagina * ContenidoRankings.PorPagina, Model.Clasificacion!.Total).ToString("N0", es)) de @Model.Clasificacion.Total.ToString("N0", es)</span>
+        @if (Model.Pagina < Model.TotalPaginas) { <a href="@RankingsModel.Enlace(activa.Clave, elegido.Categoria, elegido.Genero, Model.Pagina + 1)" rel="next">Siguiente ›</a> }
+      </nav>
+    }
+  }
+  else if (Model.Clasificacion is { Total: 0 } && Model.Encontrados is null)
+  {
+    <p class="cp-empty">Este ranking todavía no tiene jugadores con puntos.</p>
+  }
+
+  <p class="rk-nota">Pincha en un jugador o jugadora para ver sus estadísticas y los torneos que suman en su ranking.@if (conEvolucion) {<text> La evolución son los puestos que ha subido o bajado desde la actualización anterior; entre paréntesis, las actualizaciones que lleva en ese puesto.</text>}</p>
+
+  <details class="cdr cdr-notes rk-info">
+    <summary><svg aria-hidden="true" class="i" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo se calcula el ranking</summary>
+    <div class="cdr-notes__body">
+    @switch (activa.Clave)
+    {
+      case "absoluto":
+        <p>El Ranking Único suma los <b>@(rk.MejoresResultados ?? 13) mejores resultados</b> de cada jugador o jugadora en las pruebas puntuables de los <b>últimos 12 meses</b>. Se actualiza todas las semanas.</p>
+        <p>Los puntos de cada prueba dependen de cuatro criterios: el ranking de los participantes (40 %), el premio en metálico (30 %), el número de parejas (20 %) y las licencias de la federación territorial (10 %). El campeón de una prueba puede llevarse hasta 10.000 puntos y cada ronda anterior recibe el 75 % de la siguiente.</p>
+        <p>Los Campeonatos de España puntúan el doble, y los Open territoriales, una vez y media.</p>
+        break;
+      case "silla":
+        <p>El average lo forman los <b>@(rk.MejoresResultados ?? 10) mejores torneos</b> de cada jugador o jugadora.</p>
+        break;
+      default:
+        <p>Cada ranking suma los mejores resultados en las pruebas puntuables del Circuito FEP de los últimos 12 meses@(rk.MejoresResultados is { } m ? $" (los {m} mejores)" : ""). La normativa de cada circuito está en el Reglamento Técnico y de Competición de la FEP.</p>
+        break;
+    }
+    </div>
+  </details>
+}
+</div>
+</div>
+</main>

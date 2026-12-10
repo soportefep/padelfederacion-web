@@ -88,7 +88,7 @@
                   @if (e.Jugadores.Count > 0)
                   {
                     <details class="cdr-insc__int"><summary>Integrantes (@e.Jugadores.Count)</summary>
-                      @* Con la inscripción cerrada, como Camp_Equipos_Integrantes.asp: «Firmar» las autorizaciones (web actual, hasta 24 h antes del inicio) si aún
+                      @* Con la inscripción cerrada, como Camp_Equipos_Integrantes.asp: «Firmar» las autorizaciones (firmar-autorizaciones, hasta 24 h antes del inicio) si aún
                          no lo ha hecho, o su certificado de participación si ya firmó. *@
                       <ul>@foreach (var j in e.Jugadores) {<li><span>@j.Nombre@if (j.Federacion is { } fed) {<small>@fed</small>}</span>@if (Model.PorPuntos && j.IdInscripcion is { } idTj) {@if (j.Firmado) {@if (Model.Sorteado) {<a class="cdr-insc__doc" href="certificado?id=@idTj.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-insc__doc cdr-insc__doc--firmar" href="@(FEP.Web.Pages.CertificadoModel.UrlFirmar + idTj.ToString(inv))" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>}}@if (j.Puntos is { } pj) {<b class="cdr-insc__pts" title="Puntos">@pj</b>}</li>}</ul>
                     </details>
@@ -118,8 +118,9 @@
               <tr data-item data-cat="@c.Clave" data-i="@((p.Orden - 1).ToString(inv))" data-pts="@((p.Valor ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" data-q="@string.Join(' ', p.Jugadores.Select(j => j.Nombre))">
                 <td><span class="cdr-pos">@pos</span></td>
                 @* Con la inscripción cerrada, cada jugador: su certificado de participación si ha firmado las cláusulas o, hasta 24 h
-                   antes del inicio, «Firmar» (Camp_Parejas_AccesoClausulas.asp de la web actual, que pide licencia y clave). *@
-                <td class="cdr-table__name">@foreach (var j in p.Jugadores) {<span class="cdr-insc__j">@j.Nombre@if (j.Ranking is { } rk) {<small>Rk @rk</small>}@if (Model.PorPuntos && p.Id is { } idp) {@if (j.Firmado) {@if (Model.Sorteado) {<a class="cdr-insc__doc" href="certificado?pareja=@idp.ToString(inv)&amp;torneo=@Model.IdTorneo.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-insc__doc cdr-insc__doc--firmar" href="@($"{FEP.Web.Pages.CertificadoModel.UrlFirmarPareja}?id={Model.IdTorneo.ToString(inv)}&idinscripcion={idp.ToString(inv)}")" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>}}</span>}</td>
+                   antes del inicio, «Firmar» (firmar-autorizaciones, que pide licencia y clave). Con la inscripción abierta, «Eliminar o modificar»
+                   la pareja (eliminar-inscripcion, con su código de inscripción; antes Camp_Parejas_ModInscripcion.asp). *@
+                <td class="cdr-table__name">@foreach (var j in p.Jugadores) {<span class="cdr-insc__j">@j.Nombre@if (j.Ranking is { } rk) {<small>Rk @rk</small>}@if (Model.PorPuntos && p.Id is { } idp) {@if (j.Firmado) {@if (Model.Sorteado) {<a class="cdr-insc__doc" href="certificado?pareja=@idp.ToString(inv)&amp;torneo=@Model.IdTorneo.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-insc__doc cdr-insc__doc--firmar" href="@($"{FEP.Web.Pages.CertificadoModel.UrlFirmarPareja}?pareja={idp.ToString(inv)}&torneo={Model.IdTorneo.ToString(inv)}")" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>}}</span>}@if (!Model.PorPuntos && p.Id is { } ide) {<a class="cdr-insc__doc cdr-insc__doc--firmar cdr-insc__elim" href="eliminar-inscripcion?pareja=@ide.ToString(inv)" aria-label="Eliminar o modificar la inscripción de @string.Join(" y ", p.Jugadores.Select(j => j.Nombre))">Eliminar o modificar</a>}</td>
                 <td class="cdr-insc__fed">@foreach (var j in p.Jugadores) {<span>@(j.Federacion ?? "—")</span>}</td>
                 <td class="cdr-table__pts">@(p.Puntos ?? "—")</td>
               </tr>

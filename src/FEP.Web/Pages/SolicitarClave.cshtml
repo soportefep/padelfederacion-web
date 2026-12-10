@@ -1,0 +1,63 @@
+@page "/solicitar-clave"
+@model FEP.Web.Pages.SolicitarClaveModel
+@{
+    ViewData["Title"] = "Solicita tu clave personal · FEP";
+    ViewData["Descripcion"] = "Pide la clave personal de tu licencia de la Federación Española de Pádel: te la mandamos al email de tu licencia.";
+    ViewData["ClaseBody"] = "page-cp";
+    var hoy = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-clave">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Solicita tu clave</span></nav>
+    <span class="kicker">Licencias</span>
+    <h1 class="tt" id="h-clave"><span>Solicita</span><b>tu clave personal</b></h1>
+    <p class="cp-lead">Con ella firmas las autorizaciones de tus inscripciones, descargas tus certificados de participación y usas «Busco pareja». Te la mandamos al email de tu licencia.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+  <section class="cp-sec" aria-labelledby="h-clave-f">
+    <h2 class="cp-h" id="h-clave-f">Pedir la clave</h2>
+    @if (Model.Enviada is { } email)
+    {
+      <p class="bp-ok" role="status">Te hemos mandado la clave a @email. Si no la ves en unos minutos, mira en la carpeta de correo no deseado.</p>
+      <p class="cp-nota">Si ese ya no es tu email, pide a tu federación autonómica que lo cambie en tu ficha y vuelve a pedir la clave.</p>
+    }
+    else
+    {
+      @if (Model.Error is { } error)
+      {
+        <p class="bus-aviso" role="alert">@error@if (Model.SinEmail) {<text> <a href="https://www.padelfederacion.es/Contacto">Contacta con la federación</a> si necesitas ayuda.</text>}</p>
+      }
+      <p class="cp-nota">Para comprobar que eres el titular de la licencia, escribe tu DNI y tu fecha de nacimiento tal como están en tu ficha. ¿No sabes tu número de licencia? <a href="buscar-licencia">Búscalo aquí</a>.</p>
+      <form class="bus-form bp-form" method="post" action="solicitar-clave">@Html.AntiForgeryToken()
+        <label><span>Número de licencia</span><input type="number" name="Licencia" value="@Model.Licencia" min="1" required inputmode="numeric" autocomplete="username"></label>
+        <label><span>Tipo de licencia</span>
+          <select name="Tipo">
+            @foreach (var (valor, texto) in FEP.Web.Pages.SolicitarClaveModel.Tipos)
+            {
+              <option value="@valor" selected="@(Model.Tipo == valor)">@texto</option>
+            }
+          </select>
+        </label>
+        <label><span>DNI o NIE (con la letra)</span><input name="Dni" value="@Model.Dni" maxlength="20" required autocomplete="off" autocapitalize="characters"></label>
+        <label><span>Fecha de nacimiento</span><input type="date" name="FechaNacimiento" value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" min="1920-01-01" max="@hoy" required autocomplete="bday"></label>
+        <button class="btn btn-red" type="submit">Mandarme la clave</button>
+      </form>
+      <p class="cp-nota">Por seguridad, la clave nunca se enseña en la página: solo se manda al email de tu licencia.</p>
+    }
+  </section>
+</div>
+</div>
+</main>

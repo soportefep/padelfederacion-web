@@ -88,11 +88,61 @@ public sealed record LicenciaEncontradaDto(int Licencia, string Numero, string? 
 public sealed record BusquedaLicenciasDto(IReadOnlyList<LicenciaEncontradaDto> Licencias, bool HayMas);
 
 /// <summary>Un ranking de una federación (<c>RankingDto</c>).</summary>
-public sealed record RankingDto(int Federacion, int Tipo, string Nombre, string? Modalidad, string? Genero, string? Categoria);
+/// <param name="FechaActualizacion">Última vez que se calculó (los campos opcionales pueden no venir si la API es anterior).</param>
+/// <param name="Jugadores">Jugadores clasificados.</param>
+/// <param name="Pruebas">Pruebas que están sumando.</param>
+/// <param name="PdfUrl">Ranking completo en PDF.</param>
+/// <param name="MejoresResultados">Resultados que forman el average.</param>
+public sealed record RankingDto(
+    int Federacion, int Tipo, string Nombre, string? Modalidad, string? Genero, string? Categoria,
+    DateOnly? FechaActualizacion = null, int? Jugadores = null, int? Pruebas = null, string? PdfUrl = null, int? MejoresResultados = null);
 
 /// <summary>Puesto de un jugador en una clasificación (<c>PuestoRankingDto</c>).</summary>
 /// <param name="PuntosAverage">Puntos que ordenan la clasificación.</param>
-public sealed record PuestoRankingDto(int? Posicion, int Licencia, string Jugador, int? Torneos, decimal? Puntos, int? TorneosAverage, decimal? PuntosAverage);
+/// <param name="Sube">Puestos que ha subido (negativo: bajado) desde la actualización anterior.</param>
+/// <param name="JornadasPuesto">Actualizaciones seguidas en ese puesto.</param>
+public sealed record PuestoRankingDto(
+    int? Posicion, int Licencia, string Jugador, int? Torneos, decimal? Puntos, int? TorneosAverage, decimal? PuntosAverage,
+    int? Sube = null, int? JornadasPuesto = null, string? FotoUrl = null);
+
+/// <summary>Resultado de un jugador en un torneo de un ranking (<c>ResultadoRankingDto</c>).</summary>
+/// <param name="Suma">El torneo entra en su average.</param>
+/// <param name="EnPeriodo">El torneo está dentro del periodo que puntúa (los 12 meses anteriores a la actualización).</param>
+public sealed record ResultadoRankingDto(
+    int IdTorneo, int? Anio, string? Torneo, DateOnly? FechaFin, string? Ronda, string? Extra, decimal? Puntos, string? Observaciones,
+    bool Suma, bool? EnPeriodo = null);
+
+/// <summary>Estadísticas públicas de un jugador (<c>GET /api/v1/competicion/rankings/jugadores/{licencia}/estadisticas</c>).</summary>
+public sealed record EstadisticasJugadorDto(
+    int Licencia, string Jugador, string? Categoria, string? ClubAutonomico, string? ClubNacional, string? FotoUrl,
+    BalanceDto? Partidos, BalanceDto? Sets, BalanceDto? Juegos, string? UltimaPareja, MejorResultadoDto? MejorResultado,
+    IReadOnlyList<EvolucionRankingDto> Evolucion, IReadOnlyList<TorneoEquiposDto> TorneosEquipos,
+    int? TorneosJugados = null, IReadOnlyList<PalmaresDto>? Palmares = null, IReadOnlyList<CompaneroDto>? Companeros = null,
+    EvolucionRankingDto? MejorPuesto = null);
+
+/// <summary>Veces que su mejor ronda en un torneo fue <paramref name="Ronda"/> (<c>PalmaresDto</c>).</summary>
+public sealed record PalmaresDto(string Ronda, int Veces);
+
+/// <summary>Pareja habitual y torneos jugados juntos (<c>CompaneroDto</c>).</summary>
+public sealed record CompaneroDto(string Jugador, int Torneos);
+
+/// <summary>Ganados y perdidos.</summary>
+public sealed record BalanceDto(int Ganados, int Perdidos)
+{
+    public int Total => Ganados + Perdidos;
+
+    /// <summary>Porcentaje ganado (0–100), o <c>null</c> sin datos.</summary>
+    public decimal? Porcentaje => Total == 0 ? null : Math.Round(Ganados * 100m / Total, 1);
+}
+
+/// <summary>Mejor resultado en un torneo del ranking único y cuántas veces lo ha conseguido.</summary>
+public sealed record MejorResultadoDto(string Ronda, string? Nivel, int Veces);
+
+/// <summary>Puesto y puntos de un jugador en una actualización del ranking único.</summary>
+public sealed record EvolucionRankingDto(DateOnly Fecha, int? Posicion, decimal? Puntos);
+
+/// <summary>Campeonato por equipos en el que ha estado inscrito.</summary>
+public sealed record TorneoEquiposDto(int IdTorneo, int? Anio, string Torneo, DateOnly? FechaFin, bool Juega, bool Puntua);
 
 /// <summary>Patrocinador de la FEP (<c>PatrocinadorDto</c>).</summary>
 /// <param name="Nivel">principal, patrocinador u homologado; <c>null</c> si no se ha indicado.</param>

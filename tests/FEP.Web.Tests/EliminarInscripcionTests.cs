@@ -1,0 +1,110 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
+namespace FEP.Web.Tests;
+
+/// <summary>Eliminar la inscripción de una pareja (antes Camp_Parejas_ModInscripcion.asp y Camp_Parejas_ModInscripcionOK.asp).</summary>
+public sealed partial class EliminarInscripcionTests
+{
+    private const string Ruta = "/api/v1/competicion/inscripciones/parejas/555";
+
+    private static string Pareja(bool abierta = true) => $$"""
+        {"id":555,"idTorneo":31321,"torneo":"Open de prueba","fechaInicio":"2027-01-27","finInscripcion":"2027-01-20T23:45:00",
+         "abierta":{{(abierta ? "true" : "false")}},"jugadores":["ANA PRUEBA","LUIS PRUEBA"]}
+        """;
+
+    private static async Task<(HttpStatusCode Estado, string Html)> GetAsync(HttpClient cliente, string ruta)
+    {
+        var r = await cliente.GetAsync(new Uri(ruta, UriKind.Relative));
+        return (r.StatusCode, await r.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<(HttpStatusCode Estado, string Html)> PostAsync(HttpClient cliente, string ruta, Dictionary<string, string> campos)
+    {
+        var (_, html) = await GetAsync(cliente, ruta);
+        var token = Token().Match(html);
+        Assert.True(token.Success, "La página no lleva el token antifalsificación.");
+        campos["__RequestVerificationToken"] = WebUtility.HtmlDecode(token.Groups[1].Value);
+        using var cuerpo = new FormUrlEncodedContent(campos);
+        var r = await cliente.PostAsync(new Uri(ruta, UriKind.Relative), cuerpo);
+        return (r.StatusCode, await r.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("/eliminar-inscripcion?pareja=555")]
+    [InlineData("/Camp_Parejas_ModInscripcion.asp?id=555")]     // las direcciones de la web actual
+    [InlineData("/Camp_Parejas_ModInscripcionOK.asp?Id=555")]   // esta eliminaba sin código: ahora lo pide
+    public async Task Pide_el_codigo_y_la_confirmacion_y_elimina(string ruta)
+    {
+        var api = new ApiFalsa().Responde(Ruta, Pareja()).Responde(HttpMethod.Post, Ruta + "/eliminar", "", HttpStatusCode.NoContent);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+
+        var (estado, html) = await GetAsync(cliente, ruta);
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("ANA PRUEBA y LUIS PRUEBA", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Codigo\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Confirmo\"", html, StringComparison.Ordinal);
+        Assert.Contains("action=\"eliminar-inscripcion?pareja=555\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Model.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
+
+        var (_, ok) = await PostAsync(cliente, ruta, new() { ["Codigo"] = "ABC-1234", ["Confirmo"] = "true", ["Torneo"] = "31321" });
+        Assert.Contains("Inscripción eliminada", ok, StringComparison.Ordinal);
+        Assert.Contains("href=\"torneo?id=31321\"", ok, StringComparison.Ordinal);
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Equal(Ruta + "/eliminar", post.Ruta);
+        Assert.Contains("\"codigo\":\"ABC-1234\"", post.Cuerpo, StringComparison.Ordinal);
+        Assert.NotNull(post.Ip);
+    }
+
+    [Fact]
+    public async Task Sin_confirmar_no_llama_a_la_api()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Pareja());
+        using var web = new FabricaWeb(api);
+        var (_, html) = await PostAsync(web.CreateClient(), "/eliminar-inscripcion?pareja=555", new() { ["Codigo"] = "ABC-1234" });
+
+        Assert.Contains("marca que quieres eliminarla", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [Fact]
+    public async Task Con_el_codigo_de_otra_pareja_lo_dice()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Pareja())
+            .Responde(HttpMethod.Post, Ruta + "/eliminar", """{"detail":"El código no es el de la inscripción de esta pareja."}""", HttpStatusCode.Forbidden);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await PostAsync(web.CreateClient(), "/eliminar-inscripcion?pareja=555",
+            new() { ["Codigo"] = "OTRO", ["Confirmo"] = "true" });
+
+        Assert.Contains("El código no es el de la inscripción de esta pareja.", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Codigo\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Inscripción eliminada", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Con_la_inscripcion_cerrada_no_hay_formulario()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Pareja(abierta: false));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/eliminar-inscripcion?pareja=555");
+
+        Assert.Contains("ya está cerrada", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Codigo\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Una_inscripcion_que_no_existe_da_404()
+    {
+        var api = new ApiFalsa().Responde(Ruta, "{}", HttpStatusCode.NotFound);
+        using var web = new FabricaWeb(api);
+        var (estado, html) = await GetAsync(web.CreateClient(), "/eliminar-inscripcion?pareja=555");
+
+        Assert.Equal(HttpStatusCode.NotFound, estado);
+        Assert.Contains("No encontramos la inscripción", html, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
+    private static partial Regex Token();
+}

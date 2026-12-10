@@ -569,6 +569,8 @@
     ['Agenda FEP · Eventos', '#h-evs', 'Portada', 'carteles torneos eventos agenda pruebas proximos inscripcion cuenta atras'],
     ['Calendario FEP', '#h-tor', 'Portada', 'calendario pruebas campeonatos fechas'],
     ['Rankings', '#rankings', 'Portada', 'ranking clasificacion puntos'],
+    ['Rankings de la FEP: absoluto, menores, veteranos y silla de ruedas', 'rankings', 'Rankings', 'ranking clasificacion puntos unico'],   // página de la web nueva
+    ['Estadísticas de jugador/a', 'estadisticas', 'Rankings', 'estadisticas jugador licencia puntos torneos evolucion'],   // página de la web nueva
     ['Noticias', '#h-news', 'Portada', 'actualidad ultimas'],
     ['Selección Española', '#h-sel', 'Portada', 'seleccion espanola mundial equipo nacional'],
     ['El camino al título · Qatar 2026', '#h-ct', 'Portada', 'mundial seleccion world cup'],
@@ -585,7 +587,7 @@
     ['Calendario de menores de las federaciones autonómicas', 'calendario-menores-ffaa', 'Calendarios', 'menores ffaa territoriales puntuables'],
     ['Calendario de veteranos de las federaciones autonómicas', 'calendario-veteranos-ffaa', 'Calendarios', 'veteranos ffaa territoriales puntuables'],
     ['Solicitar certificados', FEP + 'Certificados', 'Licencias', 'certificado licencia seguro'],
-    ['Solicita tu clave de acceso', FEP + 'Licencias_SolicitaClave.asp', 'Licencias', 'contraseña olvidada recordar'],
+    ['Solicita tu clave de acceso', 'solicitar-clave', 'Licencias', 'contraseña olvidada recordar clave personal'],   // página de la web nueva
     ['Contacto', FEP + 'Contacto', 'La Federación', 'telefono email correo'],
   ].map(([t, u, g, k]) => ({ t, u, g, k }));
   INDEX.unshift(...PORTADA);
@@ -656,7 +658,7 @@
   const fdGuide = $('fdGuide');
   if (fdGuide) {
     const que = $('fdQue'), cat = $('fdCat'), amb = $('fdAmb'), dest = $('fdDest');
-    const RANK = { absoluto: 'Ranking_Absoluto', menores: 'Ranking_Menores', veteranos: 'Ranking_Veteranos', equipos: 'Ranking_Equipos_Absolutos', silla: 'Ranking_Silla_Ruedas' };
+    const RANK = { absoluto: 'rankings?s=absoluto', menores: 'rankings?s=menores', veteranos: 'rankings?s=veteranos', equipos: 'Ranking_Equipos_Absolutos', silla: 'rankings?s=silla' };
     const CAL_FFAA = { absoluto: 'calendario-territorial', menores: 'calendario-menores-ffaa', veteranos: 'calendario-veteranos-ffaa' };
     const resolver = () => {
       const c = cat.value, ct = cat.selectedOptions[0].text.toLowerCase();
@@ -678,7 +680,7 @@
     };
     [que, cat, amb].forEach(s => s.addEventListener('change', update));
     // Las páginas que ya existen en la web nueva (buscar-…, calendario…, campeonatos) van sin la dirección de la web actual delante.
-    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos)/.test(d) ? d : FEP + d; });
+    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos|rankings|estadisticas)/.test(d) ? d : FEP + d; });
     update();
   }
 
@@ -818,4 +820,13 @@
   // porque las imágenes cambian la altura de la página.
   irAPestana(false);
   addEventListener('load', () => irAPestana(false));
+})();
+
+/* ---------- Fotos de jugadores (podio del ranking): si la foto no existe, se quita y quedan las iniciales ---------- */
+(() => {
+  const quitar = img => img.remove();
+  document.querySelectorAll('img[data-foto]').forEach(img => {
+    if (img.complete && img.naturalWidth === 0) quitar(img);
+    else img.addEventListener('error', () => quitar(img), { once: true });
+  });
 })();
