@@ -18,6 +18,23 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/Certificado", "Camp_Equipos_Certificado_Acceso.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado");   // así la enlazaba la web actual
+    o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Equipos_Firmar_Acceso.asp");
+    o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Equipos_Firmar_Acceso");
+    o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Parejas_AccesoClausulas.asp");
+    o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Parejas_AccesoClausulas");
+    o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave.asp");
+    o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave");
+    o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcion.asp");
+    o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcionOK.asp");
+    // Rankings y estadísticas: la pestaña sale de la dirección antigua (RankingsModel.RutasAntiguas).
+    foreach (var ruta in FEP.Web.Pages.RankingsModel.RutasAntiguas.Keys)
+    {
+        o.Conventions.AddPageRoute("/Rankings", ruta.TrimStart('/'));
+    }
+    o.Conventions.AddPageRoute("/Rankings", "Rankings.asp");
+    o.Conventions.AddPageRoute("/Estadisticas", "Estadisticas.asp");
+    o.Conventions.AddPageRoute("/Estadisticas", "Silla-Ruedas-Est");
+    o.Conventions.AddPageRoute("/Estadisticas", "Silla-Ruedas-Est.asp");
     // «Busco pareja» (/busco-pareja) ya atiende la dirección de la web de menores, Busco-Pareja?IdTorneo=…: las rutas no
     // distinguen mayúsculas.
 });
@@ -50,6 +67,7 @@ builder.Services.AddScoped<ContenidoPortada>();
 builder.Services.AddScoped<FEP.Web.Competicion.ContenidoCompeticion>();
 // Buscadores de personas (licencias y ranking), con su límite por visitante.
 builder.Services.AddScoped<FEP.Web.Buscadores.BuscadorRanking>();
+builder.Services.AddScoped<FEP.Web.Rankings.ContenidoRankings>();
 builder.Services.AddSingleton<FEP.Web.Buscadores.LimiteBusquedas>();
 // Reloj del sistema (los tests lo sustituyen por uno fijo).
 builder.Services.AddSingleton(TimeProvider.System);

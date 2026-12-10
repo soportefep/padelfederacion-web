@@ -105,7 +105,7 @@ public sealed partial class BuscoParejaTests
         Assert.Contains("<option value=\"A CORUÑA\">A CORUÑA</option>", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Alta.Clave\"", html, StringComparison.Ordinal);
         Assert.Contains("cedidos a las empresas patrocinadoras", html, StringComparison.Ordinal);
-        Assert.Contains("Licencias_SolicitaClave.asp", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"solicitar-clave\"", html, StringComparison.Ordinal);
         Assert.Contains("LUCIA ENSAYO", html, StringComparison.Ordinal);
     }
 

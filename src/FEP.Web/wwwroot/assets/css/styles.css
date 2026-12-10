@@ -1227,6 +1227,9 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 .bus-form select:focus,.bus-form input:focus{outline:2px solid var(--gold);outline-offset:1px}
 .bus-q{max-width:640px;background:#fff;border-color:var(--g200);color:var(--ink)}
 .bus-aviso{margin:24px 0 0;padding:14px 16px;border-left:4px solid var(--gold);background:var(--g100);border-radius:8px;max-width:760px}
+.bus-clave{margin:40px 0 0;padding:20px 22px;border:1px solid var(--g200,#e5e5e5);border-radius:12px;max-width:760px}
+.bus-clave h2{margin:0 0 8px;font-size:20px}
+.bus-clave p{margin:0 0 16px;color:var(--muted)}
 .bus-total{margin:28px 0 10px;font-weight:600}
 .bus-rk{margin:32px 0 10px;font-family:"Saira Condensed",sans-serif;text-transform:uppercase;font-size:22px}
 .bus-tabla{width:100%;max-width:960px;border-collapse:collapse;font-size:15px}

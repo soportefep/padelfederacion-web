@@ -63,5 +63,5 @@ public sealed class BuscarLicenciaModel(ClienteFepApi api, ContenidoPortada cont
 
     /// <summary>Jugadores: su número enlaza a sus estadísticas en la web actual.</summary>
     public string? EnlaceEstadisticas(LicenciaEncontradaDto l) =>
-        Tipo == "jugador" ? $"https://www.padelfederacion.es/Estadisticas.asp?Id={l.Licencia}" : null;
+        Tipo == "jugador" ? $"estadisticas?id={l.Licencia}" : null;
 }

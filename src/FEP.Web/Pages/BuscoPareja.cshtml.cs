@@ -14,8 +14,8 @@ namespace FEP.Web.Pages;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class BuscoParejaModel(ClienteBuscoPareja api, LimiteBuscoPareja limite, ILogger<BuscoParejaModel> log) : PageModel
 {
-    /// <summary>Página para pedir la clave personal de la licencia (web actual).</summary>
-    public const string UrlSolicitaClave = "https://www.padelfederacion.es/Licencias_SolicitaClave.asp";
+    /// <summary>Página para pedir la clave personal de la licencia.</summary>
+    public const string UrlSolicitaClave = "solicitar-clave";
 
     [BindProperty(SupportsGet = true)] public int? Id { get; set; }
 

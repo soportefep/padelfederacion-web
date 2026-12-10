@@ -117,6 +117,32 @@ public sealed class ClienteFepApi(HttpClient http)
         GetAsync<PaginaDto<PuestoRankingDto>>(string.Create(CultureInfo.InvariantCulture,
             $"api/v1/competicion/rankings/{federacion}/{tipo}?limite=200{(licencia is { } l ? $"&licencia={l}" : $"&texto={Uri.EscapeDataString(texto ?? "")}")}"), ct);
 
+    /// <summary>Una página de la clasificación de un ranking (<c>GET /api/v1/competicion/rankings/{federacion}/{tipo}</c>).</summary>
+    public Task<PaginaDto<PuestoRankingDto>> ClasificacionAsync(int federacion, int tipo, int pagina, int limite, CancellationToken ct) =>
+        GetAsync<PaginaDto<PuestoRankingDto>>(string.Create(CultureInfo.InvariantCulture,
+            $"api/v1/competicion/rankings/{federacion}/{tipo}?pagina={pagina}&limite={limite}"), ct);
+
+    /// <summary>Rankings (de todas las federaciones) en los que aparece un jugador (<c>GET /api/v1/competicion/rankings/jugadores/{licencia}</c>).</summary>
+    public async Task<IReadOnlyList<RankingDto>> RankingsDeJugadorAsync(int licencia, CancellationToken ct) =>
+        await GetAsync<List<RankingDto>>(
+            string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/rankings/jugadores/{licencia}"), ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Torneos de un jugador en un ranking, el más reciente primero
+    /// (<c>GET /api/v1/competicion/rankings/{federacion}/{tipo}/jugadores/{licencia}</c>).
+    /// </summary>
+    public async Task<IReadOnlyList<ResultadoRankingDto>> HistorialRankingAsync(int federacion, int tipo, int licencia, CancellationToken ct) =>
+        await GetAsync<List<ResultadoRankingDto>>(string.Create(CultureInfo.InvariantCulture,
+            $"api/v1/competicion/rankings/{federacion}/{tipo}/jugadores/{licencia}"), ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Estadísticas de un jugador (<c>GET /api/v1/competicion/rankings/jugadores/{licencia}/estadisticas</c>); <c>null</c>
+    /// con un 404 (el jugador no existe o la API todavía no tiene este endpoint).
+    /// </summary>
+    public Task<EstadisticasJugadorDto?> EstadisticasJugadorAsync(int licencia, CancellationToken ct) =>
+        GetONullAsync<EstadisticasJugadorDto>(string.Create(CultureInfo.InvariantCulture,
+            $"api/v1/competicion/rankings/jugadores/{licencia}/estadisticas"), ct);
+
     /// <summary>
     /// Buscador de licencias (<c>GET /api/v1/licencias</c>). Si la API rechaza la búsqueda (400: falta la federación,
     /// texto corto…), devuelve su mensaje en vez de lanzar una excepción, para enseñárselo a quien busca.
