@@ -112,6 +112,8 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
         FirmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? r?.FechaInicio, ahora);
         EquiposAbiertos = EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, ahora);
+        // «Clubes preinscritos», solo mientras sigue abierta la inscripción (la de equipos o, si no la hay, la preinscripción).
+        ClubesVisibles = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, ahora);
         Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy);
         BuscoPareja = await FEP.Web.BuscoPareja.SeccionBuscoPareja.CargarAsync(HttpContext, Ficha?.Cat, Ficha?.Estado, id, ct);
 
@@ -197,6 +199,9 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
     /// preinscripción): cada equipo lleva «Eliminar o modificar» (eliminar-equipo, con el código del equipo).
     /// </summary>
     public bool EquiposAbiertos { get; private set; }
+
+    /// <summary>Botón «Clubes preinscritos»: torneo por equipos con la inscripción aún abierta.</summary>
+    public bool ClubesVisibles { get; private set; }
 
     private static bool EquiposAbiertosHasta(DateTime? cierre, DateTime ahora) => cierre is { } c && c > ahora;
 

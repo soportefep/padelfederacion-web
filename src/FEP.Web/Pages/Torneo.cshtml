@@ -80,7 +80,7 @@ else
         {
           <a class="btn btn-line" href="@f.EnlaceWebActual">Inscritos, cuadros y resultados <span aria-hidden="true">↗</span></a>
         }
-        @if (Model.DeEquipos) {<a class="btn btn-line" href="clubes-preinscritos?torneo=@f.Id">Clubes preinscritos</a>}
+        @if (Model.ClubesVisibles) {<a class="btn btn-line" href="clubes-preinscritos?torneo=@f.Id">Clubes preinscritos</a>}
         <button type="button" class="btn btn-line" data-compartir>Compartir</button>
       </div>
     </div>

@@ -573,7 +573,7 @@ public sealed class CompeticionPaginasTests
         _ = await GetAsync(web, "/torneo?id=28854");
         var (_, seccion) = await GetAsync(web, "/torneo?id=28854&handler=inscritos&n=2");
 
-        const string certificado = "<a class=\"cdr-insc__doc\" href=\"certificado?id=2295043\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
+        const string certificado = "<a class=\"cdr-jug__btn\" href=\"certificado?id=2295043\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
         const string firmar = "href=\"firmar-autorizaciones?id=2295044\"";
         Assert.Equal(conCertificado, seccion.Contains(certificado, StringComparison.Ordinal));
         Assert.Equal(conFirmar, seccion.Contains(firmar, StringComparison.Ordinal));
@@ -583,7 +583,7 @@ public sealed class CompeticionPaginasTests
         var cerrada = !cierre.StartsWith("2026-12-31", StringComparison.Ordinal);
         Assert.Equal(cerrada, seccion.Contains("<th scope=\"col\">Autorizaciones</th>", StringComparison.Ordinal));
         Assert.Equal(cerrada, seccion.Contains("<span class=\"cdr-insc__res\"> · 1 de 2 han firmado</span>", StringComparison.Ordinal));
-        Assert.Equal(cerrada, seccion.Contains("<span class=\"cdr-jug__est cdr-jug__est--ok\">Firmadas</span>", StringComparison.Ordinal));
+        Assert.Equal(cerrada, seccion.Contains("<span class=\"cdr-jug__est cdr-jug__est--ok\">✓ Firmadas</span>", StringComparison.Ordinal));
         Assert.Equal(cerrada, seccion.Contains("<td class=\"cdr-jug__aut\" data-l=\"Autorizaciones\">—</td>", StringComparison.Ordinal));
     }
 
@@ -652,7 +652,8 @@ public sealed class CompeticionPaginasTests
 
         var (_, ficha) = await GetAsync(web, "/torneo?id=28854");
         Assert.Contains("Cargando el listado de inscritos", ficha, StringComparison.Ordinal);
-        Assert.Contains("href=\"clubes-preinscritos?torneo=28854\">Clubes preinscritos</a>", ficha, StringComparison.Ordinal);
+        // Con la inscripción cerrada, sin el botón «Clubes preinscritos».
+        Assert.DoesNotContain("clubes-preinscritos?torneo=28854", ficha, StringComparison.Ordinal);
 
         var (estado, seccion) = await GetAsync(web, "/torneo?id=28854&handler=inscritos&n=2");
         Assert.Equal(HttpStatusCode.OK, estado);
@@ -750,6 +751,8 @@ public sealed class CompeticionPaginasTests
 
         // Ya en caché: dentro de la ficha también.
         var (_, ficha) = await GetAsync(web, "/torneo?id=28855");
+        // Con la inscripción abierta, el botón «Clubes preinscritos».
+        Assert.Contains("href=\"clubes-preinscritos?torneo=28855\">Clubes preinscritos</a>", ficha, StringComparison.Ordinal);
         Assert.Contains("href=\"eliminar-equipo?equipo=741\"", ficha, StringComparison.Ordinal);
     }
 

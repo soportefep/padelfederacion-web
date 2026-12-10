@@ -899,10 +899,10 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .cdr-table__name .cdr-insc__elim{display:inline-block;margin:2px 0 0 12px}
 /* Equipos: tabla de jugadores de cada equipo (nombre, licencia, categoría, puntos con barra y autorizaciones) */
 .cdr-insc__res{font-weight:500;color:var(--text-2)}
-.cdr-jug-wrap{margin:10px 0 4px;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.cdr-jug-wrap{margin:12px 0 4px;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 16px -8px rgba(16,24,40,.12)}
 .cdr-jug{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-.cdr-table .cdr-jug thead th{background:var(--gray-bg);padding:8px 12px;text-align:left;font-size:10.5px;border-bottom:1px solid var(--line)}
-.cdr-table .cdr-jug td{padding:8px 12px;text-align:left;font-weight:400;border-bottom:1px solid var(--line);vertical-align:middle}
+.cdr-table .cdr-jug thead th{background:var(--gray-bg);padding:10px 14px;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);border-bottom:1px solid var(--line);white-space:nowrap}
+.cdr-table .cdr-jug td{padding:10px 14px;text-align:left;font-weight:400;border-bottom:1px solid var(--line);vertical-align:middle;transition:background-color .15s}
 .cdr-table .cdr-jug tbody tr:last-child td{border-bottom:0}
 .cdr-jug tbody tr:nth-child(even) td{background:#fafafa}
 .cdr-jug tbody tr:hover td{background:var(--red-soft)}
@@ -916,9 +916,13 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .cdr-table .cdr-jug .cdr-jug__pts{text-align:right;min-width:110px}
 .cdr-jug__bar{display:block;height:4px;margin-top:5px;border-radius:4px;background:var(--gray-bg);overflow:hidden}
 .cdr-jug__bar i{display:block;height:100%;border-radius:4px;background:var(--red)}
-.cdr-jug__est{display:inline-block;margin-right:8px;padding:2px 9px;border-radius:999px;background:var(--gray-chip);color:var(--text-2);font-size:11px;font-weight:700}
+.cdr-jug__acc{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cdr-jug__est{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--gray-chip);color:var(--text-2);font-size:11px;font-weight:700;white-space:nowrap}
 .cdr-jug__est--ok{background:#e7f6ec;color:#18794e}
-.cdr-jug__aut .cdr-insc__doc{margin-left:0}
+.cdr-jug__btn{display:inline-flex;align-items:center;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--text);font-size:11.5px;font-weight:700;text-decoration:none;white-space:nowrap;transition:border-color .15s,color .15s,background-color .15s}
+.cdr-jug__btn:hover,.cdr-jug__btn:focus-visible{border-color:var(--red);color:var(--red)}
+.cdr-jug__btn--firmar{border-color:var(--red);background:var(--red);color:#fff}
+.cdr-jug__btn--firmar:hover,.cdr-jug__btn--firmar:focus-visible{background:#fff;color:var(--red)}
 @media (max-width:760px){
   .cdr-jug thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .cdr-jug,.cdr-jug tbody{display:block}
