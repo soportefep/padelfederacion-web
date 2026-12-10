@@ -55,8 +55,10 @@ public sealed record CompeticionPortada(IReadOnlyList<PruebaWeb> Calendario, IRe
         IEnumerable<PruebaCalendarioDto> pruebas, IEnumerable<TorneoResumenDto> abiertos, TimeZoneInfo madrid)
     {
         var listaPruebas = pruebas.ToList();
+        // Un torneo ya empezado no tiene la inscripción abierta, aunque en SFEP su cierre esté mal (p. ej. un año de más).
+        var hoy = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, madrid));
         var cierres = abiertos
-            .Where(t => t.FinInscripcion is not null)
+            .Where(t => t.FinInscripcion is not null && (t.FechaInicio is not { } inicio || inicio > hoy))
             .GroupBy(t => t.Id)
             .ToDictionary(g => g.Key, g => g.First());
         var catDeTorneo = listaPruebas

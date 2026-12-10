@@ -936,3 +936,24 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
   .cdr-table .cdr-jug .cdr-jug__pts{text-align:left;min-width:0}
   .cdr-jug td[data-l]::before{content:attr(data-l);margin-right:6px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-2)}
 }
+/* Inscritos (parejas y equipos): tabla con sombra, filas alternas y, en parejas, cada jugador con sus iniciales */
+.cdr-table-wrap--insc{border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 16px -8px rgba(16,24,40,.12)}
+.cdr-table-wrap--insc>.cdr-table>tbody>tr>td{vertical-align:middle;transition:background-color .15s}
+.cdr-table-wrap--insc>.cdr-table>tbody>tr:nth-child(even)>td{background:#fafafa}
+.cdr-table-wrap--insc>.cdr-table>tbody>tr:hover>td{background:var(--red-soft)}
+.cdr-par__j{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:3px 0}
+.cdr-par__j .cdr-jug__av{margin-right:0}
+.cdr-par__nom{flex:1 1 180px;min-width:0;line-height:1.25}
+.cdr-par__nom .cdr-insc__j small{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--gray-chip);font-size:10.5px;font-weight:700;color:var(--text-3)}
+.cdr-par__fed{display:block;font-size:12px;font-weight:500;color:var(--text-2)}
+.cdr-table .cdr-par__j .cdr-jug__acc{font-weight:400}
+.cdr-table td.cdr-par__pts,.cdr-table th.cdr-par__pts{text-align:right;min-width:110px}
+.cdr-par__pts .cdr-table__pts{font-size:15px}
+.cdr-par .cdr-insc__elim{margin:6px 0 2px 40px}
+@media (max-width:640px){
+  .cdr-table td.cdr-par__pts,.cdr-table th.cdr-par__pts{min-width:64px}
+  .cdr-par .cdr-jug__bar{display:none}
+  .cdr-par__j .cdr-jug__av{width:26px;height:26px;font-size:10px}
+  .cdr-par__j .cdr-jug__acc{flex-basis:100%;padding-left:36px}
+  .cdr-par .cdr-insc__elim{margin-left:36px}
+}

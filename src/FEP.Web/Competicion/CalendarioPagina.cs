@@ -112,7 +112,7 @@ public sealed record CalendarioPagina(
                 var (nombre, cancelado) = Formato.SinCancelado(p.Campeonato);
                 cancelado |= torneo is not null && Formato.SinCancelado(torneo.Nombre).Cancelado;
                 var estado = cancelado ? "cancelado" : fin < hoy ? "finalizada" : p.FechaInicio <= hoy ? "en-juego" : "proxima";
-                var abierta = !cancelado && torneo?.FinInscripcion is { } c && c > ahora;
+                var abierta = !cancelado && Formato.InscripcionAbierta(torneo?.FinInscripcion, p.FechaInicio, ahora);
                 var fila = new PruebaFila(
                     p.Id, nombre, Portada.CompeticionPortada.CatDeGrupos(p.Grupos) ?? "otr",
                     string.IsNullOrWhiteSpace(p.Categoria) ? null : p.Categoria.Trim(),

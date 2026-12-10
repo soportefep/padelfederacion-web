@@ -11,6 +11,13 @@ internal static partial class Formato
 {
     internal static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
 
+    /// <summary>
+    /// Si la inscripción sigue abierta: antes de su cierre y, como mucho, hasta la víspera del primer día del torneo. Así un
+    /// torneo ya empezado o jugado nunca sale abierto aunque en SFEP su fecha de cierre esté mal (p. ej. un año de más).
+    /// </summary>
+    internal static bool InscripcionAbierta(DateTime? cierre, DateOnly? inicio, DateTime ahora) =>
+        cierre is { } c && c > ahora && (inicio is not { } i || DateOnly.FromDateTime(ahora) < i);
+
     private const string WebActual = "https://www.padelfederacion.es/";
 
     internal static readonly string[] MesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];

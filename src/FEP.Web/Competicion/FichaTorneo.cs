@@ -49,7 +49,7 @@ public sealed record FichaTorneo(
     internal static FichaTorneo DesdeDetalle(TorneoDetalleDto t, IReadOnlyList<string>? grupos, DateTime ahoraMadrid)
     {
         var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
-        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid && !Formato.SinCancelado(t.Nombre).Cancelado;
+        var abierta = Formato.InscripcionAbierta(t.FinInscripcion, inicio, ahoraMadrid) && !Formato.SinCancelado(t.Nombre).Cancelado;
         var tipo = t.Tipo?.Trim().ToUpperInvariant();
         return new FichaTorneo(
             t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(tipo), Formato.CatDeTorneo(t.Modalidad, grupos),
@@ -73,7 +73,7 @@ public sealed record FichaTorneo(
     internal static FichaTorneo DesdeResumen(TorneoResumenDto t, DateTime ahoraMadrid)
     {
         var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
-        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid && !Formato.SinCancelado(t.Nombre).Cancelado;
+        var abierta = Formato.InscripcionAbierta(t.FinInscripcion, inicio, ahoraMadrid) && !Formato.SinCancelado(t.Nombre).Cancelado;
         return new FichaTorneo(
             t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(t.Tipo?.Trim().ToUpperInvariant()),
             Formato.CatDeTorneo(t.Modalidad, t.Grupos), Formato.FechasLargas(inicio, fin), Bloque(inicio, fin).Dias, Bloque(inicio, fin).Mes,

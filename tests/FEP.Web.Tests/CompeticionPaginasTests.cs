@@ -490,7 +490,7 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("</svg>dom 13 dic · 11:30 · Club de prueba · Pista 2</span>", html, StringComparison.Ordinal);
         Assert.Contains("id=\"inscritos\"", html, StringComparison.Ordinal);
         Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba<small>Rk 12</small></span>", html, StringComparison.Ordinal);
-        Assert.Contains("<span>Madrid</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<small class=\"cdr-par__fed\">Madrid</small>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("se consultan, de momento, en la web actual", html, StringComparison.Ordinal);
     }
 
@@ -617,7 +617,7 @@ public sealed class CompeticionPaginasTests
         _ = await GetAsync(web, "/torneo?id=31321");
         var (_, seccion) = await GetAsync(web, "/torneo?id=31321&handler=inscritos&n=2");
 
-        const string certificado = "<a class=\"cdr-insc__doc\" href=\"certificado?pareja=555&amp;torneo=31321\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
+        const string certificado = "<a class=\"cdr-jug__btn\" href=\"certificado?pareja=555&amp;torneo=31321\" aria-label=\"Certificado de participación de Ana Firmada\">Certificado</a>";
         const string firmar = "href=\"firmar-autorizaciones?pareja=555&amp;torneo=31321\" aria-label=\"Firmar las autorizaciones de Luis Sinfirmar\"";
         Assert.Equal(conCertificado, seccion.Contains(certificado, StringComparison.Ordinal));
         Assert.Equal(conFirmar, seccion.Contains(firmar, StringComparison.Ordinal));
@@ -795,7 +795,7 @@ public sealed class CompeticionPaginasTests
         var (_, despues) = await GetAsync(web, "/torneo?id=31320");
         Assert.DoesNotContain("Cargando el listado de inscritos", despues, StringComparison.Ordinal);
         Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba<small>Rk 12</small></span>", despues, StringComparison.Ordinal);
-        Assert.Contains("<span>Madrid</span>", despues, StringComparison.Ordinal);
+        Assert.Contains("<small class=\"cdr-par__fed\">Madrid</small>", despues, StringComparison.Ordinal);
         Assert.Contains("data-f-cat=\"alevin-f\" aria-pressed=\"false\">Alevín femenina<span class=\"n\">1</span>", despues, StringComparison.Ordinal);
     }
 

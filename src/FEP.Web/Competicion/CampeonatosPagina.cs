@@ -45,7 +45,7 @@ public sealed record CampeonatosPagina(
                 var inicio = t.FechaInicio!.Value;
                 var fin = t.FechaFin is { } f && f >= inicio ? f : inicio;
                 var (dias, mes) = Formato.Bloque(inicio, fin);
-                var abierta = t.FinInscripcion is { } c && c > ahoraMadrid;
+                var abierta = Formato.InscripcionAbierta(t.FinInscripcion, inicio, ahoraMadrid);
                 var tipo = t.Tipo?.Trim().ToUpperInvariant();
                 var (nombre, cancelado) = Formato.SinCancelado(t.Nombre);
                 abierta &= !cancelado;
