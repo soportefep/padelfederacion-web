@@ -729,7 +729,7 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
-    public async Task Con_la_inscripcion_de_equipos_abierta_cada_equipo_se_puede_eliminar_o_modificar()
+    public async Task Con_la_inscripcion_de_equipos_abierta_el_listado_no_es_publico_y_sale_que_deseas_hacer()
     {
         var api = ConCompeticion()
             .Responde("/api/v1/competicion/torneos/28855", """
@@ -746,14 +746,24 @@ public sealed class CompeticionPaginasTests
                 """);
         using var web = new FabricaWeb(api);
 
+        // Aunque la API (una versión anterior) mande los equipos, con la inscripción abierta no se enseñan.
         var (_, seccion) = await GetAsync(web, "/torneo?id=28855&handler=inscritos&n=2");
-        Assert.Contains("href=\"eliminar-equipo?equipo=741\" aria-label=\"Eliminar o modificar el equipo Club Ejemplo - Equipo 2\">Eliminar o modificar</a>", seccion, StringComparison.Ordinal);
+        Assert.DoesNotContain("Club Ejemplo - Equipo 2", seccion, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-insc-q", seccion, StringComparison.Ordinal);
+        Assert.Contains("¿Qué deseas hacer?", seccion, StringComparison.Ordinal);
+        Assert.Contains("href=\"equipos-club?torneo=28855\"", seccion, StringComparison.Ordinal);
+        Assert.Contains("href=\"clubes-preinscritos?torneo=28855\"", seccion, StringComparison.Ordinal);
+
+        // Ni en Excel.
+        var (excel, _) = await GetAsync(web, "/torneo?handler=excel&id=28855");
+        Assert.Equal(HttpStatusCode.NotFound, excel);
 
         // Ya en caché: dentro de la ficha también.
         var (_, ficha) = await GetAsync(web, "/torneo?id=28855");
         // Con la inscripción abierta, el botón «Clubes preinscritos».
         Assert.Contains("href=\"clubes-preinscritos?torneo=28855\">Clubes preinscritos</a>", ficha, StringComparison.Ordinal);
-        Assert.Contains("href=\"eliminar-equipo?equipo=741\"", ficha, StringComparison.Ordinal);
+        Assert.DoesNotContain("Club Ejemplo - Equipo 2", ficha, StringComparison.Ordinal);
+        Assert.Contains("href=\"equipos-club?torneo=28855\"", ficha, StringComparison.Ordinal);
     }
 
     [Fact]

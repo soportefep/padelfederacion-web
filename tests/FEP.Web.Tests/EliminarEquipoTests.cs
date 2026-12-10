@@ -47,7 +47,9 @@ public sealed partial class EliminarEquipoTests
         Assert.Equal(HttpStatusCode.OK, estado);
         Assert.Contains("Club Ejemplo - Equipo 2", html, StringComparison.Ordinal);
         Assert.Contains("CAPITAN PRUEBA", html, StringComparison.Ordinal);
-        Assert.Contains("ROSA PRUEBA, LUIS PRUEBA", html, StringComparison.Ordinal);
+        Assert.Contains("<span>ROSA PRUEBA</span>", html, StringComparison.Ordinal);   // un jugador/a por fila
+        Assert.Contains("<span>LUIS PRUEBA</span>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"modificar-equipo?equipo=741\"", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Codigo\"", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Confirmo\"", html, StringComparison.Ordinal);
         Assert.Contains("action=\"eliminar-equipo?equipo=741\"", html, StringComparison.Ordinal);

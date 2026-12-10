@@ -99,8 +99,8 @@ public sealed partial class ModificarEquipoTests
         Assert.Contains("name=\"Tecnicos\" value=\"700001\"", html, StringComparison.Ordinal);
         Assert.Contains("TECNICO PRUEBA", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Jugadores\" value=\"100001\"", html, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"meq-jug__nom\">ROSA PRUEBA</span>", html, StringComparison.Ordinal);
-        Assert.Contains("<small class=\"meq-chip\">CAT40</small><small class=\"meq-chip meq-chip--pts\">120 pts</small>", html, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"meq-jug__nom\">ROSA PRUEBA</b>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"meq-chip\">CAT40</span></td>", html, StringComparison.Ordinal);
         Assert.Equal(6, Regex.Matches(html, "name=\"Jugadores\"").Count);   // el máximo del torneo
         Assert.Equal(5, Regex.Matches(html, "name=\"Tecnicos\"").Count);
         Assert.Contains("<dd><b>2</b> de 6", html, StringComparison.Ordinal);
@@ -121,9 +121,9 @@ public sealed partial class ModificarEquipoTests
         Assert.Contains("\"tecnicos\":[700001]", post.Cuerpo, StringComparison.Ordinal);
         Assert.Contains("\"licenciaCapitan\":500001", post.Cuerpo, StringComparison.Ordinal);
         Assert.Contains("no se han guardado los cambios", html, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"meq-jug__nom\">PEPE NUEVO</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"meq-jug__nom\">PEPE NUEVO</b>", html, StringComparison.Ordinal);
         Assert.Contains("<span class=\"meq-mal\">Club Competición distinto</span>", html, StringComparison.Ordinal);
-        Assert.Contains("meq-jug--mal", html, StringComparison.Ordinal);
+        Assert.Contains("meq-fila--mal", html, StringComparison.Ordinal);
         Assert.Contains("al menos 3 jugadores/as", html, StringComparison.Ordinal);
     }
 

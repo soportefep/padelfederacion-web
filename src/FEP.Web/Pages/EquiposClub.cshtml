@@ -1,0 +1,93 @@
+@page "/equipos-club"
+@model FEP.Web.Pages.EquiposClubModel
+@{
+    ViewData["Title"] = "Equipos de mi club · FEP";
+    ViewData["Descripcion"] = "Zona del club en un torneo por equipos de la Federación Española de Pádel: con la clave de la preinscripción, los equipos inscritos del club.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-club">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Equipos de mi club</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-club"><span>Equipos</span><b>de mi club</b></h1>
+    <p class="cp-lead">Mientras la inscripción está abierta, el listado de equipos no es público: cada club ve los suyos con la clave que le mandamos al preinscribirse.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (Model.Torneo is not > 0)
+{
+  <div class="cp-error" role="alert">
+    <h2>Falta el torneo</h2>
+    <p>Entra desde «Equipos de mi club» en la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (d is null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-club-clave">
+    <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+      <span class="feq-opcion__ico" aria-hidden="true">🔑</span>
+      <h3 id="h-club-clave">Escribe la clave del club para este torneo</h3>
+      <p>Es la clave que mandamos al responsable del club al hacer la preinscripción. Con ella verás solo los equipos de tu club.</p>
+      @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+      <div class="feq-codigo__fila">
+        <label class="feq-campo"><span>Clave del club</span><input name="Clave" value="@Model.Clave" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <button class="btn btn-red" type="submit">Ver mis equipos</button>
+      </div>
+    </form>
+    <p><a class="feq-volver" href="torneo?id=@Model.Torneo">← Volver al torneo</a></p>
+  </section>
+}
+else
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-club-equipos">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">@string.Concat(d.Club.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])))</span>
+      <div>
+        <span class="feq__torneo">@d.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-club-equipos">@d.Club</h2>
+        <p class="eqc-cab__resumen"><b>@d.Equipos.Count</b> @(d.Equipos.Count == 1 ? "equipo inscrito" : "equipos inscritos")@if (d.FinInscripcion is { } fin) {<text> · @(d.Abierta ? "se pueden cambiar hasta el" : "la inscripción cerró el") <b>@fin.ToString("d 'de' MMMM 'a las' HH:mm", es)</b></text>}</p>
+      </div>
+    </header>
+
+    @if (d.Equipos.Count == 0)
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Tu club todavía no tiene equipos inscritos en este torneo.</p>
+    }
+    else
+    {
+      <p class="feq-ayuda">Para modificar o eliminar un equipo hace falta su código, el que mandamos por email al responsable del club y al capitán/a al crearlo.</p>
+      @foreach (var e in d.Equipos)
+      {
+        <div class="eqc-equipo">
+          @await Html.PartialAsync("_FichaEquipo", Model.Ficha(e))
+          @if (e.SePuedeCambiar)
+          {
+            <p class="eqc-acciones">
+              <a class="btn btn-red btn-sm" href="modificar-equipo?equipo=@e.Id">Modificar</a>
+              <a class="btn btn-line btn-sm" href="eliminar-equipo?equipo=@e.Id">Eliminar</a>
+            </p>
+          }
+        </div>
+      }
+    }
+    <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
+  </section>
+}
+</div>
+</div>
+</main>

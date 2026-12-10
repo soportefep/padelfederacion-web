@@ -5,8 +5,6 @@
     ViewData["Descripcion"] = "Eliminar o modificar un equipo inscrito en un torneo por equipos de la Federación Española de Pádel, hasta el cierre de la inscripción.";
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
-    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
-    var cierre = d?.FinInscripcion?.ToString("d 'de' MMMM 'a las' HH:mm", es);
 }
 @section Scripts {
 <meta name="robots" content="noindex">
@@ -55,44 +53,43 @@ else if (d is null)
 }
 else
 {
-  <section class="cp-sec" aria-labelledby="h-elim-i">
-    <h2 class="cp-h" id="h-elim-i">@d.Torneo</h2>
-    <div class="bp-ficha">
-      <p>Equipo: <strong>@d.Nombre</strong>@if (d.Genero is { } g) {<text> · @g</text>}</p>
-      @if (d.Capitan is { } cap) {<p>Capitán/a: <strong>@cap</strong></p>}
-      @if (d.Jugadores.Count > 0) {<p>Jugadores: @string.Join(", ", d.Jugadores)</p>}
-      @if (cierre is not null) {<p>La inscripción de los equipos @(d.Abierta ? "cierra" : "cerró") el @cierre.</p>}
-    </div>
+  <section class="cp-sec feq-pag" aria-label="Equipo inscrito">
+    @await Html.PartialAsync("_FichaEquipo", d)
 
     @if (!d.SePuedeEliminar)
     {
-      <p class="bus-aviso" role="status">Los equipos de la Copa no se eliminan desde la web. Ponte en contacto con la federación.</p>
+      <p class="meq-msg meq-msg--aviso" role="status">Los equipos de la Copa no se eliminan desde la web. Ponte en contacto con la federación.</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
     }
     else if (!d.Abierta)
     {
-      <p class="bus-aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede eliminar desde la web. Ponte en contacto con la federación.</p>
+      <p class="meq-msg meq-msg--aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede eliminar desde la web. Ponte en contacto con la federación.</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
     }
     else
     {
-      @if (Model.Error is { } error)
-      {
-        <p class="bus-aviso" role="alert">@error</p>
-      }
-      <p class="meq-otra"><span>¿Quieres cambiar el capitán/a, el contacto, los técnicos/as o los jugadores/as?</span> <a class="btn btn-line btn-sm" href="modificar-equipo?equipo=@d.Id">Modificar el equipo</a></p>
-      <form class="firma-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
-        <input type="hidden" name="Torneo" value="@d.IdTorneo">
-        <fieldset class="firma-bloque">
-          <legend>Código del equipo</legend>
-          <p class="cp-nota">Es el código que mandamos por email al responsable del club y al capitán/a al crear el equipo. Solo sirve el de este equipo.</p>
-          <div class="bus-form bp-form">
-            <label><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-          </div>
-        </fieldset>
-        <label class="firma-check"><input type="checkbox" name="Confirmo" value="true" required> Quiero eliminar este equipo y sus jugadores de la inscripción.</label>
-        <div><button class="btn btn-red" type="submit">Eliminar el equipo</button></div>
-      </form>
+      <h2 class="feq-que">¿Qué quieres hacer con el equipo?</h2>
+      <div class="feq-opciones">
+        <div class="feq-opcion">
+          <span class="feq-opcion__ico" aria-hidden="true">✎</span>
+          <h3>Modificar el equipo</h3>
+          <p>Cambiar el capitán/a, el contacto, los técnicos/as o los jugadores/as. Los que siguen conservan sus puntos y sus autorizaciones firmadas.</p>
+          <a class="btn btn-red" href="modificar-equipo?equipo=@d.Id">Modificar el equipo</a>
+        </div>
+
+        <form class="feq-opcion feq-opcion--peligro" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+          <input type="hidden" name="Torneo" value="@d.IdTorneo">
+          <span class="feq-opcion__ico" aria-hidden="true">✕</span>
+          <h3>Eliminar el equipo</h3>
+          <p>Se borran el equipo y sus jugadores/as de la inscripción. No se puede deshacer.</p>
+          @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+          <label class="feq-campo"><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          <p class="feq-ayuda">Es el código que mandamos por email al responsable del club y al capitán/a al crear el equipo.</p>
+          <label class="firma-check"><input type="checkbox" name="Confirmo" value="true" required> Quiero eliminar este equipo y sus jugadores de la inscripción.</label>
+          <button class="btn btn-line feq-borrar" type="submit">Eliminar el equipo</button>
+        </form>
+      </div>
+      <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
     }
   </section>
 }

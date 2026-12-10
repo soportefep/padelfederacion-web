@@ -180,6 +180,12 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
         var (torneo, _) = await contenido.TorneoAsync(id, ct);
         var resumen = torneo is null ? await contenido.BuscarResumenAsync(id, ct) : null;
+        // Los equipos no son públicos hasta el cierre de su inscripción (cada club ve los suyos en equipos-club).
+        if (EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime))
+        {
+            return NotFound();
+        }
+
         var datos = EsDeEquipos(torneo?.Tipo ?? resumen?.Tipo)
             ? DatosTorneo.Construir(null, null, (await contenido.EquiposAsync(id, ct)).Valor)
             : DatosTorneo.Construir((await contenido.InscritosAsync(id, ct)).Valor, null);
@@ -196,7 +202,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
     /// <summary>
     /// Torneo por equipos con el plazo de inscripción de los equipos abierto (<c>FechaInscripcion</c>, después de la
-    /// preinscripción): cada equipo lleva «Eliminar o modificar» (eliminar-equipo, con el código del equipo).
+    /// preinscripción): el listado de equipos no es público (sale «¿Qué deseas hacer?» y cada club ve los suyos en equipos-club).
     /// </summary>
     public bool EquiposAbiertos { get; private set; }
 

@@ -1,0 +1,58 @@
+@model FEP.Web.Certificados.InscripcionEquipoWeb
+@* Ficha de un equipo inscrito (lo que se ve sin código): club, torneo, estado de la inscripción, capitán/a y jugadores/as
+   uno debajo de otro. La usan «Eliminar un equipo» y «Modificar un equipo». *@
+@{
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    static string Iniciales(string n) => string.Concat(n.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    var cierre = Model.FinInscripcion?.ToString("d 'de' MMMM 'a las' HH:mm", es);
+    var inicio = Model.FechaInicio?.ToString("d 'de' MMMM 'de' yyyy", es);
+    var genero = Model.Genero?.Trim();
+    var claseGenero = genero is null ? "" : genero.StartsWith('F') ? " feq-chip--f" : " feq-chip--m";
+}
+<article class="feq" aria-labelledby="h-feq-@Model.Id">
+  <header class="feq__cab">
+    <span class="feq__escudo" aria-hidden="true">@Iniciales(Model.Nombre)</span>
+    <div class="feq__tit">
+      <span class="feq__torneo">@Model.Torneo</span>
+      <h2 class="feq__nombre" id="h-feq-@Model.Id">@Model.Nombre</h2>
+      <p class="feq__chips">
+        @if (genero is not null) {<span class="feq-chip@(claseGenero)">@genero</span>}
+        <span class="feq-chip @(Model.Abierta ? "feq-chip--ok" : "feq-chip--cerrada")">@(Model.Abierta ? "Inscripción abierta" : "Inscripción cerrada")</span>
+        <span class="feq-chip">Equipo nº @Model.Id.ToString(inv)</span>
+      </p>
+    </div>
+  </header>
+
+  <dl class="feq__datos">
+    <div class="feq__dato feq__dato--cap">
+      <dt>Capitán/a</dt>
+      <dd>@if (Model.Capitan is { } cap) {<span class="cdr-jug__av" aria-hidden="true">@Iniciales(cap)</span><b>@cap</b>} else {<span class="feq__nada">Sin capitán/a</span>}</dd>
+    </div>
+    <div class="feq__dato"><dt>Jugadores/as</dt><dd><b class="feq__num">@Model.Jugadores.Count</b></dd></div>
+    @if (cierre is not null) {<div class="feq__dato"><dt>@(Model.Abierta ? "Se puede cambiar hasta el" : "La inscripción cerró el")</dt><dd><b>@cierre</b></dd></div>}
+    @if (inicio is not null) {<div class="feq__dato"><dt>Empieza el torneo</dt><dd><b>@inicio</b></dd></div>}
+  </dl>
+
+  @if (Model.Jugadores.Count > 0)
+  {
+    <table class="feq__tabla">
+      <caption class="sr">Jugadores/as del equipo</caption>
+      <thead><tr><th scope="col">Nº</th><th scope="col">Jugador/a</th></tr></thead>
+      <tbody>
+        @for (var i = 0; i < Model.Jugadores.Count; i++)
+        {
+          var j = Model.Jugadores[i];
+          <tr>
+            <td class="feq__n">@(i + 1)</td>
+            <td><span class="feq__jug"><span class="cdr-jug__av" aria-hidden="true">@Iniciales(j)</span><span>@j</span>@if (string.Equals(j, Model.Capitan, StringComparison.OrdinalIgnoreCase)) {<span class="feq-chip feq-chip--cap">Capitán/a</span>}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  else
+  {
+    <p class="feq__vacio">El equipo todavía no tiene jugadores/as.</p>
+  }
+</article>

@@ -10,7 +10,10 @@
     var grupos = d.Equipos is not null
         ? d.Equipos.Where(c => c.Equipos.Count > 0).Select(c => (c.Clave, c.Nombre, N: c.Equipos.Count)).ToList()
         : (d.Inscritos ?? []).Where(c => c.Parejas.Count > 0).Select(c => (c.Clave, c.Nombre, N: c.Parejas.Count)).ToList();
-    var conListado = !Model.Pendiente && d.TotalInscritos > 0;
+    // Torneo por equipos con la inscripción de equipos abierta: el listado no es público hasta el cierre (cada club ve los
+    // suyos en equipos-club, con la clave de su preinscripción). En su lugar, «¿Qué deseas hacer?».
+    var equiposOcultos = Model.EquiposAbiertos && !Model.Pendiente;
+    var conListado = !equiposOcultos && !Model.Pendiente && d.TotalInscritos > 0;
     var porEquipos = d.Equipos is not null;
     IEnumerable<T> Orden<T>(IEnumerable<T> filas, Func<T, decimal?> puntos, Func<T, int> orden) =>
         Model.PorPuntos ? filas.OrderByDescending(x => puntos(x) ?? 0).ThenBy(orden) : filas;
@@ -51,7 +54,28 @@
     </div>
     <p class="cp-empty" data-insc-vacio hidden>@(porEquipos ? "Ningún equipo" : "Ninguna pareja") con esta búsqueda.</p>
   }
-  @if (Model.Pendiente)
+  @if (equiposOcultos)
+  {
+    <div class="eqh-zona">
+    <p class="eqh-aviso" role="note"><span aria-hidden="true">🔒</span> El listado de equipos inscritos se publicará cuando cierre la inscripción. Hasta entonces, cada club ve sus equipos con su clave.</p>
+    <h3 class="eqh-tit">¿Qué deseas hacer?</h3>
+    <ol class="eqh">
+      <li class="eqh__paso">
+        <a class="eqh__enl" href="@Model.WebActual"><span class="eqh__n">1</span><span class="eqh__txt"><b>Preinscribir el club <span aria-hidden="true">↗</span></b><small>Es el primer paso: el pago de la inscripción. Recibirás la clave del club para crear los equipos.</small></span></a>
+      </li>
+      <li class="eqh__paso">
+        <a class="eqh__enl" href="clubes-preinscritos?torneo=@Model.IdTorneo"><span class="eqh__n">2</span><span class="eqh__txt"><b>Ver los clubes preinscritos</b><small>Comprueba que tu club ya está y si le hemos mandado la clave.</small></span></a>
+      </li>
+      <li class="eqh__paso">
+        <a class="eqh__enl" href="@Model.WebActual"><span class="eqh__n">3</span><span class="eqh__txt"><b>Crear un equipo nuevo <span aria-hidden="true">↗</span></b><small>Con la clave del club puedes crear los equipos.</small></span></a>
+      </li>
+      <li class="eqh__paso eqh__paso--club">
+        <a class="eqh__enl" href="equipos-club?torneo=@Model.IdTorneo"><span class="eqh__n">4</span><span class="eqh__txt"><b>Ver, modificar o eliminar los equipos de mi club</b><small>Con la clave del club ves tus equipos. Para modificar o eliminar uno hace falta su código, el que mandamos al responsable del club y al capitán/a.</small></span></a>
+      </li>
+    </ol>
+    </div>
+  }
+  else if (Model.Pendiente)
   {
     <p class="cp-texto cdr-cargando"><span class="cdr-cargando__i" aria-hidden="true"></span>Cargando el listado de inscritos…</p>
     <noscript><p class="cp-texto"><a href="@Model.WebActual">Ver los inscritos en la web actual ↗</a></p></noscript>
@@ -86,7 +110,7 @@
                 <td class="cdr-table__name">
                   @* Con la inscripción de equipos abierta, «Eliminar o modificar» el equipo (eliminar-equipo, con el código del equipo;
                      antes Camp_Equipos_Modificar.asp + Camp_Equipos_ModificarEquipo.asp). *@
-                  <span class="cdr-insc__j">@e.Nombre@if (e.Club is { } club && !e.Nombre.Contains(club, StringComparison.OrdinalIgnoreCase)) {<small>@club</small>}@if (Model.EquiposAbiertos && e.Id is { } idEq) {<a class="cdr-insc__doc cdr-insc__doc--firmar cdr-insc__elim" href="eliminar-equipo?equipo=@idEq.ToString(inv)" aria-label="Eliminar o modificar el equipo @e.Nombre">Eliminar o modificar</a>}</span>
+                  <span class="cdr-insc__j">@e.Nombre@if (e.Club is { } club && !e.Nombre.Contains(club, StringComparison.OrdinalIgnoreCase)) {<small>@club</small>}</span>
                   @if (e.Jugadores.Count > 0)
                   {
                     var conLic = e.Jugadores.Any(j => j.Licencia is not null);

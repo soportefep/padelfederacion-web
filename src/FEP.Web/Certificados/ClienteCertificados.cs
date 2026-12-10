@@ -36,6 +36,13 @@ public sealed record InscripcionEquipoWeb(
     int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, string Nombre,
     string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeEliminar);
 
+/// <summary>Los equipos de un club en un torneo, con la clave de su preinscripción (<c>EquiposClubDto</c> de FEP.Api).</summary>
+public sealed record EquiposClubWeb(
+    int IdTorneo, string Torneo, string Club, DateTime? FinInscripcion, bool Abierta, IReadOnlyList<EquipoClubWeb> Equipos);
+
+/// <summary>Un equipo del club (<c>EquipoClubDto</c>).</summary>
+public sealed record EquipoClubWeb(int Id, string Nombre, string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeCambiar);
+
 /// <summary>
 /// Equipo con sus datos para modificarlo (<c>EquipoEdicionDto</c> de FEP.Api). Solo llega con el código del equipo: lleva el
 /// teléfono y el email de contacto, que nunca se guardan en la web.
@@ -175,6 +182,11 @@ public sealed class ClienteCertificados(HttpClient http)
         int id, ModificarEquipoWeb cambios, string ip, CancellationToken ct) =>
         PedirAsync<ResultadoModificacionWeb>(RutaEquipo(id) + "/modificar", JsonContent.Create(cambios, options: Json), ip, ct,
             "Ahora mismo no se puede modificar el equipo.");
+
+    /// <summary>Con la clave de la preinscripción, los equipos de ese club en el torneo, o por qué no. Lanza si la API no responde.</summary>
+    public Task<(EquiposClubWeb? Datos, FalloCertificado? Fallo)> EquiposClubAsync(int idTorneo, string? clave, string ip, CancellationToken ct) =>
+        PedirAsync<EquiposClubWeb>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{idTorneo}/club"),
+            JsonContent.Create(new { clave }, options: Json), ip, ct, "Ahora mismo no se pueden ver los equipos del club.");
 
     /// <summary>Clubes preinscritos de un torneo por equipos; <c>null</c> si no existe o no es visible. Lanza si la API falla.</summary>
     public async Task<ClubesPreinscritosWeb?> ClubesPreinscritosAsync(int idTorneo, CancellationToken ct)
