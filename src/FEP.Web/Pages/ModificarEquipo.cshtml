@@ -1,0 +1,228 @@
+@page "/modificar-equipo"
+@model FEP.Web.Pages.ModificarEquipoModel
+@{
+    ViewData["Title"] = "Modificar un equipo · FEP";
+    ViewData["Descripcion"] = "Modificar un equipo inscrito en un torneo por equipos de la Federación Española de Pádel, hasta el cierre de la inscripción.";
+    ViewData["ClaseBody"] = "page-cp";
+    var e = Model.Edicion;
+    var r = Model.Resultado;
+    var resumen = Model.Resumen;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var cierre = (e?.FinInscripcion ?? resumen?.FinInscripcion)?.ToString("d 'de' MMMM 'a las' HH:mm", es);
+    var idTorneo = e?.IdTorneo ?? resumen?.IdTorneo;
+    var torneo = e?.Torneo ?? resumen?.Torneo;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-meq">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (idTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@idTorneo">@torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Modificar un equipo</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-meq"><span>Modificar</span><b>un equipo</b></h1>
+    <p class="cp-lead">Hasta el cierre de la inscripción, con el código del equipo se puede cambiar el capitán/a, el contacto, los técnicos/as y los jugadores/as. Cada licencia se comprueba antes de guardar.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (r is { Guardado: true } && e is not null)
+{
+  <section class="cp-sec" aria-labelledby="h-meq-ok">
+    <h2 class="cp-h" id="h-meq-ok">Cambios guardados</h2>
+    <p class="bp-ok" role="status">Se han guardado los cambios del equipo <strong>@e.Nombre</strong>.@if (r.CorreoEnviado) {<text> Hemos mandado el resguardo a @Model.Email.</text>}</p>
+    @foreach (var aviso in r.Avisos) {<p class="bus-aviso" role="status">@aviso</p>}
+    <p class="cp-nota">Jugadores/as del equipo: @r.Jugadores.Count.</p>
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@e.IdTorneo">Volver al torneo</a> <a class="btn btn-line btn-sm" href="@Model.EnlacePagina">Seguir modificando</a></p>
+  </section>
+}
+else if (Model.Equipo is not > 0 || (e is null && resumen is null && !Model.ApiCaida))
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.Equipo is > 0 ? "No encontramos el equipo" : "Falta el equipo")</h2>
+    <p>Entra desde el enlace «Eliminar o modificar» que aparece junto al equipo en los inscritos de la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (e is null && resumen is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>@(Model.Error ?? "Ahora mismo no se puede modificar el equipo. Prueba en unos minutos.")</p>
+  </div>
+}
+else if (e is null)
+{
+  <section class="cp-sec" aria-labelledby="h-meq-c">
+    <h2 class="cp-h" id="h-meq-c">@resumen!.Torneo</h2>
+    <div class="bp-ficha">
+      <p>Equipo: <strong>@resumen.Nombre</strong>@if (resumen.Genero is { } g) {<text> · @g</text>}</p>
+      @if (cierre is not null) {<p>La inscripción de los equipos @(resumen.Abierta ? "cierra" : "cerró") el @cierre.</p>}
+    </div>
+    @if (!resumen.SePuedeEliminar)
+    {
+      <p class="bus-aviso" role="status">Los equipos de la Copa no se modifican desde la web. Ponte en contacto con la federación.</p>
+    }
+    else if (!resumen.Abierta)
+    {
+      <p class="bus-aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede modificar desde la web. Ponte en contacto con la federación.</p>
+    }
+    else
+    {
+      @if (Model.Error is { } error) {<p class="bus-aviso" role="alert">@error</p>}
+      <form class="firma-form" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
+        <fieldset class="firma-bloque">
+          <legend>Código del equipo</legend>
+          <p class="cp-nota">Es el código que mandamos por email al responsable del club y al capitán/a al crear el equipo. Solo sirve el de este equipo.</p>
+          <div class="bus-form bp-form">
+            <label><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          </div>
+        </fieldset>
+        <div><button class="btn btn-red" type="submit">Ver y modificar el equipo</button></div>
+      </form>
+    }
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@resumen.IdTorneo">Volver al torneo</a> <a class="btn btn-line btn-sm" href="eliminar-equipo?equipo=@resumen.Id">Eliminar el equipo</a></p>
+  </section>
+}
+else
+{
+  var jugadoresAhora = Model.Jugadores.Count(j => !string.IsNullOrWhiteSpace(j));
+  var tecnicosAhora = Model.Tecnicos.Count(t => !string.IsNullOrWhiteSpace(t));
+  var maxJug = Model.FilasJugadores;
+  var conErrores = Model.ErroresFormulario.Count > 0 || r is { Valido: false };
+  <section class="cp-sec meq" aria-labelledby="h-meq-f">
+    <header class="meq-cab">
+      <div>
+        <h2 class="cp-h" id="h-meq-f">@e.Nombre</h2>
+        <p class="meq-cab__t">@e.Torneo@if (e.Genero is { } g) {<text> · @g</text>}</p>
+      </div>
+      <dl class="meq-datos">
+        <div class="meq-dato meq-dato--bar"><dt>Jugadores/as</dt><dd><b>@jugadoresAhora</b>@if (e.MaxJugadores is { } ma) {<text> de @ma</text>}<span class="meq-bar" aria-hidden="true"><i style="width:@(Math.Min(100, jugadoresAhora * 100 / Math.Max(1, maxJug)))%"></i>@if (e.MinJugadores is { } mi && maxJug > 0) {<em style="left:@(Math.Min(100, mi * 100 / maxJug))%" title="Mínimo @mi"></em>}</span></dd></div>
+        @if (e.MinJugadores is { } min) {<div class="meq-dato"><dt>Mínimo</dt><dd><b>@min</b></dd></div>}
+        <div class="meq-dato"><dt>Técnicos/as</dt><dd><b>@tecnicosAhora</b> de 5</dd></div>
+        @if (cierre is not null) {<div class="meq-dato meq-dato--cierre"><dt>Hasta el</dt><dd>@cierre</dd></div>}
+      </dl>
+    </header>
+
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+    @if (conErrores)
+    {
+      <div class="meq-msg meq-msg--mal" role="alert">
+        <p><strong>Revisa los datos: no se han guardado los cambios.</strong></p>
+        @{ var errores = Model.ErroresFormulario.Concat(r?.Errores ?? []).ToList(); }
+        @if (errores.Count > 0) {<ul>@foreach (var x in errores) {<li>@x</li>}</ul>}
+        @if (r is not null && (r.Capitan.Error is not null || r.Tecnicos.Any(t => t.Error is not null) || r.Jugadores.Any(j => j.Error is not null))) {<p>Las licencias que no valen están marcadas en rojo.</p>}
+      </div>
+    }
+    else if (r is { Valido: true, Guardado: false })
+    {
+      <p class="meq-msg meq-msg--ok" role="status">Todo está bien. Pulsa «Guardar cambios» para guardarlo.</p>
+    }
+    @foreach (var aviso in r?.Avisos ?? []) {<p class="meq-msg meq-msg--aviso" role="status">@aviso</p>}
+
+    <form class="meq-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+      <input type="hidden" name="Codigo" value="@Model.Codigo">
+
+      <div class="meq-lado">
+        <fieldset class="meq-caja">
+          <legend>Capitán/a</legend>
+          @if (e.CapitanEsTecnico) {<p class="meq-nota">En este torneo tiene que ser técnico/a con licencia en vigor e inscrito en el Registro Nacional de Técnicos.</p>}
+          @{ var cap = r?.Capitan; var capNombre = cap?.Nombre ?? (r is null ? e.Capitan.Nombre : null); }
+          @if (cap?.Error is { } ce)
+          {
+            <p class="meq-persona meq-persona--mal" role="alert"><span class="cdr-jug__av" aria-hidden="true">!</span><span>@ce</span></p>
+          }
+          else if (capNombre is not null)
+          {
+            <p class="meq-persona"><span class="cdr-jug__av" aria-hidden="true">@Model.Iniciales(capNombre)</span><span>@capNombre</span></p>
+          }
+          <div class="meq-campos meq-campos--2">
+            @if (e.CapitanEsTecnico)
+            {
+              <input type="hidden" name="TipoLicenciaCapitan" value="T">
+            }
+            else
+            {
+              <label><span>Tipo de licencia</span><select name="TipoLicenciaCapitan" required>
+                <option value="">Elige…</option>
+                @foreach (var (v, t) in new[] { ("J", "Jugador/a"), ("T", "Técnico/a"), ("A", "Árbitro/a") }) {<option value="@v" selected="@(Model.TipoLicenciaCapitan == v)">@t</option>}
+              </select></label>
+            }
+            <label><span>Licencia</span><input name="LicenciaCapitan" value="@Model.LicenciaCapitan" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off"></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="meq-caja">
+          <legend>Contacto del equipo</legend>
+          <p class="meq-nota">Al guardar, mandamos el resguardo a este email, con copia al responsable del club.</p>
+          <div class="meq-campos">
+            <label><span>Teléfono</span><input name="Telefono" value="@Model.Telefono" type="tel" maxlength="30" required autocomplete="tel"></label>
+            <label><span>Email</span><input name="Email" value="@Model.Email" type="email" maxlength="200" required autocomplete="email"></label>
+            <label><span>Observaciones</span><textarea name="Observaciones" maxlength="1000" rows="3">@Model.Observaciones</textarea></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="meq-caja">
+          <legend>Técnicos/as <small>@tecnicosAhora de 5</small></legend>
+          <p class="meq-nota">Con licencia de técnico/a en vigor e inscritos en el Registro Nacional de Técnicos. Deja en blanco los que no haya.</p>
+          <ol class="meq-tecnicos">
+            @for (var i = 0; i < 5; i++)
+            {
+              var lic = i < Model.Tecnicos.Count ? Model.Tecnicos[i] : null;
+              var (tn, te) = Model.Tecnico(lic);
+              <li class="meq-tec@(te is not null ? " meq-tec--mal" : tn is not null ? " meq-tec--ok" : "")">
+                <label><span class="sr">Licencia del técnico/a @(i + 1)</span><input name="Tecnicos" value="@lic" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" placeholder="Licencia"></label>
+                @if (te is not null) {<span class="meq-mal">@te</span>} else if (tn is not null) {<span class="meq-bien">@tn</span>} else {<span class="meq-vacio">Sin técnico/a</span>}
+              </li>
+            }
+          </ol>
+        </fieldset>
+      </div>
+
+      <fieldset class="meq-caja meq-caja--jug">
+        <legend>Jugadores/as <small>@jugadoresAhora de @maxJug</small></legend>
+        <p class="meq-nota">Para dar de baja a un jugador/a, borra su licencia; para darlo de alta, escríbela en una tarjeta vacía y pulsa «Comprobar». Los que siguen conservan sus puntos y sus autorizaciones firmadas.</p>
+        <ol class="meq-jugadores">
+          @for (var i = 0; i < maxJug; i++)
+          {
+            var lic = i < Model.Jugadores.Count ? Model.Jugadores[i] : null;
+            var (jn, jc, jp, je, nuevo) = Model.Jugador(lic);
+            var estado = je is not null ? "mal" : jn is not null ? (nuevo ? "nuevo" : "ok") : string.IsNullOrWhiteSpace(lic) ? "vacio" : "pend";
+            <li class="meq-jug meq-jug--@estado">
+              <span class="cdr-jug__av" aria-hidden="true">@(je is not null ? "!" : jn is not null ? Model.Iniciales(jn) : (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))</span>
+              <div class="meq-jug__info">
+                @if (jn is not null) {<span class="meq-jug__nom">@jn</span>}
+                else if (estado == "vacio") {<span class="meq-vacio">Hueco libre</span>}
+                else if (estado == "pend") {<span class="meq-vacio">Pulsa «Comprobar»</span>}
+                @if (je is not null) {<span class="meq-mal">@je</span>}
+                else if (jn is not null)
+                {
+                  <span class="meq-jug__chips">@if (jc is not null) {<small class="meq-chip">@jc</small>}@if (jp is { } pts) {<small class="meq-chip meq-chip--pts">@pts.ToString("0.##", es) pts</small>}@if (nuevo) {<small class="meq-chip meq-chip--nuevo">Nuevo</small>}</span>
+                }
+              </div>
+              <label class="meq-jug__lic"><span class="sr">Licencia del jugador/a @(i + 1)</span><input name="Jugadores" value="@lic" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" placeholder="Licencia"></label>
+            </li>
+          }
+        </ol>
+      </fieldset>
+
+      <div class="meq-barra">
+        <a class="meq-barra__volver" href="torneo?id=@e.IdTorneo">Volver al torneo sin guardar</a>
+        <span class="meq-barra__acc">
+          <button class="btn btn-line" type="submit" formaction="@Model.EnlacePagina&amp;handler=comprobar">Comprobar</button>
+          <button class="btn btn-red" type="submit" formaction="@Model.EnlacePagina&amp;handler=guardar">Guardar cambios</button>
+        </span>
+      </div>
+    </form>
+  </section>
+}
+</div>
+</div>
+</main>

@@ -9,8 +9,7 @@ namespace FEP.Web.Pages;
 /// parte «Eliminar equipo» de Camp_Equipos_ModificarEquipo.asp?Idequipo=… (que sigue funcionando como dirección) y
 /// Camp_Equipos_Equipo_Intro.asp. Se pide el código del equipo que se mandó por email al responsable del club y al
 /// capitán/a; FEP.Api comprueba que es el de ese equipo, que la inscripción sigue abierta y pone el límite de códigos
-/// equivocados. Modificar los datos del equipo (capitán/a, técnicos, jugadores) llegará más adelante: mientras, se
-/// elimina y se vuelve a crear con el código del club.
+/// equivocados. Los datos del equipo (capitán/a, técnicos, jugadores) se modifican en ModificarEquipoModel.
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class EliminarEquipoModel(

@@ -22,7 +22,7 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Eliminar o modificar un equipo</span></nav>
     <span class="kicker">Competición · Equipos</span>
     <h1 class="tt" id="h-elim"><span>Eliminar o modificar</span><b>un equipo</b></h1>
-    <p class="cp-lead">Hasta el cierre de la inscripción, el club puede eliminar un equipo con el código del equipo. Para modificarlo, por ahora, hay que eliminarlo y volver a crearlo con el código del club.</p>
+    <p class="cp-lead">Hasta el cierre de la inscripción, con el código del equipo el club puede modificar el equipo (capitán/a, contacto, técnicos/as y jugadores/as) o eliminarlo.</p>
   </div>
 </section>
 </div>
@@ -80,6 +80,7 @@ else
       {
         <p class="bus-aviso" role="alert">@error</p>
       }
+      <p class="meq-otra"><span>¿Quieres cambiar el capitán/a, el contacto, los técnicos/as o los jugadores/as?</span> <a class="btn btn-line btn-sm" href="modificar-equipo?equipo=@d.Id">Modificar el equipo</a></p>
       <form class="firma-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
         <input type="hidden" name="Torneo" value="@d.IdTorneo">
         <fieldset class="firma-bloque">

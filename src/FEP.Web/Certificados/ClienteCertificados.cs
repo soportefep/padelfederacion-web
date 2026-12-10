@@ -36,6 +36,40 @@ public sealed record InscripcionEquipoWeb(
     int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, string Nombre,
     string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeEliminar);
 
+/// <summary>
+/// Equipo con sus datos para modificarlo (<c>EquipoEdicionDto</c> de FEP.Api). Solo llega con el código del equipo: lleva el
+/// teléfono y el email de contacto, que nunca se guardan en la web.
+/// </summary>
+public sealed record EquipoEdicionWeb(
+    int Id, int IdTorneo, string Torneo, string Nombre, string? Genero, DateTime? FinInscripcion, bool CapitanEsTecnico,
+    CapitanEquipoWeb Capitan, string? Telefono, string? Email, string? Observaciones, IReadOnlyList<PersonaEquipoWeb> Tecnicos,
+    IReadOnlyList<JugadorEquipoEdicionWeb> Jugadores, int? MinJugadores, int? MaxJugadores);
+
+/// <summary>Capitán/a: tipo de licencia (J, T o A), licencia y nombre.</summary>
+public sealed record CapitanEquipoWeb(string? TipoLicencia, int? Licencia, string? Nombre);
+
+/// <summary>Técnico/a del equipo.</summary>
+public sealed record PersonaEquipoWeb(int Licencia, string? Nombre);
+
+/// <summary>Jugador/a del equipo.</summary>
+public sealed record JugadorEquipoEdicionWeb(int Licencia, string Nombre, string? Categoria, decimal? Puntos);
+
+/// <summary>Cambios de un equipo (<c>ModificarEquipoDto</c> de FEP.Api).</summary>
+public sealed record ModificarEquipoWeb(
+    string? Codigo, string? TipoLicenciaCapitan, int? LicenciaCapitan, string? Telefono, string? Email, string? Observaciones,
+    IReadOnlyList<int> Tecnicos, IReadOnlyList<int> Jugadores, bool SoloComprobar);
+
+/// <summary>Resultado de comprobar o guardar los cambios (<c>ResultadoModificacionEquipoDto</c> de FEP.Api).</summary>
+public sealed record ResultadoModificacionWeb(
+    bool Guardado, bool Valido, ComprobacionPersonaWeb Capitan, IReadOnlyList<ComprobacionPersonaWeb> Tecnicos,
+    IReadOnlyList<ComprobacionJugadorWeb> Jugadores, IReadOnlyList<string> Errores, IReadOnlyList<string> Avisos, bool CorreoEnviado);
+
+/// <summary>Una licencia comprobada (capitán/a o técnico/a): su nombre o por qué no vale.</summary>
+public sealed record ComprobacionPersonaWeb(int? Licencia, string? Nombre, string? Error);
+
+/// <summary>Un jugador/a comprobado: nombre, categoría, puntos o por qué no puede jugar en el equipo.</summary>
+public sealed record ComprobacionJugadorWeb(int Licencia, string? Nombre, string? Categoria, decimal? Puntos, string? Error, bool Nuevo);
+
 /// <summary>Clubes preinscritos en un torneo por equipos (<c>ClubesPreinscritosDto</c> de FEP.Api).</summary>
 public sealed record ClubesPreinscritosWeb(int IdTorneo, string Torneo, string? Modalidad, bool PorFederacion, IReadOnlyList<ClubPreinscritoWeb> Clubes);
 
@@ -130,6 +164,17 @@ public sealed class ClienteCertificados(HttpClient http)
     public async Task<FalloCertificado?> EliminarEquipoAsync(int id, string? codigo, string ip, CancellationToken ct) =>
         (await PedirAsync<JsonElement>(RutaEquipo(id) + "/eliminar", JsonContent.Create(new { codigo }, options: Json), ip, ct,
             "Ahora mismo no se puede eliminar el equipo.").ConfigureAwait(false)).Fallo;
+
+    /// <summary>Los datos del equipo para modificarlo con su código, o por qué no. Lanza si la API no responde o falla.</summary>
+    public Task<(EquipoEdicionWeb? Datos, FalloCertificado? Fallo)> EdicionEquipoAsync(int id, string? codigo, string ip, CancellationToken ct) =>
+        PedirAsync<EquipoEdicionWeb>(RutaEquipo(id) + "/edicion", JsonContent.Create(new { codigo }, options: Json), ip, ct,
+            "Ahora mismo no se puede modificar el equipo.");
+
+    /// <summary>Comprueba (y, si no es solo comprobar y todo vale, guarda) los cambios del equipo, o por qué no.</summary>
+    public Task<(ResultadoModificacionWeb? Datos, FalloCertificado? Fallo)> ModificarEquipoAsync(
+        int id, ModificarEquipoWeb cambios, string ip, CancellationToken ct) =>
+        PedirAsync<ResultadoModificacionWeb>(RutaEquipo(id) + "/modificar", JsonContent.Create(cambios, options: Json), ip, ct,
+            "Ahora mismo no se puede modificar el equipo.");
 
     /// <summary>Clubes preinscritos de un torneo por equipos; <c>null</c> si no existe o no es visible. Lanza si la API falla.</summary>
     public async Task<ClubesPreinscritosWeb?> ClubesPreinscritosAsync(int idTorneo, CancellationToken ct)

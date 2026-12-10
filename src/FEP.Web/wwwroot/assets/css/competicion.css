@@ -321,7 +321,7 @@ a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
 /* ---------- Ficha: cuadros, horarios, resultados e inscritos ----------
    Diseño de los cuadros de web-fep-002 (cuadro.html, clases cdr-*). Sus colores van dentro de .cdr para no
    pisar los de la web (aquí --line es oscuro): el azul marino pasa a ser el negro de la FEP y el oro, el nuestro. */
-.cdr{
+.cdr,.meq,.meq-otra{
   --navy:#0d0d0d; --red:#e30613; --red-dark:#b30510; --red-soft:#fde8ea;
   --gray-bg:#f3f4f6; --gray-chip:#f1f2f4; --line:#e5e7eb; --text:#111827; --text-2:#6b7280; --text-3:#4b5563;
   --on-dark:#d1d5db; --radius-lg:12px;
@@ -957,3 +957,89 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
   .cdr-par__j .cdr-jug__acc{flex-basis:100%;padding-left:36px}
   .cdr-par .cdr-insc__elim{margin-left:36px}
 }
+/* Modificar un equipo */
+/* Cabecera: nombre del equipo y cifras (jugadores con barra y marca del mínimo, técnicos, cierre) */
+.meq-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px;margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.meq-cab .cp-h{margin:0}
+.meq-cab__t{margin:4px 0 0;color:var(--text-2);font-size:14px}
+.meq-datos{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+.meq-dato{min-width:96px;padding:10px 14px;border-radius:14px;background:var(--gray-bg)}
+.meq-dato dt{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.meq-dato dd{margin:2px 0 0;font-size:14px;color:var(--text-3)}
+.meq-dato dd b{font-family:"Saira Condensed",sans-serif;font-size:26px;line-height:1;color:var(--text)}
+.meq-dato--bar{min-width:170px}
+.meq-bar{position:relative;display:block;height:6px;margin-top:8px;border-radius:999px;background:#dfe2e7}
+.meq-bar i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--red)}
+.meq-bar em{position:absolute;top:-3px;width:2px;height:12px;background:var(--text);border-radius:1px}
+.meq-dato--cierre dd{font-weight:600;color:var(--text)}
+/* Mensajes */
+.meq-msg{margin:0 0 12px;padding:12px 16px;border-radius:14px;border-left:4px solid;font-size:14px}
+.meq-msg p{margin:0}.meq-msg ul{margin:6px 0 0;padding-left:18px}
+.meq-msg--mal{border-color:var(--red);background:var(--red-soft);color:var(--red-dark)}
+.meq-msg--ok{border-color:#18794e;background:#e7f6ec;color:#0f5132}
+.meq-msg--aviso{border-color:var(--cdr-gold);background:#fff7dc;color:#6b4e00}
+/* Dos columnas: capitán, contacto y técnicos a la izquierda; jugadores en tarjetas a la derecha */
+.meq-form{display:grid;text-align:left;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:18px;align-items:start}
+.meq-lado{display:grid;gap:18px}
+.meq-caja{min-width:0;margin:0;padding:16px 18px 18px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(17,24,39,.04),0 6px 18px rgba(17,24,39,.05)}
+.meq-caja legend{padding:0 6px;font-family:"Saira Condensed",sans-serif;font-size:20px;font-weight:800;text-transform:uppercase}
+.meq-caja legend small{margin-left:6px;padding:2px 9px;border-radius:999px;background:var(--gray-chip);font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--text-3);vertical-align:3px}
+.meq-nota{margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--text-2)}
+.meq-campos{display:grid;gap:12px}
+.meq-campos--2{grid-template-columns:1fr 1fr}
+.meq-campos label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--text-3)}
+.meq-form input,.meq-form select,.meq-form textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:14px}
+.meq-form textarea{resize:vertical}
+.meq-form input:focus-visible,.meq-form select:focus-visible,.meq-form textarea:focus-visible{outline:2px solid var(--red);outline-offset:1px;border-color:transparent}
+.meq-form input[name=Jugadores],.meq-form input[name=Tecnicos],.meq-form input[name=LicenciaCapitan]{font-variant-numeric:tabular-nums}
+.meq-persona{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--gray-bg);font-size:14px;font-weight:700}
+.meq-persona .cdr-jug__av{margin:0;flex:none}
+.meq-persona--mal{background:var(--red-soft);color:var(--red-dark)}
+.meq-persona--mal .cdr-jug__av{background:var(--red)}
+/* Técnicos: filas compactas */
+.meq-tecnicos{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.meq-tec{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px}
+.meq-tec input{padding:8px 10px}
+.meq-bien,.meq-mal,.meq-vacio{min-width:0;font-size:13px;line-height:1.3}
+.meq-bien{font-weight:700;color:var(--text)}
+.meq-mal{font-weight:600;color:var(--red-dark)}
+.meq-vacio{color:#9ca3af}
+/* Jugadores: tarjetas en varias columnas */
+.meq-jugadores{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.meq-jug{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"av info" "lic lic";align-items:center;gap:10px 12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.meq-jug:focus-within{border-color:var(--text);box-shadow:0 4px 14px rgba(17,24,39,.08)}
+.meq-jug .cdr-jug__av{grid-area:av;margin:0;width:38px;height:38px;font-size:12.5px}
+.meq-jug__info{grid-area:info;display:flex;flex-direction:column;gap:5px;min-width:0}
+.meq-jug__nom{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:14px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.meq-jug__chips{display:flex;flex-wrap:wrap;gap:5px}
+.meq-chip{padding:2px 8px;border-radius:999px;background:var(--gray-chip);font-size:11px;font-weight:700;color:var(--text-3)}
+.meq-chip--pts{background:#eef2ff;color:#3730a3}
+.meq-chip--nuevo{background:#e7f6ec;color:#18794e}
+.meq-jug__lic{grid-area:lic}
+.meq-jug__lic input{padding:7px 10px;font-size:13px;background:var(--gray-bg);border-color:transparent}
+.meq-jug--vacio,.meq-jug--pend{border-style:dashed;background:var(--gray-bg);box-shadow:none}
+.meq-jug--vacio .cdr-jug__av,.meq-jug--pend .cdr-jug__av{background:#fff;color:#9ca3af;border:1px dashed #cbd0d8}
+.meq-jug--vacio .meq-jug__lic input,.meq-jug--pend .meq-jug__lic input{background:#fff;border-color:var(--line)}
+.meq-jug--nuevo{border-color:#86d0a3;background:linear-gradient(180deg,#f3fbf6,#fff 60%)}
+.meq-jug--nuevo .cdr-jug__av{background:#18794e}
+.meq-jug--mal{border-color:#f3a7ad;background:linear-gradient(180deg,var(--red-soft),#fff 70%)}
+.meq-jug--mal .cdr-jug__av{background:var(--red)}
+/* Barra de acciones pegada abajo */
+.meq-barra{grid-column:1/-1;position:sticky;bottom:12px;z-index:5;margin-right:80px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px 12px 20px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(17,24,39,.12)}
+.meq-barra__volver{font-size:14px;font-weight:600;color:var(--text-2);text-decoration:underline;text-underline-offset:3px}
+.meq-barra__acc{display:flex;flex-wrap:wrap;gap:10px}
+@media (max-width:900px){
+  .meq-form{grid-template-columns:minmax(0,1fr)}
+  .meq-jugadores{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+}
+@media (max-width:520px){
+  .meq-campos--2{grid-template-columns:1fr}
+  .meq-datos{display:grid;grid-template-columns:1fr 1fr;width:100%}.meq-dato{min-width:0}.meq-dato--bar,.meq-dato--cierre{grid-column:1/-1}
+  .meq-jugadores{grid-template-columns:1fr 1fr;gap:8px}
+  .meq-jug{padding:10px;gap:8px}
+  .meq-jug .cdr-jug__av{width:30px;height:30px;font-size:11px}
+  .meq-barra{bottom:8px;padding:10px;margin-right:72px}
+  .meq-barra__volver{display:none}
+  .meq-barra__acc{width:100%;flex-wrap:nowrap;gap:8px}.meq-barra__acc .btn{flex:1;min-width:0;padding:11px 8px;font-size:13.5px;letter-spacing:.4px}
+}
+.meq-otra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--gray-bg)}
