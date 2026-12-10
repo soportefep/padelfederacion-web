@@ -125,7 +125,9 @@ public sealed class ContenidoRankings(ClienteFepApi api, IMemoryCache cache, ILo
     /// partidos, evolución y torneos por equipos. <c>null</c> si la API no responde.
     /// </summary>
     public Task<EstadisticasJugador?> EstadisticasAsync(int licencia, CancellationToken ct) =>
-        DesdeCacheAsync($"rk-est-{licencia}", c => CargarEstadisticasAsync(licencia, c), ct);
+        // Si falta algo (la ficha, un puesto o los torneos: la API falló a medias), se guarda poco, como un fallo.
+        DesdeCacheAsync($"rk-est-{licencia}", c => CargarEstadisticasAsync(licencia, c), ct,
+            e => e.Extra is not null && e.Rankings.All(r => r.Puesto is not null && r.Torneos is not null));
 
     private async Task<EstadisticasJugador> CargarEstadisticasAsync(int licencia, CancellationToken ct)
     {
@@ -191,7 +193,7 @@ public sealed class ContenidoRankings(ClienteFepApi api, IMemoryCache cache, ILo
 
     private static bool EsFalloApi(Exception ex) => ex is HttpRequestException or TaskCanceledException or JsonException;
 
-    private async Task<T?> DesdeCacheAsync<T>(string clave, Func<CancellationToken, Task<T>> cargar, CancellationToken ct)
+    private async Task<T?> DesdeCacheAsync<T>(string clave, Func<CancellationToken, Task<T>> cargar, CancellationToken ct, Func<T, bool>? completo = null)
         where T : class
     {
         if (cache.TryGetValue(clave, out Entrada? guardada) && guardada is not null)
@@ -202,7 +204,7 @@ public sealed class ContenidoRankings(ClienteFepApi api, IMemoryCache cache, ILo
         try
         {
             var valor = await cargar(ct).ConfigureAwait(false);
-            cache.Set(clave, new Entrada(valor), ContenidoPortada.DuracionOk);
+            cache.Set(clave, new Entrada(valor), completo is null || completo(valor) ? ContenidoPortada.DuracionOk : ContenidoPortada.DuracionFallo);
             return valor;
         }
         catch (Exception ex) when (EsFalloApi(ex) && !ct.IsCancellationRequested)
