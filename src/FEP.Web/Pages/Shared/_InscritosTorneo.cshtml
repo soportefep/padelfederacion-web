@@ -94,7 +94,7 @@
                     var conAut = Model.PorPuntos && e.Jugadores.Any(j => j.IdInscripcion is not null);
                     var firmados = e.Jugadores.Count(j => j.IdInscripcion is not null && j.Firmado);
                     var maxPts = e.Jugadores.Max(j => j.Valor ?? 0);
-                    <details class="cdr-insc__int"><summary>Integrantes (@e.Jugadores.Count)@if (conAut) {<span class="cdr-insc__res"> · @firmados de @e.Jugadores.Count(j => j.IdInscripcion is not null) han firmado</span>}</summary>
+                    <details class="cdr-insc__int"><summary>Integrantes (@e.Jugadores.Count@if (c.MaxJugadores is { } max) {<span title="Máximo de jugadores por equipo"> de @max</span>})@if (conAut) {<span class="cdr-insc__res"> · @firmados de @e.Jugadores.Count(j => j.IdInscripcion is not null) han firmado</span>}</summary>
                       @* Tabla de jugadores: nombre (con su federación si no es la del equipo), licencia, categoría por edad y puntos,
                          con una barra relativa al que más tiene. Con la inscripción cerrada, como Camp_Equipos_Integrantes.asp, el
                          estado de las autorizaciones: «Firmar» (firmar-autorizaciones, hasta 24 h antes del inicio) si aún no ha

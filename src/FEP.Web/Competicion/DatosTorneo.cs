@@ -36,7 +36,8 @@ public sealed record EquipoFila(
     string? Capitan = null, int? Id = null);
 
 /// <summary>Equipos inscritos de un género y una categoría.</summary>
-public sealed record EquiposCategoria(string Clave, string Nombre, IReadOnlyList<EquipoFila> Equipos);
+/// <param name="MaxJugadores">Máximo de jugadores por equipo, el de la inscripción (<c>NumJugMax</c>); <c>null</c> si no se sabe.</param>
+public sealed record EquiposCategoria(string Clave, string Nombre, IReadOnlyList<EquipoFila> Equipos, int? MaxJugadores = null);
 
 /// <summary>
 /// Pareja (o equipo) en un cuadro. Si la plaza está libre (un exento o la que viene de la previa), <see cref="Hueco"/>
@@ -387,7 +388,7 @@ public sealed record DatosTorneo(
                                 j.IdInscripcion is > 0 ? j.IdInscripcion : null, j.Firmado == true))],
                         e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan), e.Id > 0 ? e.Id : null))
                     .ToList();
-                listaEquipos.Add(new EquiposCategoria(clave, nombre, filas));
+                listaEquipos.Add(new EquiposCategoria(clave, nombre, filas, g.MaxJugadores is > 0 ? g.MaxJugadores : null));
             }
         }
 

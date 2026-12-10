@@ -126,7 +126,8 @@ public sealed record EquiposInscritosDto(int IdTorneo, IReadOnlyList<GrupoEquipo
 /// <summary>Equipos de un género y una categoría.</summary>
 /// <param name="Categoria">«Primera categoría», «Cadete»…; <c>null</c> si el torneo no tiene categorías.</param>
 /// <param name="Nombre">«Masculino · Primera categoría».</param>
-public sealed record GrupoEquiposDto(string Genero, string? Categoria, string? Nombre, IReadOnlyList<EquipoInscritoDto>? Equipos);
+/// <param name="MaxJugadores">Máximo de jugadores por equipo de este género (<c>NumJugMax</c> del desglose); <c>null</c> si no lo hay.</param>
+public sealed record GrupoEquiposDto(string Genero, string? Categoria, string? Nombre, IReadOnlyList<EquipoInscritoDto>? Equipos, int? MaxJugadores = null);
 
 /// <summary>Equipo inscrito: nombre, club, comunidad, puntos, capitán/a (solo el nombre) y sus jugadores.</summary>
 public sealed record EquipoInscritoDto(
