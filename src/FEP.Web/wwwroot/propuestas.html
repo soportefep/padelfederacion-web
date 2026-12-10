@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuestas · FEP</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="assets/img/favicon/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon/icon-192x192.png">
+<link rel="apple-touch-icon" href="assets/img/favicon/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/styles.css">
+<script src="assets/js/calendario.js" defer></script>
+<script src="assets/js/noticias.js" defer></script>
+<script src="assets/js/seleccion.js" defer></script>
+<style>
+/* ===== Página de propuestas ===== */
+body{background:#0a0a0a}
+.pp-head{background:#000;border-bottom:1px solid #1c1c1c;position:sticky;top:0;z-index:50}
+.pp-head .wrap{display:flex;align-items:center;gap:18px;height:68px}
+.pp-head img{height:44px;width:auto}
+.pp-head b{font-family:"Saira Condensed";font-size:18px;text-transform:uppercase;letter-spacing:1px}
+.pp-head nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pp-intro{padding:40px 0 10px;color:#d0d0d0;max-width:760px}
+.pp-intro h1{font-family:"Saira Condensed";font-size:40px;text-transform:uppercase;color:#fff;line-height:1}
+.pp-intro p{margin-top:10px}
+.pp-empty p{margin:30px 0 0;padding:22px;border:1px dashed #333;border-radius:16px;color:#a3a3a3;max-width:760px}
+.pp-req{padding:44px 0 10px}
+.pp-req h2{font-family:"Saira Condensed";font-size:30px;text-transform:uppercase;color:#fff}
+.pp-req > .wrap > p{color:#a3a3a3;margin-top:6px;max-width:760px}
+.pp-opt{margin:26px 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pp-opt b{font-family:"Saira Condensed";font-size:14px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#0d0d0d;background:var(--gold);padding:4px 10px;border-radius:6px}
+.pp-opt span{color:#fff;font-weight:600}
+.pp-opt small{color:#a3a3a3;font-size:13px;flex-basis:100%}
+.pp-stage{border-radius:20px;overflow:hidden;border:1px solid #222;background:#fff;color:var(--ink)}
+.pp-stage.dark{background:#000;color:#fff}
+
+/* ---------- 7A · Botón "Tu licencia" en la cabecera ---------- */
+.p7a .nav{position:relative}
+.btn-lic{background:linear-gradient(180deg,#ffd34d,var(--gold));color:var(--ink);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.btn-lic:hover{filter:brightness(1.06)}
+.p7a .menu{pointer-events:none}
+
+/* ---------- 7B · Franja "Tu licencia" bajo la portada ---------- */
+.licbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:22px;padding:22px 26px;background:linear-gradient(110deg,#e30613,#a3040e 60%,#5c0207);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+.licbar:before{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.08);z-index:-1}
+.licbar .card-mini{width:92px;aspect-ratio:1.586;border-radius:10px;background:linear-gradient(135deg,#0a1220,#111b2b 55%,#1b2a44);box-shadow:0 12px 24px -10px rgba(0,0,0,.6);transform:rotate(-8deg);display:flex;align-items:flex-start;justify-content:space-between;padding:7px}
+.licbar .card-mini img{height:12px;width:auto}
+.licbar .card-mini i{width:20px;height:20px;border-radius:4px;background:#fff;opacity:.9}
+.licbar h3{font-family:"Saira Condensed";font-size:26px;font-weight:800;text-transform:uppercase;line-height:1}
+.licbar p{opacity:.9;font-size:14px;margin-top:4px}
+.licbar .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.licbar .btn-white{background:#fff;color:var(--ink)}
+.licbar .btn-ghost{border:1.5px solid rgba(255,255,255,.7);color:#fff}
+.licbar .btn-ghost:hover{background:#fff;color:var(--ink)}
+
+/* ---------- 7C · Botón flotante "Mi licencia" (móvil) ---------- */
+.phone-demo{width:300px;margin:26px auto;aspect-ratio:9/17;border-radius:36px;padding:10px;background:#111;box-shadow:0 0 0 2px #2a2a2a inset}
+.phone-demo .scr{position:relative;height:100%;border-radius:28px;overflow:hidden;background:#f2f2f2}
+.phone-demo .scr img{width:100%;height:46%;object-fit:cover}
+.phone-demo .scr .lines{padding:14px}
+.phone-demo .scr .lines i{display:block;height:10px;border-radius:6px;background:#ddd;margin-bottom:10px}
+.fab-lic{position:absolute;right:14px;bottom:16px;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:999px;background:var(--red);color:#fff;font-family:"Saira Condensed";font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.6px;box-shadow:0 14px 28px -10px rgba(227,6,19,.7)}
+.fab-lic .i{width:18px;height:18px}
+
+/* ---------- 8A · Destacado + lista ---------- */
+.p8a{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;padding:28px}
+.t-feat{position:relative;min-height:440px;border-radius:24px;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:28px;isolation:isolate}
+.t-feat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.t-feat:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.05) 30%,color-mix(in srgb,var(--c) 60%,#000) 100%)}
+.t-feat .top{position:absolute;top:20px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center}
+.t-feat .badge{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:5px 12px;border-radius:999px;background:#fff;color:var(--ink)}
+.t-feat .open{background:var(--red);color:#fff}
+.t-feat .big{font-family:"Saira Condensed";font-size:84px;font-weight:800;line-height:.85}
+.t-feat .big small{display:block;font-size:24px;font-weight:500;letter-spacing:2px;text-transform:uppercase}
+.t-feat h3{font-family:"Saira Condensed";font-size:34px;font-weight:800;text-transform:uppercase;line-height:.95;margin:10px 0 6px}
+.t-feat .sede{opacity:.9}
+.t-feat .cd{display:flex;gap:6px;margin:16px 0}
+.t-feat .cd div{min-width:56px;text-align:center;padding:6px 0;border-radius:10px;background:rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.t-feat .cd b{display:block;font-family:"Saira Condensed";font-size:26px;line-height:1}
+.t-feat .cd small{font-size:10px;text-transform:uppercase;letter-spacing:.6px;opacity:.8}
+.t-feat .acts{display:flex;gap:10px;flex-wrap:wrap}
+.t-list{display:flex;flex-direction:column;gap:10px}
+.t-list h4{font-family:"Saira Condensed";font-size:24px;font-weight:800;text-transform:uppercase;margin-bottom:4px}
+.t-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px;border-radius:16px;background:#f2f2f2;border-left:4px solid var(--c);transition:transform .2s,background .2s}
+.t-row:hover{transform:translateX(4px);background:#ebebeb}
+.t-row .d{text-align:center;font-family:"Saira Condensed";line-height:1}
+.t-row .d b{display:block;font-size:24px;font-weight:800}
+.t-row .d small{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#5f5f5f}
+.t-row strong{display:block;font-size:14.5px;line-height:1.25}
+.t-row span.s{font-size:12px;color:#5f5f5f}
+.t-row em{font-style:normal;font-family:"Saira Condensed";font-weight:700;font-size:14px;color:#5f5f5f;white-space:nowrap}
+
+/* ---------- 8B · Calendario visual por meses ---------- */
+.p8b{padding:28px}
+.p8b-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.p8b-top h4{font-family:"Saira Condensed";font-size:28px;font-weight:800;text-transform:uppercase}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{padding:7px 14px;border-radius:999px;border:1px solid #ddd;font-size:13px;font-weight:600;color:#5f5f5f}
+.chips button[aria-pressed="true"]{background:#0d0d0d;border-color:#0d0d0d;color:#fff}
+.months{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:14px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.month{border-radius:18px;background:#f2f2f2;padding:14px}
+.month h5{display:flex;justify-content:space-between;align-items:baseline;font-family:"Saira Condensed";font-size:22px;font-weight:800;text-transform:uppercase;margin-bottom:10px}
+.month h5 small{font-family:Saira;font-size:12px;font-weight:600;color:#5f5f5f;text-transform:none}
+.tcard{position:relative;display:block;border-radius:14px;overflow:hidden;margin-bottom:10px;color:#fff;min-height:120px;padding:12px;isolation:isolate}
+.tcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .5s}
+.tcard:hover img{transform:scale(1.06)}
+.tcard:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.15),color-mix(in srgb,var(--c) 70%,#000) 95%)}
+.tcard .dd{font-family:"Saira Condensed";font-size:20px;font-weight:800}
+.tcard b{display:block;font-size:14px;line-height:1.2;margin-top:24px}
+.tcard .open{position:absolute;top:10px;right:10px;font-size:10px;font-weight:700;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--red)}
+.tcard[hidden]{display:none}
+.month.empty .none{font-size:13px;color:#5f5f5f}
+
+@media (max-width:640px){
+  .pp-head b,.pp-head nav a:not(.btn-red){display:none}
+  .pp-intro h1{font-size:32px}
+  .t-feat{padding:70px 20px 20px}
+  .t-feat .big{font-size:60px}
+  .t-feat h3{font-size:26px}
+  .t-row{grid-template-columns:52px minmax(0,1fr)}
+  .t-row em{display:none}
+}
+@media (max-width:900px){
+  .licbar{grid-template-columns:1fr;text-align:left}.licbar .acts{justify-content:flex-start}.licbar .card-mini{display:none}
+  .p8a{grid-template-columns:1fr;padding:16px}.t-feat{min-height:380px}
+  .p8b{padding:16px}
+}
+
+/* ---------- 12A · Calendario mensual en cuadrícula ---------- */
+.p12a{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;padding:28px}
+.mg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.mg-head h4{font-family:"Saira Condensed";font-size:28px;font-weight:800;text-transform:uppercase}
+.mg-nav{display:flex;gap:6px}
+.mg-nav button{width:36px;height:36px;border-radius:50%;border:1px solid #ddd;display:grid;place-items:center}
+.mg-nav button:hover:not(:disabled){background:#0d0d0d;color:#fff;border-color:#0d0d0d}
+.mg-nav button:disabled{opacity:.3;cursor:default}
+.mg-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#5f5f5f;margin-bottom:10px}
+.mg-legend span{display:flex;align-items:center;gap:6px}
+.mg-legend span:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.mg-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mg-dow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#8a8a8a;text-align:center;padding:4px 0}
+.mg-day{min-height:78px;border-radius:10px;background:#f2f2f2;padding:6px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.mg-day.out{background:transparent}
+.mg-day.today{box-shadow:inset 0 0 0 2px var(--red)}
+.mg-day.has{cursor:pointer}
+.mg-day.has:hover{background:#e6e6e6}
+.mg-day.sel{background:#0d0d0d;color:#fff}
+.mg-day b{font-family:"Saira Condensed";font-size:16px;font-weight:700;line-height:1}
+.mg-ev{display:block;height:6px;border-radius:3px;background:var(--c)}
+.mg-ev.start{height:auto;font-size:10px;font-weight:600;line-height:1.2;color:#fff;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-side h5{font-family:"Saira Condensed";font-size:20px;font-weight:800;text-transform:uppercase;margin-bottom:10px}
+.mg-list{display:flex;flex-direction:column;gap:8px}
+.mg-item{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:#f2f2f2;border-left:4px solid var(--c)}
+.mg-item:hover{background:#ebebeb}
+.mg-item .dd{font-family:"Saira Condensed";font-weight:800;font-size:15px;white-space:nowrap}
+.mg-item strong{display:block;font-size:14px;line-height:1.25}
+.mg-item small{font-size:12px;color:#5f5f5f}
+.mg-item .open{display:inline-block;margin-top:4px;font-size:10px;font-weight:700;text-transform:uppercase;color:#fff;background:var(--red);padding:2px 7px;border-radius:999px}
+@media (max-width:900px){.p12a{grid-template-columns:1fr;padding:16px}.mg-day{min-height:54px}.mg-ev.start{font-size:0;height:6px;padding:0}}
+/* ---------- 14A · Apertura en dos columnas ---------- */
+.ap2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;background:#0a0a0a;color:#fff}
+.ap2-img{position:relative;min-height:460px;overflow:hidden}
+.ap2-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ap2-txt{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:36px}
+.ap-kick{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold)}
+.ap-kick time{color:#a3a3a3;font-weight:600}
+.ap2-txt h3{font-family:"Saira Condensed";font-size:clamp(34px,3.6vw,52px);font-weight:800;text-transform:uppercase;line-height:.95}
+.ap2-txt p{color:#cfcfcf;font-size:16px;line-height:1.5}
+.ap-more{border-top:1px solid #222;padding-top:14px;display:grid;gap:10px}
+.ap-more small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#8a8a8a}
+.ap-more a{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;font-size:14px;font-weight:600;line-height:1.25}
+.ap-more a img{width:64px;height:44px;border-radius:8px;object-fit:cover}
+.ap-more a:hover span{color:var(--gold)}
+
+/* ---------- 14B · Apertura a pantalla completa, sin carrusel ---------- */
+.ap1{position:relative;min-height:560px;display:flex;align-items:flex-end;color:#fff;overflow:hidden;isolation:isolate}
+.ap1 > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.ap1:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.45) 45%,rgba(0,0,0,.05) 75%)}
+.ap1-in{padding:40px;max-width:980px}
+.ap1-in h3{font-family:"Saira Condensed";font-size:clamp(44px,6.4vw,96px);font-weight:800;text-transform:uppercase;line-height:.88;margin:12px 0 14px}
+.ap1-in p{max-width:640px;color:#e0e0e0;font-size:17px;margin-bottom:20px}
+.ap-note{margin:8px 0 0;font-size:12.5px;color:#a3a3a3}
+
+@media (max-width:900px){
+  .ap2{grid-template-columns:1fr}.ap2-img{min-height:260px}.ap2-txt{padding:22px}
+  .ap1{min-height:440px}.ap1-in{padding:22px}
+}
+
+/* ---------- 17A · Especial de un evento ---------- */
+.ev{padding:0 0 24px}
+.ev-hero{position:relative;min-height:380px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:32px;color:#fff;isolation:isolate;overflow:hidden}
+.ev-hero > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.ev-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.25) 100%),linear-gradient(0deg,rgba(0,0,0,.6),transparent 50%)}
+.ev-kick{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;color:#0d0d0d;background:var(--gold);padding:4px 10px;border-radius:6px}
+.ev-hero h3{font-family:"Saira Condensed";font-size:clamp(44px,6vw,84px);font-weight:800;text-transform:uppercase;line-height:.86;margin:14px 0 18px}
+.ev-res{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.ev-res .md{grid-row:span 2;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-family:"Saira Condensed";font-weight:800;font-size:14px;color:#2a1b00;background:linear-gradient(145deg,#ffe27a,#e0a400)}
+.ev-res b{font-family:"Saira Condensed";font-size:24px;text-transform:uppercase;line-height:1}
+.ev-res small{color:#cfcfcf;font-size:13px}
+.ev-stats{list-style:none;display:flex;gap:10px;margin:0;padding:0}
+.ev-stats li{min-width:96px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);text-align:center}
+.ev-stats b{display:block;font-family:"Saira Condensed";font-size:30px;font-weight:800;line-height:1}
+.ev-stats small{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#d6d6d6}
+.ev-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:18px 24px 6px;border-top:3px solid var(--red)}
+.ev-tabs button{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid #2a2a2a;font-family:"Saira Condensed";font-size:16px;font-weight:700;text-transform:uppercase;color:#a3a3a3}
+.ev-tabs button small{font-family:Saira;font-size:11px;color:inherit;opacity:.7}
+.ev-tabs button[aria-selected="true"]{background:#fff;border-color:#fff;color:#0d0d0d}
+.ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding:12px 24px 0}
+.ev-n{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border-radius:14px;background:#111;border:1px solid #1f1f1f;transition:border-color .2s}
+.ev-n:hover{border-color:#3a3a3a}
+.ev-n img{width:104px;height:70px;border-radius:10px;object-fit:cover}
+.ev-n time{font-size:12px;color:#8a8a8a}
+.ev-n b{display:block;font-size:14px;font-weight:600;line-height:1.25;margin-top:2px}
+.ev-n:hover b{color:var(--gold)}
+.ev-play{position:absolute;left:44px;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.5)}
+.ev-play svg{width:12px;height:12px;fill:#fff;margin-left:2px}
+.ev-empty{grid-column:1/-1;padding:22px;border-radius:14px;border:1px dashed #333;color:#a3a3a3;font-size:14px}
+
+/* ---------- 17B · Todos los especiales ---------- */
+.esp{padding:24px}
+.esp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.esp-c{position:relative;min-height:250px;border-radius:18px;overflow:hidden;text-align:left;color:#fff;display:flex;align-items:flex-end;isolation:isolate;outline:2px solid transparent;outline-offset:3px;transition:outline-color .2s}
+.esp-c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .5s}
+.esp-c:hover img{transform:scale(1.05)}
+.esp-c:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.05) 20%,rgba(0,0,0,.9))}
+.esp-c[aria-pressed="true"]{outline-color:var(--gold)}
+.esp-in{display:grid;gap:2px;padding:16px}
+.esp-in small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gold)}
+.esp-in b{font-family:"Saira Condensed";font-size:24px;font-weight:800;text-transform:uppercase;line-height:1}
+.esp-in em{font-style:normal;font-size:13px;color:#d0d0d0}
+.esp-res{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.esp-res i{font-style:normal;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;color:#2a1b00}
+.esp-res i.oro{background:linear-gradient(145deg,#ffe27a,#e0a400)}
+.esp-res i.plata{background:linear-gradient(145deg,#f4f4f4,#a9a9a9)}
+.esp-list{margin-top:18px}
+.esp-list h4{font-family:"Saira Condensed";font-size:22px;font-weight:800;text-transform:uppercase;margin-bottom:4px}
+.esp-list .ev-grid{padding:8px 0 0}
+@media (max-width:900px){
+  .ev-hero{padding:22px;min-height:340px}.ev-stats{width:100%;gap:6px}.ev-stats li{min-width:0;flex:1;padding:10px 6px}.ev-stats b{font-size:24px}.ev-stats small{font-size:9.5px;letter-spacing:.3px}
+  .ev-tabs,.ev-grid{padding-left:14px;padding-right:14px}
+  .esp{padding:14px}.esp-row{grid-template-columns:1fr 1fr}.esp-c{min-height:200px}
+}
+</style>
+</head>
+<body>
+
+<header class="pp-head"><div class="wrap">
+  <img src="assets/img/logo-fep-negativo.svg" alt="FEP" width="394" height="184">
+  <b>Propuestas</b>
+  <nav><a class="btn btn-red btn-sm" href="index.html">Volver a la portada</a></nav>
+</div></header>
+
+<div class="wrap pp-intro">
+  <h1>Sin propuestas pendientes</h1>
+  <p>Ya aplicadas en la portada: req. 7 (panel «Tu licencia»), 8B (Calendario FEP por meses), 9 (ticker), 10A (cuenta atrás en cada torneo), 11 (contador por categoría en los filtros), 13 (Formación: «Tú decides dónde empezar»), 15A (noticias en cuatro formatos) , 16 (sección Selección Española, con acceso directo en el menú) y 17 (especiales por evento: «El camino al título» de Qatar 2026). Descartadas: 8A, 12A, 14A y 14B.</p>
+</div>
+
+
+<div class="wrap pp-empty"><p>No hay propuestas pendientes. Cuando lleguen los siguientes requisitos, las ideas que choquen con algo que ya está en la portada aparecerán aquí para que elijas.</p></div>
+
+<div style="height:60px"></div>
+</body>
+</html>

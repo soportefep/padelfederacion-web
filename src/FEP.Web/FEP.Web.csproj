@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Web pública de la FEP (ASP.NET Core, Razor Pages). Pinta el HTML en el servidor con los datos de FEP.Api
+    y, si la API no responde, con los datos de respaldo que había en la maqueta estática.
+  -->
+  <PropertyGroup>
+    <RootNamespace>FEP.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FEP.Web.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Logo de la cabecera del listado de inscritos en Excel. -->
+    <None Remove="Competicion\logo-fep-excel.png" />
+    <EmbeddedResource Include="Competicion\logo-fep-excel.png" LogicalName="FEP.Web.logo-fep-excel.png" />
+    <!-- Cabecera (FEP y CSD) y firma del certificado de participación (las mismas imágenes que el PDF de la web antigua). -->
+    <None Remove="Certificados\*.jpg" />
+    <EmbeddedResource Include="Certificados\cabecera-certificado.jpg" LogicalName="FEP.Web.cabecera-certificado.jpg" />
+    <EmbeddedResource Include="Certificados\firma-certificado.jpg" LogicalName="FEP.Web.firma-certificado.jpg" />
+  </ItemGroup>
+
+</Project>

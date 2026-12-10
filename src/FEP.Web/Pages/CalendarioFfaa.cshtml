@@ -1,0 +1,31 @@
+@page "/calendario-{grupo:regex(^(menores|veteranos)$)}-ffaa"
+@model FEP.Web.Pages.CalendarioFfaaModel
+@using FEP.Web.Competicion
+@{
+    var p = Model.Pagina;
+    var nombre = Model.EsMenores ? "menores" : "veteranos";
+    var titulo = $"Calendario {nombre} FFAA";
+    ViewData["Title"] = $"Calendario de {nombre} de las federaciones autonómicas {Model.AnioMostrado} · FEP";
+    ViewData["Descripcion"] = $"Torneos de {nombre} {Model.AnioMostrado} de todas las federaciones autonómicas de pádel, mes a mes, con las pruebas puntuables para el ranking FEP.";
+    ViewData["ClaseBody"] = "page-cp";
+    var cifras = new List<(string, string)>();
+    if (p is not null)
+    {
+        cifras.Add((p.Total.ToString(Formato.Es), $"pruebas en {p.Anio}"));
+        cifras.Add((p.PorFederacion.Count.ToString(Formato.Es), p.PorFederacion.Count == 1 ? "federación" : "federaciones"));
+        var puntuables = p.Meses.SelectMany(m => m.Pruebas).Concat(p.PorConfirmar).Count(f => f.Puntuable);
+        if (puntuables > 0) { cifras.Add((puntuables.ToString(Formato.Es), "puntuables ranking FEP")); }
+    }
+    var webActual = Model.EsMenores ? "https://www.padelfederacion.es/Calendario_Menores_FFAA" : "https://www.padelfederacion.es/Calendario_Veteranos_FFAA";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/competicion.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+@await Html.PartialAsync("_CabeceraCompeticion", ($"calendario-{nombre}", titulo, $"Temporada {Model.AnioMostrado}", $"Los torneos de {nombre} de todas las federaciones autonómicas en un solo calendario, con su federación y las pruebas puntuables para el ranking de {(Model.EsMenores ? "Menores" : "Veteranos")} FEP.", (IReadOnlyList<(string, string)>)cifras))
+
+@await Html.PartialAsync("_CalendarioCuerpo", new VistaCalendario(p, $"calendario-{nombre}-ffaa", webActual, ChipsPorFederacion: true, Aviso: Model.Aviso, SinRespuesta: Model.SinRespuesta, SinCalendario: Model.SinCalendario))
+</main>

@@ -1,0 +1,347 @@
+@* Cuadros, horarios e inscritos de un torneo, con el diseño de los cuadros de web-fep-002 (cuadro.html): selector de
+   género, categoría y cuadro; campeones; vista «Cuadro» o «Por rondas»; buscador y leyenda; en las liguillas y grupos,
+   la clasificación debajo de las jornadas. Horarios e inscritos llevan un filtro común por categoría y jugador
+   (competicion.js). El cuadro de honor va aparte (_CuadroHonor), arriba de la ficha.
+   Todo llega pintado del servidor: sin JS se ve el cuadro y el resto completo.
+   Modelo: (Datos, EnlaceWebActual, NoDisponibles, numeración de secciones, Id del torneo, ?cuadro= pedido, inscritos
+   pendientes, inscritos ordenados por puntos —plazo de inscripción cerrado— o por fecha de inscripción). *@
+@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, FEP.Web.Competicion.NumeroSeccion Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes, bool PorPuntos, bool FirmaAbierta)
+@using FEP.Web.Competicion
+@{
+    var d = Model.Datos;
+    string Num() => Model.Numero.Siguiente();
+    string Enlace(CuadroTorneo c) => $"torneo?id={Model.IdTorneo}&cuadro={c.Id}#cuadros";
+    var trofeo = "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z M17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3";
+}
+@if (!d.HayAlgo && !Model.InscritosPendientes)
+{
+  <section class="cp-sec" id="datos" aria-labelledby="h-datos">
+    @* los accesos del calendario y de campeonatos (#inscritos, #cuadros…) caen aquí mientras no haya datos *@
+    <span id="inscritos"></span><span id="cuadros"></span><span id="horarios"></span>@if (d.ConCampeon.Count == 0) {<span id="resultados"></span>}
+    <h2 class="cp-h" id="h-datos"><span>@(Num())</span>Inscritos, cuadros y resultados</h2>
+    @if (Model.NoDisponibles)
+    {
+      <p class="cp-texto">El listado de inscritos, los cuadros, los horarios y los resultados de este torneo se consultan, de momento, en la web actual.</p>
+      <a class="btn btn-line btn-sm" href="@Model.WebActual">Abrir en la web actual <span aria-hidden="true">↗</span></a>
+    }
+    else
+    {
+      <p class="cp-texto">Todavía no hay inscritos ni cuadros publicados. Aparecerán aquí en cuanto la organización los publique.</p>
+    }
+  </section>
+}
+else
+{
+<div class="cp-datos cdr" id="datos" data-filtrable>
+  @* los accesos «Resultados» de campeonatos y del calendario caen en el cuadro de honor o, si aún no lo hay, aquí *@
+  @if (d.ConCampeon.Count == 0) {<span id="resultados"></span>}
+  <nav class="cp-subnav" aria-label="Datos del torneo">
+    @if (d.Cuadros is { Count: > 0 }) {<a href="#cuadros">Cuadros <span class="n">@d.Cuadros.Count</span></a>}
+    @if (d.Horarios.Count > 0) {<a href="#horarios">Horarios</a>}
+    @if (Model.InscritosPendientes) {<a href="#inscritos">Inscritos</a>} else if (d.TieneInscritos) {<a href="#inscritos">Inscritos <span class="n">@d.TotalInscritos</span></a>}
+  </nav>
+
+  @if (d.Elegido(Model.Cuadro) is { } sel)
+  {
+    var cs = d.Cuadros!;
+    var generos = cs.Select(c => (c.GeneroClave, c.Genero)).Distinct().ToList();
+    var cats = cs.Where(c => c.GeneroClave == sel.GeneroClave).Select(c => (c.CategoriaClave, c.Categoria)).Distinct().ToList();
+    var tipos = cs.Where(c => c.GeneroClave == sel.GeneroClave && c.CategoriaClave == sel.CategoriaClave).ToList();
+    var campeon = sel.Campeon?.Clave;
+    <section class="cp-sec cdr-sec" id="cuadros" aria-labelledby="h-cuadros">
+      <h2 class="cp-h" id="h-cuadros"><span>@(Num())</span>Cuadros</h2>
+
+      @if (cs.Count > 1)
+      {
+        <nav class="cdr-picker" aria-label="Elegir cuadro">
+          @if (generos.Count > 1)
+          {
+            <div class="cdr-picker__row" role="group" aria-label="Género"><span class="cdr-picker__label">Género</span>
+            @foreach (var (g, gn) in generos)
+            {
+              var destino = cs.FirstOrDefault(c => c.GeneroClave == g && c.CategoriaClave == sel.CategoriaClave) ?? cs.First(c => c.GeneroClave == g);
+              <a class="cdr-chip@(g == sel.GeneroClave ? " is-active" : "")" href="@Enlace(destino)" aria-current="@(g == sel.GeneroClave ? "true" : null)">@gn</a>
+            }
+            </div>
+          }
+          @if (cats.Count > 1)
+          {
+            <div class="cdr-picker__row" role="group" aria-label="Categoría"><span class="cdr-picker__label">Categoría</span>
+            @foreach (var (k, kn) in cats)
+            {
+              var destino = cs.First(c => c.GeneroClave == sel.GeneroClave && c.CategoriaClave == k);
+              <a class="cdr-chip@(k == sel.CategoriaClave ? " is-active" : "")" href="@Enlace(destino)" aria-current="@(k == sel.CategoriaClave ? "true" : null)">@kn</a>
+            }
+            </div>
+          }
+          @if (tipos.Count > 1)
+          {
+            <div class="cdr-picker__row" role="group" aria-label="Cuadro"><span class="cdr-picker__label">Cuadro</span>
+            @foreach (var c in tipos)
+            {
+              <a class="cdr-chip@(c == sel ? " is-active" : "")" href="@Enlace(c)" aria-current="@(c == sel ? "true" : null)">@c.Tipo</a>
+            }
+            </div>
+          }
+        </nav>
+      }
+
+      <h3 class="cdr-titulo">@sel.Titulo <small>@sel.Parejas @(sel.DeEquipos ? "equipos" : "parejas") · @sel.Rondas.Count @(sel.EsGrupo ? "jornadas" : "rondas")</small></h3>
+
+      @if (sel.Campeon is { } cam)
+      {
+        <div class="cdr-champion">
+          <span class="cdr-champion__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="cdr-champion__text">
+            <p class="cdr-champion__label">@(cam.EsEquipo ? "Campeón" : "Campeones")</p>
+            <p class="cdr-champion__name">@cam.Nombres</p>
+          </div>
+          @if (sel.Finalista is { } fin)
+          {
+            <p class="cdr-champion__final">Final ante @fin.Nombres@if (sel.ResultadoFinal is { } rf) {<text> · @rf</text>}</p>
+          }
+        </div>
+      }
+
+      <div class="cdr-toolbar" role="toolbar" aria-label="Opciones del cuadro">
+        @if (!sel.EsGrupo)
+        {
+          <div class="cdr-seg" role="group" aria-label="Vista">
+            <button type="button" class="cdr-seg__btn" data-vista="cuadro" aria-pressed="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 5h6v4H3zM3 15h6v4H3zM9 7h3v10H9M12 12h4M16 10h5v4h-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              Cuadro
+            </button>
+            <button type="button" class="cdr-seg__btn" data-vista="rondas" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Por rondas
+            </button>
+          </div>
+        }
+        <label class="cdr-search">
+          <span class="sr">Buscar jugador, pareja o equipo en el cuadro</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input type="search" data-cdr-buscar placeholder="Buscar jugador o pareja…" autocomplete="off">
+        </label>
+        <p class="cdr-toolbar__status" role="status" aria-live="polite" data-cdr-estado></p>
+        <div class="cdr-toolbar__actions">
+          <button type="button" class="cdr-icon-btn" data-compartir>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Compartir</span>
+          </button>
+          <button type="button" class="cdr-icon-btn" data-cdr-imprimir>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span>Imprimir</span>
+          </button>
+        </div>
+      </div>
+
+      @if (sel.EsGrupo)
+      {
+        @* Liguilla o grupo: los partidos por jornada y, debajo, la clasificación (la API no la da: sale de los resultados). *@
+        <div class="cdr-days" data-cdr-zona>
+        @foreach (var r in sel.Rondas)
+        {
+          <div>
+            <h4 class="cdr-day__title">@r.Nombre</h4>
+            <div class="cdr-rounds__grid">
+            @foreach (var p in r.Partidos) {@await Html.PartialAsync("_PartidoCuadro", (p, "cuadro"))}
+            </div>
+          </div>
+        }
+        </div>
+        var clasif = sel.Clasificacion;
+        if (clasif.Count > 0)
+        {
+          <div class="cdr-clasif" data-cdr-zona>
+            <h4 class="cdr-day__title">Clasificación</h4>
+            <div class="cdr-table-wrap">
+              <table class="cdr-table">
+                <thead><tr>
+                  <th scope="col"><abbr title="Posición">Pos.</abbr></th>
+                  <th scope="col" class="cdr-table__name">@(sel.DeEquipos ? "Equipo" : "Pareja")</th>
+                  <th scope="col"><abbr title="Partidos jugados">PJ</abbr></th>
+                  <th scope="col"><abbr title="Partidos ganados">PG</abbr></th>
+                  <th scope="col"><abbr title="Partidos perdidos">PP</abbr></th>
+                  <th scope="col"><abbr title="@(sel.DeEquipos ? "Partidos ganados y perdidos dentro de las eliminatorias" : "Sets ganados y perdidos")">@(sel.DeEquipos ? "Part." : "Sets")</abbr></th>
+                  @if (!sel.DeEquipos) {<th scope="col"><abbr title="Juegos ganados y perdidos">Juegos</abbr></th>}
+                </tr></thead>
+                <tbody>
+                @foreach (var c in clasif)
+                {
+                  <tr class="@(c.Posicion == 1 && c.Jugados > 0 ? "is-first" : null)">
+                    <td><span class="cdr-pos">@c.Posicion</span></td>
+                    <td class="cdr-table__name"><span class="cdr-team" data-k="@c.Pareja.Clave">@c.Pareja.Nombres</span></td>
+                    <td>@c.Jugados</td>
+                    <td><b>@c.Ganados</b></td>
+                    <td>@c.Perdidos</td>
+                    <td>@c.SetsAFavor-@c.SetsEnContra</td>
+                    @if (!sel.DeEquipos) {<td>@c.JuegosAFavor-@c.JuegosEnContra</td>}
+                  </tr>
+                }
+                </tbody>
+              </table>
+            </div>
+            <p class="cdr-clasif__nota">Ordenada por partidos ganados, diferencia de @(sel.DeEquipos ? "partidos" : "sets y de juegos"). La clasificación oficial es la que publique la organización.</p>
+          </div>
+        }
+      }
+      else
+      {
+        var cols = sel.Rondas.Count + (sel.ConFinal || sel.Clasificados.Count > 0 ? 1 : 0);
+        <div class="cdr-bracket-wrap" data-cdr-wrap>
+          <button type="button" class="cdr-scroll cdr-scroll--prev" data-dir="-1" aria-label="Ver rondas anteriores" hidden>‹</button>
+          <div class="cdr-bracket@(sel.DeEquipos ? " cdr-bracket--teams" : "")" style="--cdr-cols:@cols" tabindex="0" role="region" aria-label="Cuadro de eliminatorias" data-cdr-zona data-cdr-bracket>
+          @for (var i = 0; i < sel.Rondas.Count; i++)
+          {
+            var r = sel.Rondas[i];
+            <section class="cdr-col" aria-label="@r.Nombre" style="--i:@i">
+              <h4 class="cdr-col__head"><span>@r.Nombre</span><span class="cdr-col__count">@(r.Jugados < r.Jugables ? $"{r.Jugados}/{r.Jugables}" : r.Jugables.ToString(Formato.Es)) @(r.Jugables == 1 ? "partido" : "partidos")</span><span class="cdr-col__bar" aria-hidden="true" style="--p:@(r.Progreso)%"></span></h4>
+              <div class="cdr-col__body">
+              @foreach (var p in r.Partidos)
+              {
+                var entra = campeon is not null && (p.Pareja1?.Clave == campeon || p.Pareja2?.Clave == campeon);
+                var sale = campeon is not null && ((p.Ganador == 1 && p.Pareja1?.Clave == campeon) || (p.Ganador == 2 && p.Pareja2?.Clave == campeon));
+                <div class="cdr-slot@(p.Ganador is not null ? " is-decided" : "")@(entra ? " is-champ-in" : "")@(sale ? " is-champ-out" : "")">@await Html.PartialAsync("_PartidoCuadro", (p, "cuadro"))</div>
+              }
+              </div>
+            </section>
+          }
+          @if (sel.ConFinal)
+          {
+            var g = sel.Campeon;
+            <section class="cdr-col cdr-col--final" aria-label="Campeones" style="--i:@sel.Rondas.Count">
+              <h4 class="cdr-col__head"><span>@(sel.DeEquipos ? "Campeón" : "Campeones")</span></h4>
+              <div class="cdr-col__body">
+                <div class="cdr-slot@(g is not null ? " is-champ-in" : "")">
+                  <article class="cdr-winner@(g is null ? " is-empty" : "")" aria-label="Campeón">
+                    <span class="cdr-winner__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+                    <div class="cdr-team" data-k="@g?.Clave">@if (g is null) {<span class="cdr-team__tbd">Por decidir</span>} else if (g.EsEquipo) {<span class="cdr-team__name">@g.Nombres</span>} else {<span class="cdr-team__name cdr-team__name--pair">@foreach (var j in g.Jugadores) {<span>@j</span>}</span>}</div>
+                  </article>
+                </div>
+              </div>
+            </section>
+          }
+          else if (sel.Clasificados.Count > 0)
+          {
+            <section class="cdr-col cdr-col--final" aria-label="Clasificados" style="--i:@sel.Rondas.Count">
+              <h4 class="cdr-col__head"><span>Clasificados</span></h4>
+              <div class="cdr-col__body">
+              @foreach (var q in sel.Clasificados)
+              {
+                <div class="cdr-slot">
+                  <article class="cdr-match cdr-match--qualified">
+                    <div class="cdr-team@(q is null ? " is-empty" : " is-winner")" data-k="@q?.Clave"><span class="cdr-seed"></span>@if (q is null) {<span class="cdr-team__tbd">Por decidir</span>} else {<span class="cdr-team__name cdr-team__name--pair">@foreach (var j in q.Jugadores) {<span>@j</span>}</span>}</div>
+                  </article>
+                </div>
+              }
+              </div>
+            </section>
+          }
+          </div>
+          <button type="button" class="cdr-scroll cdr-scroll--next" data-dir="1" aria-label="Ver rondas siguientes" hidden>›</button>
+        </div>
+
+        @* Por rondas: pestañas (sin JS se ven todas las rondas una detrás de otra). *@
+        var activa = sel.Rondas.FirstOrDefault(r => r.Partidos.Any(p => p.Pendiente)) ?? sel.Rondas[^1];
+        <div class="cdr-rounds" data-cdr-rondas data-cdr-zona hidden>
+          <div class="cdr-tabs" role="tablist" aria-label="Rondas">
+          @foreach (var r in sel.Rondas)
+          {
+            <button type="button" role="tab" class="cdr-tab" id="cdr-tab-@r.Avance" aria-controls="cdr-ronda-@r.Avance" aria-selected="@(r == activa ? "true" : "false")" tabindex="@(r == activa ? "0" : "-1")"><span>@r.Corto</span>@if (r.Corto != r.Nombre) {<span class="sr"> (@r.Nombre)</span>}</button>
+          }
+          </div>
+          @foreach (var r in sel.Rondas)
+          {
+            var visibles = r.Partidos.Where(p => !(p.Exento && p.Pareja1 is not { Real: true } && p.Pareja2 is not { Real: true })).ToList();
+            <div class="cdr-ronda" id="cdr-ronda-@r.Avance" role="tabpanel" aria-labelledby="cdr-tab-@r.Avance" tabindex="0" hidden="@(r != activa)">
+              <h4 class="cdr-rounds__title">@r.Nombre <span class="cp-sub-n">@r.Jugables</span></h4>
+              <div class="cdr-rounds__grid">
+              @foreach (var p in visibles) {@await Html.PartialAsync("_PartidoCuadro", (p, "cuadro"))}
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (sel.Observaciones.Count > 0)
+      {
+        @* Viene de la gestión en HTML: aquí, párrafos de texto plano (nunca su HTML), con los correos y webs enlazados. *@
+        <details class="cdr-notes">
+          <summary><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Información del cuadro, sedes y normas</summary>
+          <div class="cdr-notes__body">@foreach (var par in sel.Observaciones) {<p class="@(Formato.EsAviso(par) ? "cdr-notes__aviso" : null)">@Formato.ConEnlaces(par)</p>}</div>
+        </details>
+      }
+
+      <p class="cdr-legend">
+        <span><span class="cdr-seed">1</span> cabeza de serie</span>
+        <span><span class="cdr-legend__win"></span> pasa de ronda</span>
+        <span><span class="cdr-legend__champ"></span> camino del campeón</span>
+        <span><span class="cdr-badge cdr-badge--tv">TV</span> partido retransmitido</span>
+      </p>
+    </section>
+  }
+
+  @if (d.Horarios.Count > 0 || d.TieneInscritos || Model.InscritosPendientes)
+  {
+    <div class="cp-tools cp-tools-c cdr-filtro" role="search">
+      <p class="cdr-filtro__t">@(d.Horarios.Count > 0 ? "Horarios e inscritos" : "Inscritos")</p>
+      @if (d.Categorias.Count > 1)
+      {
+        <div class="cp-chips" role="group" aria-label="Categoría">
+          <button type="button" data-f-cat="" aria-pressed="true">Todas</button>
+          @foreach (var c in d.Categorias)
+          {
+            <button type="button" data-f-cat="@c.Clave" aria-pressed="false">@c.Nombre@if (c.Parejas > 0) {<span class="n">@c.Parejas</span>}</button>
+          }
+        </div>
+      }
+      <label class="cp-q"><span class="sr">Buscar jugador o jugadora</span>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" data-f-q placeholder="Buscar jugador/a" autocomplete="off"></label>
+    </div>
+    <p class="cp-status" role="status" data-f-status></p>
+  }
+
+  @if (d.Horarios.Count > 0)
+  {
+    @* Un desplegable por día, con su resumen; solo sale abierto el primer día con partidos por jugar (en un torneo ya
+       jugado, ninguno). Dentro, una fila por partido. *@
+    var diaAbierto = d.Horarios.FirstOrDefault(x => x.Partidos.Any(p => !p.Jugado))?.Clave;
+    <section class="cp-sec" id="horarios" data-grupo aria-labelledby="h-horarios">
+      <div class="cdr-plega-h">
+        <h2 class="cp-h" id="h-horarios"><span>@(Num())</span>Horarios</h2>
+        @if (d.Horarios.Count > 1) {<button type="button" class="cdr-plega-todo" data-plegar-todo hidden>Desplegar todo</button>}
+      </div>
+      <div class="cdr-plegables">
+      @foreach (var dia in d.Horarios)
+      {
+        var horas = dia.Partidos.Select(p => p.Hora).Where(h => h is not null).ToList();
+        var porJugar = dia.Partidos.Count(p => !p.Jugado);
+        <details class="cdr-plega" data-grupo open="@(dia.Clave == diaAbierto)">
+          <summary>
+            <span class="cdr-plega__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+            <span class="cdr-plega__t"><b>@dia.Nombre</b>
+              <small><span data-grupo-n>@dia.Partidos.Count</span> @(dia.Partidos.Count == 1 ? "partido" : "partidos")@if (horas.Count > 0) {<text> · @horas[0]@(horas.Count > 1 && horas[^1] != horas[0] ? $" a {horas[^1]}" : "")</text>}@if (porJugar > 0) {<text> · <em>@porJugar por jugar</em></text>}</small>
+            </span>
+            <span class="cdr-plega__btn" aria-hidden="true"></span>
+          </summary>
+          <ul class="cdr-lista">
+          @foreach (var p in dia.Partidos)
+          {
+            @await Html.PartialAsync("_PartidoFila", (p, "horario"))
+          }
+          </ul>
+        </details>
+      }
+      </div>
+    </section>
+  }
+
+  @if (d.TieneInscritos || Model.InscritosPendientes)
+  {
+    var numInsc = Num();
+    @await Html.PartialAsync("_InscritosTorneo", (d, Model.InscritosPendientes, (FEP.Web.Competicion.ResultadoFicha?)null, Model.WebActual, numInsc, $"torneo?handler=inscritos&id={Model.IdTorneo}&n={int.Parse(numInsc, System.Globalization.CultureInfo.InvariantCulture)}", Model.IdTorneo, Model.PorPuntos, Model.FirmaAbierta, d.Cuadros is { Count: > 0 }))
+  }
+  <p class="cp-empty" data-f-vacio hidden>Nada con estos filtros. <button type="button" class="cp-link" data-f-limpiar>Quitar los filtros</button></p>
+</div>
+}

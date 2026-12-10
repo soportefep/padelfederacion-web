@@ -1,0 +1,5 @@
+@* Solo los tag helpers de <link> y <script>: para asp-append-version="true", que añade ?v=<huella del fichero> a los
+   estilos y scripts. Así el navegador descarga la versión nueva en cuanto cambia el fichero (también en las copias
+   estáticas de publicar/, que conservan la huella), en vez de seguir usando la que tenía en caché. *@
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.LinkTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.ScriptTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers

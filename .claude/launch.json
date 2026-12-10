@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "padelfederacion-web",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/FEP.Web", "--launch-profile", "http"],
+      "port": 5080
+    }
+  ]
+}

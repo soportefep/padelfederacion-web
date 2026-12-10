@@ -1,0 +1,22 @@
+# Finales de línea LF en el repositorio Y en la copia de trabajo, también en Windows.
+# Motivo: el contrato docs/api/openapi.json incluye textos de los comentarios del código; con CRLF en Windows salían
+# como "\r\n" y en la CI (Linux) como "\n", y el contrato nunca coincidía. Con LF en todas partes sale idéntico.
+* text=auto eol=lf
+
+*.cs      text eol=lf diff=csharp
+*.csproj  text eol=lf
+*.props   text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+*.yml     text eol=lf
+*.sql     text eol=lf
+
+# Visual Studio y PowerShell 5.1 trabajan mejor con CRLF en estos.
+*.sln     text eol=crlf
+*.ps1     text eol=crlf
+
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.docx binary
+*.xlsx binary

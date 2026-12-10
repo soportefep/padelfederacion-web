@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="t d">
+  <title id="t">Fórmate, entrena, arbitra</title>
+  <desc id="d">Ilustración de una pista de pádel con una pizarra táctica y un birrete (formación), conos, pala y bola (entrenamiento) y un silbato con tarjetas (arbitraje).</desc>
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1f4d"/>
+      <stop offset="1" stop-color="#123f94"/>
+    </linearGradient>
+    <linearGradient id="pista" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f62d6"/>
+      <stop offset="1" stop-color="#2f7bf0"/>
+    </linearGradient>
+    <linearGradient id="cristal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".22"/>
+    </linearGradient>
+    <linearGradient id="pala" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff3b30"/>
+      <stop offset="1" stop-color="#b30510"/>
+    </linearGradient>
+    <radialGradient id="bola" cx=".35" cy=".35" r=".7">
+      <stop offset="0" stop-color="#f4ff8a"/>
+      <stop offset="1" stop-color="#c6dc1f"/>
+    </radialGradient>
+    <filter id="sombra" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity=".35"/>
+    </filter>
+  </defs>
+
+  <!-- Fondo y focos -->
+  <rect width="800" height="520" fill="url(#cielo)"/>
+  <g fill="#ffffff" opacity=".08">
+    <circle cx="120" cy="40" r="90"/>
+    <circle cx="690" cy="30" r="110"/>
+  </g>
+
+  <!-- Pista en perspectiva, con los cristales del fondo -->
+  <polygon points="250,130 550,130 550,62 250,62" fill="url(#cristal)" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+  <line x1="350" y1="62" x2="350" y2="130" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+  <line x1="450" y1="62" x2="450" y2="130" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+  <polygon points="120,500 680,500 550,130 250,130" fill="url(#pista)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" opacity=".9">
+    <polygon points="120,500 680,500 550,130 250,130"/>
+    <line x1="168" y1="405" x2="632" y2="405"/>
+    <line x1="222" y1="212" x2="578" y2="212"/>
+    <line x1="400" y1="405" x2="400" y2="212"/>
+  </g>
+  <!-- Red -->
+  <rect x="191" y="282" width="418" height="30" fill="#0b1b3d" opacity=".55"/>
+  <path d="M191 282 H609" stroke="#ffffff" stroke-width="5"/>
+  <g stroke="#ffffff" stroke-opacity=".35" stroke-width="1.5">
+    <path d="M211 282v30M241 282v30M271 282v30M301 282v30M331 282v30M361 282v30M391 282v30M421 282v30M451 282v30M481 282v30M511 282v30M541 282v30M571 282v30M601 282v30"/>
+    <path d="M191 292H609M191 302H609"/>
+  </g>
+
+  <!-- FORMACIÓN: jugada dibujada en el campo de enfrente -->
+  <g stroke="#fcbc00" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M300 250 C 330 175, 410 160, 455 175" stroke-dasharray="10 9"/>
+    <path d="M444 166 L458 176 L443 186"/>
+    <path d="M325 175 l18 18 M343 175 l-18 18"/>
+    <circle cx="482" cy="236" r="11"/>
+  </g>
+
+  <!-- FORMACIÓN: pizarra táctica con birrete -->
+  <g transform="translate(40 150) rotate(-8)" filter="url(#sombra)">
+    <rect x="0" y="0" width="170" height="215" rx="14" fill="#ffffff"/>
+    <rect x="52" y="-14" width="66" height="28" rx="8" fill="#e30613"/>
+    <rect x="18" y="30" width="134" height="150" rx="6" fill="#2f7bf0"/>
+    <g fill="none" stroke="#ffffff" stroke-width="2.5">
+      <rect x="18" y="30" width="134" height="150" rx="6"/>
+      <line x1="18" y1="105" x2="152" y2="105"/>
+      <line x1="85" y1="60" x2="85" y2="150"/>
+      <line x1="18" y1="60" x2="152" y2="60"/>
+      <line x1="18" y1="150" x2="152" y2="150"/>
+    </g>
+    <g stroke="#fcbc00" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <path d="M40 128 C 55 95, 95 85, 120 80" stroke-dasharray="7 6"/>
+      <path d="M112 72 l10 8 -10 8"/>
+      <path d="M45 75 l12 12 M57 75 l-12 12"/>
+      <circle cx="115" cy="130" r="8"/>
+    </g>
+    <rect x="18" y="190" width="90" height="8" rx="4" fill="#d9dde5"/>
+  </g>
+  <g transform="translate(150 118) rotate(-12)" filter="url(#sombra)">
+    <polygon points="0,22 56,0 112,22 56,44" fill="#0d0d0d"/>
+    <path d="M24 32 v20 c0 10 64 10 64 0 v-20 l-32 12z" fill="#1d1d1d"/>
+    <path d="M100 26 v28" stroke="#fcbc00" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="100" cy="58" r="6" fill="#fcbc00"/>
+  </g>
+
+  <!-- ENTRENO: conos en el campo propio -->
+  <g filter="url(#sombra)">
+    <g transform="translate(232 440)"><polygon points="0,34 18,0 36,34" fill="#ff6a13"/><rect x="-4" y="32" width="44" height="7" rx="3" fill="#ff6a13"/><rect x="9" y="14" width="18" height="6" fill="#ffffff" opacity=".85"/></g>
+    <g transform="translate(320 448)"><polygon points="0,34 18,0 36,34" fill="#ff6a13"/><rect x="-4" y="32" width="44" height="7" rx="3" fill="#ff6a13"/><rect x="9" y="14" width="18" height="6" fill="#ffffff" opacity=".85"/></g>
+    <g transform="translate(408 440)"><polygon points="0,34 18,0 36,34" fill="#ff6a13"/><rect x="-4" y="32" width="44" height="7" rx="3" fill="#ff6a13"/><rect x="9" y="14" width="18" height="6" fill="#ffffff" opacity=".85"/></g>
+  </g>
+  <path d="M250 430 C 290 395, 330 470, 338 430 S 400 395, 426 430" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 7" opacity=".7"/>
+
+  <!-- ENTRENO: pala y bola en movimiento -->
+  <g transform="translate(560 300) rotate(28)" filter="url(#sombra)">
+    <rect x="62" y="150" width="26" height="92" rx="10" fill="#0d0d0d"/>
+    <rect x="62" y="170" width="26" height="6" fill="#fcbc00"/>
+    <rect x="62" y="186" width="26" height="6" fill="#fcbc00"/>
+    <rect x="62" y="202" width="26" height="6" fill="#fcbc00"/>
+    <path d="M75 0 C 128 0, 150 40, 150 82 C 150 130, 112 160, 75 160 C 38 160, 0 130, 0 82 C 0 40, 22 0, 75 0 Z" fill="url(#pala)"/>
+    <path d="M75 12 C 120 12, 138 46, 138 82 C 138 124, 106 148, 75 148 C 44 148, 12 124, 12 82 C 12 46, 30 12, 75 12 Z" fill="none" stroke="#fcbc00" stroke-width="4"/>
+    <g fill="#7a0309">
+      <circle cx="55" cy="45" r="4.5"/><circle cx="75" cy="40" r="4.5"/><circle cx="95" cy="45" r="4.5"/>
+      <circle cx="40" cy="68" r="4.5"/><circle cx="60" cy="64" r="4.5"/><circle cx="90" cy="64" r="4.5"/><circle cx="110" cy="68" r="4.5"/>
+      <circle cx="35" cy="92" r="4.5"/><circle cx="55" cy="88" r="4.5"/><circle cx="75" cy="86" r="4.5"/><circle cx="95" cy="88" r="4.5"/><circle cx="115" cy="92" r="4.5"/>
+      <circle cx="45" cy="114" r="4.5"/><circle cx="65" cy="112" r="4.5"/><circle cx="85" cy="112" r="4.5"/><circle cx="105" cy="114" r="4.5"/>
+      <circle cx="75" cy="134" r="4.5"/>
+    </g>
+  </g>
+  <g>
+    <path d="M440 352 h52 M432 368 h48 M446 384 h34" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+    <circle cx="520" cy="366" r="22" fill="url(#bola)" filter="url(#sombra)"/>
+    <path d="M503 352 C 515 362, 515 374, 503 384 M537 350 C 525 360, 525 372, 537 382" fill="none" stroke="#ffffff" stroke-width="3" opacity=".9"/>
+  </g>
+
+  <!-- ARBITRAJE: tarjetas y silbato -->
+  <g filter="url(#sombra)">
+    <rect x="628" y="96" width="74" height="104" rx="9" fill="#e30613" transform="rotate(14 665 148)"/>
+    <rect x="600" y="104" width="74" height="104" rx="9" fill="#fcbc00" transform="rotate(-6 637 156)"/>
+  </g>
+  <g transform="translate(592 236)" filter="url(#sombra)">
+    <path d="M30 6 C -16 -18, -30 56, 26 62 C 50 64, 62 50, 64 36 L 132 36 C 140 36, 142 20, 132 18 L 64 18 C 58 10, 46 4, 30 6 Z" fill="#e8ecf2"/>
+    <rect x="102" y="10" width="26" height="12" rx="4" fill="#c7ced9"/>
+    <circle cx="26" cy="33" r="13" fill="#9aa4b4"/>
+    <circle cx="26" cy="33" r="6" fill="#e8ecf2"/>
+    <path d="M10 46 C -30 80, -20 150, 40 168" fill="none" stroke="#e30613" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g fill="#ffffff" opacity=".85">
+    <path d="M748 228 l18 -10 M752 248 h22 M748 268 l18 10" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

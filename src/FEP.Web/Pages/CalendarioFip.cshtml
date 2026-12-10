@@ -1,0 +1,26 @@
+@page "/calendario-fip"
+@* Calendario FIP: página propia, pero aún sin datos (la base de datos del calendario FIP no está integrada).
+   De momento solo la cabecera con las pestañas y un aviso de que se está preparando. *@
+@{
+    ViewData["Title"] = "Calendario FIP · FEP";
+    ViewData["Descripcion"] = "Calendario de la Federación Internacional de Pádel (FIP): estamos preparando esta sección.";
+    ViewData["ClaseBody"] = "page-cp";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+@await Html.PartialAsync("_CabeceraCompeticion", ("calendario-fip", "Calendario FIP", "Federación Internacional de Pádel", "Las pruebas internacionales del calendario de la Federación Internacional de Pádel.", (IReadOnlyList<(string, string)>)[]))
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+  <div class="cp-error" role="status">
+    <h2>Estamos preparando el calendario FIP</h2>
+    <p>Estamos trabajando para acondicionar el calendario de la Federación Internacional de Pádel en esta web. Muy pronto podrás consultar aquí todas sus pruebas.</p>
+    <a class="btn btn-red btn-sm" href="calendario">Ver el calendario FEP</a>
+  </div>
+</div>
+</div>
+</main>

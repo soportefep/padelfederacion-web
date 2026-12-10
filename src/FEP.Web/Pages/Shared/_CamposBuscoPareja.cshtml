@@ -1,0 +1,23 @@
+@* Campos comunes del alta y del cambio de «Busco pareja»: categoría, lado, provincia, email y observaciones (públicas).
+   Modelo: (lista con las opciones, valores actuales). Los nombres van con el prefijo «Alta.» del modelo de la página. *@
+@model (FEP.Web.BuscoPareja.BuscoParejaTorneoWeb Lista, string? Categoria, string? Lado, string? Provincia, string? Email, string? Observaciones)
+<label><span>Categoría de juego</span>
+  <select name="Alta.Categoria" required>
+    <option value="">Elige la categoría</option>
+    @foreach (var c in Model.Lista.Categorias) {<option value="@c" selected="@(string.Equals(c, Model.Categoria, StringComparison.OrdinalIgnoreCase))">@c</option>}
+  </select>
+</label>
+<label><span>Lado de juego</span>
+  <select name="Alta.Lado" required>
+    <option value="">Elige tu lado</option>
+    @foreach (var c in Model.Lista.Lados) {<option value="@c" selected="@(string.Equals(c, Model.Lado, StringComparison.OrdinalIgnoreCase))">@c</option>}
+  </select>
+</label>
+<label><span>Provincia de residencia</span>
+  <select name="Alta.Provincia" required>
+    <option value="">Elige tu provincia</option>
+    @foreach (var c in Model.Lista.Provincias) {<option value="@c" selected="@(string.Equals(c, Model.Provincia, StringComparison.OrdinalIgnoreCase))">@c</option>}
+  </select>
+</label>
+<label><span>Email de contacto (no se publica)</span><input type="email" name="Alta.Email" value="@Model.Email" maxlength="150" required autocomplete="email"></label>
+<label class="bp-ancho"><span>Observaciones (por ejemplo, tu nivel). Estas observaciones serán públicas en la web.</span><textarea name="Alta.Observaciones" rows="3" maxlength="500">@Model.Observaciones</textarea></label>

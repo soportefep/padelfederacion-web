@@ -1,0 +1,28 @@
+@* Cabecera común de las páginas legales (aviso legal, privacidad y cookies): miga de pan, título, entradilla y
+   pestañas entre las tres. Usa los estilos de cabecera de competicion.css (cp-hero, cp-crumbs, cp-tabs).
+   Modelo: (Activa, Titulo, Entradilla). Activa: «aviso-legal», «politica-privacidad» o «politica-cookies». *@
+@model (string Activa, string Titulo, string Entradilla)
+@{
+    (string Href, string Texto)[] pestanas =
+    [
+        ("aviso-legal", "Aviso legal"),
+        ("politica-privacidad", "Política de privacidad"),
+        ("politica-cookies", "Política de cookies"),
+    ];
+}
+<div class="band b-black">
+<section class="cp-hero lg-hero" aria-labelledby="h-lg">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Información legal</span><span aria-hidden="true">›</span><span aria-current="page">@Model.Titulo</span></nav>
+    <span class="kicker">Información legal</span>
+    <h1 class="tt" id="h-lg"><b>@Model.Titulo</b></h1>
+    <p class="cp-lead">@Model.Entradilla</p>
+    <nav class="cp-tabs" aria-label="Información legal">
+    @foreach (var (href, texto) in pestanas)
+    {
+      <a href="@href" aria-current="@(Model.Activa == href ? "page" : null)">@texto</a>
+    }
+    </nav>
+  </div>
+</section>
+</div>

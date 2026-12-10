@@ -1,0 +1,143 @@
+@page "/busco-pareja"
+@model FEP.Web.Pages.BuscoParejaModel
+@using FEP.Web.Competicion
+@{
+    var l = Model.Lista;
+    ViewData["Title"] = l is null ? "Busco pareja · FEP" : $"Busco pareja · {Formato.Texto(l.Torneo)} · FEP";
+    ViewData["Descripcion"] = "Busco pareja: jugadores y jugadoras de menores que buscan pareja para un torneo de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var urlActual = $"busco-pareja?id={Model.IdPedido}";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-bp">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a><span aria-hidden="true">›</span>@if (l is not null) {<a href="@Model.EnlaceFicha">@Formato.Texto(l.Torneo)</a><span aria-hidden="true">›</span>}<span aria-current="page">Busco pareja</span></nav>
+    <span class="kicker">Competición · Menores</span>
+    <h1 class="tt" id="h-bp"><span>Busco pareja</span><b>@(l is null ? "Torneo" : Formato.Texto(l.Torneo))</b></h1>
+    <p class="cp-lead">Para jugadores y jugadoras de menores que quieren participar en el torneo y aún no tienen pareja.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (l is null && !Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No encontramos este torneo</h2>
+    <p>Puede que aún no esté publicado o que el enlace no sea correcto.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else
+{
+  @if (Model.Exito is { } exito) {<p class="bp-ok" role="status">@exito</p>}
+  @if (Model.Error is { } error) {<p class="bus-aviso" role="alert">@error</p>}
+
+  @if (l is not null && Model.Contactando)
+  {
+    var j = Model.Seleccionado!;
+    <section class="cp-sec" aria-labelledby="h-bp-c">
+      <h2 class="cp-h" id="h-bp-c">Contactar con @j.Jugador</h2>
+      <div class="bp-ficha">
+        <p><b>@j.Jugador</b> · Licencia @j.Licencia</p>
+        <p>@j.Categoria · @j.Lado · @j.Provincia</p>
+        @if (j.Observaciones is { } obs) {<p class="bp-obs">@obs</p>}
+      </div>
+      <p class="cp-nota">Escribe tu número de licencia, tu email y un mensaje. Le mandaremos un correo con tus datos para que os pongáis en contacto; tus datos no se publican.</p>
+      @if (!l.Abierto)
+      {
+        <p class="bus-aviso">La inscripción de este torneo ya está cerrada.</p>
+      }
+      else
+      {
+        <form class="bus-form bp-form" method="post" action="busco-pareja?handler=contactar&amp;id=@Model.IdPedido&amp;jugador=@j.Id">@Html.AntiForgeryToken()
+          <label><span>Tu número de licencia</span><input type="number" name="Contacto.Licencia" value="@Model.Contacto.Licencia" min="1" required inputmode="numeric"></label>
+          <label><span>Tu email</span><input type="email" name="Contacto.Email" value="@Model.Contacto.Email" maxlength="150" required autocomplete="email"></label>
+          <label class="bp-ancho"><span>Mensaje</span><textarea name="Contacto.Mensaje" rows="5" minlength="10" maxlength="1500" required>@Model.Contacto.Mensaje</textarea></label>
+          <label class="bp-trampa" aria-hidden="true"><span>Web</span><input type="text" name="Contacto.Web" tabindex="-1" autocomplete="off"></label>
+          <button class="btn btn-red" type="submit">Enviar mensaje</button>
+        </form>
+      }
+      <p><a href="@urlActual">← Volver a la lista</a></p>
+    </section>
+  }
+  else if (l is not null && Model.Modificando)
+  {
+    var j = Model.Seleccionado!;
+    <section class="cp-sec" aria-labelledby="h-bp-m">
+      <h2 class="cp-h" id="h-bp-m">Modificar o darse de baja · @j.Jugador</h2>
+      @if (Model.Datos is not { } d)
+      {
+        <p class="cp-nota">Escribe la clave personal de la licencia @j.Licencia. Si no la sabes o no la recuerdas, <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">pídela aquí</a>.</p>
+        <form class="bus-form bp-form" method="post" action="busco-pareja?handler=acceso&amp;id=@Model.IdPedido&amp;jugador=@j.Id">@Html.AntiForgeryToken()
+          <label><span>Clave personal</span><input type="password" name="Clave" maxlength="50" required autocomplete="current-password"></label>
+          <button class="btn btn-red" type="submit">Acceder</button>
+        </form>
+      }
+      else
+      {
+        <form class="bus-form bp-form" method="post" action="busco-pareja?handler=modificar&amp;id=@Model.IdPedido&amp;jugador=@j.Id">@Html.AntiForgeryToken()
+          <input type="hidden" name="Clave" value="@Model.Clave">
+          @await Html.PartialAsync("_CamposBuscoPareja", (l, d.Categoria, d.Lado, d.Provincia, d.Email, d.Observaciones))
+          <button class="btn btn-red" type="submit">Guardar cambios</button>
+        </form>
+        <form class="bp-baja" method="post" action="busco-pareja?handler=baja&amp;id=@Model.IdPedido&amp;jugador=@j.Id">@Html.AntiForgeryToken()
+          <input type="hidden" name="Clave" value="@Model.Clave">
+          <button class="btn btn-line" type="submit">Darme de baja de Busco pareja</button>
+        </form>
+      }
+      <p><a href="@urlActual">← Volver a la lista</a></p>
+    </section>
+  }
+  else if (l is not null)
+  {
+    <section class="cp-sec" aria-labelledby="h-bp-bases">
+      <h2 class="cp-h" id="h-bp-bases">Cómo funciona</h2>
+      <ul class="bp-bases">
+        <li>Es solo una herramienta para que quien quiere jugar este torneo y no tiene pareja contacte con otros jugadores en la misma situación y formalicéis la inscripción.</li>
+        <li>Apuntarte no te asegura participar en el torneo.</li>
+        <li>Al apuntarte apareces en la lista de jugadores disponibles. Quien quiera contactar contigo pulsa «Contactar» y te llega un correo con sus datos.</li>
+        <li>Nunca se publican los datos de contacto de los jugadores.</li>
+        <li>Cuando os inscribáis en el torneo, salís de la lista automáticamente.</li>
+        <li>Con la clave personal de tu licencia puedes cambiar tus datos o darte de baja en «Modificar».</li>
+      </ul>
+    </section>
+
+    <section class="cp-sec" aria-labelledby="h-bp-lista">
+      <h2 class="cp-h" id="h-bp-lista">Jugadores disponibles</h2>
+      @await Html.PartialAsync("_ListaBuscoPareja", (l, Model.IdPedido ?? 0))
+    </section>
+
+    @if (l.Abierto)
+    {
+      <section class="cp-sec" aria-labelledby="h-bp-alta" id="alta">
+        <h2 class="cp-h" id="h-bp-alta">Apúntate a Busco pareja</h2>
+        <form class="bus-form bp-form" method="post" action="busco-pareja?handler=alta&amp;id=@Model.IdPedido#alta">@Html.AntiForgeryToken()
+          <label><span>Número de licencia</span><input type="number" name="Alta.Licencia" value="@Model.Alta.Licencia" min="1" required inputmode="numeric"></label>
+          <label><span>Clave personal de la licencia</span><input type="password" name="Alta.Clave" maxlength="50" required autocomplete="current-password"></label>
+          @await Html.PartialAsync("_CamposBuscoPareja", (l, Model.Alta.Categoria, Model.Alta.Lado, Model.Alta.Provincia, Model.Alta.Email, Model.Alta.Observaciones))
+          <label class="bp-trampa" aria-hidden="true"><span>Web</span><input type="text" name="Alta.Web" tabindex="-1" autocomplete="off"></label>
+          <p class="cp-nota bp-ancho">¿No sabes tu clave personal? <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">Pídela aquí</a> y te la enviamos al email de tu licencia.</p>
+          <p class="bp-legal bp-ancho">Le informamos de la existencia de un fichero titularidad del que LA FEDERACION ESPAÑOLA DE PADEL (FEP) es responsable y en el que se guardan los datos personales que Ud. nos proporciona, con la finalidad del mantenimiento y gestión de su relación con la FEP y de la información sobre sus servicios y actividades. Sus datos podrán ser cedidos a las empresas patrocinadoras de la FEP para remitir información sobre sus servicios y actividades. Le informamos que algunos de sus datos podrán ser incorporados a la página web de la FEP con relación a su participación en competición o inclusión en las clasificaciones. Usted puede ejercitar sus derechos de acceso, rectificación, cancelación y, en su caso, oposición enviando una solicitud por escrito, acompañada de una fotocopia de su DNI dirigida a la FEDERACION ESPAÑOLA DE PADEL, Avda. Francisco Guerrero 6B, casa 29 - 28706 San Sebastián de los Reyes (Madrid).</p>
+          <button class="btn btn-red" type="submit">Apuntarme a Busco pareja</button>
+        </form>
+      </section>
+    }
+    else
+    {
+      <p class="bus-aviso">«Busco pareja» solo admite altas en los torneos de menores mientras la inscripción está abierta.</p>
+    }
+    <p><a href="@Model.EnlaceFicha">← Volver a la ficha del torneo</a></p>
+  }
+}
+</div>
+</div>
+</main>

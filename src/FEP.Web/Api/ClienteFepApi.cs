@@ -1,0 +1,185 @@
+using System.Globalization;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace FEP.Web.Api;
+
+/// <summary>
+/// Cliente de la superficie pública de FEP.Api (<c>/api/v1</c>). Solo lectura.
+/// Lanza <see cref="HttpRequestException"/> si la API responde con error y <see cref="TaskCanceledException"/> si tarda
+/// más de lo configurado; quien lo usa decide qué pintar entonces.
+/// </summary>
+public sealed class ClienteFepApi(HttpClient http)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Cliente con el tiempo de espera largo (<see cref="OpcionesFepApi.TiempoInscritosSegundos"/>) para los inscritos.</summary>
+    public const string Lento = "FepApiLento";
+
+    /// <summary>Últimas noticias publicadas (<c>GET /api/v1/contenidos/noticias</c>), de la más reciente a la más antigua.</summary>
+    public Task<PaginaDto<NoticiaResumenDto>> NoticiasAsync(int limite, CancellationToken ct) =>
+        GetAsync<PaginaDto<NoticiaResumenDto>>(
+            string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/noticias?pagina=1&limite={limite}"), ct);
+
+    /// <summary>Federaciones con su web y su bandera, por identificador (<c>GET /api/v1/federacion/federaciones</c>).</summary>
+    public async Task<IReadOnlyList<FederacionDto>> FederacionesAsync(CancellationToken ct) =>
+        await GetAsync<List<FederacionDto>>("api/v1/federacion/federaciones", ct).ConfigureAwait(false);
+
+    /// <summary>Calendario de una federación y un año (<c>GET /api/v1/competicion/calendario</c>).</summary>
+    public Task<CalendarioDto> CalendarioAsync(int federacion, int anio, CancellationToken ct) =>
+        GetAsync<CalendarioDto>(
+            string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/calendario?federacion={federacion}&anio={anio}"), ct);
+
+    /// <summary>Años con pruebas visibles en el calendario de una federación, del más reciente (<c>GET /api/v1/competicion/calendario/anios</c>).</summary>
+    public async Task<IReadOnlyList<int>> AniosCalendarioAsync(int federacion, CancellationToken ct) =>
+        await GetAsync<List<int>>(
+            string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/calendario/anios?federacion={federacion}"), ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Ficha de un torneo (<c>GET /api/v1/competicion/torneos/{id}</c>); <c>null</c> si no existe o no es visible (404).
+    /// </summary>
+    public async Task<TorneoDetalleDto?> TorneoAsync(int id, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(
+            new Uri(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{id}"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<TorneoDetalleDto>(Json, ct).ConfigureAwait(false)
+            ?? throw new HttpRequestException("La API devolvió una respuesta vacía en la ficha del torneo.");
+    }
+
+    /// <summary>Inscritos de un torneo (<c>GET /api/v1/competicion/torneos/{id}/inscritos</c>); <c>null</c> si no existe (404).</summary>
+    public Task<InscritosTorneoDto?> InscritosTorneoAsync(int id, CancellationToken ct) =>
+        GetONullAsync<InscritosTorneoDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{id}/inscritos"), ct);
+
+    /// <summary>Equipos inscritos en un torneo por equipos (<c>GET /api/v1/competicion/torneos/{id}/equipos</c>); <c>null</c> si no existe (404).</summary>
+    public Task<EquiposInscritosDto?> EquiposTorneoAsync(int id, CancellationToken ct) =>
+        GetONullAsync<EquiposInscritosDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{id}/equipos"), ct);
+
+    /// <summary>Cuadros de un torneo con sus partidos (<c>GET /api/v1/competicion/torneos/{id}/cuadros</c>); <c>null</c> si no existe (404).</summary>
+    public async Task<IReadOnlyList<CuadroDto>?> CuadrosTorneoAsync(int id, CancellationToken ct) =>
+        await GetONullAsync<List<CuadroDto>>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{id}/cuadros"), ct).ConfigureAwait(false);
+
+    /// <summary>GET que devuelve <c>null</c> con un 404 y lanza con cualquier otro error.</summary>
+    private async Task<T?> GetONullAsync<T>(string ruta, CancellationToken ct) where T : class
+    {
+        using var respuesta = await http.GetAsync(new Uri(ruta, UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<T>(Json, ct).ConfigureAwait(false)
+            ?? throw new HttpRequestException($"La API devolvió una respuesta vacía en «{ruta}».");
+    }
+
+    /// <summary>
+    /// Torneos de una temporada con la inscripción abierta ahora, el que cierra antes primero
+    /// (<c>GET /api/v1/competicion/torneos?inscripcion=abierta</c>).
+    /// </summary>
+    public Task<PaginaDto<TorneoResumenDto>> TorneosConInscripcionAbiertaAsync(int federacion, int temporada, CancellationToken ct) =>
+        GetAsync<PaginaDto<TorneoResumenDto>>(string.Create(CultureInfo.InvariantCulture,
+            $"api/v1/competicion/torneos?federacion={federacion}&temporada={temporada}&inscripcion=abierta&limite=100"), ct);
+
+    /// <summary>
+    /// Torneos visibles de una temporada (<c>GET /api/v1/competicion/torneos</c>): con <paramref name="liga"/>, solo las
+    /// ligas por equipos; sin ella, el resto. Hasta 100.
+    /// </summary>
+    public Task<PaginaDto<TorneoResumenDto>> TorneosAsync(int federacion, int temporada, bool liga, CancellationToken ct) =>
+        GetAsync<PaginaDto<TorneoResumenDto>>(string.Create(CultureInfo.InvariantCulture,
+            $"api/v1/competicion/torneos?federacion={federacion}&temporada={temporada}&liga={(liga ? "true" : "false")}&limite=100"), ct);
+
+    /// <summary>Cursos de formación con la inscripción abierta (<c>GET /api/v1/formacion/convocatorias</c>).</summary>
+    public async Task<IReadOnlyList<ConvocatoriaDto>> ConvocatoriasAsync(CancellationToken ct) =>
+        await GetAsync<List<ConvocatoriaDto>>("api/v1/formacion/convocatorias", ct).ConfigureAwait(false);
+
+    /// <summary>Menú de la web con sus subopciones, por su orden (<c>GET /api/v1/contenidos/menu</c>).</summary>
+    public async Task<IReadOnlyList<OpcionMenuDto>> MenuAsync(CancellationToken ct) =>
+        await GetAsync<List<OpcionMenuDto>>("api/v1/contenidos/menu", ct).ConfigureAwait(false);
+
+    /// <summary>Patrocinadores y colaboradores de la FEP, por su orden (<c>GET /api/v1/contenidos/patrocinadores</c>).</summary>
+    public async Task<IReadOnlyList<PatrocinadorDto>> PatrocinadoresAsync(CancellationToken ct) =>
+        await GetAsync<List<PatrocinadorDto>>("api/v1/contenidos/patrocinadores", ct).ConfigureAwait(false);
+
+    /// <summary>Rankings visibles de una federación (<c>GET /api/v1/competicion/rankings/tipos</c>).</summary>
+    public async Task<IReadOnlyList<RankingDto>> RankingsAsync(int federacion, CancellationToken ct) =>
+        await GetAsync<List<RankingDto>>(
+            string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/rankings/tipos?federacion={federacion}"), ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Jugadores de un ranking que tienen todas las palabras de <paramref name="texto"/> en el nombre, o el de esa
+    /// <paramref name="licencia"/>, con su puesto (<c>GET /api/v1/competicion/rankings/{federacion}/{tipo}</c>). Hasta 200.
+    /// </summary>
+    public Task<PaginaDto<PuestoRankingDto>> BuscarEnRankingAsync(int federacion, int tipo, string? texto, int? licencia, CancellationToken ct) =>
+        GetAsync<PaginaDto<PuestoRankingDto>>(string.Create(CultureInfo.InvariantCulture,
+            $"api/v1/competicion/rankings/{federacion}/{tipo}?limite=200{(licencia is { } l ? $"&licencia={l}" : $"&texto={Uri.EscapeDataString(texto ?? "")}")}"), ct);
+
+    /// <summary>
+    /// Buscador de licencias (<c>GET /api/v1/licencias</c>). Si la API rechaza la búsqueda (400: falta la federación,
+    /// texto corto…), devuelve su mensaje en vez de lanzar una excepción, para enseñárselo a quien busca.
+    /// </summary>
+    public async Task<(BusquedaLicenciasDto? Resultado, string? Error)> BuscarLicenciasAsync(
+        string tipo, int? federacion, string? texto, DateOnly? nacimiento, CancellationToken ct)
+    {
+        var consulta = new List<string> { "tipo=" + Uri.EscapeDataString(tipo) };
+        if (federacion is { } f)
+        {
+            consulta.Add(string.Create(CultureInfo.InvariantCulture, $"federacion={f}"));
+        }
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            consulta.Add("texto=" + Uri.EscapeDataString(texto.Trim()));
+        }
+        if (nacimiento is { } n)
+        {
+            consulta.Add("nacimiento=" + n.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+
+        using var respuesta = await http.GetAsync(new Uri("api/v1/licencias?" + string.Join('&', consulta), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == System.Net.HttpStatusCode.BadRequest)
+        {
+            return (null, await PrimerErrorAsync(respuesta, ct).ConfigureAwait(false));
+        }
+        if (respuesta.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+        {
+            return (null, "Se están haciendo muchas búsquedas. Espera un minuto y vuelve a intentarlo.");
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        var resultado = await respuesta.Content.ReadFromJsonAsync<BusquedaLicenciasDto>(Json, ct).ConfigureAwait(false);
+        return (resultado ?? throw new HttpRequestException("La API devolvió una respuesta vacía en api/v1/licencias."), null);
+    }
+
+    /// <summary>Primer mensaje de un ValidationProblemDetails (<c>errors</c>), o un texto genérico.</summary>
+    private static async Task<string> PrimerErrorAsync(HttpResponseMessage respuesta, CancellationToken ct)
+    {
+        try
+        {
+            var problema = await respuesta.Content.ReadFromJsonAsync<JsonElement>(Json, ct).ConfigureAwait(false);
+            if (problema.TryGetProperty("errors", out var errores) && errores.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var campo in errores.EnumerateObject())
+                {
+                    if (campo.Value.ValueKind == JsonValueKind.Array && campo.Value.GetArrayLength() > 0)
+                    {
+                        return campo.Value[0].GetString() ?? "";
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // Respuesta sin el formato esperado: mensaje genérico.
+        }
+        return "Revisa los datos de la búsqueda.";
+    }
+
+    private async Task<T> GetAsync<T>(string ruta, CancellationToken ct)
+    {
+        var respuesta = await http.GetFromJsonAsync<T>(ruta, Json, ct).ConfigureAwait(false);
+        return respuesta ?? throw new HttpRequestException($"La API devolvió una respuesta vacía en {ruta}.");
+    }
+}

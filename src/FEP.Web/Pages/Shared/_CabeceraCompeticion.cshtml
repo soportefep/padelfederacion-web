@@ -1,0 +1,45 @@
+@* Cabecera común de las páginas de competición: miga de pan, título, entradilla, cifras y, en los calendarios, las
+   pestañas de calendarios (FEP, FIP, territoriales, menores FFAA y veteranos FFAA). Campeonatos va aparte.
+   Modelo: (Activa, Titulo, Subtitulo, Entradilla, Cifras). Activa: «calendario», «calendario-fip», «calendario-territorial»,
+   «calendario-menores», «calendario-veteranos» o «campeonatos». *@
+@model (string Activa, string Titulo, string Subtitulo, string Entradilla, IReadOnlyList<(string Cifra, string Texto)> Cifras)
+@{
+    var esCalendario = Model.Activa.StartsWith("calendario", StringComparison.Ordinal);
+    (string Clave, string Href, string Texto)[] pestanas =
+    [
+        ("calendario", "calendario", "Calendario FEP"),
+        ("calendario-fip", "calendario-fip", "Calendario FIP"),
+        ("calendario-territorial", "calendario-territorial", "Calendarios Fed. Territoriales"),
+        ("calendario-menores", "calendario-menores-ffaa", "Calendario menores FFAA"),
+        ("calendario-veteranos", "calendario-veteranos-ffaa", "Calendario veteranos FFAA"),
+    ];
+}
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-cp">
+  <div class="wrap">
+    @await Html.PartialAsync("_IlustracionPadel", esCalendario ? "calendario" : "campeonatos")
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Competición</span><span aria-hidden="true">›</span>@if (esCalendario) {<a href="calendario">Calendarios</a><span aria-hidden="true">›</span>}<span aria-current="page">@Model.Titulo</span></nav>
+    <span class="kicker">@(esCalendario ? "Competición · Calendarios" : "Competición")</span>
+    <h1 class="tt" id="h-cp"><span>@Model.Titulo</span><b>@Model.Subtitulo</b></h1>
+    <p class="cp-lead">@Model.Entradilla</p>
+    @if (Model.Cifras.Count > 0)
+    {
+      <ul class="cp-stats">
+      @foreach (var (cifra, texto) in Model.Cifras)
+      {
+        <li><b>@cifra</b><small>@texto</small></li>
+      }
+      </ul>
+    }
+    @if (esCalendario)
+    {
+      <nav class="cp-tabs" aria-label="Calendarios">
+      @foreach (var (clave, href, texto) in pestanas)
+      {
+        <a href="@href" aria-current="@(Model.Activa == clave ? "page" : null)">@texto</a>
+      }
+      </nav>
+    }
+  </div>
+</section>
+</div>
