@@ -46,6 +46,10 @@
   @{ Pareja(p.Pareja1, 1); }
   <span class="cdr-fila__s@(marcador is null ? " is-vs" : "")">@(marcador ?? "vs")@if (p.Nota is { } nota && !string.Equals(nota, marcador, StringComparison.OrdinalIgnoreCase)) {<small>@nota</small>}@if (p.Incidencia is { } inc && !string.Equals(inc, marcador, StringComparison.OrdinalIgnoreCase)) {<small>@inc</small>}</span>
   @{ Pareja(p.Pareja2, 2); }
+  @if (p.Eliminatoria is not null)
+  {
+    <span class="cdr-fila__elim">@await Html.PartialAsync("_Eliminatoria", (p, Model.Modo))</span>
+  }
   @if ((horario && p.Donde is not null) || p.Streaming || (!p.Jugado && (p.StreamingUrl is not null || p.Marcador)))
   {
     <span class="cdr-fila__w">

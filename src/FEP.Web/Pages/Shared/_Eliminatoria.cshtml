@@ -1,0 +1,42 @@
+@* Partidos de una eliminatoria por equipos (antes EquiposEnfrentamientos.asp): un botón que abre un panel (popover, sin
+   JS; se cierra con Esc, pulsando fuera o con su botón) con cada partido: la pareja de cada equipo y sus sets.
+   Modelo: (partido, vista). La vista hace único el id, porque el mismo partido sale en el cuadro y en los resultados. *@
+@model (FEP.Web.Competicion.PartidoFila P, string Vista)
+@using FEP.Web.Competicion
+@{
+    var p = Model.P;
+    var id = p.IdEliminatoria(Model.Vista);
+    var e1 = p.Pareja1?.Nombres ?? "Equipo 1";
+    var e2 = p.Pareja2?.Nombres ?? "Equipo 2";
+}
+@if (p.Eliminatoria is { Count: > 0 } partidos)
+{
+  <button type="button" class="cdr-elim-btn" popovertarget="@id" aria-haspopup="dialog">Ver @(partidos.Count == 1 ? "el partido" : $"los {partidos.Count} partidos")</button>
+  <div class="cdr-elim" id="@id" popover role="dialog" aria-labelledby="@id-t">
+    <div class="cdr-elim__head">
+      <div>
+        <p class="cdr-elim__ctx">@p.Cuadro · @p.Ronda</p>
+        <h3 class="cdr-elim__t" id="@id-t"><span class="@(p.Ganador == 1 ? "is-winner" : null)">@e1</span> <small>vs</small> <span class="@(p.Ganador == 2 ? "is-winner" : null)">@e2</span>@if (p.Resultado is { } r) {<b class="cdr-elim__res">@r</b>}</h3>
+      </div>
+      <button type="button" class="cdr-elim__x" popovertarget="@id" popovertargetaction="hide" aria-label="Cerrar">✕</button>
+    </div>
+    <ol class="cdr-elim__list">
+      @foreach (var m in partidos)
+      {
+        <li class="cdr-elim__m">
+          <span class="cdr-elim__n">Partido @m.Numero</span>
+          @foreach (var (pareja, juegos, lado, equipo) in new[] { (m.Pareja1, m.Juegos1, 1, e1), (m.Pareja2, m.Juegos2, 2, e2) })
+          {
+            <div class="cdr-elim__p@(m.Ganador == lado ? " is-winner" : m.Ganador is not null ? " is-loser" : "")">
+              <span class="cdr-elim__eq">@equipo</span>
+              <span class="cdr-elim__j">@if (pareja.Count == 0) {<em>Sin alinear</em>} else {@string.Join(" / ", pareja)}</span>
+              <span class="cdr-elim__s">@foreach (var j in juegos) {<span class="@(j.Gana ? "is-won" : null)">@j.Valor</span>}</span>
+              @if (m.Ganador == lado) {<span class="sr"> (gana)</span>}
+            </div>
+          }
+          @if (m.Incidencia is { } inc) {<span class="cdr-badge">@inc</span>}
+        </li>
+      }
+    </ol>
+  </div>
+}

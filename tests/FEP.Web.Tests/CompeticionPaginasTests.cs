@@ -315,6 +315,46 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
+    public async Task Por_equipos_cada_eliminatoria_abre_sus_partidos_con_las_parejas_y_los_sets()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Copa por equipos de prueba","fechaInicio":"2026-11-20","fechaFin":"2026-11-22",
+                 "finInscripcion":"2026-11-10T12:00:00","tipo":"EQUIPOS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31320/cuadros", """
+                [{"categoria":"ABSOLUTO","genero":"M","nivel":1,"fase":"Final","titulo":"",
+                  "rondas":[{"avance":1,"nombre":"Final","partidos":[
+                    {"idPartido":null,"posicion":1,"pareja1":{"idPareja":5,"jugadores":["CLUB ARRIBA"],"cabezaDeSerie":null},
+                     "pareja2":{"idPareja":6,"jugadores":["CLUB ABAJO"],"cabezaDeSerie":null},
+                     "ganador":1,"resultado":"2/1","horario":null,"lugar":null,"pista":null,"streamingUrl":null,"incidencia":null,
+                     "enfrentamiento":[
+                       {"numero":2,"jugadores1":["EVA CINCO","FE SEIS"],"jugadores2":["GEMA SIETE","HELENA OCHO"],"ganador":2,"resultado":"3/6-4/6","incidencia":"Abandono"},
+                       {"numero":1,"jugadores1":["ANA UNO","BEA DOS"],"jugadores2":["CARLA TRES","DIANA CUATRO"],"ganador":1,"resultado":"7/6-6/2","incidencia":null}]}]}],
+                  "campeon":null,"finalista":null}]
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        // El cruce (en el cuadro y en la vista por rondas) lleva un botón que abre su panel; cada id, una sola vez.
+        var ids = System.Text.RegularExpressions.Regex.Matches(html, "class=\"cdr-elim\" id=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.NotEmpty(ids);
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        Assert.Contains($"popovertarget=\"{ids[0]}\" aria-haspopup=\"dialog\">Ver los 2 partidos</button>", html, StringComparison.Ordinal);
+
+        var panel = html[html.IndexOf($"id=\"{ids[0]}\"", StringComparison.Ordinal)..];
+        panel = panel[..panel.IndexOf("</ol>", StringComparison.Ordinal)];
+        // En orden de partido, con las parejas de cada equipo, el ganador y sus sets.
+        Assert.True(panel.IndexOf("Partido 1", StringComparison.Ordinal) < panel.IndexOf("Partido 2", StringComparison.Ordinal));
+        Assert.Contains("Ana Uno / Bea Dos", panel, StringComparison.Ordinal);
+        Assert.Contains("Gema Siete / Helena Ocho", panel, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-elim__s\"><span class=\"is-won\">7</span><span class=\"is-won\">6</span></span>", panel, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-elim__s\"><span>6</span><span>2</span></span>", panel, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-badge\">Abandono</span>", panel, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Con_el_torneo_terminado_la_seccion_dice_retransmitido_y_no_en_directo()
     {
         // Reloj de los tests: 02/12/2026. El torneo se jugó del 20 al 22 de noviembre.

@@ -256,7 +256,7 @@ else
             <div class="cdr-ronda" id="cdr-ronda-@r.Avance" role="tabpanel" aria-labelledby="cdr-tab-@r.Avance" tabindex="0" hidden="@(r != activa)">
               <h4 class="cdr-rounds__title">@r.Nombre <span class="cp-sub-n">@r.Jugables</span></h4>
               <div class="cdr-rounds__grid">
-              @foreach (var p in visibles) {@await Html.PartialAsync("_PartidoCuadro", (p, "cuadro"))}
+              @foreach (var p in visibles) {@await Html.PartialAsync("_PartidoCuadro", (p, "cuadro"), new ViewDataDictionary(ViewData) { ["VistaElim"] = "rondas" })}
               </div>
             </div>
           }

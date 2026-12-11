@@ -203,9 +203,15 @@ public sealed record RondaDto(int Avance, string? Nombre, IReadOnlyList<PartidoD
 /// <summary>Partido de un cuadro.</summary>
 /// <param name="Ganador">1, 2 o <c>null</c> si no se ha jugado.</param>
 /// <param name="Horario">Día y hora, con la zona de Madrid.</param>
+/// <param name="Enfrentamiento">Por equipos: los partidos de la eliminatoria (parejas y sets de cada uno).</param>
 public sealed record PartidoDto(
     int? IdPartido, int Posicion, ParejaCuadroDto? Pareja1, ParejaCuadroDto? Pareja2, int? Ganador, string? Resultado,
-    DateTimeOffset? Horario, string? Lugar, string? Pista, string? StreamingUrl, string? Incidencia, bool Streaming = false);
+    DateTimeOffset? Horario, string? Lugar, string? Pista, string? StreamingUrl, string? Incidencia, bool Streaming = false,
+    IReadOnlyList<PartidoEliminatoriaDto>? Enfrentamiento = null);
+
+/// <summary>Partido de una eliminatoria por equipos: la pareja de cada equipo, el ganador y los sets («7/6-6/2», de arriba/abajo).</summary>
+public sealed record PartidoEliminatoriaDto(
+    int Numero, IReadOnlyList<string>? Jugadores1, IReadOnlyList<string>? Jugadores2, int? Ganador, string? Resultado, string? Incidencia);
 
 /// <summary>Pareja en un cuadro: nombres de los jugadores y su cabeza de serie.</summary>
 public sealed record ParejaCuadroDto(int? IdPareja, IReadOnlyList<string>? Jugadores, int? CabezaDeSerie);

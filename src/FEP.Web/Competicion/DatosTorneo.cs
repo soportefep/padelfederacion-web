@@ -131,6 +131,40 @@ public sealed record PartidoFila(
 
     /// <summary>Partido de equipos (eliminatoria «3/0»: el marcador es arriba/abajo).</summary>
     public bool DeEquipos { get; init; }
+
+    /// <summary>Por equipos: los partidos de la eliminatoria (antes EquiposEnfrentamientos.asp); <c>null</c> si no hay.</summary>
+    public IReadOnlyList<PartidoEliminatoria>? Eliminatoria { get; init; }
+
+    /// <summary>Id del panel con los partidos de la eliminatoria (único por vista: el cuadro y los resultados lo pintan dos veces).</summary>
+    public string IdEliminatoria(string vista) =>
+        $"elim-{vista}-{Clave}-{Regex.Replace(Cuadro.ToLowerInvariant(), "[^a-z0-9]+", "")}-{Avance.ToString(CultureInfo.InvariantCulture)}-{Posicion.ToString(CultureInfo.InvariantCulture)}";
+}
+
+/// <summary>Partido de una eliminatoria por equipos: la pareja de cada equipo y sus sets (de arriba/abajo).</summary>
+/// <param name="Ganador">1 (el equipo de arriba), 2 o <c>null</c>.</param>
+public sealed record PartidoEliminatoria(
+    int Numero, IReadOnlyList<string> Pareja1, IReadOnlyList<string> Pareja2, int? Ganador, IReadOnlyList<Juego> Juegos1,
+    IReadOnlyList<Juego> Juegos2, string? Incidencia)
+{
+    internal static IReadOnlyList<PartidoEliminatoria>? De(IReadOnlyList<PartidoEliminatoriaDto>? partidos)
+    {
+        if (partidos is not { Count: > 0 })
+        {
+            return null;
+        }
+        return [.. partidos.OrderBy(p => p.Numero).Select(p =>
+        {
+            static IReadOnlyList<string> Nombres(IReadOnlyList<string>? j) =>
+                [.. (j ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => Formato.Nombre(Formato.Texto(n)))];
+            var sets = Regex.Matches(p.Resultado ?? "", @"(\d+)\s*/\s*(\d+)")
+                .Select(m => (A: int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), B: int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
+                .ToList();
+            return new PartidoEliminatoria(
+                p.Numero, Nombres(p.Jugadores1), Nombres(p.Jugadores2), p.Ganador is 1 or 2 ? p.Ganador : null,
+                [.. sets.Select(s => new Juego(s.A, s.A > s.B))], [.. sets.Select(s => new Juego(s.B, s.B > s.A))],
+                string.IsNullOrWhiteSpace(p.Incidencia) ? null : Formato.Texto(p.Incidencia));
+        })];
+    }
 }
 
 /// <summary>Una ronda del cuadro, con lo jugado para la barra de progreso.</summary>
@@ -517,6 +551,7 @@ public sealed record DatosTorneo(
             Juegos2 = j2,
             Nota = nota,
             DeEquipos = equipos,
+            Eliminatoria = equipos ? PartidoEliminatoria.De(p.Enfrentamiento) : null,
         };
     }
 
