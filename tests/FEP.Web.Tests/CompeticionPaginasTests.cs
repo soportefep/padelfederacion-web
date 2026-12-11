@@ -489,7 +489,8 @@ public sealed class CompeticionPaginasTests
         // El horario de cada enfrentamiento sale en el cuadro, también si ya se ha jugado.
         Assert.Contains("</svg>dom 13 dic · 11:30 · Club de prueba · Pista 2</span>", html, StringComparison.Ordinal);
         Assert.Contains("id=\"inscritos\"", html, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba<small>Rk 12</small></span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-jug__cat\">12º</span>", html, StringComparison.Ordinal);
         Assert.Contains("<small class=\"cdr-par__fed\">Madrid</small>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("se consultan, de momento, en la web actual", html, StringComparison.Ordinal);
     }
@@ -729,6 +730,31 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
+    public async Task Un_torneo_por_parejas_con_fecha_de_inscripcion_de_jugadores_no_oculta_sus_inscritos()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/28856", """
+                {"id":28856,"federacion":0,"nombre":"Open de prueba por parejas","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+                 "finInscripcion":"2099-07-31T23:45:00","finInscripcionJugadores":"2099-09-30T23:45:00","tipo":"PAREJAS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/28856/inscritos", """
+                {"idTorneo":28856,"categorias":[
+                  {"categoria":"ABSOLUTO","genero":"M","nombre":null,"parejas":[
+                    {"idPareja":556,"jugadores":[{"nombre":"ANA PAREJA","federacion":null,"ranking":null,"puntos":null,"firmado":false},
+                                                 {"nombre":"LUIS PAREJA","federacion":null,"ranking":null,"puntos":null,"firmado":false}],"puntos":10}]}]}
+                """);
+        using var web = new FabricaWeb(api);
+
+        var (_, seccion) = await GetAsync(web, "/torneo?id=28856&handler=inscritos&n=2");
+        Assert.DoesNotContain("¿Qué deseas hacer?", seccion, StringComparison.Ordinal);
+        Assert.Contains("data-insc=\"parejas\"", seccion, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-insc__j\">Ana Pareja</span>", seccion, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Con_la_inscripcion_de_equipos_abierta_el_listado_no_es_publico_y_sale_que_deseas_hacer()
     {
         var api = ConCompeticion()
@@ -791,20 +817,20 @@ public sealed class CompeticionPaginasTests
         // La ficha sale sin esperar a los inscritos, con la dirección para pedirlos.
         Assert.Contains("data-cargar=\"torneo?handler=inscritos&amp;id=31320&amp;n=", html, StringComparison.Ordinal);
         Assert.Contains("Cargando el listado de inscritos", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Rk 12", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<span class=\"cdr-insc__j\">Ana Prueba</span>", html, StringComparison.Ordinal);
 
         // La sección sola, con sus parejas.
         var (estado, seccion) = await GetAsync(web, "/torneo?id=31320&handler=inscritos&n=4");
         Assert.Equal(HttpStatusCode.OK, estado);
         Assert.StartsWith("<section class=\"cp-sec\" id=\"inscritos\"", seccion.TrimStart(), StringComparison.Ordinal);
         Assert.Contains("<h2 class=\"cp-h\" id=\"h-inscritos\"><span>04</span>Inscritos</h2>", seccion, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba<small>Rk 12</small></span>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba</span>", seccion, StringComparison.Ordinal);
         Assert.DoesNotContain("<html", seccion, StringComparison.Ordinal);
 
         // Ya en caché: la ficha los pinta dentro, con los chips de categoría y su número de parejas.
         var (_, despues) = await GetAsync(web, "/torneo?id=31320");
         Assert.DoesNotContain("Cargando el listado de inscritos", despues, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba<small>Rk 12</small></span>", despues, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-insc__j\">Ana Prueba</span>", despues, StringComparison.Ordinal);
         Assert.Contains("<small class=\"cdr-par__fed\">Madrid</small>", despues, StringComparison.Ordinal);
         Assert.Contains("data-f-cat=\"alevin-f\" aria-pressed=\"false\">Alevín femenina<span class=\"n\">1</span>", despues, StringComparison.Ordinal);
     }
@@ -884,7 +910,7 @@ public sealed class CompeticionPaginasTests
             Assert.True(pagina.IndexOf("Carlos Prueba", pagina.IndexOf("id=\"h-inscritos\"", StringComparison.Ordinal), StringComparison.Ordinal)
                 < pagina.IndexOf("Ana Prueba", pagina.IndexOf("id=\"h-inscritos\"", StringComparison.Ordinal), StringComparison.Ordinal));
             Assert.Contains("<option value=\"desc\" selected=\"selected\">", pagina, StringComparison.Ordinal);
-            Assert.Matches("data-i=\"1\" data-pts=\"900\"[^>]*>\\s*<td><span class=\"cdr-pos\">1</span>", pagina);
+            Assert.Matches("data-i=\"1\" data-pts=\"900\"[^>]*>\\s*<tr>\\s*<td class=\"cdr-par__n\" rowspan=\"2\"><span class=\"cdr-pos\">1</span>", pagina);
         }
     }
 

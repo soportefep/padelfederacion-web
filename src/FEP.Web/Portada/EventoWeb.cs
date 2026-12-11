@@ -14,10 +14,20 @@ namespace FEP.Web.Portada;
 /// <param name="Dias">«11–13», «28–2» o «11».</param>
 /// <param name="Mes">«Dic» o «Nov–Dic».</param>
 /// <param name="Lugar">«Ciudad · Club», lo que se sepa.</param>
+/// <param name="Id">Número del torneo, para pedir sus cuadros.</param>
+/// <param name="Desde">Primer día del torneo.</param>
+/// <param name="Hasta">Último día del torneo.</param>
+/// <param name="PrimerPartido">Con los horarios visibles: hora del primer partido con su zona, para <c>data-first</c> y la cuenta
+/// atrás. <c>null</c> sin horarios visibles (aunque ya haya sorteo): no hay cuenta atrás.</param>
+/// <param name="Sorteado">Sorteo hecho: el torneo tiene algún cuadro visible (<c>Visible = 'S'</c>), para <c>data-drawn</c>.</param>
 public sealed record EventoWeb(
     string Nombre, string? Cat, string Inicio, string Fin, string? FinInscripcion, string Enlace, string Cartel,
-    string Dias, string Mes, string? Lugar)
+    string Dias, string Mes, string? Lugar, int Id = 0, DateOnly Desde = default, DateOnly Hasta = default, string? PrimerPartido = null,
+    bool Sorteado = false)
 {
+    /// <summary>Días antes del inicio desde los que se miran los cuadros (el sorteo se hace tras el cierre de la inscripción).</summary>
+    internal const int DiasSorteo = 30;
+
     /// <summary>Cartel cuando el torneo no tiene: el logo de la FEP.</summary>
     internal const string CartelPorDefecto = "assets/img/logo-fep-negativo.svg";
 
@@ -58,7 +68,25 @@ public sealed record EventoWeb(
             string.IsNullOrWhiteSpace(e.Torneo.CartelUrl) ? CartelPorDefecto : e.Torneo.CartelUrl,
             TextoDias(e.Inicio, e.Fin),
             e.Inicio.Month == e.Fin.Month ? Meses[e.Inicio.Month - 1] : $"{Meses[e.Inicio.Month - 1]}–{Meses[e.Fin.Month - 1]}",
-            LugarDe(e.Torneo.Ciudad, e.Torneo.Club)))];
+            LugarDe(e.Torneo.Ciudad, e.Torneo.Club),
+            e.Torneo.Id, e.Inicio, e.Fin))];
+    }
+
+    /// <summary>
+    /// Primer partido con horario visible (la API solo da los horarios visibles), con su zona; <c>null</c> sin cuadros o si
+    /// ningún partido tiene aún horario: entonces no hay cuenta atrás.
+    /// </summary>
+    internal static string? PrimerPartidoDe(IReadOnlyList<CuadroDto>? cuadros, TimeZoneInfo madrid)
+    {
+        if (cuadros is not { Count: > 0 })
+        {
+            return null;
+        }
+        var primero = cuadros
+            .SelectMany(c => c.Rondas ?? []).SelectMany(r => r.Partidos ?? [])
+            .Where(p => p.Horario is not null).Select(p => p.Horario!.Value)
+            .DefaultIfEmpty().Min();
+        return primero == default ? null : CompeticionPortada.ConZona(TimeZoneInfo.ConvertTime(primero, madrid).DateTime, madrid);
     }
 
     /// <summary>Ligas y campeonatos por equipos: su página de equipos (web actual); el resto, su ficha en la web nueva.</summary>

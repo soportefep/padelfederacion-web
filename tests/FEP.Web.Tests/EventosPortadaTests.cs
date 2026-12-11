@@ -88,4 +88,18 @@ public sealed class EventosPortadaTests
 
         Assert.Equal((dias, mes), (evento.Dias, evento.Mes));
     }
+
+    [Fact]
+    public void La_cuenta_atras_va_al_primer_partido_solo_con_los_horarios_visibles()
+    {
+        static PartidoDto Partido(DateTimeOffset? h) => new(1, 1, null, null, null, null, h, null, null, null, null);
+        static CuadroDto Cuadro(params PartidoDto[] p) => new("ABS", "M", 1, null, "Cuadro", null, [new RondaDto(1, "Final", p)], null, null);
+
+        Assert.Null(EventoWeb.PrimerPartidoDe(null, Madrid));
+        Assert.Null(EventoWeb.PrimerPartidoDe([], Madrid));
+        Assert.Null(EventoWeb.PrimerPartidoDe([Cuadro(Partido(null))], Madrid));   // sorteo hecho, horarios aún no visibles
+        Assert.Equal("2026-12-11T16:45:00+01:00", EventoWeb.PrimerPartidoDe(
+            [Cuadro(Partido(new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.FromHours(1)))),
+             Cuadro(Partido(new DateTimeOffset(2026, 12, 11, 15, 45, 0, TimeSpan.Zero)), Partido(null))], Madrid));
+    }
 }

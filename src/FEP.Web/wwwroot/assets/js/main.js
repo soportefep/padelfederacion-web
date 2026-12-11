@@ -363,8 +363,10 @@
   });
 
   // ---------- Agenda FEP · Eventos (carteles): estado, inscripción y cuenta atrás; filtro por categoría y entrada ----------
-  // Cada evento lleva su cuenta atrás hasta data-start (días · horas · min · seg); en juego, «En juego»; terminado, sin
-  // contador. Con data-insc-fin (y data-insc-ini, opcional) muestra el plazo: «Inscripción abierta · del … al …».
+  // Con el sorteo hecho (data-drawn: hay cuadros visibles), «Sorteo realizado», sin cuenta atrás. Con los horarios visibles
+  // (data-first: hora del primer partido), además «Horarios disponibles» y cuenta atrás hasta ese partido (días ·
+  // horas · min · seg); al llegar a 0, «En juego». Sin horarios no hay cuenta atrás (pasa a «En juego» al empezar el
+  // torneo, data-start). Terminado, «Finalizado». Con data-insc-fin (y data-insc-ini, opcional) muestra el plazo: «Inscripción abierta · del … al …».
   // Orden: primero los que están por jugarse o en juego (el más cercano antes) y después los terminados (el más reciente antes).
   const evs = document.querySelector('.evs');
   if (evs) {
@@ -388,17 +390,24 @@
       const cd = document.createElement('span');
       cd.className = 'evc-cd';
       cd.setAttribute('role', 'timer');
-      cd.innerHTML = '<span>Empieza en</span><i><b data-u="d">0</b><small>Días</small></i><i><b data-u="h">00</b><small>Horas</small></i>'
+      cd.innerHTML = '<span>Primer partido en</span><i><b data-u="d">0</b><small>Días</small></i><i><b data-u="h">00</b><small>Horas</small></i>'
         + '<i><b data-u="m">00</b><small>Min</small></i><i><b data-u="s">00</b><small>Seg</small></i>';
       (insc || c.querySelector('.evc-body')).after(cd);
+      // segunda etiqueta, debajo del estado: «Horarios disponibles»
+      const hor = document.createElement('span');
+      hor.className = 'evc-hor';
+      hor.textContent = 'Horarios disponibles';
+      hor.hidden = true;
+      c.querySelector('.evc-st').after(hor);
       return {
-        c, cd, insc, u: [...cd.querySelectorAll('[data-u]')], start: new Date(c.dataset.start), end: new Date(c.dataset.end),
+        c, cd, insc, hor, u: [...cd.querySelectorAll('[data-u]')], start: new Date(c.dataset.start), end: new Date(c.dataset.end),
+        first: c.dataset.first ? new Date(c.dataset.first) : null, drawn: 'drawn' in c.dataset,
         ia: c.dataset.inscIni ? new Date(c.dataset.inscIni) : null, iz: c.dataset.inscFin ? new Date(c.dataset.inscFin) : null,
       };
     });
     const evStatus = () => {
       const now = Date.now();
-      evCd.forEach(({ c, cd, insc, u, start, end, ia, iz }) => {
+      evCd.forEach(({ c, cd, insc, hor, u, start, end, first, drawn, ia, iz }) => {
         if (isNaN(start)) { cd.hidden = true; return; }
         const st = c.querySelector('.evc-st'), go = c.querySelector('.evc-go');
         // inscripción: abierta (con su plazo) · abre el … · cerrada
@@ -416,15 +425,17 @@
         }
         let txt, cls = '', cta;
         if (now >= end) { txt = 'Finalizado'; cls = 'past'; cta = 'Cuadros y resultados'; }
-        else if (now >= start) { txt = 'En juego'; cls = 'live'; cta = 'Sigue los resultados'; }
+        else if (first ? now >= first : now >= start) { txt = 'En juego'; cls = 'live'; cta = 'Sigue los resultados'; }
+        else if (first) { txt = 'Sorteo realizado'; cls = 'drawn'; cta = 'Cuadros y horarios'; }
+        else if (drawn) { txt = 'Sorteo realizado'; cls = 'drawn'; cta = 'Ver los cuadros'; }
         else if (abierta) { txt = 'Inscripción abierta'; cls = 'open'; cta = 'Inscribirme'; }
         else { txt = 'Próximamente'; cta = 'Inscripción e info'; }
         if (st.textContent !== txt) { st.textContent = txt; st.className = 'evc-st ' + cls; go.textContent = cta; }
-        cd.hidden = now >= end;
+        // cuenta atrás solo con los horarios visibles, hasta el primer partido
+        cd.hidden = hor.hidden = !(cls === 'drawn' && first);
         c.classList.toggle('is-past', cls === 'past');
-        cd.classList.toggle('live', cls === 'live');
-        cd.firstChild.textContent = cls === 'live' ? 'En juego' : 'Empieza en';
-        const s = Math.max(0, Math.floor((start - now) / 1000));
+        if (cd.hidden) return;
+        const s = Math.max(0, Math.floor((first - now) / 1000));
         const v = { d: Math.floor(s / 86400), h: pad(Math.floor(s % 86400 / 3600)), m: pad(Math.floor(s % 3600 / 60)), s: pad(s % 60) };
         u.forEach(b => { if (b.textContent != v[b.dataset.u]) b.textContent = v[b.dataset.u]; });
       });

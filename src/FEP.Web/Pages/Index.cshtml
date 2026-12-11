@@ -127,7 +127,7 @@ else
     foreach (var ev in Model.Eventos)
     {
       @* Fechas con formato fijo generadas en el servidor (AAAA-MM-DDTHH:MM:SS+01:00); sin escapar el «+». *@
-      <a class="evc @(ev.Etiqueta?.Clase)" data-cat="@ev.Cat" data-start="@Html.Raw(ev.Inicio)" data-end="@Html.Raw(ev.Fin)" @if (ev.FinInscripcion is not null){<text>data-insc-fin="@Html.Raw(ev.FinInscripcion)"</text>} href="@ev.Enlace">
+      <a class="evc @(ev.Etiqueta?.Clase)" data-cat="@ev.Cat" data-start="@Html.Raw(ev.Inicio)" data-end="@Html.Raw(ev.Fin)" @if (ev.FinInscripcion is not null){<text>data-insc-fin="@Html.Raw(ev.FinInscripcion)"</text>}@if (ev.Sorteado){<text> data-drawn</text>}@if (ev.PrimerPartido is not null){<text> data-first="@Html.Raw(ev.PrimerPartido)"</text>} href="@ev.Enlace">
         @if (ev.SinCartel)
         {
         @* Sin cartel propio: el logo de la FEP centrado y entero, sin el fondo desenfocado. *@
@@ -250,7 +250,7 @@ else
 <section class="band b-white sponsors sponsors--principales" aria-label="Patrocinadores principales">
   <div class="wrap">
     <div class="patro-nivel patro-nivel--principales" role="group" aria-labelledby="patro-principales-t">
-      <h2 class="tt patro-tt" id="patro-principales-t"><span>Nuestros</span><b>Patrocinadores</b></h2>
+      <h2 class="tt patro-tt" id="patro-principales-t"><span>Patrocinadores</span> <b>Principales</b></h2>
       <ul class="patro-nivel__list">
 @if (Model.Patrocinadores is { } patro238)
 {
@@ -345,10 +345,10 @@ else
 
 
 <!-- Patrocinadores y productos homologados: franja blanca, lado a lado, con el estilo de la web (barras barrapatrob22.jpg y barrapatroc8.jpg) -->
-<section class="band b-white sponsors sponsors--resto" aria-label="Patrocinadores y productos homologados">
+<section class="band b-white sponsors sponsors--resto" aria-label="Patrocinadores oficiales y productos homologados">
   <div class="wrap sponsors__resto">
     <div class="patro-nivel patro-nivel--secundarios" role="group" aria-labelledby="patro-secundarios-t">
-      <h2 class="patro-nivel__title" id="patro-secundarios-t">Patrocinadores</h2>
+      <h2 class="patro-nivel__title" id="patro-secundarios-t">Patrocinadores oficiales</h2>
       <ul class="patro-nivel__list">
 @if (Model.Patrocinadores is { } patro336)
 {

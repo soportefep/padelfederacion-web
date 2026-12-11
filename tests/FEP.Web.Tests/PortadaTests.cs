@@ -84,8 +84,9 @@ public sealed class PortadaTests
         await PortadaAsync(web);
 
         // noticias + federaciones + calendario y torneos abiertos de 2026 y 2027 + eventos (parejas y ligas) de 2026 y 2027
-        // + patrocinadores + menú (buscador) + cursos de formación abiertos
-        Assert.Equal(13, tras1);
+        // + patrocinadores + menú (buscador) + cursos de formación abiertos + los cuadros de los eventos que empiezan en los
+        // próximos 30 días o están en juego (según el día en que se pase: de 0 a 3 con los datos de prueba)
+        Assert.InRange(tras1, 13, 16);
         Assert.Equal(tras1, web.Api.Llamadas);
     }
 

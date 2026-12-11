@@ -59,20 +59,21 @@
     <div class="eqh-zona">
     <p class="eqh-aviso" role="note"><span aria-hidden="true">🔒</span> El listado de equipos inscritos se publicará cuando cierre la inscripción. Hasta entonces, cada club ve sus equipos con su clave.</p>
     <h3 class="eqh-tit">¿Qué deseas hacer?</h3>
-    <ol class="eqh">
+    @* Opciones, no pasos: cada una con su icono (como el menú «¿Qué deseas hacer?» de la web actual), sin numerar. *@
+    <ul class="eqh">
       <li class="eqh__paso">
-        <a class="eqh__enl" href="@Model.WebActual"><span class="eqh__n">1</span><span class="eqh__txt"><b>Preinscribir el club <span aria-hidden="true">↗</span></b><small>Es el primer paso: el pago de la inscripción. Recibirás la clave del club para crear los equipos.</small></span></a>
-      </li>
-      <li class="eqh__paso">
-        <a class="eqh__enl" href="clubes-preinscritos?torneo=@Model.IdTorneo"><span class="eqh__n">2</span><span class="eqh__txt"><b>Ver los clubes preinscritos</b><small>Comprueba que tu club ya está y si le hemos mandado la clave.</small></span></a>
+        <a class="eqh__enl" href="preinscribir-club?torneo=@Model.IdTorneo"><span class="eqh__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg></span><span class="eqh__txt"><b>Preinscribir el club</b><small>Lo primero: el pago de la inscripción. Recibirás la clave del club para crear los equipos.</small></span></a>
       </li>
       <li class="eqh__paso">
-        <a class="eqh__enl" href="@Model.WebActual"><span class="eqh__n">3</span><span class="eqh__txt"><b>Crear un equipo nuevo <span aria-hidden="true">↗</span></b><small>Con la clave del club puedes crear los equipos.</small></span></a>
+        <a class="eqh__enl" href="clubes-preinscritos?torneo=@Model.IdTorneo"><span class="eqh__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="eqh__txt"><b>Ver los clubes preinscritos</b><small>Comprueba que tu club ya está y si le hemos mandado la clave.</small></span></a>
       </li>
-      <li class="eqh__paso eqh__paso--club">
-        <a class="eqh__enl" href="equipos-club?torneo=@Model.IdTorneo"><span class="eqh__n">4</span><span class="eqh__txt"><b>Ver, modificar o eliminar los equipos de mi club</b><small>Con la clave del club ves tus equipos. Para modificar o eliminar uno hace falta su código, el que mandamos al responsable del club y al capitán/a.</small></span></a>
+      <li class="eqh__paso">
+        <a class="eqh__enl" href="@Model.WebActual"><span class="eqh__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span><span class="eqh__txt"><b>Crear un equipo nuevo <span aria-hidden="true">↗</span></b><small>Con la clave del club para este campeonato podrás crear equipos nuevos.</small></span></a>
       </li>
-    </ol>
+      <li class="eqh__paso">
+        <a class="eqh__enl" href="equipos-club?torneo=@Model.IdTorneo"><span class="eqh__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></span><span class="eqh__txt"><b>Ver, modificar o eliminar los equipos de mi club</b><small>Con la clave del club ves tus equipos. Para modificar o eliminar uno, o añadir y quitar jugadores, hace falta su código, el que mandamos al responsable del club y al capitán/a.</small></span></a>
+      </li>
+    </ul>
     </div>
   }
   else if (Model.Pendiente)
@@ -162,32 +163,46 @@
     foreach (var c in d.Inscritos ?? [])
     {
       var maxPar = c.Parejas.Count > 0 ? c.Parejas.Max(x => x.Valor ?? 0) : 0;
+      var conRk = c.Parejas.Any(p => p.Jugadores.Any(j => j.Ranking is not null));
+      var conPtsJ = c.Parejas.Any(p => p.Jugadores.Any(j => j.Valor is > 0));
+      var conAutP = Model.PorPuntos && c.Parejas.Any(p => p.Id is not null);
+      var conElim = !Model.PorPuntos && c.Parejas.Any(p => p.Id is not null);
       <div class="cdr-insc" data-grupo data-insc-g="@c.Clave">
         <h3 class="cdr-section__title">@c.Nombre <small data-grupo-n>@c.Parejas.Count</small></h3>
         <div class="cdr-table-wrap cdr-table-wrap--insc">
+          @* Como la tabla de integrantes de los equipos: una fila por jugador/a (iniciales, nombre y federación), con columnas
+             propias para el ranking, sus puntos y sus autorizaciones, y el nº y el total de la pareja que abarcan las dos filas.
+             Cada pareja es su propio <tbody data-item>, para que el filtro y el orden de competicion.js la muevan entera.
+             Con la inscripción cerrada, «Autorizaciones»: «✓ Firmadas» y su certificado de participación tras el sorteo o, hasta
+             24 h antes del inicio, «Firmar» (firmar-autorizaciones, que pide licencia y clave). Con la inscripción abierta,
+             «Eliminar o modificar» la pareja (eliminar-inscripcion, con su código de inscripción; antes Camp_Parejas_ModInscripcion.asp). *@
           <table class="cdr-table cdr-par">
-            <thead><tr><th scope="col">Nº</th><th scope="col" class="cdr-table__name">Pareja</th><th scope="col" class="cdr-par__pts">Puntos</th></tr></thead>
-            <tbody>
+            <thead><tr><th scope="col" class="cdr-par__n">Nº</th><th scope="col" class="cdr-table__name">Jugador/a</th>@if (conRk) {<th scope="col" class="cdr-par__rk">Ranking</th>}@if (conPtsJ) {<th scope="col" class="cdr-par__pj">Puntos</th>}@if (conAutP) {<th scope="col" class="cdr-par__aut">Autorizaciones</th>}@if (conElim) {<th scope="col" class="cdr-par__aut">Inscripción</th>}<th scope="col" class="cdr-par__pts">@(conPtsJ ? "Total pareja" : "Puntos")</th></tr></thead>
             @foreach (var (p, pos) in Orden(c.Parejas, x => x.Valor, x => x.Orden).Select((x, i) => (x, i + 1)))
             {
-              <tr data-item data-cat="@c.Clave" data-i="@((p.Orden - 1).ToString(inv))" data-pts="@((p.Valor ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" data-q="@string.Join(' ', p.Jugadores.Select(j => j.Nombre))">
-                <td><span class="cdr-pos">@pos</span></td>
-                @* Cada jugador con sus iniciales, su federación y su ranking. Con la inscripción cerrada: «✓ Firmadas» y su
-                   certificado de participación tras el sorteo, o, hasta 24 h antes del inicio, «Firmar» (firmar-autorizaciones, que
-                   pide licencia y clave). Con la inscripción abierta, «Eliminar o modificar» la pareja (eliminar-inscripcion, con su
-                   código de inscripción; antes Camp_Parejas_ModInscripcion.asp). *@
-                <td class="cdr-table__name">
-                  @foreach (var j in p.Jugadores)
+              var nJ = p.Jugadores.Count;
+              <tbody class="cdr-par__b" data-item data-cat="@c.Clave" data-i="@((p.Orden - 1).ToString(inv))" data-pts="@((p.Valor ?? 0).ToString(inv))" data-q="@string.Join(' ', p.Jugadores.Select(j => j.Nombre))">
+              @foreach (var (j, k) in p.Jugadores.Select((x, i) => (x, i)))
+              {
+                var iniciales = string.Concat(j.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
+                <tr>
+                  @if (k == 0) {<td class="cdr-par__n" rowspan="@nJ"><span class="cdr-pos">@pos</span></td>}
+                  <td class="cdr-table__name"><div class="cdr-par__j"><span class="cdr-jug__av" aria-hidden="true">@iniciales</span><span class="cdr-par__nom"><span class="cdr-insc__j">@j.Nombre</span>@if (j.Federacion is { } fed) {<small class="cdr-par__fed">@fed</small>}</span></div></td>
+                  @if (conRk) {<td class="cdr-par__rk" data-l="Ranking">@if (j.Ranking is { } rk) {<span class="cdr-jug__cat">@rk.ToString(inv)º</span>} else {<text>—</text>}</td>}
+                  @if (conPtsJ) {<td class="cdr-par__pj" data-l="Puntos">@(j.Valor is > 0 and var vj ? vj.ToString("#,##0.##", FEP.Web.Competicion.Formato.Es) : "—")</td>}
+                  @if (conAutP)
                   {
-                    var iniciales = string.Concat(j.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
-                    <div class="cdr-par__j"><span class="cdr-jug__av" aria-hidden="true">@iniciales</span><span class="cdr-par__nom"><span class="cdr-insc__j">@j.Nombre@if (j.Ranking is { } rk) {<small>Rk @rk</small>}</span>@if (j.Federacion is { } fed) {<small class="cdr-par__fed">@fed</small>}</span>@if (Model.PorPuntos && p.Id is { } idp) {<span class="cdr-jug__acc">@if (j.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>@if (Model.Sorteado) {<a class="cdr-jug__btn" href="certificado?pareja=@idp.ToString(inv)&amp;torneo=@Model.IdTorneo.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-jug__btn cdr-jug__btn--firmar" href="@($"{FEP.Web.Pages.CertificadoModel.UrlFirmarPareja}?pareja={idp.ToString(inv)}&torneo={Model.IdTorneo.ToString(inv)}")" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>} else {<span class="cdr-jug__est">Sin firmar</span>}</span>}</div>
+                    <td class="cdr-par__aut" data-l="Autorizaciones">@if (p.Id is { } idp) {<span class="cdr-jug__acc">@if (j.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>@if (Model.Sorteado) {<a class="cdr-jug__btn" href="certificado?pareja=@idp.ToString(inv)&amp;torneo=@Model.IdTorneo.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-jug__btn cdr-jug__btn--firmar" href="@($"{FEP.Web.Pages.CertificadoModel.UrlFirmarPareja}?pareja={idp.ToString(inv)}&torneo={Model.IdTorneo.ToString(inv)}")" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>} else {<span class="cdr-jug__est">Sin firmar</span>}</span>} else {<text>—</text>}</td>
                   }
-                  @if (!Model.PorPuntos && p.Id is { } ide) {<a class="cdr-jug__btn cdr-insc__elim" href="eliminar-inscripcion?pareja=@ide.ToString(inv)" aria-label="Eliminar o modificar la inscripción de @string.Join(" y ", p.Jugadores.Select(j => j.Nombre))">Eliminar o modificar</a>}
-                </td>
-                <td class="cdr-par__pts"><b class="cdr-table__pts">@(p.Puntos ?? "—")</b>@if (maxPar > 0 && p.Valor is > 0 and var v) {<span class="cdr-jug__bar" aria-hidden="true"><i style="width:@((v * 100 / maxPar).ToString("0.#", inv))%"></i></span>}</td>
-              </tr>
+                  @if (conElim && k == 0)
+                  {
+                    <td class="cdr-par__aut" rowspan="@nJ">@if (p.Id is { } ide) {<a class="cdr-jug__btn" href="eliminar-inscripcion?pareja=@ide.ToString(inv)" aria-label="Eliminar o modificar la inscripción de @string.Join(" y ", p.Jugadores.Select(j => j.Nombre))">Eliminar o modificar</a>}</td>
+                  }
+                  @if (k == 0) {<td class="cdr-par__pts" rowspan="@nJ"><b class="cdr-table__pts">@(p.Puntos ?? "—")</b>@if (maxPar > 0 && p.Valor is > 0 and var v) {<span class="cdr-jug__bar" aria-hidden="true"><i style="width:@((v * 100 / maxPar).ToString("0.#", inv))%"></i></span>}</td>}
+                </tr>
+              }
+              </tbody>
             }
-            </tbody>
           </table>
         </div>
       </div>

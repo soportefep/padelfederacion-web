@@ -1,0 +1,205 @@
+@page "/preinscribir-club"
+@model FEP.Web.Pages.PreinscribirClubModel
+@{
+    ViewData["Title"] = "Preinscribir el club · FEP";
+    ViewData["Descripcion"] = "Preinscripción de un club en un torneo por equipos de la Federación Española de Pádel: equipos por categoría, responsable y autorización del club.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var h = Model.Hecha;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/preinscripcion.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-pre">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Preinscribir el club</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-pre"><span>Preinscribir</span><b>el club</b></h1>
+    <p class="cp-lead">Es el primer paso para inscribir equipos: el club indica cuántos equipos lleva, paga la preinscripción y la federación le manda la clave del club para crearlos.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (Model.Torneo is not > 0 || (d is null && !Model.ApiCaida))
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.Torneo is > 0 ? "No encontramos el torneo" : "Falta el torneo")</h2>
+    <p>Entra desde «Preinscribir el club» en la ficha de un torneo por equipos.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se puede hacer la preinscripción. Prueba en unos minutos.</p>
+  </div>
+}
+else if (h is not null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pre-ok">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">@d.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-pre-ok">Preinscripción hecha</h2>
+        <p class="eqc-cab__resumen"><b>@h.Club</b> · @h.Equipos @(h.Equipos == 1 ? "equipo" : "equipos") · preinscripción nº <b>@h.Id.ToString(inv)</b></p>
+      </div>
+    </header>
+    <ol class="pre-pasos">
+      <li class="pre-paso pre-paso--hecho"><b>Preinscripción guardada</b><span>Hemos recibido los datos del club y la autorización.@if (h.EmailEnviado) {<text> Te hemos mandado un email con el resumen.</text>}</span></li>
+      <li class="pre-paso pre-paso--ahora">
+        <b>Paga la preinscripción: @Euros(h.Importe)</b>
+        <span>Con tarjeta, en la pasarela de pago de la federación.</span>
+        <a class="btn btn-red" href="@h.UrlPago">Pagar @Euros(h.Importe) con tarjeta <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="pre-paso"><b>Recibirás la clave del club</b><span>La federación revisa la autorización y el pago y manda la clave al email del responsable. Con ella podrás crear los equipos y ver los equipos de tu club.</span></li>
+    </ol>
+    <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
+  </section>
+}
+else if (!d.Abierta)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pre-cerrada">
+    <h2 class="feq-que" id="h-pre-cerrada">@d.Torneo</h2>
+    <p class="meq-msg meq-msg--aviso" role="status">@(d.Motivo == "cerrada"
+        ? (d.FinPreinscripcion is { } fin ? $"El plazo de preinscripción terminó el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : "El plazo de preinscripción ya ha terminado.")
+        : "Este torneo no tiene preinscripción de clubes.")</p>
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+  </section>
+}
+else
+{
+  <section class="cp-sec feq-pag meq" aria-labelledby="h-pre-form">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">1</span>
+      <div>
+        <span class="feq__torneo">@d.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-pre-form">Preinscripción del club</h2>
+        @if (d.FinPreinscripcion is { } fin) {<p class="eqc-cab__resumen">Hasta el <b>@fin.ToString("d 'de' MMMM 'a las' HH:mm", es)</b></p>}
+      </div>
+    </header>
+
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+
+    <form class="meq-form" method="post" action="@Model.EnlacePagina" enctype="multipart/form-data" data-pre>@Html.AntiForgeryToken()
+
+      @* 1. Club *@
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">1</span>Club</legend>
+        @if (d.Clubes.Count == 0)
+        {
+          <p class="meq-msg meq-msg--aviso">Este torneo todavía no tiene clubes habilitados para preinscribirse. Ponte en contacto con la federación.</p>
+        }
+        else if (d.ClubLibre)
+        {
+          @* Torneo abierto («Alta Club AA»): cualquier club dado de alta en la FEP; se busca escribiendo el nombre. Sin
+             JavaScript queda el desplegable con todos. *@
+          var elegido = d.Clubes.FirstOrDefault(c => c.Id == Model.IdClub);
+          <p class="meq-nota">Torneo abierto: puede preinscribirse cualquier club dado de alta en la FEP.</p>
+          <div class="meq-campos" data-pre-abierto>
+            @* Buscador: según se escribe, los clubes que más se parecen (los que empiezan así, primero). *@
+            <div class="meq-campos__todo pre-combo" data-pre-buscador hidden>
+              <label for="pre-club-buscar"><span>Club</span></label>
+              <input id="pre-club-buscar" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pre-club-opciones"
+                     data-pre-buscar value="@elegido?.Nombre" placeholder="Escribe el nombre de tu club" autocomplete="off" spellcheck="false" aria-describedby="pre-club-ayuda">
+              <ul class="pre-combo__lista" id="pre-club-opciones" role="listbox" aria-label="Clubes" data-pre-opciones hidden></ul>
+            </div>
+            <label class="meq-campos__todo" data-pre-lista><span>Club</span>
+              <select name="IdClub" required data-pre-club>
+                <option value="">Elige tu club…</option>
+                @foreach (var c in d.Clubes) {<option value="@c.Id" selected="@(Model.IdClub == c.Id)">@c.Nombre</option>}
+              </select>
+            </label>
+          </div>
+          <p class="pre-club-ayuda" id="pre-club-ayuda" data-pre-ayuda>¿No encuentras tu club? Si no está dado de alta en la FEP, ponte en contacto con la federación autonómica correspondiente.</p>
+        }
+        else
+        {
+          @* Torneo cerrado («Alta Club AC»): solo los clubes que la FEP ha puesto en la lista del torneo. *@
+          <p class="meq-nota">Torneo cerrado: solo pueden preinscribirse los clubes invitados.</p>
+          <div class="meq-campos">
+            <label class="meq-campos__todo"><span>Club</span>
+              <select name="IdClub" required data-pre-club>
+                <option value="">Elige tu club…</option>
+                @foreach (var c in d.Clubes) {<option value="@c.Id" selected="@(Model.IdClub == c.Id)">@c.Nombre</option>}
+              </select>
+            </label>
+          </div>
+        }
+      </fieldset>
+
+      @* 2. Equipos *@
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">2</span>Equipos que preinscribe el club</legend>
+        <table class="meq-tabla pre-tabla">
+          <thead><tr><th scope="col">Categoría</th><th scope="col">Cuota por equipo</th><th scope="col">Equipos</th></tr></thead>
+          <tbody>
+          @foreach (var c in d.Categorias)
+          {
+            <tr>
+              <th scope="row"><span class="feq-chip pre-cat">@c.Nombre</span></th>
+              <td data-l="Cuota"><b>@Euros(c.Cuota)</b></td>
+              <td data-l="Equipos">
+                <select name="Equipos[@c.Clave]" aria-label="Equipos en @c.Nombre" data-pre-cuota="@c.Cuota.ToString(inv)">
+                  @for (var i = 0; i <= c.MaxEquipos; i++) {<option value="@i" selected="@(Model.EquiposDe(c.Clave) == i)">@i</option>}
+                </select>
+              </td>
+            </tr>
+          }
+          </tbody>
+          <tfoot><tr><th scope="row">Total</th><td colspan="2"><b data-pre-total>—</b></td></tr></tfoot>
+        </table>
+      </fieldset>
+
+      @* 3. Responsable *@
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Responsable autorizado por el club</legend>
+        <p class="meq-nota">Todos los avisos y la clave del club llegarán al email del responsable.</p>
+        <div class="meq-campos meq-campos--2">
+          <label><span>Nombre</span><input name="Nombre" value="@Model.Nombre" maxlength="100" required autocomplete="given-name"></label>
+          <label><span>Apellidos</span><input name="Apellidos" value="@Model.Apellidos" maxlength="150" required autocomplete="family-name"></label>
+          <label><span>DNI o NIE</span><input name="Dni" value="@Model.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          <label><span>Teléfono</span><input name="Telefono" value="@Model.Telefono" type="tel" maxlength="30" required autocomplete="tel"></label>
+          <label class="meq-campos__todo"><span>Email</span><input name="Email" value="@Model.Email" type="email" maxlength="150" required autocomplete="email"></label>
+        </div>
+      </fieldset>
+
+      @* 4. Autorización *@
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">4</span>Autorización del club</legend>
+        <p class="meq-nota">Descarga la plantilla, fírmala y séllala, y súbela en PDF (5 MB como mucho).</p>
+        @if (Model.Plantilla is { } plantilla)
+        {
+          <p class="pre-plantilla"><a class="btn btn-line btn-sm" href="@plantilla.Url" target="_blank" rel="noopener" download><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Descargar la plantilla de autorización</a></p>
+        }
+        else
+        {
+          <p class="pre-plantilla pre-plantilla--sin" role="note">Este torneo aún no tiene publicada la plantilla de autorización@(Model.ConDocumentos ? Html.Raw($". Mira los <a href=\"torneo?id={d.IdTorneo}#documentos\">documentos del torneo</a> o pídela") : Html.Raw(": pídela")) a la FEP en <a href="https://www.padelfederacion.es/Contacto" target="_blank" rel="noopener">Contacto</a>.</p>
+        }
+        <label class="feq-campo"><span>Autorización firmada (PDF)</span><input type="file" name="Autorizacion" accept="application/pdf,.pdf" required></label>
+        <label class="firma-check"><input type="checkbox" name="AceptaPrivacidad" value="true" required checked="@Model.AceptaPrivacidad"> <span>He leído y acepto la <a href="politica-privacidad" target="_blank">política de privacidad</a>.</span></label>
+      </fieldset>
+
+      <div class="meq-barra">
+        <a class="meq-barra__volver" href="torneo?id=@d.IdTorneo">Volver al torneo</a>
+        <span class="meq-barra__acc"><button class="btn btn-red" type="submit">Enviar la preinscripción</button></span>
+      </div>
+    </form>
+  </section>
+}
+</div>
+</div>
+</main>

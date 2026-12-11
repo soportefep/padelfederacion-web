@@ -111,7 +111,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         }
 
         FirmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? r?.FechaInicio, ahora);
-        EquiposAbiertos = EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
+        EquiposAbiertos = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
         // «Clubes preinscritos», solo mientras sigue abierta la inscripción (la de equipos o, si no la hay, la preinscripción).
         ClubesVisibles = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
         Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy);
@@ -160,7 +160,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
         var numero = (N ?? 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
         var firmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime);
-        var equiposAbiertos = EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime);
+        var equiposAbiertos = EsDeEquipos(torneo?.Tipo ?? resumen?.Tipo) && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime);
         // El certificado sale después del sorteo, que la FEP hace en SFEP tras el cierre: sorteado = ya tiene cuadros (en
         // caché: la página los acaba de pedir).
         var sorteado = porPuntos && (await contenido.CuadrosAsync(id, ct)).Valor is { Count: > 0 };
@@ -181,7 +181,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         var (torneo, _) = await contenido.TorneoAsync(id, ct);
         var resumen = torneo is null ? await contenido.BuscarResumenAsync(id, ct) : null;
         // Los equipos no son públicos hasta el cierre de su inscripción (cada club ve los suyos en equipos-club).
-        if (EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime))
+        if (EsDeEquipos(torneo?.Tipo ?? resumen?.Tipo) && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime))
         {
             return NotFound();
         }

@@ -43,6 +43,25 @@ public sealed record EquiposClubWeb(
 /// <summary>Un equipo del club (<c>EquipoClubDto</c>).</summary>
 public sealed record EquipoClubWeb(int Id, string Nombre, string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeCambiar);
 
+/// <summary>Formulario de preinscripción de un club (<c>PreinscripcionTorneoDto</c> de FEP.Api).</summary>
+public sealed record PreinscripcionTorneoWeb(
+    int IdTorneo, string Torneo, DateTime? FinPreinscripcion, bool Abierta, string? Motivo, bool ClubLibre,
+    IReadOnlyList<ClubPreinscribibleWeb> Clubes, IReadOnlyList<CategoriaPreinscripcionWeb> Categorias);
+
+/// <summary>Club que se puede preinscribir.</summary>
+public sealed record ClubPreinscribibleWeb(string Id, string Nombre);
+
+/// <summary>Categoría en la que el club inscribe equipos, con su cuota y el máximo de equipos.</summary>
+public sealed record CategoriaPreinscripcionWeb(string Clave, string Genero, string Nombre, decimal Cuota, int MaxEquipos);
+
+/// <summary>Preinscripción que se manda a FEP.Api (<c>PreinscribirClubDto</c>), sin el PDF.</summary>
+public sealed record PreinscribirClubWeb(
+    string? IdClub, string? NombreClub, string? Nombre, string? Apellidos, string? Dni, string? Telefono, string? Email,
+    IReadOnlyDictionary<string, int> Equipos, bool AceptaPrivacidad);
+
+/// <summary>Preinscripción hecha (<c>PreinscripcionHechaDto</c>).</summary>
+public sealed record PreinscripcionHechaWeb(int Id, string Club, int Equipos, decimal Importe, string UrlPago, bool EmailEnviado);
+
 /// <summary>
 /// Equipo con sus datos para modificarlo (<c>EquipoEdicionDto</c> de FEP.Api). Solo llega con el código del equipo: lleva el
 /// teléfono y el email de contacto, que nunca se guardan en la web.
@@ -182,6 +201,31 @@ public sealed class ClienteCertificados(HttpClient http)
         int id, ModificarEquipoWeb cambios, string ip, CancellationToken ct) =>
         PedirAsync<ResultadoModificacionWeb>(RutaEquipo(id) + "/modificar", JsonContent.Create(cambios, options: Json), ip, ct,
             "Ahora mismo no se puede modificar el equipo.");
+
+    /// <summary>El formulario de preinscripción de un club; <c>null</c> si el torneo no existe o no es por clubes. Lanza si la API falla.</summary>
+    public async Task<PreinscripcionTorneoWeb?> PreinscripcionAsync(int idTorneo, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{idTorneo}/preinscripcion"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<PreinscripcionTorneoWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Preinscribe el club con la autorización en PDF, o por qué no. Lanza si la API no responde.</summary>
+    public Task<(PreinscripcionHechaWeb? Datos, FalloCertificado? Fallo)> PreinscribirAsync(
+        int idTorneo, PreinscribirClubWeb datos, byte[] autorizacion, string nombreArchivo, string ip, CancellationToken ct)
+    {
+        var form = new MultipartFormDataContent { { new StringContent(JsonSerializer.Serialize(datos, Json), System.Text.Encoding.UTF8), "datos" } };
+        var pdf = new ByteArrayContent(autorizacion);
+        pdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        form.Add(pdf, "autorizacion", string.IsNullOrWhiteSpace(nombreArchivo) ? "autorizacion.pdf" : nombreArchivo);
+        return PedirAsync<PreinscripcionHechaWeb>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{idTorneo}/preinscripcion"),
+            form, ip, ct, "Ahora mismo no se puede hacer la preinscripción.");
+    }
 
     /// <summary>Con la clave de la preinscripción, los equipos de ese club en el torneo, o por qué no. Lanza si la API no responde.</summary>
     public Task<(EquiposClubWeb? Datos, FalloCertificado? Fallo)> EquiposClubAsync(int idTorneo, string? clave, string ip, CancellationToken ct) =>

@@ -610,6 +610,10 @@ html:has(.drawer[open]){overflow:hidden}
 .evc-st.live{background:var(--red);color:#fff}
 .evc-st.live:before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}
 .evc-st.past{background:rgba(13,13,13,.78);color:#fff}
+.evc-st.drawn{background:#f5b400;color:var(--ink)}
+.evc-hor{position:absolute;top:44px;left:12px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:5px 10px;border-radius:999px;background:var(--navy,#0b1f3a);color:#fff}
+.evc-hor:before{content:"";width:6px;height:6px;border-radius:50%;background:#f5b400}
+.evc-hor[hidden]{display:none}
 /* botón que sube al pasar el ratón */
 .evc-go{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;background:var(--ink);color:#fff;font-family:"Saira Condensed";font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.6px;transform:translateY(calc(100% + 16px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .evc-go:empty{display:none}
@@ -1140,10 +1144,10 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 @media print{.to-top{display:none}}
 
 /* ===== Agenda FEP · Eventos: cuenta atrás hasta el inicio de cada evento (main.js) ===== */
-.evc-cd{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.evc-cd{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
 .evc-cd[hidden]{display:none}
-.evc-cd > span{flex:1;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
-.evc-cd i{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:5px 0 4px;border-radius:10px;background:var(--ink);color:#fff;font-style:normal}
+.evc-cd > span{flex:1 0 100%;margin-bottom:2px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.evc-cd i{flex:1;display:flex;flex-direction:column;align-items:center;min-width:44px;padding:5px 0 4px;border-radius:10px;background:var(--ink);color:#fff;font-style:normal}
 .evc-cd b{font-family:"Saira Condensed";font-size:20px;font-weight:800;line-height:1}
 .evc-cd small{font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;opacity:.7}
 .evc-cd.live > span{display:inline-flex;align-items:center;gap:7px;color:var(--red)}

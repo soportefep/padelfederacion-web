@@ -101,7 +101,7 @@
       if (!nueva) return fallo();
       sec.replaceWith(nueva);
       // el número de parejas en el acceso de arriba
-      const n = $$('tr[data-item]', nueva).length, acceso = document.querySelector('.cp-subnav a[href="#inscritos"]');
+      const n = $$('[data-item]', nueva).length, acceso = document.querySelector('.cp-subnav a[href="#inscritos"]');
       if (acceso && n) acceso.insertAdjacentHTML('beforeend', ` <span class="n">${n}</span>`);
       nueva.closest('[data-filtrable]')?.dispatchEvent(new Event('fep:contenido'));
     } catch { fallo(); }
@@ -113,7 +113,7 @@
   const filtrarInscritos = sec => {
     const sel = sec.querySelector('[data-insc-cat]'), inp = sec.querySelector('[data-insc-q]');
     const cat = sel ? sel.value : '', palabras = norm(inp ? inp.value : '').split(/\s+/).filter(Boolean);
-    const filas = $$('tr[data-item]', sec);
+    const filas = $$('[data-item]', sec);
     let n = 0;
     filas.forEach(tr => {
       const on = (!cat || tr.dataset.cat === cat) && palabras.every(w => norm(tr.dataset.q).includes(w));
@@ -124,7 +124,7 @@
       if (det && palabras.length) det.open = on && $$('[data-jug]', det).some(f => palabras.every(w => norm(f.textContent).includes(w)));
     });
     $$('[data-insc-g]', sec).forEach(g => {
-      const vis = $$('tr[data-item]', g).filter(tr => !tr.hidden && !tr.classList.contains('is-insc-fuera')).length;
+      const vis = $$('[data-item]', g).filter(tr => !tr.hidden && !tr.classList.contains('is-insc-fuera')).length;
       g.classList.toggle('is-insc-fuera', vis === 0);
       const c = g.querySelector('[data-grupo-n]');
       if (c) c.textContent = vis;
@@ -134,11 +134,14 @@
     if (st) st.textContent = filtrando ? `${n} de ${filas.length} ${tipo[filas.length === 1 ? 0 : 1]}` : '';
     if (vacio) vacio.hidden = n > 0;
   };
-  // Orden por puntos (data-pts) dentro de cada tabla; «Orden de inscripción» vuelve al de la página (data-i).
+  // Orden por puntos (data-pts) dentro de cada tabla; «Orden de inscripción» vuelve al de la página (data-i). Cada fila es
+  // un <tr data-item> (equipos) o, en parejas, un <tbody data-item> con una fila por jugador/a: se mueve entero.
   const ordenarInscritos = sec => {
     const orden = sec.querySelector('[data-insc-orden]')?.value || '';
-    $$('tbody', sec).forEach(tb => {
-      const filas = $$('tr[data-item]', tb);
+    $$('.cdr-insc > .cdr-table-wrap > table', sec).forEach(t => {
+      const filas = [...t.querySelectorAll(':scope > tbody[data-item], :scope > tbody > tr[data-item]')];
+      if (!filas.length) return;
+      const tb = filas[0].matches('tbody') ? t : filas[0].parentNode;
       filas.forEach((tr, i) => { if (tr.dataset.i === undefined) tr.dataset.i = i; });
       const pts = tr => parseFloat(tr.dataset.pts) || 0;
       filas.sort((a, b) => orden === 'desc' ? pts(b) - pts(a) || a.dataset.i - b.dataset.i

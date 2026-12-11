@@ -120,7 +120,7 @@ else
     {
       <section class="cp-sec" aria-labelledby="h-bp-alta" id="alta">
         <h2 class="cp-h" id="h-bp-alta">Apúntate a Busco pareja</h2>
-        <form class="bus-form bp-form" method="post" action="busco-pareja?handler=alta&amp;id=@Model.IdPedido#alta">@Html.AntiForgeryToken()
+        <form class="bus-form bp-form" method="post" action="busco-pareja?handler=alta&amp;id=@Model.IdPedido">@Html.AntiForgeryToken()
           <label><span>Número de licencia</span><input type="number" name="Alta.Licencia" value="@Model.Alta.Licencia" min="1" required inputmode="numeric"></label>
           <label><span>Clave personal de la licencia</span><input type="password" name="Alta.Clave" maxlength="50" required autocomplete="current-password"></label>
           @await Html.PartialAsync("_CamposBuscoPareja", (l, Model.Alta.Categoria, Model.Alta.Lado, Model.Alta.Provincia, Model.Alta.Email, Model.Alta.Observaciones))
