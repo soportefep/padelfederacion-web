@@ -314,6 +314,57 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("class=\"cdr-badge cdr-badge--live\" href=\"#marcador-7\"", datos, StringComparison.Ordinal);
     }
 
+    // Reloj de los tests: 02/12/2026 11:00.
+    [Theory]
+    [InlineData("abierta", "2099-12-20", "2099-12-20", "2099-12-01T12:00:00", true)]
+    [InlineData("próximo", "2026-12-20", "2026-12-21", "2026-11-25T12:00:00", true)]
+    [InlineData("en juego", "2026-12-01", "2026-12-06", "2026-11-25T12:00:00", true)]
+    [InlineData("finalizado", "2026-11-20", "2026-11-22", "2026-11-10T12:00:00", false)]
+    public async Task Las_notificaciones_salen_lo_primero_y_con_el_torneo_terminado_al_final(string caso, string inicio, string fin, string cierre, bool primero)
+    {
+        _ = caso;
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", $$"""
+                {"id":31320,"federacion":0,"nombre":"Cto. con avisos","fechaInicio":"{{inicio}}","fechaFin":"{{fin}}",
+                 "finInscripcion":"{{cierre}}","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":"Información del torneo",
+                 "categorias":[{"id":"ABSOLUTA","nombre":"ABSOLUTA","genero":"M"}],"jueces":[],"documentos":[],
+                 "notificaciones":"<p><strong>Cambio de horario:</strong> la final pasa a las 12:00. <a href=\"https://www.padelfederacion.es/x.pdf\">Ver horarios</a></p>"}
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        var bloque = html.IndexOf("id=\"notificaciones\"", StringComparison.Ordinal);
+        Assert.True(bloque > 0);
+        Assert.Contains("Notificaciones</h2>", html, StringComparison.Ordinal);
+        Assert.Contains("<strong>Cambio de horario:</strong> la final pasa a las 12:00. <a href=\"https://www.padelfederacion.es/x.pdf\">Ver horarios</a>", html, StringComparison.Ordinal);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(html, "id=\"notificaciones\""));
+        // Por jugar o en juego: lo primero (antes de las categorías, la información y los cuadros).
+        // Terminado: lo último, debajo de las categorías y la información del torneo.
+        var categorias = html.IndexOf("id=\"h-cat\"", StringComparison.Ordinal);
+        var info = html.IndexOf("id=\"h-info\"", StringComparison.Ordinal);
+        Assert.True(categorias > 0 && info > 0);
+        Assert.Equal(primero, bloque < categorias);
+        Assert.Equal(primero, bloque < info);
+        var datos = html.IndexOf("id=\"datos\"", StringComparison.Ordinal);
+        Assert.True(datos < 0 || (bloque < datos) == primero);
+    }
+
+    [Fact]
+    public async Task Unas_notificaciones_vacias_del_editor_no_sacan_el_bloque()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Cto. sin avisos","fechaInicio":"2026-11-20","fechaFin":"2026-11-22",
+                 "finInscripcion":"2026-11-10T12:00:00","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[],"notificaciones":"<p>&nbsp;</p>\n<p> </p>"}
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        Assert.DoesNotContain("id=\"notificaciones\"", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Por_equipos_cada_eliminatoria_abre_sus_partidos_con_las_parejas_y_los_sets()
     {

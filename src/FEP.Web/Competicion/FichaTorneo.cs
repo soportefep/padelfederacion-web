@@ -30,6 +30,16 @@ public sealed record FichaTorneo(
     /// </summary>
     public string? Mapa { get; init; }
 
+    /// <summary>
+    /// Notificaciones de la gestión (Torneos_Notificaciones.asp; en la web antigua, el bloque «NOTIFICACIONES»), en HTML ya
+    /// saneado por la API. <c>null</c> si no hay o si solo trae etiquetas vacías del editor.
+    /// </summary>
+    public string? Notificaciones { get; init; }
+
+    internal static string? NotificacionesDe(string? html) =>
+        string.IsNullOrWhiteSpace(html)
+        || System.Text.RegularExpressions.Regex.Replace(html, @"<[^>]*>|&nbsp;|&#160;|\s", "").Length == 0 ? null : html.Trim();
+
     internal static string? MapaDe(ClubTorneoDto? club, string? ciudad)
     {
         if (club is { Latitud: { } la, Longitud: { } lo } && (la != 0 || lo != 0))
@@ -67,6 +77,7 @@ public sealed record FichaTorneo(
             t.PagoTpv, t.Wildcard, t.Entrenadores, Completa: true)
         {
             Mapa = MapaDe(t.Club, t.Ciudad),
+            Notificaciones = NotificacionesDe(t.Notificaciones),
         };
     }
 

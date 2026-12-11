@@ -1232,3 +1232,14 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
   .cdr-elim__p{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"eq s" "j s"}
   .cdr-elim__eq{grid-area:eq}.cdr-elim__j{grid-area:j}.cdr-elim__s{grid-area:s}
 }
+/* ---------- Ficha: notificaciones de la organización (HTML de la gestión, saneado por la API) ---------- */
+.cp-notif__txt{padding:16px 18px;border-left:4px solid var(--red,#e30613);border-radius:10px;background:#fff7f7;max-width:none}
+.cp-notif__txt>:first-child{margin-top:0}.cp-notif__txt>:last-child{margin-bottom:0}
+.cp-notif__txt p{margin:0 0 10px}
+.cp-notif__txt ul,.cp-notif__txt ol{margin:6px 0 10px;padding-left:22px}
+.cp-notif__txt ul{list-style:disc}.cp-notif__txt ol{list-style:decimal}
+.cp-notif__txt li+li{margin-top:4px}
+.cp-notif__txt a{color:var(--red,#e30613);font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
+.cp-notif__txt img{max-width:100%;height:auto}
+.cp-notif__txt table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+.cp-notif__txt td,.cp-notif__txt th{padding:4px 8px;border:1px solid #e5e7eb}

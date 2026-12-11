@@ -39,13 +39,14 @@ public sealed record PruebaCalendarioDto(
 /// <param name="FinInscripcion">Fin del plazo (en equipos, el de la preinscripción), en hora de Madrid.</param>
 /// <param name="FinInscripcionJugadores">Solo equipos: fin del plazo para inscribir jugadores, en hora de Madrid.</param>
 /// <param name="InfoAdicional">Texto de la gestión, que puede traer HTML.</param>
+/// <param name="Notificaciones">Notificaciones de la gestión, en HTML ya saneado por la API (lista blanca).</param>
 public sealed record TorneoDetalleDto(
     int Id, int Federacion, string Nombre, DateOnly? FechaInicio, DateOnly? FechaFin, DateTime? FinInscripcion,
     DateTime? FinInscripcionJugadores, string? Tipo, string? Modalidad, string? Ciudad, ClubTorneoDto? Club, string? CartelUrl,
     bool PagoTpv, bool Wildcard, int Entrenadores, string? InfoAdicional, string? InfoInscripcion, string? Observaciones,
     IReadOnlyList<CategoriaInscripcionDto>? Categorias, IReadOnlyList<JuezTorneoDto>? Jueces, IReadOnlyList<DocumentoTorneoDto>? Documentos,
     string? VideoUrl = null, IReadOnlyList<MarcadorTorneoDto>? Marcadores = null, IReadOnlyList<VideoPartidoDto>? Videos = null,
-    IReadOnlyList<int>? Retransmitidos = null);
+    IReadOnlyList<int>? Retransmitidos = null, string? Notificaciones = null);
 
 /// <summary>Marcador on-line de un partido (<c>MarcadorTorneoDto</c>): página del marcador en directo para un iframe.</summary>
 public sealed record MarcadorTorneoDto(int? IdPartido, string Url, bool? EnJuego = null);
