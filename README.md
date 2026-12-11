@@ -103,7 +103,7 @@ misma caché que la portada), `Pages/Calendario`, `Pages/Campeonatos`, `Pages/To
 - **Accesos a cada torneo**: las tarjetas del calendario y de campeonatos llevan a `torneo?id=X#inscritos`, `#cuadros`,
   `#horarios` o `#resultados` según el momento (abierta: inscritos; próximo o en juego: inscritos, cuadros y horarios;
   jugado: resultados, cuadros e inscritos).
-- **Siguen en la web actual**: el formulario de inscripción y los rankings. Los inscritos, cuadros y resultados salen de
+- **Siguen en la web actual**: el formulario de inscripción y el ranking de equipos absolutos. Los inscritos, cuadros y resultados salen de
   la API; mientras producción no tenga `/inscritos` y `/cuadros` (404), la ficha enlaza a la web actual para verlos.
 - La **ficha** devuelve hoy un error 500 en la API de producción (`/competicion/torneos/{id}`): mientras, la página pinta
   la cabecera con los datos del listado y enlaza la ficha de la web actual.
@@ -161,3 +161,28 @@ https (salvo localhost), la web no arranca.
 completa**, sobrescribiendo, para que `index.html` y sus CSS/JS vayan siempre a la par. Incluye un `web.config` (IIS) para
 que el navegador compruebe siempre si hay versión nueva; si la demo diese error 500 tras subirlo, el servidor no permite
 ese ajuste y basta con borrar el `web.config`.
+
+## Rankings y estadísticas de jugador
+
+Código en `src/FEP.Web/Rankings/` (datos con la caché de la portada), `Pages/Rankings`, `Pages/Estadisticas` y
+`assets/css/rankings.css`.
+
+| Página | Sustituye a | Endpoints | Qué tiene |
+|---|---|---|---|
+| `/rankings?s=&cat=&g=&pagina=&q=` | `Ranking_Absoluto`, `Ranking_Menores`, `Ranking_Veteranos`, `Ranking_Silla_Ruedas` (siguen funcionando y abren su pestaña) | `/competicion/rankings/tipos?federacion=0`, `/competicion/rankings/0/{tipo}` | Podio de los tres primeros (con la foto de su ficha si la tiene, también de menores, decisión de la FEP; si no, iniciales); pestañas absoluto, menores, veteranos y silla (salen de los rankings visibles de la API); categoría y género como chips; clasificación **completa** por páginas de 100 (la web actual solo enseñaba los 100 primeros); buscador por nombre o licencia dentro del ranking; fecha de actualización, jugadores, pruebas, PDF y evolución de cada puesto (si la API los da); «Cómo se calcula» |
+| `/estadisticas?id=` | `Estadisticas.asp?id=`, `Silla-Ruedas-Est?id=PS…` | `/competicion/rankings/jugadores/{licencia}`, `…/0/{tipo}?licencia=`, `…/0/{tipo}/jugadores/{licencia}`, `…/jugadores/{licencia}/estadisticas` | Puesto en cada ranking de la FEP, desglose de torneos de cada ranking (en verde los de los últimos 12 meses), ficha (categoría, clubes, última pareja, mejor resultado), partidos, sets y juegos, gráfico de evolución en el Ranking Único y campeonatos por equipos |
+
+- Sin el endpoint `…/estadisticas` (API anterior) la página sale igual, sin la ficha, el gráfico ni los equipos.
+- **No se busca por DNI** (la web actual sí): solo por licencia o, desde «Buscar jugador/a», por nombre.
+- El **ranking de equipos absolutos** sigue en la web actual (son clasificaciones históricas de 2017–2024).
+- El menú, la portada (pestañas de rankings y buscador guiado), «Buscar jugador/a» y «Busca tu licencia» enlazan ya a
+  estas páginas.
+- **Rankings sin puesto calculado** (todos a 0, como hoy los de veteranos): se ordenan por los puntos del average (a
+  igualdad, por los totales) y los empates comparten puesto. Lo hace la API nueva; con la API anterior lo hace la web
+  (`ContenidoRankings.PorPuntos`, hasta 3.000 jugadores, con la clasificación entera en caché).
+- **Estadísticas de jugador:** la ficha tiene los mismos datos que `Estadisticas.asp` (foto, licencia, categoría, clubes,
+  partidos, sets y juegos con su %, última pareja y mejor clasificación), el gráfico de evolución en el Ranking Único y
+  los campeonatos por equipos (Puntúa / Juega). Datos nuevos en «De un vistazo»: puesto y mejor puesto histórico en el
+  Ranking Único, evolución en las últimas actualizaciones, torneos jugados en 12 meses, % de partidos ganados, hasta qué
+  ronda ha llegado (mejor ronda por torneo) y parejas habituales. Todo eso sale del endpoint `…/estadisticas`; con la API
+  anterior la página lo dice y enlaza la web actual.

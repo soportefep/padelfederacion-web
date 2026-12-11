@@ -1,0 +1,351 @@
+@page "/estadisticas"
+@model FEP.Web.Pages.EstadisticasModel
+@using FEP.Web.Api
+@using FEP.Web.Rankings
+@using FEP.Web.Pages
+@using System.Globalization
+@{
+    var es = CultureInfo.GetCultureInfo("es-ES");
+    var inv = CultureInfo.InvariantCulture;
+    var d = Model.Datos is { Existe: true } x ? x : null;
+    var extra = d?.Extra;
+    var nombre = d?.Nombre ?? (Model.Licencia is { } lic ? $"Licencia {lic}" : "Estadísticas");
+    ViewData["Title"] = (d is null ? "Estadísticas de jugador/a" : $"{nombre} · Estadísticas") + " · FEP";
+    ViewData["Descripcion"] = "Estadísticas de los jugadores y jugadoras federados: puesto en los rankings de la FEP, torneos que suman, partidos y evolución.";
+    ViewData["ClaseBody"] = "page-cp page-rk";
+    string Pts(decimal? p) => p?.ToString("#,##0.##", es) ?? "—";
+    string Num(int? n) => n?.ToString("N0", es) ?? "—";
+    string Pct(decimal? p) => p is { } v ? v.ToString("0.#", es) + " %" : "—";
+    string Iniciales(string n) => RankingsModel.Iniciales(n);
+    var mesCorto = new[] { "ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC" };
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/rankings.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-est">
+  <div class="wrap">
+    @await Html.PartialAsync("_IlustracionPadel", "campeonatos")
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Competición</span><span aria-hidden="true">›</span><a href="rankings">Rankings</a><span aria-hidden="true">›</span><span aria-current="page">Estadísticas</span></nav>
+    <span class="kicker">Rankings · Estadísticas de jugador/a</span>
+    <div class="est-cab">
+      <div>
+        <h1 class="tt" id="h-est"><span>@(d is null ? "Estadísticas" : "Jugador/a")</span><b>@(d is null ? "de jugador/a" : nombre)</b></h1>
+        @if (d is not null)
+        {
+          <ul class="cp-stats">
+            <li><b>@d.Licencia</b><small>licencia</small></li>
+            @if (!string.IsNullOrWhiteSpace(extra?.Categoria)) { <li><b>@extra.Categoria</b><small>categoría</small></li> }
+            @foreach (var r in d.Rankings.Where(r => r.Puesto?.Posicion > 0).Take(3))
+            {
+              <li><b>@r.Puesto!.Posicion</b><small>@r.Ranking.Nombre.ToLower(es)</small></li>
+            }
+          </ul>
+        }
+        else
+        {
+          <p class="cp-lead">Consulta el puesto de un jugador o jugadora en los rankings de la FEP, los torneos que le están sumando y su evolución.</p>
+        }
+      </div>
+    </div>
+    <nav class="cp-tabs" aria-label="Rankings">
+      <a href="rankings?s=absoluto">Absoluto</a>
+      <a href="rankings?s=menores">Menores</a>
+      <a href="rankings?s=veteranos">Veteranos</a>
+      <a href="rankings?s=silla">Silla de ruedas</a>
+      <a href="https://www.padelfederacion.es/Ranking_Equipos_Absolutos">Equipos</a>
+      <a href="estadisticas" aria-current="page">Estadísticas de jugador/a</a>
+    </nav>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 rk-pag est">
+  <form class="cp-tools cp-tools-c rk-buscar" method="get" action="estadisticas" role="search">
+    <label class="cp-q"><span class="sr">Número de licencia</span>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" name="id" value="@Model.Licencia" inputmode="numeric" pattern="[0-9]*" placeholder="Nº de licencia" maxlength="9" autocomplete="off" required></label>
+    <button class="btn btn-red btn-sm" type="submit">Ver estadísticas</button>
+    <a class="rk-alt" href="buscar-ranking">¿No sabes la licencia? Busca por nombre</a>
+  </form>
+
+  @if (Model.SinApi)
+  {
+    <div class="cp-error" role="alert">
+      <h2>Las estadísticas no están disponibles ahora mismo</h2>
+      <p>Prueba de nuevo en unos minutos o consúltalas en la web actual.</p>
+      <a class="btn btn-red btn-sm" href="https://www.padelfederacion.es/Estadisticas?id=@Model.Licencia">Ver en la web actual</a>
+    </div>
+  }
+  else if (Model.Aviso is not null)
+  {
+    <p class="bus-aviso" role="alert">@Model.Aviso</p>
+  }
+  else if (d is null)
+  {
+    <p class="rk-nota">Escribe el número de licencia del jugador o jugadora. Si eres federado y no lo sabes, puedes <a href="solicitar-clave">solicitar tu clave</a> o buscarte por tu nombre en el ranking.</p>
+  }
+  else
+  {
+    @if (extra is not null)
+    {
+      @* Los mismos datos que la ficha de la web actual (Estadisticas.asp), en el mismo orden. *@
+      <section class="est-carnet" aria-label="Ficha deportiva">
+        <div class="est-carnet__foto">
+          <span class="est-carnet__ini" aria-hidden="true">@Iniciales(extra.Jugador)</span>
+          @if (!string.IsNullOrWhiteSpace(extra.FotoUrl))
+          {
+            <img src="@extra.FotoUrl" alt="Foto de @extra.Jugador" width="260" height="330" data-foto>
+          }
+        </div>
+        <dl class="est-carnet__datos">
+          <div><dt>Número de licencia</dt><dd>@extra.Licencia</dd></div>
+          <div><dt>Categoría</dt><dd>@(extra.Categoria ?? "—")</dd></div>
+          <div><dt>Club competición autonómica</dt><dd>@(extra.ClubAutonomico ?? "—")</dd></div>
+          <div><dt>Club competición nacional</dt><dd>@(extra.ClubNacional ?? "—")</dd></div>
+          @foreach (var (t, b) in new (string, BalanceDto?)[] { ("Partidos", extra.Partidos), ("Sets", extra.Sets), ("Juegos", extra.Juegos) })
+          {
+            var g = b?.Ganados ?? 0;
+            var pe = b?.Perdidos ?? 0;
+            var pg = b?.Porcentaje ?? 0;
+            <div class="est-carnet__bal">
+              <dt>@t</dt>
+              <dd><span>Ganados <b>@Num(g)</b> <small>(@Pct(pg))</small></span> <span>Perdidos <b>@Num(pe)</b> <small>(@Pct(g + pe == 0 ? 0 : 100 - pg))</small></span>
+                <span class="est-barra" style="--p:@pg.ToString(inv)%" aria-hidden="true"></span></dd>
+            </div>
+          }
+          <div><dt>Última pareja</dt><dd>@(extra.UltimaPareja ?? "—")</dd></div>
+          <div><dt>Mejor clasificación en un torneo</dt><dd>@(extra.MejorResultado is { } mr ? $"{mr.Ronda}{(mr.Nivel is null ? "" : $" · {mr.Nivel}")} ({mr.Veces})" : "—")</dd></div>
+        </dl>
+      </section>
+      <p class="rk-nota">Partidos, sets, juegos, pareja y mejor clasificación: torneos del Ranking Único de los últimos 12 meses.</p>
+
+      @* Datos nuevos (no estaban en la web actual): solo los que tiene. *@
+      var ru = d.Rankings.FirstOrDefault(r => r.Ranking.Tipo is 10000 or 10001)?.Puesto;
+      var evoPos = extra.Evolucion.Where(e => e.Posicion > 0).ToList();
+      int? cambio = evoPos.Count > 1 ? evoPos[0].Posicion - evoPos[^1].Posicion : null;
+      var palmares = extra.Palmares ?? [];
+      var companeros = extra.Companeros ?? [];
+      if (ru?.Posicion > 0 || extra.MejorPuesto is not null || cambio is not null || extra.TorneosJugados > 0 || palmares.Count > 0 || companeros.Count > 0)
+      {
+        <h2 class="est-h">De un vistazo</h2>
+        <ul class="est-kpis">
+          @if (ru?.Posicion > 0)
+          {
+            <li><small>Puesto en el Ranking Único</small><b>@Num(ru.Posicion)</b><span>@Pts(ru.PuntosAverage) puntos</span></li>
+          }
+          @if (extra.MejorPuesto is { Posicion: > 0 } mp)
+          {
+            <li><small>Mejor puesto histórico</small><b>@Num(mp.Posicion)</b><span>@mp.Fecha.ToString("MMMM 'de' yyyy", es)</span></li>
+          }
+          @if (cambio is { } c)
+          {
+            <li class="@(c > 0 ? "est-kpi--sube" : c < 0 ? "est-kpi--baja" : null)"><small>Evolución</small><b>@(c > 0 ? $"▲ {Num(c)}" : c < 0 ? $"▼ {Num(-c)}" : "=")</b><span>@(c == 0 ? "mismo puesto" : Math.Abs(c) == 1 ? "puesto" : "puestos") en las últimas @evoPos.Count actualizaciones</span></li>
+          }
+          @if (extra.TorneosJugados is > 0 and var tj)
+          {
+            <li><small>Torneos jugados</small><b>@tj</b><span>en los últimos 12 meses</span></li>
+          }
+          @if (extra.Partidos is { Total: > 0, Porcentaje: { } pv })
+          {
+            <li><small>Partidos ganados</small><b>@Pct(pv)</b><span>@extra.Partidos.Ganados de @extra.Partidos.Total</span></li>
+          }
+        </ul>
+        @if (palmares.Count > 0 || companeros.Count > 0)
+        {
+          <div class="est-extra">
+            @if (palmares.Count > 0)
+            {
+              <section aria-labelledby="est-palm">
+                <h3 id="est-palm">Hasta dónde ha llegado</h3>
+                <ul class="est-palmares">
+                @foreach (var p in palmares)
+                {
+                  <li class="@(p.Ronda == "Campeón" ? "est-palmares--titulo" : p.Ronda == "Finalista" ? "est-palmares--final" : null)"><b>@p.Veces</b><span>@(p.Ronda == "Campeón" ? (p.Veces == 1 ? "título" : "títulos") : p.Ronda)</span></li>
+                }
+                </ul>
+                <p class="rk-nota">Su mejor ronda en cada torneo del Ranking Único de los últimos 12 meses.</p>
+              </section>
+            }
+            @if (companeros.Count > 0)
+            {
+              <section aria-labelledby="est-comp">
+                <h3 id="est-comp">Parejas habituales</h3>
+                <ol class="est-parejas">
+                @foreach (var c2 in companeros)
+                {
+                  <li><span class="est-parejas__ini" aria-hidden="true">@Iniciales(c2.Jugador)</span><span>@c2.Jugador</span><small>@(c2.Torneos == 1 ? "1 torneo" : $"{c2.Torneos} torneos")</small></li>
+                }
+                </ol>
+              </section>
+            }
+          </div>
+        }
+      }
+    }
+    else
+    {
+      <p class="cp-error est-aviso" role="status">La ficha (club, partidos, sets y juegos, última pareja), el gráfico de evolución y los campeonatos por equipos aún no están disponibles en esta web. <a href="https://www.padelfederacion.es/Estadisticas?id=@d.Licencia">Verlos en la web actual</a>.</p>
+    }
+
+    @if (d.Rankings.Count > 0)
+    {
+      <h2 class="est-h">Rankings</h2>
+      <div class="cdr"><div class="cdr-table-wrap">
+        <table class="cdr-table rk-tabla">
+          <thead><tr>
+            <th scope="col" class="cdr-table__name">Ranking</th>
+            <th scope="col">Puesto</th>
+            <th scope="col"><abbr title="Torneos jugados">Torneos</abbr></th>
+            <th scope="col"><abbr title="Puntos de todos los torneos">Puntos</abbr></th>
+            <th scope="col"><abbr title="Torneos que forman el average">Torn. rnk</abbr></th>
+            <th scope="col"><abbr title="Puntos del average: ordenan el ranking">Puntos rnk</abbr></th>
+          </tr></thead>
+          <tbody>
+          @foreach (var r in d.Rankings)
+          {
+            var p = r.Puesto;
+            <tr>
+              <td class="cdr-table__name"><a href="#rk-@r.Ranking.Tipo">@r.Ranking.Nombre</a><small class="est-grupo">@r.Grupo</small></td>
+              <td>@if (p?.Posicion is > 0 and var pos) {<span class="cdr-pos">@pos</span>} else {<text>—</text>}</td>
+              <td>@Num(p?.Torneos)</td>
+              <td>@Pts(p?.Puntos)</td>
+              <td>@Num(p?.TorneosAverage)</td>
+              <td class="cdr-table__pts">@Pts(p?.PuntosAverage)</td>
+            </tr>
+          }
+          </tbody>
+        </table>
+      </div></div>
+    }
+
+    @if (extra?.Evolucion is { Count: > 0 } evo)
+    {
+      var puntosMax = Math.Max(1m, evo.Max(e => e.Puntos ?? 0));
+      // Puesto (línea) en la mitad de arriba, a la escala de sus propios puestos; puntos (barras) en la de abajo.
+      var posiciones = evo.Where(e => e.Posicion > 0).Select(e => e.Posicion!.Value).DefaultIfEmpty(1).ToList();
+      int posMin = posiciones.Min(), posMax = posiciones.Max();
+      const double W = 720, H = 240, M = 30;
+      var paso = (W - 2 * M) / evo.Count;
+      double X(int i) => M + paso * i + paso / 2;
+      double Yp(int pos) => M + 6 + (H - 2 * M) * .38 * (posMax == posMin ? .5 : (pos - posMin) / (double)(posMax - posMin));
+      var linea = string.Join(" ", evo.Select((e, i) => (e, i)).Where(t => t.e.Posicion > 0)
+          .Select(t => string.Create(inv, $"{X(t.i):0.#},{Yp(t.e.Posicion!.Value):0.#}")));
+      <h2 class="est-h">Evolución en el Ranking Único</h2>
+      <figure class="est-evo">
+        <svg viewBox="0 0 @W.ToString(inv) @((H + 26).ToString(inv))" role="img" aria-labelledby="evoT">
+          <title id="evoT">Puntos (barras) y puesto (línea) en las últimas @evo.Count actualizaciones del Ranking Único</title>
+          @for (var i = 0; i < evo.Count; i++)
+          {
+            var e = evo[i];
+            var alto = (double)((e.Puntos ?? 0) / puntosMax) * (H - 2 * M) * .48;
+            <rect class="est-evo-bar" x="@((X(i) - paso * .3).ToString("0.#", inv))" y="@((H - M - alto).ToString("0.#", inv))" width="@((paso * .6).ToString("0.#", inv))" height="@alto.ToString("0.#", inv)" rx="3"><title>@e.Fecha.ToString("d MMM yyyy", es): @Pts(e.Puntos) puntos, puesto @(e.Posicion?.ToString(inv) ?? "—")</title></rect>
+            @* <text> es una palabra reservada de Razor: el texto del SVG se escribe aparte (solo números y fechas). *@
+            @Html.Raw(string.Create(inv, $"<text class=\"est-evo-pts\" x=\"{X(i):0.#}\" y=\"{H - M - alto - 6:0.#}\" text-anchor=\"middle\">{Pts(e.Puntos)}</text>"))
+            @Html.Raw(string.Create(inv, $"<text class=\"est-evo-x\" x=\"{X(i):0.#}\" y=\"{H - M + 18}\" text-anchor=\"middle\">{e.Fecha.ToString("d MMM", es)}</text>"))
+          }
+          <polyline class="est-evo-line" points="@linea" fill="none"/>
+          @for (var i = 0; i < evo.Count; i++)
+          {
+            if (evo[i].Posicion is { } pos && pos > 0)
+            {
+              <circle class="est-evo-dot" cx="@X(i).ToString("0.#", inv)" cy="@Yp(pos).ToString("0.#", inv)" r="4"/>
+              @Html.Raw(string.Create(inv, $"<text class=\"est-evo-pos\" x=\"{X(i):0.#}\" y=\"{Yp(pos) - 9:0.#}\" text-anchor=\"middle\">{pos.ToString("N0", es)}</text>"))
+            }
+          }
+        </svg>
+        <figcaption><span class="est-ley est-ley-bar"></span>Puntos <span class="est-ley est-ley-line"></span>Puesto (arriba, mejor)</figcaption>
+      </figure>
+    }
+
+    @foreach (var r in d.Rankings)
+    {
+      var torneos = r.Torneos;
+      var marcaPeriodo = torneos?.Any(t => t.EnPeriodo is not null) == true;
+      var marcaSuma = torneos?.Any(t => t.Suma) == true;
+      <details class="cdr cdr-notes est-desglose" id="rk-@r.Ranking.Tipo" open="@(r == d.Rankings[0])">
+        <summary>@r.Ranking.Nombre <small>@(torneos is null ? "" : torneos.Count == 1 ? "· 1 torneo" : $"· {torneos.Count} torneos")</small></summary>
+        <div class="est-desglose-body">
+        @if (torneos is null)
+        {
+          <p>Los torneos de este ranking no están disponibles ahora mismo.</p>
+        }
+        else if (torneos.Count == 0)
+        {
+          <p>No tiene torneos puntuados en este ranking.</p>
+        }
+        else
+        {
+          <div class="cdr-table-wrap">
+          <table class="cdr-table rk-tabla">
+            <thead><tr><th scope="col">Año</th><th scope="col">Mes</th><th scope="col" class="cdr-table__name">Torneo</th><th scope="col">Avance</th><th scope="col">Puntos</th><th scope="col">Obs.</th></tr></thead>
+            <tbody>
+            @foreach (var t in torneos)
+            {
+              var cuenta = marcaSuma ? t.Suma : t.EnPeriodo == true;
+              <tr class="@(cuenta ? "est-cuenta" : null)">
+                <td>@(t.FechaFin?.Year ?? t.Anio)</td>
+                <td>@(t.FechaFin is { } f ? mesCorto[f.Month - 1] : "")</td>
+                <td class="cdr-table__name"><a href="torneo?id=@t.IdTorneo">@t.Torneo</a></td>
+                <td>@t.Ronda</td>
+                <td class="cdr-table__pts">@Pts(t.Puntos)</td>
+                <td>@(string.IsNullOrWhiteSpace(t.Observaciones) ? "—" : t.Observaciones)</td>
+              </tr>
+            }
+            </tbody>
+          </table>
+          </div>
+          @if (marcaSuma)
+          {
+            <p class="rk-nota"><span class="est-ley est-ley-cuenta"></span>Torneos que forman su average en este ranking.</p>
+          }
+          else if (marcaPeriodo)
+          {
+            <p class="rk-nota"><span class="est-ley est-ley-cuenta"></span>Torneos de los últimos 12 meses: son los que pueden estar sumando en el ranking@(r.Ranking.MejoresResultados is { } m ? $" (cuentan los {m} mejores)" : "").</p>
+          }
+        }
+        </div>
+      </details>
+    }
+
+    @if (extra is not null)
+    {
+      var equipos = extra.TorneosEquipos;
+      <h2 class="est-h">Campeonatos por equipos</h2>
+      @if (equipos.Count == 0)
+      {
+        <p class="rk-nota">Este/a jugador/a no ha participado en ningún campeonato por equipos nacional.</p>
+      }
+      else
+      {
+        <p class="rk-nota est-eq-res"><b>@equipos.Count</b> @(equipos.Count == 1 ? "campeonato" : "campeonatos") · ha jugado en <b>@equipos.Count(t => t.Juega)</b> · ha puntuado en <b>@equipos.Count(t => t.Puntua)</b></p>
+        <div class="cdr"><div class="cdr-table-wrap">
+          <table class="cdr-table rk-tabla est-equipos">
+            <thead><tr><th scope="col">Año</th><th scope="col">Mes</th><th scope="col" class="cdr-table__name">Campeonato</th><th scope="col">Puntúa</th><th scope="col">Juega</th></tr></thead>
+            <tbody>
+            @foreach (var t in equipos)
+            {
+              <tr>
+                <td>@(t.Anio ?? t.FechaFin?.Year)</td>
+                <td>@(t.FechaFin is { } f ? mesCorto[f.Month - 1] : "")</td>
+                <td class="cdr-table__name"><a href="torneo?id=@t.IdTorneo">@t.Torneo</a></td>
+                <td><span class="est-sino est-sino--@(t.Puntua ? "si" : "no")">@(t.Puntua ? "Sí" : "No")</span></td>
+                <td><span class="est-sino est-sino--@(t.Juega ? "si" : "no")">@(t.Juega ? "Sí" : "No")</span></td>
+              </tr>
+            }
+            </tbody>
+          </table>
+        </div></div>
+      }
+    }
+
+    <p class="rk-nota">¿Algún dato no es correcto? Escribe a <a href="mailto:web@padelfederacion.es">web@padelfederacion.es</a> con tu número de licencia.</p>
+  }
+</div>
+</div>
+</main>

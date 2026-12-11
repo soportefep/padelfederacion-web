@@ -29,6 +29,15 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/EliminarEquipo", "Camp_Equipos_ModificarEquipo.asp");
     o.Conventions.AddPageRoute("/PreinscribirClub", "Camp_Equipos_InscPrevia.asp");
     o.Conventions.AddPageRoute("/ClubesPreinscritos", "Camp_Equipos_Clubes.asp");
+    // Rankings y estadísticas: la pestaña sale de la dirección antigua (RankingsModel.RutasAntiguas).
+    foreach (var ruta in FEP.Web.Pages.RankingsModel.RutasAntiguas.Keys)
+    {
+        o.Conventions.AddPageRoute("/Rankings", ruta.TrimStart('/'));
+    }
+    o.Conventions.AddPageRoute("/Rankings", "Rankings.asp");
+    o.Conventions.AddPageRoute("/Estadisticas", "Estadisticas.asp");
+    o.Conventions.AddPageRoute("/Estadisticas", "Silla-Ruedas-Est");
+    o.Conventions.AddPageRoute("/Estadisticas", "Silla-Ruedas-Est.asp");
     // «Busco pareja» (/busco-pareja) ya atiende la dirección de la web de menores, Busco-Pareja?IdTorneo=…: las rutas no
     // distinguen mayúsculas.
 });
@@ -61,6 +70,7 @@ builder.Services.AddScoped<ContenidoPortada>();
 builder.Services.AddScoped<FEP.Web.Competicion.ContenidoCompeticion>();
 // Buscadores de personas (licencias y ranking), con su límite por visitante.
 builder.Services.AddScoped<FEP.Web.Buscadores.BuscadorRanking>();
+builder.Services.AddScoped<FEP.Web.Rankings.ContenidoRankings>();
 builder.Services.AddSingleton<FEP.Web.Buscadores.LimiteBusquedas>();
 // Reloj del sistema (los tests lo sustituyen por uno fijo).
 builder.Services.AddSingleton(TimeProvider.System);

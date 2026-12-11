@@ -51,7 +51,7 @@ public sealed class BuscadoresTests
         using var web = new FabricaWeb(ConBuscadores());
         var html = await Get(web, "/buscar-licencia?tipo=jugador&federacion=13&texto=pe%C3%B1a&nacimiento=");
 
-        Assert.Contains("<a href=\"https://www.padelfederacion.es/Estadisticas.asp?Id=900001\">900001</a>", html, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"estadisticas?id=900001\">900001</a>", html, StringComparison.Ordinal);
         Assert.Contains("<td>Peña</td>", html, StringComparison.Ordinal);
         Assert.Contains("Hay más resultados", html, StringComparison.Ordinal);
     }
