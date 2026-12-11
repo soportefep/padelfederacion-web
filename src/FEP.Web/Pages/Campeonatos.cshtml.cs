@@ -30,7 +30,27 @@ public sealed class CampeonatosModel(ContenidoCompeticion contenido) : PageModel
 
         if (await contenido.TorneosAsync(AnioMostrado, ct) is { } torneos)
         {
-            Pagina = CampeonatosPagina.Construir(AnioMostrado, anios, torneos, ahora.DateTime);
+            var pagina = CampeonatosPagina.Construir(AnioMostrado, anios, torneos, ahora.DateTime);
+            Pagina = pagina with { Proximos = await Task.WhenAll(pagina.Proximos.Select(t => ConPrimerPartidoAsync(t, ahora, ct))) };
         }
+    }
+
+    /// <summary>
+    /// Los que están en juego por fechas: la hora del primer partido, de sus horarios visibles. «En juego» solo sale desde
+    /// esa hora; si la API no da los cuadros o aún no hay horarios, no sale.
+    /// </summary>
+    private async Task<TorneoTarjeta> ConPrimerPartidoAsync(TorneoTarjeta t, DateTimeOffset ahora, CancellationToken ct)
+    {
+        if (t.Estado != "en-juego")
+        {
+            return t;
+        }
+        var (cuadros, _) = await contenido.CuadrosAsync(t.Id, ct);
+        if (FEP.Web.Portada.EventoWeb.PrimerPartidoDe(cuadros, ContenidoCompeticion.Madrid) is not { } primero)
+        {
+            return t;
+        }
+        var desde = DateTimeOffset.Parse(primero, System.Globalization.CultureInfo.InvariantCulture);
+        return t with { PrimerPartido = primero, Empezado = desde <= ahora };
     }
 }

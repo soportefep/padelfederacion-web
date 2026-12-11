@@ -71,7 +71,7 @@ else
       }
       <div class="cp-t-cta">
         @if (f.Estado == "abierta") {<a class="btn btn-gold" href="@f.EnlaceWebActual">Inscribirme</a>}
-        @if (Model.Directo.HayAlgo) {<a class="btn btn-red" href="#directo"><span class="cp-live" aria-hidden="true"></span>Directo</a>}
+        @if (Model.Directo.HayAlgo) {<a class="btn btn-red" href="#directo">@if (!Model.Directo.Finalizado) {<span class="cp-live" aria-hidden="true"></span>}@Model.Directo.Titulo</a>}
         @if (Model.Datos.HayAlgo || Model.InscritosPendientes)
         {
           <a class="btn btn-line" href="#datos">Inscritos, cuadros y resultados</a>

@@ -114,7 +114,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         EquiposAbiertos = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
         // «Clubes preinscritos», solo mientras sigue abierta la inscripción (la de equipos o, si no la hay, la preinscripción).
         ClubesVisibles = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
-        Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy);
+        Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy) with { Finalizado = Ficha?.Estado == "finalizada" };
         BuscoPareja = await FEP.Web.BuscoPareja.SeccionBuscoPareja.CargarAsync(HttpContext, Ficha?.Cat, Ficha?.Estado, id, ct);
 
         if (Ficha is null)

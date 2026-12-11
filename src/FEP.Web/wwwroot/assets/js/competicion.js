@@ -191,6 +191,13 @@
     tick(); setInterval(tick, 1000);
   }
 
+  // ---------- «En juego» en Campeonatos: sale al llegar la hora del primer partido (data-desde con su zona) ----------
+  const desde = $$('[data-desde][hidden]').map(el => ({ el, t: new Date(el.dataset.desde) })).filter(d => !isNaN(d.t));
+  if (desde.length) {
+    const mirar = () => desde.forEach(d => { if (Date.now() >= d.t) d.el.hidden = false; });
+    mirar(); setInterval(mirar, 15000);
+  }
+
   // ---------- Vídeo del torneo: la carátula se cambia por el reproductor al pulsarla (sin cookies de YouTube antes) ----------
   $$('[data-yt]').forEach(b => b.addEventListener('click', () => {
     const f = document.createElement('iframe');

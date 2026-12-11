@@ -155,6 +155,7 @@ a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .cp-p-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
 .cp-estado{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:3px 8px;border-radius:5px;background:var(--surf);color:var(--muted)}
 .cp-estado.is-en-juego{background:var(--red);color:#fff}
+.cp-estado[hidden]{display:none}
 .cp-estado.is-en-juego:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-right:5px;vertical-align:1px;animation:cpLive 1.4s infinite}
 .cp-estado.is-abierta{background:var(--red);color:#fff}
 .cp-estado.is-cerrada{background:var(--ink);color:#fff}

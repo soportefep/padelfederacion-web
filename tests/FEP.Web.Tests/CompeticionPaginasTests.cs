@@ -124,6 +124,39 @@ public sealed class CompeticionPaginasTests
         Assert.DoesNotContain("Inscripción cerrada", jugados, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task En_campeonatos_en_juego_solo_sale_desde_el_primer_partido_con_los_horarios_visibles()
+    {
+        static string Cuadros(string horario) => $$"""
+            [{"categoria":"ABSOLUTA","genero":"M","nivel":1,"fase":null,"titulo":"","observaciones":null,
+              "rondas":[{"avance":1,"nombre":"Final","partidos":[{"idPartido":9,"posicion":1,"pareja1":null,"pareja2":null,
+                "ganador":null,"resultado":null,"horario":{{horario}},"lugar":null,"pista":null,"streamingUrl":null,"incidencia":null}]}],
+              "campeon":null,"finalista":null}]
+            """;
+        // Reloj de los tests: 02/12/2026 11:00 en Madrid. Los tres se juegan hoy por fechas.
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2026&liga=false&limite=100", """
+                {"total":3,"pagina":1,"limite":100,"items":[
+                  {"id":4,"federacion":0,"nombre":"Ya empezado","fechaInicio":"2026-12-01","fechaFin":"2026-12-06","finInscripcion":"2026-11-25T12:00:00","tipo":"PAREJAS","grupos":["absoluto"]},
+                  {"id":5,"federacion":0,"nombre":"Empieza a las 16:45","fechaInicio":"2026-12-02","fechaFin":"2026-12-04","finInscripcion":"2026-11-25T12:00:00","tipo":"PAREJAS","grupos":["absoluto"]},
+                  {"id":6,"federacion":0,"nombre":"Sin horarios","fechaInicio":"2026-12-02","fechaFin":"2026-12-04","finInscripcion":"2026-11-25T12:00:00","tipo":"PAREJAS","grupos":["absoluto"]}]}
+                """)
+            .Responde("/api/v1/competicion/torneos/4/cuadros", Cuadros("\"2026-12-01T10:00:00+01:00\""))
+            .Responde("/api/v1/competicion/torneos/5/cuadros", Cuadros("\"2026-12-02T16:45:00+01:00\""))
+            .Responde("/api/v1/competicion/torneos/6/cuadros", Cuadros("null"));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/campeonatos");
+
+        string Tarjeta(string nombre)
+        {
+            var fin = html.IndexOf($">{nombre}</a></h3>", StringComparison.Ordinal);
+            return html[html.LastIndexOf("<article", fin, StringComparison.Ordinal)..fin];
+        }
+        Assert.Contains("data-desde=\"2026-12-01T10:00:00&#x2B;01:00\">En juego</span>", Tarjeta("Ya empezado"), StringComparison.Ordinal);
+        Assert.Contains("data-desde=\"2026-12-02T16:45:00&#x2B;01:00\" hidden=\"hidden\">En juego</span>", Tarjeta("Empieza a las 16:45"), StringComparison.Ordinal);
+        Assert.DoesNotContain("En juego", Tarjeta("Sin horarios"), StringComparison.Ordinal);
+    }
+
     /// <summary>Nombres reales de 2026: la BD no marca la cancelación, comunicación la escribe en el nombre.</summary>
     [Theory]
     [InlineData("📢CANCELADO  ❌ CIRCUITO DE VETERANOS 3 (cÓRDOBA)", "CIRCUITO DE VETERANOS 3 (cÓRDOBA)", true)]
@@ -279,6 +312,35 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("<span class=\"dz-res\">6-1 6-2</span>", directo, StringComparison.Ordinal);
         Assert.Contains("Ver grabación", directo, StringComparison.Ordinal);
         Assert.Contains("class=\"cdr-badge cdr-badge--live\" href=\"#marcador-7\"", datos, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Con_el_torneo_terminado_la_seccion_dice_retransmitido_y_no_en_directo()
+    {
+        // Reloj de los tests: 02/12/2026. El torneo se jugó del 20 al 22 de noviembre.
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31320", """
+                {"id":31320,"federacion":0,"nombre":"Cto. ya jugado","fechaInicio":"2026-11-20","fechaFin":"2026-11-22",
+                 "finInscripcion":"2026-11-10T12:00:00","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "categorias":[],"jueces":[],"documentos":[],"videoUrl":"https://www.youtube.com/watch?v=L34o95OpQMo"}
+                """)
+            .Responde("/api/v1/competicion/torneos/31320/cuadros", """
+                [{"categoria":"ABSOLUTA","genero":"M","nivel":1,"fase":null,"titulo":"",
+                  "rondas":[{"avance":1,"nombre":"Final","partidos":[
+                    {"idPartido":7,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"],"cabezaDeSerie":1},
+                     "pareja2":{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"],"cabezaDeSerie":null},
+                     "ganador":1,"resultado":"6/3-6/4","horario":"2026-11-22T12:00:00+01:00","lugar":"Club de prueba","pista":"Central","streamingUrl":null,"streaming":true,"incidencia":null}]}],
+                  "campeon":null,"finalista":null}]
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        Assert.Contains("<a class=\"btn btn-red\" href=\"#directo\">Retransmitido</a>", html, StringComparison.Ordinal);
+        Assert.Contains("</span>Retransmitido</h2>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Directo</", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("En directo", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("@FedEspPadel/live", html, StringComparison.Ordinal);
+        Assert.Contains("Emisiones anteriores", html, StringComparison.Ordinal);
     }
 
     [Fact]
