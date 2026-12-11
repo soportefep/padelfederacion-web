@@ -178,19 +178,20 @@ public sealed partial class PreinscribirClubTests
     }
 
     [Theory]
-    [InlineData("", false)]                                                                          // sin documentos: pídela a la FEP
-    [InlineData("""{"nombre":"Normativa","url":"https://www.padelfederacion.es/n.pdf"}""", true)]   // con otros documentos: enlázalos
-    public async Task Sin_la_plantilla_dice_donde_pedirla(string documentos, bool enlazaDocumentos)
+    [InlineData("", true)]
+    [InlineData("", false)]
+    [InlineData("""{"nombre":"Normativa","url":"https://www.padelfederacion.es/n.pdf"}""", true)]
+    public async Task Sin_plantilla_propia_enlaza_la_de_los_torneos_abiertos_o_la_de_los_cerrados(string documentos, bool abierto)
     {
-        using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, Formulario())
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, Formulario(clubLibre: abierto))
             .Responde("/api/v1/competicion/torneos/30153", Detalle(documentos)));
 
         var (_, html) = await GetAsync(web.CreateClient(), "/preinscribir-club?torneo=30153");
 
-        Assert.Contains("Este torneo aún no tiene publicada la plantilla de autorización", html, StringComparison.Ordinal);
-        Assert.Contains("https://www.padelfederacion.es/Contacto", html, StringComparison.Ordinal);
-        Assert.Equal(enlazaDocumentos, html.Contains("href=\"torneo?id=30153#documentos\"", StringComparison.Ordinal));
-        Assert.DoesNotContain("Descargar la plantilla", html, StringComparison.Ordinal);
+        Assert.Contains("Descargar la plantilla de autorización", html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{(abierto ? FEP.Web.Pages.PreinscribirClubModel.PlantillaAbiertos : FEP.Web.Pages.PreinscribirClubModel.PlantillaCerrados)}\"",
+            html, StringComparison.Ordinal);
+        Assert.DoesNotContain(abierto ? "veteranos40-35abs" : "Autorizacion-230926", html, StringComparison.Ordinal);
     }
 
     [Theory]

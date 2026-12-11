@@ -180,14 +180,10 @@ else
       @* 4. Autorización *@
       <fieldset class="meq-bloque">
         <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">4</span>Autorización del club</legend>
-        <p class="meq-nota">Descarga la plantilla, fírmala y séllala, y súbela en PDF (5 MB como mucho).</p>
+        <p class="meq-nota">Descarga la plantilla y rellénala en el ordenador con las casillas del PDF, eligiendo el campeonato en el desplegable. Después, que la firme el representante legal y le ponga el sello del club, y súbela en PDF (5 MB como mucho).</p>
         @if (Model.Plantilla is { } plantilla)
         {
           <p class="pre-plantilla"><a class="btn btn-line btn-sm" href="@plantilla.Url" target="_blank" rel="noopener" download><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Descargar la plantilla de autorización</a></p>
-        }
-        else
-        {
-          <p class="pre-plantilla pre-plantilla--sin" role="note">Este torneo aún no tiene publicada la plantilla de autorización@(Model.ConDocumentos ? Html.Raw($". Mira los <a href=\"torneo?id={d.IdTorneo}#documentos\">documentos del torneo</a> o pídela") : Html.Raw(": pídela")) a la FEP en <a href="https://www.padelfederacion.es/Contacto" target="_blank" rel="noopener">Contacto</a>.</p>
         }
         <label class="feq-campo"><span>Autorización firmada (PDF)</span><input type="file" name="Autorizacion" accept="application/pdf,.pdf" required></label>
         <label class="firma-check"><input type="checkbox" name="AceptaPrivacidad" value="true" required checked="@Model.AceptaPrivacidad"> <span>He leído y acepto la <a href="politica-privacidad" target="_blank">política de privacidad</a>.</span></label>

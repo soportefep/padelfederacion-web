@@ -43,11 +43,21 @@ public sealed class PreinscribirClubModel(
 
     public bool ApiCaida { get; private set; }
 
-    /// <summary>Plantilla de la autorización del club entre los documentos del torneo; <c>null</c> si no la tiene.</summary>
-    public FEP.Web.Api.DocumentoTorneoDto? Plantilla { get; private set; }
+    /// <summary>
+    /// Plantilla de los torneos abiertos («Alta Club AA»): la que enlaza Camp_Equipos_AltaClubAA.asp en la web actual.
+    /// </summary>
+    public const string PlantillaAbiertos = "https://www.padelfederacion.es/refs/docs/FORMULARIO-Autorizacion-230926.pdf";
 
-    /// <summary>Si el torneo tiene documentos publicados (para enlazarlos aunque ninguno sea la plantilla).</summary>
-    public bool ConDocumentos { get; private set; }
+    /// <summary>
+    /// Plantilla de los torneos cerrados («Alta Club AC», 1ª–3ª categoría): la que enlaza Camp_Equipos_AltaClubAC.asp.
+    /// </summary>
+    public const string PlantillaCerrados = "https://www.padelfederacion.es/refs/noticias/FORMULARIO-Autorizacion-veteranos40-35abs.pdf";
+
+    /// <summary>
+    /// Plantilla de la autorización del club: la del torneo si está entre sus documentos; si no, la general de los torneos
+    /// abiertos o la de los cerrados, como en la web actual.
+    /// </summary>
+    public FEP.Web.Api.DocumentoTorneoDto? Plantilla { get; private set; }
 
     public string EnlacePagina => $"preinscribir-club?torneo={Torneo}";
 
@@ -137,8 +147,8 @@ public sealed class PreinscribirClubModel(
             // La plantilla de la autorización es uno de los documentos del torneo (la ficha la tiene en caché).
             var (torneo, _) = await contenido.TorneoAsync(Torneo.Value, ct);
             var documentos = (torneo?.Documentos ?? []).Where(x => !string.IsNullOrWhiteSpace(x.Url)).ToList();
-            ConDocumentos = documentos.Count > 0;
-            Plantilla = PlantillaDe(documentos);
+            Plantilla = PlantillaDe(documentos) ?? new(
+                "Autorización del club", Datos.ClubLibre ? PlantillaAbiertos : PlantillaCerrados);
         }
     }
 
