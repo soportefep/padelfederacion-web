@@ -1,0 +1,73 @@
+@page "/certificado-pago"
+@model FEP.Web.Pages.CertificadoPagoModel
+@{
+    ViewData["Title"] = "Pago del certificado · FEP";
+    ViewData["Descripcion"] = "Resultado del pago de una solicitud de certificado de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var p = Model.Pago;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-pago">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="solicitar-certificado">Solicitar certificados</a><span aria-hidden="true">›</span><span aria-current="page">Pago</span></nav>
+    <span class="kicker">Licencias · Certificados</span>
+    <h1 class="tt" id="h-pago"><span>Pago del</span><b>certificado</b></h1>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (p is { Pagado: true })
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pago-ok">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">Solicitud n.º @p.Id.ToString(inv)</span>
+        <h2 class="eqc-cab__club" id="h-pago-ok">Certificado solicitado</h2>
+        <p class="eqc-cab__resumen"><b>@p.Solicitante</b> · @p.TipoCertificado · @Euros(p.Importe)</p>
+      </div>
+    </header>
+    <p class="bp-ok" role="status">El pago se ha completado. Te hemos mandado el justificante por email y la federación te enviará el certificado en cuanto lo prepare.</p>
+    <p><a class="btn btn-line btn-sm" href="/">Volver al inicio</a></p>
+  </section>
+}
+else if (p is not null)
+{
+  <div class="cp-error" role="alert">
+    <h2>El pago no se ha completado</h2>
+    <p>La solicitud no se tramita porque el banco no ha autorizado el pago. No se te ha cobrado nada.</p>
+    <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="solicitar-certificado">Volver a intentarlo</a></div>
+  </div>
+}
+else if (Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No podemos comprobar el pago ahora</h2>
+    <p>Si el banco lo ha autorizado, la solicitud se tramita igualmente y te llegará el justificante por email. Si no te llega, ponte en contacto con la federación.</p>
+  </div>
+}
+else
+{
+  <div class="cp-error" role="alert">
+    <h2>No reconocemos este pago</h2>
+    <p>@(Model.Error ?? "La respuesta del pago no es válida.") Si has pagado y no te llega el justificante por email, ponte en contacto con la federación.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="solicitar-certificado">Solicitar certificados</a></div>
+  </div>
+}
+</div>
+</div>
+</main>

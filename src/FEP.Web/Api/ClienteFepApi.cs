@@ -21,6 +21,10 @@ public sealed class ClienteFepApi(HttpClient http)
         GetAsync<PaginaDto<NoticiaResumenDto>>(
             string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/noticias?pagina=1&limite={limite}"), ct);
 
+    /// <summary>Una noticia publicada (<c>GET /api/v1/contenidos/noticias/{id}</c>); <c>null</c> si no existe o no se ve (404).</summary>
+    public Task<NoticiaDto?> NoticiaAsync(int id, CancellationToken ct) =>
+        GetONullAsync<NoticiaDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/noticias/{id}"), ct);
+
     /// <summary>Federaciones con su web y su bandera, por identificador (<c>GET /api/v1/federacion/federaciones</c>).</summary>
     public async Task<IReadOnlyList<FederacionDto>> FederacionesAsync(CancellationToken ct) =>
         await GetAsync<List<FederacionDto>>("api/v1/federacion/federaciones", ct).ConfigureAwait(false);
@@ -116,6 +120,15 @@ public sealed class ClienteFepApi(HttpClient http)
     public Task<PaginaDto<PuestoRankingDto>> BuscarEnRankingAsync(int federacion, int tipo, string? texto, int? licencia, CancellationToken ct) =>
         GetAsync<PaginaDto<PuestoRankingDto>>(string.Create(CultureInfo.InvariantCulture,
             $"api/v1/competicion/rankings/{federacion}/{tipo}?limite=200{(licencia is { } l ? $"&licencia={l}" : $"&texto={Uri.EscapeDataString(texto ?? "")}")}"), ct);
+
+    /// <summary>
+    /// Jugadores de TODOS los rankings de una federación que tienen las palabras de <paramref name="texto"/> en el nombre, o
+    /// el de esa <paramref name="licencia"/>, con su puesto en cada uno, en una sola llamada
+    /// (<c>GET /api/v1/competicion/rankings/{federacion}/buscar</c>). Hasta 200 por ranking.
+    /// </summary>
+    public async Task<IReadOnlyList<BusquedaRankingDto>> BuscarEnRankingsAsync(int federacion, string? texto, int? licencia, CancellationToken ct) =>
+        await GetAsync<List<BusquedaRankingDto>>(string.Create(CultureInfo.InvariantCulture,
+            $"api/v1/competicion/rankings/{federacion}/buscar?limite=200{(licencia is { } l ? $"&licencia={l}" : $"&texto={Uri.EscapeDataString(texto ?? "")}")}"), ct).ConfigureAwait(false);
 
     /// <summary>Una página de la clasificación de un ranking (<c>GET /api/v1/competicion/rankings/{federacion}/{tipo}</c>).</summary>
     public Task<PaginaDto<PuestoRankingDto>> ClasificacionAsync(int federacion, int tipo, int pagina, int limite, CancellationToken ct) =>

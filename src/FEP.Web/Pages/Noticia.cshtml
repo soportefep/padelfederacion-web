@@ -1,0 +1,111 @@
+@page "/noticia"
+@* Noticia de la FEP (antes noticia.asp?Idnoticia=N; esa dirección sigue funcionando, Program.cs). Datos: FEP.Api
+   (GET contenidos/noticias/{id}). Cabecera de competición (competicion.css) y estilos propios en noticia.css. *@
+@model FEP.Web.Pages.NoticiaModel
+@using FEP.Web.Pages
+@{
+    var n = Model.Noticia;
+    ViewData["Title"] = n is null ? "Noticia · FEP" : $"{n.Titulo} · FEP";
+    ViewData["Descripcion"] = n?.Resumen ?? "Noticias de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/noticia.css" asp-append-version="true">
+@if (n is not null)
+{
+<meta property="og:type" content="article">
+<meta property="og:title" content="@n.Titulo">
+@if (n.Resumen is not null){<meta property="og:description" content="@n.Resumen">}
+@if (n.ImagenUrl is not null){<meta property="og:image" content="@n.ImagenUrl">}
+}
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/competicion.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+<div class="band b-black">
+<section class="cp-hero nt-hero" aria-labelledby="h-nt">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="/#h-news">Noticias</a>@if (n is not null){<span aria-hidden="true">›</span><span aria-current="page">@Model.Categoria</span>}</nav>
+@if (n is not null)
+{
+    <p class="nt-meta"><span class="tag @NoticiaModel.ClaseCategoria(Model.Categoria)">@Model.Categoria</span>@if (n.Fecha is { } f){<time datetime="@f.ToString("yyyy-MM-dd")">@NoticiaModel.FechaLarga(f)</time>}</p>
+    <h1 class="nt-tt" id="h-nt">@n.Titulo</h1>
+    @if (!string.IsNullOrWhiteSpace(n.Resumen)){<p class="cp-lead nt-lead">@n.Resumen</p>}
+}
+else if (Model.SinApi)
+{
+    <h1 class="nt-tt" id="h-nt">La noticia no se puede cargar ahora</h1>
+    <p class="cp-lead nt-lead">Prueba a recargar la página en unos minutos o léela en la web actual de la FEP.</p>
+    <p><a class="btn btn-gold" href="@(NoticiaModel.WebAntigua)noticia.asp?Idnoticia=@Model.IdPedido">Leer la noticia en la web actual</a></p>
+}
+else
+{
+    <h1 class="nt-tt" id="h-nt">No encontramos esta noticia</h1>
+    <p class="cp-lead nt-lead">Puede que se haya retirado o que el enlace no sea correcto.</p>
+    <p><a class="btn btn-gold" href="/#h-news">Ver las últimas noticias</a></p>
+}
+  </div>
+</section>
+</div>
+
+@if (n is not null)
+{
+<div class="band b-white">
+<div class="wrap nt">
+  <article class="nt-art" aria-labelledby="h-nt">
+    @{ var imagen = n.ImagenCuerpoUrl ?? n.ImagenUrl; }
+    @if (!string.IsNullOrWhiteSpace(imagen))
+    {
+    <figure class="nt-fig"><img src="@imagen" alt=""></figure>
+    }
+    <div class="nt-doc">@Html.Raw(Model.Cuerpo)</div>
+
+    @if (n.Adjuntos is { Count: > 0 } adjuntos)
+    {
+    <section class="nt-adj" aria-labelledby="h-adj">
+      <h2 id="h-adj">Documentos y enlaces</h2>
+      <ul>
+      @foreach (var a in adjuntos.Where(a => NoticiaModel.UrlAdjunto(a.Url) is not null))
+      {
+        <li><a href="@NoticiaModel.UrlAdjunto(a.Url)" target="_blank" rel="noopener"><span class="nt-adj-ic">@NoticiaModel.TextoTipo(a.Tipo)</span><span>@(string.IsNullOrWhiteSpace(a.Titulo) ? "Abrir" : a.Titulo)</span><span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+      }
+      </ul>
+    </section>
+    }
+
+    <div class="nt-pie">
+      @if (n.Etiquetas is { Count: > 0 } etiquetas)
+      {
+      <p class="nt-etq"><span class="sr">Temas:</span>@foreach (var e in etiquetas){<span>@e</span>}</p>
+      }
+      @if (n.FechaModificacion is { } fm && n.Fecha is { } fp && fm.Date > fp.Date)
+      {
+      <p class="nt-mod">Actualizada el @NoticiaModel.FechaLarga(fm)</p>
+      }
+      <button type="button" class="btn btn-line" data-compartir><svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>Compartir</span></button>
+    </div>
+  </article>
+
+  @if (n.Relacionadas is { Count: > 0 } relacionadas)
+  {
+  <aside class="nt-rel" aria-labelledby="h-rel">
+    <h2 id="h-rel">Noticias relacionadas</h2>
+    <ul>
+    @foreach (var r in relacionadas)
+    {
+      var url = FEP.Web.Portada.NoticiaWeb.EnlaceDe(r.Id, r.Enlace);
+      <li><a href="@url" @if (r.Externo){<text>target="_blank" rel="noopener"</text>}>
+        <img src="@(string.IsNullOrWhiteSpace(r.ImagenUrl) ? "assets/img/logo-fep-negativo.svg" : r.ImagenUrl)" alt="" loading="lazy">
+        <span>@if (r.Fecha is { } rf){<small>@NoticiaModel.FechaLarga(rf)</small>}<b>@r.Titulo</b></span>
+      </a></li>
+    }
+    </ul>
+    <a class="nt-mas" href="/#h-news">Todas las noticias <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
+  </aside>
+  }
+</div>
+</div>
+}
+</main>

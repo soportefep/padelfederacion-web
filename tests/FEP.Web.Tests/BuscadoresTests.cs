@@ -13,18 +13,15 @@ public sealed class BuscadoresTests
             {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,
              "errors":{"federacion":["Indica la federación de la licencia (1–99)."]}}
             """, HttpStatusCode.BadRequest)
-        .Responde("/api/v1/competicion/rankings/tipos?federacion=0", """
-            [{"federacion":0,"tipo":1,"nombre":"Ranking Absoluto Masculino","modalidad":"PAREJAS","genero":"M","categoria":"ABSOLUTO"},
-             {"federacion":0,"tipo":2,"nombre":"Ranking Absoluto Femenino","modalidad":"PAREJAS","genero":"F","categoria":"ABSOLUTO"}]
-            """)
-        .Responde("/api/v1/competicion/rankings/0/1?limite=200&texto=pe%C3%B1a", """{"total":0,"pagina":1,"limite":200,"items":[]}""")
-        .Responde("/api/v1/competicion/rankings/0/2?limite=200&texto=pe%C3%B1a", """
-            {"total":1,"pagina":1,"limite":200,"items":[{"posicion":7,"licencia":900001,"jugador":"Ana Peña","torneos":5,"puntos":900,"torneosAverage":4,"puntosAverage":850.5}]}
-            """)
-        .Responde("/api/v1/competicion/rankings/0/1?limite=200&licencia=900001", """{"total":0,"pagina":1,"limite":200,"items":[]}""")
-        .Responde("/api/v1/competicion/rankings/0/2?limite=200&licencia=900001", """
-            {"total":1,"pagina":1,"limite":200,"items":[{"posicion":7,"licencia":900001,"jugador":"Ana Peña","torneos":5,"puntos":900,"torneosAverage":4,"puntosAverage":850.5}]}
-            """);
+        // Una sola llamada para todos los rankings: la API solo devuelve aquellos donde aparece (aquí, el femenino).
+        .Responde("/api/v1/competicion/rankings/0/buscar?limite=200&texto=pe%C3%B1a", Encontrada)
+        .Responde("/api/v1/competicion/rankings/0/buscar?limite=200&licencia=900001", Encontrada);
+
+    private const string Encontrada = """
+        [{"ranking":{"federacion":0,"tipo":2,"nombre":"Ranking Absoluto Femenino","modalidad":"PAREJAS","genero":"F","categoria":"ABSOLUTO"},
+          "total":1,
+          "puestos":[{"posicion":7,"licencia":900001,"jugador":"Ana Peña","torneos":5,"puntos":900,"torneosAverage":4,"puntosAverage":850.5}]}]
+        """;
 
     private static async Task<string> Get(FabricaWeb web, string ruta)
     {
@@ -86,6 +83,7 @@ public sealed class BuscadoresTests
         Assert.DoesNotContain("Ranking Absoluto Masculino", html, StringComparison.Ordinal);
         Assert.Contains("<td>7</td>", html, StringComparison.Ordinal);
         Assert.Contains("<td>850,5</td>", html, StringComparison.Ordinal);
+        Assert.Equal(2, web.Api.Llamadas);   // las federaciones del marco común y UNA búsqueda para todos los rankings
     }
 
     [Fact]

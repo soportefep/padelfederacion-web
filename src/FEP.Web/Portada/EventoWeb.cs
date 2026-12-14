@@ -34,8 +34,6 @@ public sealed record EventoWeb(
     /// <summary>Eventos ya terminados que se dejan en la agenda (los más recientes), detrás de los próximos.</summary>
     internal const int Terminados = 4;
 
-    private const string WebActual = "https://www.padelfederacion.es/";
-
     private static readonly string[] Meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
     /// <summary>Texto y clase de la etiqueta de la categoría.</summary>
@@ -89,11 +87,11 @@ public sealed record EventoWeb(
         return primero == default ? null : CompeticionPortada.ConZona(TimeZoneInfo.ConvertTime(primero, madrid).DateTime, madrid);
     }
 
-    /// <summary>Ligas y campeonatos por equipos: su página de equipos (web actual); el resto, su ficha en la web nueva.</summary>
-    private static string EnlaceDe(TorneoResumenDto t) =>
-        string.Equals(t.Tipo?.Trim(), "EQUIPOS", StringComparison.OrdinalIgnoreCase)
-            ? string.Create(CultureInfo.InvariantCulture, $"{WebActual}Camp_Equipos.asp?IdTorneo={t.Id}")
-            : FEP.Web.Competicion.Formato.EnlaceFicha(t.Id);
+    /// <summary>
+    /// La ficha del torneo en la web nueva, también en ligas y campeonatos por equipos (la ficha pinta sus equipos y
+    /// eliminatorias), como en Campeonatos y en el calendario.
+    /// </summary>
+    private static string EnlaceDe(TorneoResumenDto t) => FEP.Web.Competicion.Formato.EnlaceFicha(t.Id);
 
     internal static string TextoDias(DateOnly inicio, DateOnly fin) =>
         fin == inicio ? $"{inicio.Day}" : $"{inicio.Day}–{fin.Day}";

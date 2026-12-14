@@ -15,6 +15,9 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/AvisoLegal", "Aviso_Legal");
     o.Conventions.AddPageRoute("/PoliticaPrivacidad", "Politica_Privacidad");
     o.Conventions.AddPageRoute("/PoliticaCookies", "Politica_Cookies");
+    o.Conventions.AddPageRoute("/Noticia", "noticia.asp");   // noticia.asp?Idnoticia=N (la ruta no distingue mayúsculas)
+    o.Conventions.AddPageRoute("/SolicitarCertificado", "Certificados");   // la dirección antigua, con y sin .asp
+    o.Conventions.AddPageRoute("/SolicitarCertificado", "Certificados.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Equipos_Certificado_Acceso.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado");   // así la enlazaba la web actual

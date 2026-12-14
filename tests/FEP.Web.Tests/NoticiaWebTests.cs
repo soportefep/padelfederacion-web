@@ -63,7 +63,7 @@ public sealed class NoticiaWebTests
         Assert.True(NoticiaWeb.EsVideo(["FEP", "Vídeo"]));
 
     [Fact]
-    public void El_enlace_es_el_de_la_API_y_si_no_hay_la_noticia_en_la_web_actual()
+    public void El_enlace_es_el_de_la_API_y_si_no_hay_la_noticia_en_la_web_nueva()
     {
         var noticias = NoticiaWeb.DesdeApi(
         [
@@ -72,7 +72,7 @@ public sealed class NoticiaWebTests
         ]);
 
         Assert.Equal("https://otra.example/n", noticias[0].Url);
-        Assert.Equal("https://www.padelfederacion.es/noticia.asp?Idnoticia=2", noticias[1].Url);
+        Assert.Equal("noticia?id=2", noticias[1].Url);
         Assert.Equal("assets/img/logo-fep-negativo.svg", noticias[1].Img);
         Assert.Equal("", noticias[1].Resumen);
         Assert.Equal("2026-12-01", noticias[0].Fecha);

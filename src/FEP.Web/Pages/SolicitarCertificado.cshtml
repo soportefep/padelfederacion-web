@@ -1,0 +1,180 @@
+@page "/solicitar-certificado"
+@model FEP.Web.Pages.SolicitarCertificadoModel
+@{
+    ViewData["Title"] = "Solicitar certificados · FEP";
+    ViewData["Descripcion"] = "Solicitud de certificados de la Federación Española de Pádel: licencia, resultados, ranking, sanciones y otros, con pago con tarjeta.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var c = Model.Creada;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+    var tipo = Model.TipoCertificado ?? "Licencia";
+    var quien = Model.TipoSolicitante ?? "Federado";
+    var hoy = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", inv);
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/solicitar-certificado.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-cert">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Solicitar certificados</span></nav>
+    <span class="kicker">Licencias · Certificados</span>
+    <h1 class="tt" id="h-cert"><span>Solicitar</span><b>certificados</b></h1>
+    <p class="cp-lead">Pide a la federación un certificado de licencia, de resultados, de ranking, de no estar sancionado u otro. Se paga con tarjeta y la federación lo envía por email.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se pueden pedir certificados. Prueba en unos minutos.</p>
+  </div>
+}
+else if (c is not null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-cert-pago">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">2</span>
+      <div>
+        <span class="feq__torneo">Solicitud n.º @c.Id.ToString(inv)</span>
+        <h2 class="eqc-cab__club" id="h-cert-pago">Falta el pago</h2>
+        <p class="eqc-cab__resumen">Para <b>@c.Solicitante</b> · @(c.Federado ? "precio con licencia de este año" : "precio sin licencia de este año")</p>
+      </div>
+    </header>
+    <ol class="pre-pasos">
+      <li class="pre-paso pre-paso--hecho"><b>Datos comprobados</b><span>Comprueba que el nombre es el de la persona o el club del certificado. Si no lo es, vuelve atrás y corrige la licencia.</span></li>
+      <li class="pre-paso pre-paso--ahora">
+        <b>Paga el certificado: @Euros(c.Importe)</b>
+        <span>Con tarjeta, en la pasarela segura de pago (Redsys). Hasta que no se complete el pago, la solicitud no se tramita.</span>
+        <form method="post" action="@c.Pago.Url" data-pago-redsys>
+          <input type="hidden" name="Ds_SignatureVersion" value="@c.Pago.VersionFirma">
+          <input type="hidden" name="Ds_MerchantParameters" value="@c.Pago.Parametros">
+          <input type="hidden" name="Ds_Signature" value="@c.Pago.Firma">
+          <button class="btn btn-red" type="submit">Pagar @Euros(c.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
+        </form>
+      </li>
+      <li class="pre-paso"><b>Recibirás el justificante por email</b><span>Y la federación te enviará el certificado en cuanto lo prepare.</span></li>
+    </ol>
+    <p><a class="feq-volver" href="solicitar-certificado">← Volver al formulario</a></p>
+  </section>
+}
+else if (!d.Disponible)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-cert-web">
+    <h2 class="feq-que" id="h-cert-web">Solicitud de certificados</h2>
+    <p class="meq-msg meq-msg--aviso" role="status">Ahora mismo los certificados se piden en la web actual de la federación.</p>
+    <p><a class="btn btn-gold btn-sm" href="https://www.padelfederacion.es/Certificados.asp">Pedir el certificado en la web actual <span aria-hidden="true">↗</span></a></p>
+  </section>
+}
+else
+{
+  <section class="cp-sec feq-pag meq" aria-labelledby="h-cert-form">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">1</span>
+      <div>
+        <span class="feq__torneo">Certificados de la FEP</span>
+        <h2 class="eqc-cab__club" id="h-cert-form">Datos de la solicitud</h2>
+        <p class="eqc-cab__resumen"><b>@Euros(d.ImporteFederado)</b> con licencia de este año (o club que ha renovado) · <b>@Euros(d.ImporteNoFederado)</b> sin ella</p>
+      </div>
+    </header>
+
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+
+    <form class="meq-form" method="post" action="solicitar-certificado" data-certificado>@Html.AntiForgeryToken()
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">1</span>Certificado que necesitas</legend>
+        <div class="firma-radios firma-radios--col">
+          @foreach (var t in d.Tipos)
+          {
+            <label><input type="radio" name="TipoCertificado" value="@t.Clave" checked="@(tipo == t.Clave)" required> <span>@t.Texto</span></label>
+          }
+        </div>
+        <div class="meq-campos meq-campos--2">
+          <div class="meq-campos__todo" data-si-tipo="Resultados">
+            <span class="meq-campos__et">Años (solo para el de resultados)</span>
+            <div class="firma-radios">
+              @foreach (var a in d.Anios)
+              {
+                <label><input type="checkbox" name="Anios" value="@a.ToString(inv)" checked="@Model.Anios.Contains(a)"> <span>@a.ToString(inv)</span></label>
+              }
+              <label><input type="checkbox" name="HistorialCompleto" value="true" checked="@Model.HistorialCompleto"> <span>Todo el historial</span></label>
+            </div>
+          </div>
+          <label data-si-tipo="Ranking"><span>Fecha del ranking (solo para el de ranking; vacía = hoy)</span><input name="FechaRanking" type="date" value="@Model.FechaRanking?.ToString("yyyy-MM-dd", inv)" max="@hoy"></label>
+          <label class="meq-campos__todo"><span>Detalles (qué necesitas exactamente; obligatorio en «Otros»)</span><textarea name="Detalles" maxlength="1000" rows="3">@Model.Detalles</textarea></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">2</span>Quién lo pide</legend>
+        <div class="firma-radios">
+          @foreach (var s in d.Solicitantes)
+          {
+            <label><input type="radio" name="TipoSolicitante" value="@s.Clave" checked="@(quien == s.Clave)" required> <span>@s.Texto</span></label>
+          }
+        </div>
+        <div class="meq-campos meq-campos--2">
+          <label data-si-quien="Federado Silla Tecnico"><span>Nº de licencia (jugador/a, silla o técnico/a)</span><input name="Licencia" value="@Model.Licencia" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off"></label>
+          <div class="meq-campos__todo" data-si-quien="Club">
+            <label><span>Club: escribe parte de su nombre y pulsa «Buscar»</span>
+              <span class="cert-buscar"><input name="TextoClub" value="@Model.TextoClub" maxlength="80" autocomplete="off"><button class="btn btn-line btn-sm" type="submit" formaction="solicitar-certificado?handler=BuscarClub" formnovalidate>Buscar</button></span>
+            </label>
+            @if (Model.Clubes is { } clubes)
+            {
+              if (clubes.Count == 0)
+              {
+                <p class="meq-nota" role="status">No hay ningún club con ese nombre.</p>
+              }
+              else
+              {
+                <label><span>Elige el club (@clubes.Count.ToString(inv) encontrados@(clubes.Count == 30 ? "; si no está, escribe más del nombre" : ""))</span>
+                  <select name="IdClub">
+                    @foreach (var cl in clubes)
+                    {
+                      <option value="@cl.IdClub" selected="@(cl.IdClub == Model.IdClub)">@cl.Nombre@(cl.Localidad is { Length: > 0 } loc ? $" · {loc}" : "")</option>
+                    }
+                  </select>
+                </label>
+              }
+            }
+          </div>
+        </div>
+        <p class="meq-nota" data-si-quien="Federado Silla Tecnico">Si la licencia es de un <b>menor de edad</b>, escribe también los datos de su padre, madre o tutor/a.</p>
+        <div class="meq-campos meq-campos--2" data-si-quien="Federado Silla Tecnico">
+          <label><span>Nombre del padre, madre o tutor/a (solo menores)</span><input name="Tutor" value="@Model.Tutor" maxlength="150" autocomplete="off"></label>
+          <label><span>DNI del padre, madre o tutor/a (solo menores)</span><input name="DniTutor" value="@Model.DniTutor" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Contacto</legend>
+        <div class="meq-campos meq-campos--2">
+          <label><span>Móvil</span><input name="Movil" value="@Model.Movil" type="tel" maxlength="20" required autocomplete="tel"></label>
+          <label><span>Email (aquí llega el justificante)</span><input name="Email" value="@Model.Email" type="email" maxlength="150" required autocomplete="email"></label>
+        </div>
+      </fieldset>
+
+      <label class="firma-check"><input type="checkbox" name="AceptaPrivacidad" value="true" required checked="@Model.AceptaPrivacidad"> <span>He leído y acepto la <a href="politica-privacidad" target="_blank">política de privacidad</a>.</span></label>
+
+      <div class="meq-barra">
+        <a class="meq-barra__volver" href="/">Volver al inicio</a>
+        <span class="meq-barra__acc"><button class="btn btn-red" type="submit">Comprobar y pasar al pago</button></span>
+      </div>
+    </form>
+  </section>
+}
+</div>
+</div>
+</main>

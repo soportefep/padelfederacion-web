@@ -9,7 +9,7 @@
   const fDiaAnio = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
   const fecha = s => fDiaAnio.format(new Date(s + 'T00:00:00'));
   const e = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  const noticia = id => 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + id;
+  const noticia = id => 'noticia?id=' + id;
   const TIPO = { mundial: 'Mundial', europeo: 'Europeo' };
   const MED = { oro: 'Oro', plata: 'Plata', bronce: 'Bronce' };
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';

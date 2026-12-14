@@ -235,7 +235,7 @@
       ctNum.textContent = String(at + 1).padStart(2, '0');
       ctStage.textContent = (s.classList.contains('final') ? '🏆 ' : '') + s.querySelector('small').textContent;
       ctTitle.textContent = s.querySelector('b').textContent;
-      ctLink.href = 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + s.dataset.id;
+      ctLink.href = 'noticia?id=' + s.dataset.id;
       linea();
       clearTimeout(ctTimer);
       // avanza solo mientras la sección está a la vista y el usuario no ha elegido una fase
@@ -597,7 +597,7 @@
     ['Calendarios territoriales', 'calendario-territorial', 'Calendarios', 'federaciones autonomicas'],
     ['Calendario de menores de las federaciones autonómicas', 'calendario-menores-ffaa', 'Calendarios', 'menores ffaa territoriales puntuables'],
     ['Calendario de veteranos de las federaciones autonómicas', 'calendario-veteranos-ffaa', 'Calendarios', 'veteranos ffaa territoriales puntuables'],
-    ['Solicitar certificados', FEP + 'Certificados', 'Licencias', 'certificado licencia seguro'],
+    ['Solicitar certificados', 'solicitar-certificado', 'Licencias', 'certificado licencia seguro'],
     ['Solicita tu clave de acceso', 'solicitar-clave', 'Licencias', 'contraseña olvidada recordar clave personal'],   // página de la web nueva
     ['Contacto', FEP + 'Contacto', 'La Federación', 'telefono email correo'],
   ].map(([t, u, g, k]) => ({ t, u, g, k }));
@@ -670,17 +670,24 @@
   if (fdGuide) {
     const que = $('fdQue'), cat = $('fdCat'), amb = $('fdAmb'), dest = $('fdDest');
     const RANK = { absoluto: 'rankings?s=absoluto', menores: 'rankings?s=menores', veteranos: 'rankings?s=veteranos', equipos: 'Ranking_Equipos_Absolutos', silla: 'rankings?s=silla' };
-    const CAL_FFAA = { absoluto: 'calendario-territorial', menores: 'calendario-menores-ffaa', veteranos: 'calendario-veteranos-ffaa' };
+    // Filtro exacto en la página de destino: las de competición leen ?cat= (abs, men, vet, sil), ?tipo= (parejas, equipos;
+    // solo en campeonatos) y ?q= (texto) de la dirección y marcan el filtro al cargar (competicion.js).
+    const CAT = { absoluto: 'abs', menores: 'men', veteranos: 'vet', silla: 'sil' };
+    const filtro = c => c === 'equipos' ? 'tipo=equipos' : `cat=${CAT[c]}`;
+    // El calendario no distingue parejas de equipos: los de equipos se buscan por el nombre («… por Equipos»).
+    const filtroCal = c => c === 'equipos' ? 'q=equipos' : `cat=${CAT[c]}`;
+    // Territoriales: menores y veteranos tienen su calendario de las FF. AA.; el resto, el territorial filtrado.
+    const CAL_FFAA = { menores: 'calendario-menores-ffaa', veteranos: 'calendario-veteranos-ffaa' };
     const resolver = () => {
       const c = cat.value, ct = cat.selectedOptions[0].text.toLowerCase();
       switch (que.value) {
         case 'ranking': return [RANK[c], `Ranking ${ct}`];
-        case 'campeonato': return ['campeonatos', `Campeonatos · ${ct}`];
+        case 'campeonato': return [`campeonatos?${filtro(c)}`, `Campeonatos · ${ct}`];
         case 'licencia': return ['buscar-licencia', 'Buscador de licencias'];   // página de la web nueva
         case 'club': return ['Clubes', 'Directorio de clubes'];
         default:
-          if (amb.value === 'fep' || !CAL_FFAA[c]) return ['calendario', `Calendario nacional FEP${amb.value === 'ffaa' ? ` (${ct})` : ''}`];
-          return [CAL_FFAA[c], `Calendario territorial · ${ct}`];
+          if (amb.value === 'fep') return [`calendario?${filtroCal(c)}`, `Calendario nacional FEP · ${ct}`];
+          return [CAL_FFAA[c] || `calendario-territorial?${filtroCal(c)}`, `Calendario territorial · ${ct}`];
       }
     };
     const update = () => {
@@ -691,7 +698,7 @@
     };
     [que, cat, amb].forEach(s => s.addEventListener('change', update));
     // Las páginas que ya existen en la web nueva (buscar-…, calendario…, campeonatos) van sin la dirección de la web actual delante.
-    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos|rankings|estadisticas)/.test(d) ? d : FEP + d; });
+    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos|rankings|estadisticas|noticia)/.test(d) ? d : FEP + d; });
     update();
   }
 
@@ -749,7 +756,7 @@
     const N = window.FEP_NOTICIAS || [], mag = document.getElementById('nwMag');
     if (!N.length || !mag) return;
     // n.url: enlace que da la API (la noticia o una web externa); noticias.js no lo trae y se va a la web actual.
-    const url = n => e(n.url || 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + n.id);
+    const url = n => e(n.url || 'noticia?id=' + n.id);
     const fecha = fechaNoticia;
     const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -779,7 +786,7 @@
   (() => {
     const S = window.FEP_SELECCION || [], tabs = document.getElementById('selTabs'), body = document.getElementById('selBody');
     if (!S.length || !tabs) return;
-    const url = id => 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + id;
+    const url = id => 'noticia?id=' + id;
     const fecha = fechaNoticia;
     const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const MED = { oro: 'Oro', plata: 'Plata', bronce: 'Bronce' };

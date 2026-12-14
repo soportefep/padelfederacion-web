@@ -33,8 +33,8 @@ window.FEP_ESPECIALES = [
       { fase: 'Final', fecha: '2026-11-09', texto: 'Doble victoria ante Argentina. España vuelve a lo más alto del pádel mundial.', noticia: 2976, img: 'assets/img/noticias/1208982169.jpg', final: true }
     ],
     videos: [
-      { titulo: '«Road to Qatar»: la serie de cuatro episodios sobre el lado más humano de la Selección', img: 'assets/img/noticias/7572950065.jpg', url: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2957' },
-      { titulo: 'La FEP rompe registros: 45 millones de visualizaciones durante el Mundial', img: 'assets/img/noticias/5083860099.jpg', url: 'https://www.padelfederacion.es/noticia.asp?Idnoticia=2980' }
+      { titulo: '«Road to Qatar»: la serie de cuatro episodios sobre el lado más humano de la Selección', img: 'assets/img/noticias/7572950065.jpg', url: 'noticia?id=2957' },
+      { titulo: 'La FEP rompe registros: 45 millones de visualizaciones durante el Mundial', img: 'assets/img/noticias/5083860099.jpg', url: 'noticia?id=2980' }
     ],
     entrevistas: [],
     noticias: [

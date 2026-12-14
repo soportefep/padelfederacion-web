@@ -1,5 +1,5 @@
 // Últimas noticias de la FEP (fuente: www.padelfederacion.es/Noticias). Una línea por noticia, de la más reciente
-// a la más antigua. El enlace de cada una es https://www.padelfederacion.es/noticia.asp?Idnoticia={id}.
+// a la más antigua. El enlace de cada una es noticia?id={id} (antes noticia.asp?Idnoticia={id} en la web antigua).
 //   cat: Selección · Absoluto · Menores · Veteranos · FEP   ·   video: true si la noticia es sobre todo vídeo
 window.FEP_NOTICIAS = [
   { id: 2996, fecha: '2026-11-30', cat: 'Veteranos', img: 'assets/img/noticias/5888745963.jpg', titulo: 'La Copa de España de Ligas Autonómicas de Veteranos define su cuadro de honor', resumen: 'Pádel Zaragoza – Portazgo 96 y Asturqueens se alzaron con el título en la máxima categoría de una competición que repartió ocho títulos nacionales.' },

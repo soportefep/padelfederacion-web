@@ -139,8 +139,57 @@ public sealed record PagoRedsysWeb(string Url, string VersionFirma, string Param
 public sealed record PagoInscripcionWeb(
     int IdInscripcion, int IdTorneo, string Torneo, bool Pagada, string? Codigo, IReadOnlyList<string> Jugadores, string? Categoria, decimal? Importe);
 
+/// <summary>Opción de una lista del formulario de certificados (<c>OpcionCertificadoDto</c>).</summary>
+public sealed record OpcionCertificadoWeb(string Clave, string Texto);
+
+/// <summary>Formulario de solicitud de certificados (<c>FormularioCertificadosDto</c> de FEP.Api).</summary>
+public sealed record FormularioCertificadosWeb(
+    IReadOnlyList<OpcionCertificadoWeb> Tipos, IReadOnlyList<OpcionCertificadoWeb> Solicitantes, IReadOnlyList<int> Anios,
+    decimal ImporteFederado, decimal ImporteNoFederado, bool Disponible);
+
+/// <summary>Solicitud de un certificado que se manda a FEP.Api (<c>SolicitarCertificadoDto</c>).</summary>
+public sealed record SolicitarCertificadoWeb(
+    string? TipoCertificado, IReadOnlyList<int>? Anios, bool HistorialCompleto, DateOnly? FechaRanking, string? Detalles,
+    string? TipoSolicitante, int? Licencia, string? IdClub, string? DniTutor, string? Tutor, string? Movil, string? Email);
+
+/// <summary>Solicitud guardada, pendiente de pago (<c>CertificadoSolicitadoDto</c>).</summary>
+public sealed record CertificadoSolicitadoWeb(int Id, string Solicitante, decimal Importe, bool Federado, PagoRedsysWeb Pago);
+
+/// <summary>Estado del pago de un certificado tras volver de Redsys (<c>PagoCertificadoDto</c>).</summary>
+public sealed record PagoCertificadoWeb(int Id, bool Pagado, string TipoCertificado, string Solicitante, decimal Importe);
+
+/// <summary>Club encontrado por su nombre (de <c>ClubResumenDto</c>).</summary>
+public sealed record ClubBuscadoWeb(string IdClub, string Nombre, string? Localidad, string? Provincia);
+
 public sealed class ClienteCertificados(HttpClient http)
 {
+    private const string RutaCertificados = "api/v1/licencias/certificados";
+
+    /// <summary>Formulario de solicitud de certificados (tipos, años y precios). Lanza si la API falla.</summary>
+    public async Task<FormularioCertificadosWeb> FormularioCertificadosAsync(CancellationToken ct) =>
+        await http.GetFromJsonAsync<FormularioCertificadosWeb>(new Uri(RutaCertificados + "/formulario", UriKind.Relative), Json, ct).ConfigureAwait(false)
+        ?? throw new HttpRequestException("La API devolvió una respuesta vacía.");
+
+    /// <summary>Comprueba y guarda la solicitud (pendiente de pago) y da el pago de Redsys, o por qué no.</summary>
+    public Task<(CertificadoSolicitadoWeb? Datos, FalloCertificado? Fallo)> SolicitarCertificadoAsync(SolicitarCertificadoWeb solicitud, string ip, CancellationToken ct) =>
+        PedirAsync<CertificadoSolicitadoWeb>(RutaCertificados, JsonContent.Create(solicitud, options: Json), ip, ct, "Ahora mismo no se puede pedir el certificado.");
+
+    /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de un certificado, o por qué no vale.</summary>
+    public Task<(PagoCertificadoWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoCertificadoAsync(
+        string? versionFirma, string? parametros, string? firma, string ip, CancellationToken ct) =>
+        PedirAsync<PagoCertificadoWeb>(RutaCertificados + "/pago/confirmacion", JsonContent.Create(new { versionFirma, parametros, firma }, options: Json), ip, ct,
+            "Ahora mismo no se puede comprobar el pago.");
+
+    /// <summary>Clubes cuyo nombre contiene el texto (hasta 30). Lanza si la API falla.</summary>
+    public async Task<IReadOnlyList<ClubBuscadoWeb>> BuscarClubesAsync(string texto, CancellationToken ct)
+    {
+        var pagina = await http.GetFromJsonAsync<PaginaClubes>(
+            new Uri("api/v1/clubes?limite=30&texto=" + Uri.EscapeDataString(texto), UriKind.Relative), Json, ct).ConfigureAwait(false);
+        return pagina?.Items ?? [];
+    }
+
+    private sealed record PaginaClubes(IReadOnlyList<ClubBuscadoWeb>? Items);
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Los datos con la clave personal, o por qué no. Lanza si la API no responde o falla (5xx salvo 503).</summary>

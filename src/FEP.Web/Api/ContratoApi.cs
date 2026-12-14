@@ -13,6 +13,20 @@ public sealed record NoticiaResumenDto(
     int Id, string Titulo, string? Resumen, DateTime? Fecha, string? ImagenUrl, string? Enlace, bool Externo,
     IReadOnlyList<string>? Etiquetas);
 
+/// <summary>Noticia completa (<c>NoticiaDto</c>).</summary>
+/// <param name="CuerpoHtml">Cuerpo en HTML ya saneado por la API.</param>
+/// <param name="FechaModificacion">Última modificación (la que enseñaba la web antigua).</param>
+/// <param name="ImagenCuerpoUrl">Imagen sobre el cuerpo, solo en la plantilla que la usa.</param>
+/// <param name="Relacionadas">Hasta 6 noticias del mismo tema.</param>
+public sealed record NoticiaDto(
+    int Id, string Titulo, string? Resumen, string? CuerpoHtml, DateTime? Fecha, DateTime? FechaModificacion, string? ImagenUrl,
+    string? ImagenCuerpoUrl, IReadOnlyList<string>? Etiquetas, IReadOnlyList<AdjuntoNoticiaDto>? Adjuntos,
+    IReadOnlyList<NoticiaResumenDto>? Relacionadas);
+
+/// <summary>Adjunto de una noticia (<c>AdjuntoNoticiaDto</c>).</summary>
+/// <param name="Tipo"><c>pdf</c>, <c>web</c>, <c>you</c>… si lo tiene.</param>
+public sealed record AdjuntoNoticiaDto(string Titulo, string? Url, string? Tipo);
+
 /// <summary>Calendario de una federación y un año (<c>CalendarioDto</c>).</summary>
 /// <param name="Documentos">Ficheros del calendario (solo en la federación 0).</param>
 /// <param name="SolicitudOrganizacionAbierta">Está abierto el plazo para pedir la organización de pruebas.</param>
@@ -221,3 +235,6 @@ public sealed record PartidoEliminatoriaDto(
 
 /// <summary>Pareja en un cuadro: nombres de los jugadores y su cabeza de serie.</summary>
 public sealed record ParejaCuadroDto(int? IdPareja, IReadOnlyList<string>? Jugadores, int? CabezaDeSerie);
+
+/// <summary>Jugadores encontrados en un ranking, con su puesto (<c>BusquedaRankingDto</c>).</summary>
+public sealed record BusquedaRankingDto(RankingDto Ranking, int Total, IReadOnlyList<PuestoRankingDto> Puestos);
