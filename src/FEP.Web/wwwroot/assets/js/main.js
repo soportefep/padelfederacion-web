@@ -767,7 +767,14 @@
     // 2 · por categoría, con pestañas
     const cats = ['Selección', 'Absoluto', 'Menores', 'Veteranos', 'FEP'].filter(c => N.some(n => n.cat === c));
     const tabs = document.getElementById('nwTabs'), list = document.getElementById('nwList');
-    const pinta = c => { list.innerHTML = N.filter(n => n.cat === c).slice(0, 4).map(n => `<a class="nw-row" href="${url(n)}"><img src="${n.img}" alt="" loading="lazy"><span><time>${fecha(n.fecha)}</time><b>${e(n.titulo)}</b></span></a>`).join(''); };
+    // Cuatro y «Ver las N de …» para el resto. La noticia enlaza aquí con ese mismo N (/#noticias-{categoría}), y desde
+    // ese enlace la pestaña se abre ya con todas (irAPestana, más abajo).
+    const pinta = (c, todas) => {
+      const de = N.filter(n => n.cat === c);
+      list.innerHTML = (todas ? de : de.slice(0, 4)).map(n => `<a class="nw-row" href="${url(n)}"><img src="${n.img}" alt="" loading="lazy"><span><time>${fecha(n.fecha)}</time><b>${e(n.titulo)}</b></span></a>`).join('')
+        + (!todas && de.length > 4 ? `<button type="button" class="btn btn-line btn-sm nw-todas" data-todas="${e(c)}">Ver las ${de.length} de ${e(c)}</button>` : '');
+    };
+    list.addEventListener('click', ev => { const b = ev.target.closest('[data-todas]'); if (b) pinta(b.dataset.todas, true); });
     tabs.innerHTML = cats.map((c, i) => `<button type="button" aria-pressed="${i === 0}" data-c="${c}">${c}</button>`).join('');
     tabs.addEventListener('click', ev => { const t = ev.target.closest('button'); if (!t) return; tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === t)); pinta(t.dataset.c); });
     pinta(cats[0]);
@@ -821,7 +828,7 @@
     ranking: [c => $(`t-rk-${c}`), 'rankings'],
     calendario: [c => document.querySelector(`#calChips [data-c="${c}"]`), 'h-tor'],
     eventos: [c => document.querySelector(`.evs-chips [data-ev="${c}"]`), 'h-evs'],
-    noticias: [c => document.querySelector(`#nwTabs [data-c="${c}"]`), 'h-news'],
+    noticias: [c => document.querySelector(`#nwTabs [data-c="${c}"]`), 'nw-cat'],
     seleccion: [c => $(`selTab-${c}`), 'h-sel'],
   };
   const irAPestana = suave => {
@@ -829,6 +836,8 @@
     if (!m) return;
     const [buscar, seccion] = PESTANAS[m[1]];
     buscar(m[2])?.click();
+    // Noticias de una categoría (enlace desde una noticia o el buscador): con todas a la vista, no solo las cuatro primeras.
+    if (m[1] === 'noticias') document.querySelector('#nwList [data-todas]')?.click();
     // «instant» y no «auto»: la página tiene scroll-behavior:smooth en el CSS y «auto» lo heredaría.
     $(seccion)?.scrollIntoView({ behavior: suave && !reduceMotion ? 'smooth' : 'instant', block: 'start' });
   };

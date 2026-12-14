@@ -13,7 +13,7 @@ namespace FEP.Web.Pages;
 /// saneado por FEP.Api), adjuntos y noticias relacionadas. Si la noticia no existe o no está publicada, 404; si la API no
 /// responde, un aviso con el enlace a la noticia en la web antigua.
 /// </summary>
-public sealed partial class NoticiaModel(ClienteFepApi api, ILogger<NoticiaModel> log) : PageModel
+public sealed partial class NoticiaModel(ClienteFepApi api, ContenidoPortada portada, ILogger<NoticiaModel> log) : PageModel
 {
     /// <summary>Web antigua: para las rutas relativas del cuerpo y como respaldo si la API no responde.</summary>
     internal const string WebAntigua = "https://www.padelfederacion.es/";
@@ -33,6 +33,18 @@ public sealed partial class NoticiaModel(ClienteFepApi api, ILogger<NoticiaModel
 
     /// <summary>El cuerpo con las rutas relativas de la web antigua (<c>refs/…</c>) hechas absolutas.</summary>
     public string? Cuerpo { get; private set; }
+
+    /// <summary>
+    /// Noticias de su categoría entre las últimas de la portada: las mismas que salen en su pestaña de «Noticias»
+    /// (<c>/#noticias-{categoría}</c>), para que el número coincida. <c>null</c> si no se han podido leer.
+    /// </summary>
+    public int? DeSuCategoria { get; private set; }
+
+    /// <summary>Tarjetas de «Más de {categoría}»: las de su categoría (sin ella) o, si no hay, las relacionadas de la API.</summary>
+    public IReadOnlyList<TarjetaNoticia> Tarjetas { get; private set; } = [];
+
+    /// <summary>Las tarjetas son de su categoría (si no, son las relacionadas por tema de la API).</summary>
+    public bool TarjetasDeSuCategoria { get; private set; }
 
     public int IdPedido => Id ?? IdNoticia ?? 0;
 
@@ -62,6 +74,15 @@ public sealed partial class NoticiaModel(ClienteFepApi api, ILogger<NoticiaModel
         }
         Categoria = NoticiaWeb.Categoria(Noticia.Etiquetas, Noticia.Titulo);
         Cuerpo = RutasAbsolutas(Noticia.CuerpoHtml);
+
+        // Las últimas noticias van con la caché de la portada (5 min); si la API no las da, quedan las relacionadas.
+        var ultimas = await portada.NoticiasAsync(ct);
+        var categoria = Categoria;
+        var suyas = ultimas?.Where(n => n.Cat == categoria).ToList();
+        DeSuCategoria = suyas?.Count;
+        var mismas = suyas?.Where(n => n.Id != Noticia.Id).Take(5).Select(TarjetaNoticia.De).ToList() ?? [];
+        TarjetasDeSuCategoria = mismas.Count > 0;
+        Tarjetas = mismas.Count > 0 ? mismas : [.. (Noticia.Relacionadas ?? []).Take(5).Select(TarjetaNoticia.De)];
         return Page();
     }
 
@@ -107,4 +128,18 @@ public sealed partial class NoticiaModel(ClienteFepApi api, ILogger<NoticiaModel
 
     [GeneratedRegex(@"\b(src|href)=""(?!(?:[a-z][a-z0-9+.-]*:|//|#))([^""]+)""", RegexOptions.IgnoreCase)]
     private static partial Regex RutaRelativa();
+}
+
+/// <summary>Tarjeta de «Más de {categoría}» en la noticia, venga de la portada o de las relacionadas de la API.</summary>
+public sealed record TarjetaNoticia(string Url, string Img, string Titulo, DateTime? Fecha, bool Externo)
+{
+    private const string SinImagen = "assets/img/logo-fep-negativo.svg";
+
+    internal static TarjetaNoticia De(NoticiaWeb n) => new(
+        n.Url, n.Img, n.Titulo,
+        DateTime.TryParseExact(n.Fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : null,
+        n.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase));
+
+    internal static TarjetaNoticia De(NoticiaResumenDto r) => new(
+        NoticiaWeb.EnlaceDe(r.Id, r.Enlace), string.IsNullOrWhiteSpace(r.ImagenUrl) ? SinImagen : r.ImagenUrl, r.Titulo, r.Fecha, r.Externo);
 }

@@ -29,7 +29,7 @@ public sealed class NoticiaTests
         using var cliente = web.CreateClient();
         var html = await cliente.GetStringAsync(new Uri(ruta, UriKind.Relative));
 
-        Assert.Contains("<h1 class=\"nt-tt\" id=\"h-nt\">Arranca el sueño mundialista</h1>", html, StringComparison.Ordinal);
+        Assert.Contains("<h1 class=\"tt nt-tt\" id=\"h-nt\"><b>Arranca el sueño mundialista</b></h1>", html, StringComparison.Ordinal);
         Assert.Contains("<time datetime=\"2026-11-02\">2 de noviembre de 2026</time>", html, StringComparison.Ordinal);
         Assert.Contains("Selección</span>", html, StringComparison.Ordinal);
         // Rutas relativas del cuerpo a la web antigua; las absolutas y mailto, tal cual.

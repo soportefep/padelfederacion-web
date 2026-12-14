@@ -1277,3 +1277,7 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 .fs-insc{margin-top:auto;padding:8px 12px 8px 30px}
 .fs-insc:before{left:12px;top:50%;margin-top:-4.5px}
 .fs .fs-insc b{font-family:Saira,sans-serif;font-size:12px;line-height:1.2}
+
+/* Accesos /#noticias-{categoría} (buscador, noticia): bajan hasta «Por categoría», sin quedar bajo la barra fija */
+#nw-cat{scroll-margin-top:calc(var(--nav-h,72px) + 24px)}
+.nw-todas{justify-self:start;margin-top:6px}
