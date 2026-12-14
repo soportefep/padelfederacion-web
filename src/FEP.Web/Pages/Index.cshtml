@@ -86,7 +86,7 @@ else
       <div class="kicker" id="hK">@d0.Antetitulo</div>
       <h1 id="hT" class="@(d0.Lineas.Count == 1 ? "is-titular" : null)">@for (var ln = 0; ln < d0.Lineas.Count; ln++){<text>@(ln > 0 ? " " : "")<span class="l@(d0.Lineas.Count == 1 ? 0 : ln + 1)">@d0.Lineas[ln]</span></text>}</h1>
       <p id="hP">@d0.Resumen</p>
-      <div class="cta-row"><a class="btn btn-gold" id="hL" aria-describedby="hT" href="@d0.Url">@d0.Boton</a><a class="btn btn-line" href="https://www.padelfederacion.es/Archivos_Multimedia">Ver galería</a></div>
+      <div class="cta-row"><a class="btn btn-gold" id="hL" aria-describedby="hT" href="@d0.Url">@d0.Boton</a></div>
     </div>
   </div>
   <!-- Los destacados en foto sobre la portada: sustituyen a los puntos. La activa lleva borde dorado y una barra con el
@@ -450,7 +450,7 @@ else
         <div class="ct-txt" aria-live="polite">
           <span class="ct-stage" id="ctStage">Debut</span>
           <h3 id="ctTitle">Arranca el sueño mundialista con doble triunfo</h3>
-          <div class="row"><a class="btn btn-gold" id="ctLink" aria-describedby="ctTitle" href="noticia?id=2970">Leer la crónica</a><a class="btn btn-line" href="https://www.padelfederacion.es/Archivos_Multimedia">Galería</a></div>
+          <div class="row"><a class="btn btn-gold" id="ctLink" aria-describedby="ctTitle" href="noticia?id=2970">Leer la crónica</a></div>
         </div>
         <div class="ct-prog" aria-hidden="true"><i id="ctProg"></i></div>
       </div>
