@@ -103,6 +103,12 @@
       // el número de parejas en el acceso de arriba
       const n = $$('[data-item]', nueva).length, acceso = document.querySelector('.cp-subnav a[href="#inscritos"]');
       if (acceso && n) acceso.insertAdjacentHTML('beforeend', ` <span class="n">${n}</span>`);
+      // y el acceso «Coach», si hay coach (llegan con los inscritos); si se pidió #coach, se va allí
+      const coach = nueva.querySelector('#coach');
+      if (coach && acceso && !document.querySelector('.cp-subnav a[href="#coach"]')) {
+        acceso.insertAdjacentHTML('afterend', `<a href="#coach">Coach <span class="n">${coach.dataset.coachN}</span></a>`);
+      }
+      if (coach && location.hash === '#coach') coach.scrollIntoView();
       nueva.closest('[data-filtrable]')?.dispatchEvent(new Event('fep:contenido'));
     } catch { fallo(); }
   });
@@ -134,6 +140,33 @@
     if (st) st.textContent = filtrando ? `${n} de ${filas.length} ${tipo[filas.length === 1 ? 0 : 1]}` : '';
     if (vacio) vacio.hidden = n > 0;
   };
+  // ---------- Coach: filtro por cláusulas (Todos / Aceptadas / Pendientes) y por nombre ----------
+  // Las filas visibles se reparten por mitades entre las dos tablas, para que las columnas queden equilibradas.
+  const filtrarCoach = box => {
+    const est = box.querySelector('[data-coach-f][aria-pressed="true"]')?.dataset.coachF || '';
+    const palabras = norm(box.querySelector('[data-coach-q]')?.value || '').split(/\s+/).filter(Boolean);
+    const filas = $$('[data-coach-fila]', box).sort((a, b) => +a.cells[0].textContent - +b.cells[0].textContent);
+    const vis = filas.filter(tr => (!est || tr.dataset.est === est) && palabras.every(w => norm(tr.dataset.q).includes(w)));
+    const cuerpos = $$('tbody', box), mitad = Math.ceil(vis.length / cuerpos.length);
+    filas.forEach(tr => { tr.hidden = !vis.includes(tr); });
+    vis.forEach((tr, i) => cuerpos[Math.min(Math.floor(i / mitad), cuerpos.length - 1)].append(tr));
+    filas.filter(tr => tr.hidden).forEach(tr => cuerpos[cuerpos.length - 1].append(tr));
+    cuerpos.forEach(tb => { tb.closest('.cdr-table-wrap').hidden = !$$('[data-coach-fila]', tb).some(tr => !tr.hidden); });
+    const vacio = box.querySelector('[data-coach-vacio]');
+    if (vacio) vacio.hidden = vis.length > 0;
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-coach-f]');
+    if (!b) return;
+    const box = b.closest('[data-coach]');
+    $$('[data-coach-f]', box).forEach(x => x.setAttribute('aria-pressed', x === b));
+    filtrarCoach(box);
+  });
+  document.addEventListener('input', e => {
+    const i = e.target.closest('[data-coach-q]');
+    if (i) filtrarCoach(i.closest('[data-coach]'));
+  });
+
   // Orden por puntos (data-pts) dentro de cada tabla; «Orden de inscripción» vuelve al de la página (data-i). Cada fila es
   // un <tr data-item> (equipos) o, en parejas, un <tbody data-item> con una fila por jugador/a: se mueve entero.
   const ordenarInscritos = sec => {

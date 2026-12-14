@@ -39,6 +39,7 @@ else
     @if (d.Cuadros is { Count: > 0 }) {<a href="#cuadros">Cuadros <span class="n">@d.Cuadros.Count</span></a>}
     @if (d.Horarios.Count > 0) {<a href="#horarios">Horarios</a>}
     @if (Model.InscritosPendientes) {<a href="#inscritos">Inscritos</a>} else if (d.TieneInscritos) {<a href="#inscritos">Inscritos <span class="n">@d.TotalInscritos</span></a>}
+    @if (!Model.InscritosPendientes && d.Equipos is null && d.TotalParejas > 0 && d.Coaches.Count > 0) {<a href="#coach">Coach <span class="n">@d.Coaches.Count</span></a>}
   </nav>
 
   @if (d.Elegido(Model.Cuadro) is { } sel)

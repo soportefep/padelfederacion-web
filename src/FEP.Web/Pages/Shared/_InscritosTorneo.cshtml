@@ -208,4 +208,61 @@
       </div>
     }
   }
+  @* Coach que las parejas han pedido acreditar (antes la pestaña «Coach» de Camp_Parejas_Inscritos.asp), con su acceso
+     «Coach» en el menú de cuadros, horarios e inscritos. Arriba, el resumen de las cláusulas (con su barra) y un filtro por
+     estado y nombre; debajo, la tabla partida en dos columnas (Nº · Coach · Cláusulas), por nombre. competicion.js filtra y
+     reparte las filas visibles entre las dos columnas. Fuera del filtro de categoría y del buscador de parejas. *@
+  @if (conListado && !porEquipos && d.Coaches.Count > 0)
+  {
+    var total = d.Coaches.Count;
+    var aceptan = d.Coaches.Count(c => c.AceptaClausulas);
+    var pendientes = total - aceptan;
+    var pct = (int)Math.Round(100.0 * aceptan / total);
+    var mitad = (total + 1) / 2;
+    var filas = d.Coaches.Select((c, i) => (c, n: i + 1)).ToList();
+    <div class="cdr-coach" id="coach" data-coach data-coach-n="@total">
+      <h3 class="cdr-section__title">Coach <small>@total</small></h3>
+      <div class="cdr-coach__top">
+        <div class="cdr-coach__res">
+          <p class="cdr-coach__cifra"><b>@aceptan</b> de @total han aceptado las cláusulas</p>
+          <div class="cdr-coach__barra" role="img" aria-label="@pct % han aceptado las cláusulas"><i style="width:@pct.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></i></div>
+          <p class="cdr-coach__leyenda"><span class="cdr-coach__p cdr-coach__p--ok">✓ @aceptan aceptadas</span><span class="cdr-coach__p cdr-coach__p--pend">⏳ @pendientes pendientes</span></p>
+        </div>
+        <div class="cdr-coach__fil" role="search" aria-label="Filtrar coach">
+          <div class="cdr-coach__seg" role="group" aria-label="Cláusulas">
+            <button type="button" data-coach-f="" aria-pressed="true">Todos <span>@total</span></button>
+            <button type="button" data-coach-f="ok" aria-pressed="false">Aceptadas <span>@aceptan</span></button>
+            <button type="button" data-coach-f="pend" aria-pressed="false">Pendientes <span>@pendientes</span></button>
+          </div>
+          <label class="cp-q cdr-coach__q"><span class="sr">Buscar coach</span>
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input type="search" data-coach-q placeholder="Buscar coach" autocomplete="off"></label>
+        </div>
+      </div>
+      <div class="cdr-coach__cols">
+      @foreach (var parte in new[] { filas.Take(mitad).ToList(), filas.Skip(mitad).ToList() })
+      {
+        if (parte.Count == 0) { continue; }
+        <div class="cdr-table-wrap">
+          <table class="cdr-table cdr-coach__t">
+            <thead><tr><th scope="col" class="cdr-coach__n">Nº</th><th scope="col" class="cdr-table__name">Coach</th><th scope="col" class="cdr-coach__e">Cláusulas</th></tr></thead>
+            <tbody>
+            @foreach (var (c, n) in parte)
+            {
+              var iniciales = string.Concat(c.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
+              <tr data-coach-fila data-est="@(c.AceptaClausulas ? "ok" : "pend")" data-q="@c.Nombre">
+                <td class="cdr-coach__n">@n</td>
+                <td class="cdr-table__name"><span class="cdr-coach__quien"><span class="cdr-jug__av" aria-hidden="true">@iniciales</span><span class="cdr-coach__nom">@c.Nombre</span></span></td>
+                <td class="cdr-coach__e">@if (c.AceptaClausulas) {<span class="cdr-coach__p cdr-coach__p--ok">✓ Aceptadas</span>} else {<span class="cdr-coach__p cdr-coach__p--pend">⏳ Pendientes</span>}</td>
+              </tr>
+            }
+            </tbody>
+          </table>
+        </div>
+      }
+      </div>
+      <p class="cp-empty" data-coach-vacio hidden>Ningún coach con este filtro.</p>
+      <p class="cp-nota cdr-coach__nota">Salen los técnicos/as que alguna pareja ha pedido acreditar como coach y tienen la licencia de técnico de este año.</p>
+    </div>
+  }
 </section>

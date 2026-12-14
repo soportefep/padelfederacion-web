@@ -340,6 +340,12 @@ public sealed record DatosTorneo(
     /// <summary>Equipos inscritos (torneos por equipos), por género y categoría; <c>null</c> si no se han pedido o la API no los da.</summary>
     public IReadOnlyList<EquiposCategoria>? Equipos { get; init; }
 
+    /// <summary>
+    /// Coach que las parejas han pedido acreditar (antes Camp_Parejas_Inscritos.asp?tipo=C), por nombre. Vacío si no hay o la
+    /// API no los da.
+    /// </summary>
+    public IReadOnlyList<CoachFila> Coaches { get; init; } = [];
+
     public int TotalParejas => Inscritos?.Sum(c => c.Parejas.Count) ?? 0;
 
     public int TotalEquipos => Equipos?.Sum(c => c.Equipos.Count) ?? 0;
@@ -499,6 +505,8 @@ public sealed record DatosTorneo(
             [.. partidos.Where(p => p.Jugado && !p.Exento).OrderByDescending(p => p.Horario ?? DateTimeOffset.MinValue).ThenBy(p => p.Avance)])
         {
             Equipos = listaEquipos,
+            Coaches = [.. (inscritos?.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
+                .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas))],
         };
     }
 
@@ -613,3 +621,6 @@ public sealed record DatosTorneo(
         return char.ToUpper(s[0], Formato.Es) + s[1..];
     }
 }
+
+/// <summary>Coach inscrito en un torneo: nombre y si ha aceptado las cláusulas.</summary>
+public sealed record CoachFila(string Nombre, bool AceptaClausulas);

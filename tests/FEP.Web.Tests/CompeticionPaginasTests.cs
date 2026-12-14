@@ -670,6 +670,43 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
+    public async Task Los_coach_salen_al_final_de_los_inscritos_en_dos_columnas_y_con_su_acceso_en_el_menu()
+    {
+        var api = ConDatosDelTorneo().Responde("/api/v1/competicion/torneos/31320/inscritos", """
+            {"idTorneo":31320,"categorias":[
+              {"categoria":"ABSOLUTA","genero":"M","nombre":null,"parejas":[
+                {"idPareja":1,"jugadores":[{"nombre":"ANA PRUEBA","federacion":"MADRID","ranking":null,"puntos":null},{"nombre":"BEA PRUEBA","federacion":null,"ranking":null,"puntos":null}],"puntos":350}]}],
+             "coaches":[{"nombre":"ÁLVARO COACH PRUEBA","aceptaClausulas":true},{"nombre":"ZOE TÉCNICA PRUEBA","aceptaClausulas":false},{"nombre":" ","aceptaClausulas":true}]}
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, seccion) = await GetAsync(web, "/torneo?id=31320&handler=inscritos&n=2");
+
+        var coach = seccion.IndexOf("<div class=\"cdr-coach\" id=\"coach\" data-coach data-coach-n=\"2\">", StringComparison.Ordinal);
+        Assert.True(coach > seccion.IndexOf("Ana Prueba", StringComparison.Ordinal), "los coach van después de las parejas");
+        var bloque = seccion[coach..];
+        bloque = bloque[..bloque.IndexOf("cdr-coach__nota", StringComparison.Ordinal)];
+        Assert.Contains("Coach <small>2</small>", bloque, StringComparison.Ordinal);
+        // Resumen con su barra y el filtro por estado de las cláusulas.
+        Assert.Contains("<b>1</b> de 2 han aceptado las cláusulas", bloque, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"50 % han aceptado las cláusulas\"><i style=\"width:50%\"></i>", bloque, StringComparison.Ordinal);
+        Assert.Contains("data-coach-f=\"ok\" aria-pressed=\"false\">Aceptadas <span>1</span>", bloque, StringComparison.Ordinal);
+        Assert.Contains("data-coach-f=\"pend\" aria-pressed=\"false\">Pendientes <span>1</span>", bloque, StringComparison.Ordinal);
+        // Tabla en dos columnas (Nº · Coach · Cláusulas), una con cada coach.
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(bloque, "<table class=\"cdr-table cdr-coach__t\">").Count);
+        Assert.Matches(@"<tr data-coach-fila data-est=""ok"" data-q=""Álvaro Coach Prueba"">\s*<td class=""cdr-coach__n"">1</td>[\s\S]*?<span class=""cdr-coach__nom"">Álvaro Coach Prueba</span>[\s\S]*?✓ Aceptadas", bloque);
+        Assert.Matches(@"<tr data-coach-fila data-est=""pend"" data-q=""Zoe Técnica Prueba"">\s*<td class=""cdr-coach__n"">2</td>[\s\S]*?⏳ Pendientes", bloque);
+        // No entran en el filtro ni en el buscador de inscritos.
+        Assert.DoesNotContain("data-item", bloque, StringComparison.Ordinal);
+
+        // Con los inscritos ya cargados, el menú de cuadros, horarios e inscritos lleva su acceso «Coach».
+        var (_, ficha) = await GetAsync(web, "/torneo?id=31320");
+        var menu = ficha[ficha.IndexOf("<nav class=\"cp-subnav\"", StringComparison.Ordinal)..];
+        menu = menu[..menu.IndexOf("</nav>", StringComparison.Ordinal)];
+        Assert.Contains("<a href=\"#inscritos\">Inscritos <span class=\"n\">1</span></a>", menu, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"#coach\">Coach <span class=\"n\">2</span></a>", menu, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Si_la_API_aun_no_da_inscritos_ni_cuadros_la_ficha_enlaza_a_la_web_actual()
     {
         using var web = new FabricaWeb(ConCompeticion());

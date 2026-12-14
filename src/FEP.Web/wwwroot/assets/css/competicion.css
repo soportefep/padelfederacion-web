@@ -1243,3 +1243,32 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .cp-notif__txt img{max-width:100%;height:auto}
 .cp-notif__txt table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
 .cp-notif__txt td,.cp-notif__txt th{padding:4px 8px;border:1px solid #e5e7eb}
+/* ---------- Inscritos: coach (resumen, filtro y tabla en dos columnas, al final del listado de parejas) ---------- */
+.cdr-coach{margin-top:30px;scroll-margin-top:90px}
+.cdr-coach .cdr-section__title{margin-bottom:12px}
+.cdr-coach__top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-bottom:14px;padding:16px 18px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--gray-bg)}
+.cdr-coach__res{flex:1 1 260px;min-width:0}
+.cdr-coach__cifra{margin:0 0 8px;font-size:14px;color:var(--text-3)}
+.cdr-coach__cifra b{font-size:22px;font-weight:800;color:var(--text);margin-right:2px}
+.cdr-coach__barra{height:8px;border-radius:999px;background:#fbe3c0;overflow:hidden}
+.cdr-coach__barra i{display:block;height:100%;border-radius:inherit;background:#18794e}
+.cdr-coach__leyenda{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.cdr-coach__fil{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cdr-coach__seg{display:inline-flex;padding:3px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.cdr-coach__seg button{padding:6px 12px;border:0;border-radius:999px;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--text-2);cursor:pointer}
+.cdr-coach__seg button span{margin-left:4px;font-weight:600;opacity:.75}
+.cdr-coach__seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.cdr-coach__seg button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.cdr-coach__q{min-width:200px}
+.cdr-coach__cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.cdr-coach__t tbody tr:hover{background:var(--gray-bg)}
+.cdr-table .cdr-coach__n{width:1%;color:var(--text-2);font-size:12px;font-weight:700}
+.cdr-table .cdr-coach__e{width:1%;text-align:right}
+.cdr-coach__quien{display:flex;align-items:center;gap:10px}
+.cdr-coach__quien .cdr-jug__av{flex:none;margin:0}
+.cdr-coach__nom{min-width:0;overflow-wrap:anywhere}
+.cdr-coach__p{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.cdr-coach__p--ok{background:#e7f6ec;color:#18794e}
+.cdr-coach__p--pend{background:#fff4e0;color:#8a5300}
+.cdr-coach__nota{margin-top:12px;font-size:12.5px}
+@media (max-width:820px){.cdr-coach__cols{grid-template-columns:1fr;gap:0}.cdr-coach__cols>.cdr-table-wrap+.cdr-table-wrap{margin-top:-1px;border-top-left-radius:0;border-top-right-radius:0}.cdr-coach__cols>.cdr-table-wrap+.cdr-table-wrap thead{display:none}.cdr-coach__cols>.cdr-table-wrap:has(+.cdr-table-wrap){border-bottom-left-radius:0;border-bottom-right-radius:0}.cdr-coach__fil,.cdr-coach__q{width:100%}}

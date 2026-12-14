@@ -161,7 +161,11 @@ public sealed record ConvocatoriaDto(string Titulo, DateTime FechaLimiteInscripc
 public sealed record FederacionDto(int Id, string Nombre, string? Abreviatura, string? Web, string? BanderaUrl);
 
 /// <summary>Parejas inscritas en un torneo, por categoría (<c>GET /api/v1/competicion/torneos/{id}/inscritos</c>). Sin datos personales.</summary>
-public sealed record InscritosTorneoDto(int IdTorneo, IReadOnlyList<CategoriaInscritosDto>? Categorias);
+/// <param name="Coaches">Coach (técnicos/as) que las parejas han pedido acreditar, con su licencia de técnico del año; sin número de licencia.</param>
+public sealed record InscritosTorneoDto(int IdTorneo, IReadOnlyList<CategoriaInscritosDto>? Categorias, IReadOnlyList<CoachInscritoDto>? Coaches = null);
+
+/// <summary>Coach inscrito: su nombre y si ha aceptado las cláusulas del torneo.</summary>
+public sealed record CoachInscritoDto(string? Nombre, bool AceptaClausulas);
 
 /// <summary>Inscritos de una categoría.</summary>
 /// <param name="Genero">M, F o X, como en la base de datos.</param>
