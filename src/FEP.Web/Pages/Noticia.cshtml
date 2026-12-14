@@ -15,7 +15,7 @@
     // Noticias de la misma categoría: la portada abre esa pestaña de «Noticias», con todas, en /#noticias-{categoría}
     // (main.js). El número es el de esa pestaña. Si la categoría no sale en la portada, se va a «Noticias» sin más.
     var deSuCategoria = Model.DeSuCategoria ?? 0;
-    var urlCategoria = deSuCategoria > 0 ? "/#noticias-" + Uri.EscapeDataString(Model.Categoria) : "/#h-news";
+    var urlCategoria = deSuCategoria > 0 ? "/#noticias-" + Uri.EscapeDataString(Model.Categoria) : "noticias";
 }
 @section Scripts {
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
@@ -40,7 +40,7 @@
 <section class="nt-hero@(string.IsNullOrWhiteSpace(imagen) ? " nt-hero--sin-foto" : "")" aria-labelledby="h-nt">
   <div class="wrap">
     <div>
-      <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="/#h-news">Noticias</a>@if (n is not null){<span aria-hidden="true">›</span><span aria-current="page">@Model.Categoria</span>}</nav>
+      <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="noticias">Noticias</a>@if (n is not null){<span aria-hidden="true">›</span><span aria-current="page">@Model.Categoria</span>}</nav>
 @if (n is not null)
 {
       <a class="kicker nt-kicker" href="@urlCategoria" title="Más noticias de @Model.Categoria">@Model.Categoria</a>
@@ -62,7 +62,7 @@ else
 {
       <h1 class="tt nt-tt" id="h-nt"><b>No encontramos esta noticia</b></h1>
       <p class="nt-lead">Puede que se haya retirado o que el enlace no sea correcto.</p>
-      <p><a class="btn btn-gold" href="/#h-news">Ver las últimas noticias</a></p>
+      <p><a class="btn btn-gold" href="noticias">Ver las últimas noticias</a></p>
 }
     </div>
 @if (n is not null && !string.IsNullOrWhiteSpace(imagen))
@@ -129,7 +129,7 @@ else
       {
       <p class="nt-mod">Actualizada el @NoticiaModel.FechaLarga(fm)</p>
       }
-      <a class="btn btn-line btn-sm" href="/#h-news">Todas las noticias</a>
+      <a class="btn btn-line btn-sm" href="noticias">Todas las noticias</a>
     </div>
   </article>
 </div>
@@ -140,7 +140,7 @@ else
 <div class="band b-black">
 <section class="sec topo nt-mas" aria-labelledby="h-rel">
   <div class="wrap nw">
-    <div class="nw-top"><h2 class="tt" id="h-rel"><span>Sigue leyendo</span><b>@(Model.TarjetasDeSuCategoria ? $"Más de {Model.Categoria}" : "Noticias relacionadas")</b></h2>@if (deSuCategoria > 0){<a class="btn btn-line btn-sm" href="@urlCategoria">Las @deSuCategoria de @Model.Categoria</a>}else{<a class="btn btn-line btn-sm" href="/#h-news">Todas las noticias</a>}</div>
+    <div class="nw-top"><h2 class="tt" id="h-rel"><span>Sigue leyendo</span><b>@(Model.TarjetasDeSuCategoria ? $"Más de {Model.Categoria}" : "Noticias relacionadas")</b></h2>@if (deSuCategoria > 0){<a class="btn btn-line btn-sm" href="@urlCategoria">Las @deSuCategoria de @Model.Categoria</a>}else{<a class="btn btn-line btn-sm" href="noticias">Todas las noticias</a>}</div>
     <div class="nw-mag">
     @foreach (var (r, i) in Model.Tarjetas.Select((r, i) => (r, i)))
     {

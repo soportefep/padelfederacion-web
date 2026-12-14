@@ -191,15 +191,15 @@ else
 <div class="band b-black reels-portada">
 <!-- Buscador global (requisito 5): búsqueda con sugerencias + buscador guiado "Quiero ver…" (como la demo 2).
      Las sugerencias salen de los enlaces del menú y de las secciones de la portada (main.js). Sin sugerencia elegida,
-     busca en el buscador de la web actual (busqueda.asp). -->
+     va a la página «Buscar» (buscar?q=: secciones y noticias; antes busqueda.asp, que da 404 en la web actual). -->
 <section class="finder" id="buscar" aria-labelledby="h-buscar">
   <div class="wrap fd">
     <div class="fd-q">
       <h2 id="h-buscar">¿Qué estás buscando?</h2>
-      <form class="fd-search" id="fdForm" action="https://www.padelfederacion.es/busqueda.asp" method="post" role="search" autocomplete="off">
+      <form class="fd-search" id="fdForm" action="buscar" method="get" role="search" autocomplete="off">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <label class="sr" for="fdQ">Buscar en la web de la FEP</label>
-        <input id="fdQ" name="textobusqueda" type="search" placeholder="Rankings, calendario, licencias, cursos, noticias…" role="combobox" aria-expanded="false" aria-controls="fdSug" aria-autocomplete="list" required>
+        <input id="fdQ" name="q" type="search" placeholder="Rankings, calendario, licencias, cursos, noticias…" role="combobox" aria-expanded="false" aria-controls="fdSug" aria-autocomplete="list" required>
         <button class="btn btn-red btn-sm" type="submit">Buscar</button>
         <ul class="fd-sug" id="fdSug" role="listbox" aria-label="Sugerencias" hidden></ul>
       </form>
@@ -511,7 +511,7 @@ else
   <div class="wrap nw">
     <div class="nw-top">
       <h2 class="tt" id="h-news"><span>Lo último</span><b>Noticias</b></h2>
-      <a class="btn btn-line btn-sm" href="https://www.padelfederacion.es/Noticias">Todas las noticias</a>
+      <a class="btn btn-line btn-sm" href="noticias">Todas las noticias</a>
     </div>
     <div class="nw-mag" id="nwMag"></div>
     <div class="nw-split">

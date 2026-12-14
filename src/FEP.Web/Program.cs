@@ -16,6 +16,9 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/PoliticaPrivacidad", "Politica_Privacidad");
     o.Conventions.AddPageRoute("/PoliticaCookies", "Politica_Cookies");
     o.Conventions.AddPageRoute("/Noticia", "noticia.asp");   // noticia.asp?Idnoticia=N (la ruta no distingue mayúsculas)
+    o.Conventions.AddPageRoute("/Noticias", "Noticias.asp");   // ?anonoti=&mesnoti=&tematica= (los filtros de la web actual)
+    o.Conventions.AddPageRoute("/Noticias", "News.asp");
+    o.Conventions.AddPageRoute("/Buscar", "busqueda.asp");   // en la web actual da 404; sus formularios mandaban «textobusqueda»
     o.Conventions.AddPageRoute("/SolicitarCertificado", "Certificados");   // la dirección antigua, con y sin .asp
     o.Conventions.AddPageRoute("/SolicitarCertificado", "Certificados.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Equipos_Certificado_Acceso.asp");

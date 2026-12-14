@@ -603,27 +603,47 @@
   ].map(([t, u, g, k]) => ({ t, u, g, k }));
   INDEX.unshift(...PORTADA);
 
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mark = (text, words) => {
+    let html = esc(text);
+    words.forEach(w => { if (w.length > 1) html = html.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'), '<mark>$1</mark>'); });
+    return html;
+  };
+  // Entradas del índice que tienen todas las palabras (en el título, la sección o las palabras clave), las del título
+  // primero; sin repetir. La usan las sugerencias de la portada y la página «Buscar».
+  const buscarIndice = (texto, max) => {
+    const words = norm(texto.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const seen = new Set();
+    return INDEX.map(it => {
+      const hay = norm(`${it.t} ${it.g} ${it.k}`), title = norm(it.t);
+      if (!words.every(w => hay.includes(w))) return null;
+      return { it, score: words.filter(w => title.includes(w)).length * 2 + (title.startsWith(words[0]) ? 1 : 0) };
+    }).filter(Boolean).sort((a, b) => b.score - a.score).map(h => h.it)
+      .filter(it => !seen.has(it.t + it.u) && seen.add(it.t + it.u)).slice(0, max);
+  };
+  // Los destinos de la portada (#insc…) fuera de ella llevan a la portada.
+  const urlIndice = u => u.startsWith('#') && !document.getElementById('fdForm') ? '/' + u : u;
+
+  // Página «Buscar» (buscar?q=): las secciones de la web que encajan con el texto.
+  const bq = document.querySelector('[data-bq-secciones]');
+  if (bq) {
+    const hits = buscarIndice(bq.dataset.q || '', 24);
+    if (hits.length) {
+      const palabras = (bq.dataset.q || '').trim().split(/\s+/);
+      bq.querySelector('[data-bq-lista]').innerHTML = hits.map(it => `<li><a href="${esc(urlIndice(it.u))}"><b>${mark(it.t, palabras)}</b><small>${esc(it.g)}</small></a></li>`).join('');
+      bq.querySelector('[data-bq-n]').textContent = hits.length;
+      bq.hidden = false;
+    }
+  }
+
   const fdQ = $('fdQ'), fdSug = $('fdSug'), fdForm = $('fdForm');
   if (fdQ) {
-    let fdSel = -1, fdHits = [];
-    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const mark = (text, words) => {
-      let html = esc(text);
-      words.forEach(w => { if (w.length > 1) html = html.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'), '<mark>$1</mark>'); });
-      return html;
-    };
+    let fdSel = -1, fdHits = [], fdTodo = false;
     function fdRender() {
-      const q = norm(fdQ.value.trim());
-      const words = q.split(/\s+/).filter(Boolean);
       fdSel = -1;
-      if (!words.length) { fdSug.hidden = true; fdQ.setAttribute('aria-expanded', 'false'); return; }
-      const seen = new Set();
-      fdHits = INDEX.map(it => {
-        const hay = norm(`${it.t} ${it.g} ${it.k}`), title = norm(it.t);
-        if (!words.every(w => hay.includes(w))) return null;
-        return { it, score: words.filter(w => title.includes(w)).length * 2 + (title.startsWith(words[0]) ? 1 : 0) };
-      }).filter(Boolean).sort((a, b) => b.score - a.score).map(h => h.it)
-        .filter(it => !seen.has(it.t + it.u) && seen.add(it.t + it.u)).slice(0, 7);
+      if (!fdQ.value.trim()) { fdSug.hidden = true; fdQ.setAttribute('aria-expanded', 'false'); return; }
+      fdHits = buscarIndice(fdQ.value, 7);
       const all = `<li class="fd-all" role="option" id="fd-opt-all"><a href="#" data-all>Buscar «${esc(fdQ.value.trim())}» en toda la web</a></li>`;
       fdSug.innerHTML = fdHits.map((it, i) => `<li role="option" id="fd-opt-${i}" aria-selected="false"><a href="${esc(it.u)}"><span>${mark(it.t, fdQ.value.trim().split(/\s+/))}</span><small>${esc(it.g)}</small></a></li>`).join('') + all;
       fdSug.hidden = false;
@@ -648,9 +668,9 @@
       }
     });
     // Funciona como un filtro: Enter o «Buscar» llevan al primer resultado (p. ej. «ranking absoluto» → la pestaña Absoluto
-    // de Rankings). Solo si no hay ninguno se busca el texto en la web actual (busqueda.asp).
+    // de Rankings). Si no hay ninguno, o se elige «Buscar … en toda la web», a la página «Buscar» (secciones y noticias).
     fdForm.addEventListener('submit', e => {
-      if (fdSel >= 0) return;
+      if (fdSel >= 0 || fdTodo) { fdTodo = false; return; }
       fdRender();
       if (!fdHits.length) return;
       e.preventDefault();
@@ -659,7 +679,7 @@
     });
     fdSug.addEventListener('click', e => {
       const a = e.target.closest('a');
-      if (a && a.hasAttribute('data-all')) { e.preventDefault(); fdForm.requestSubmit(); }
+      if (a && a.hasAttribute('data-all')) { e.preventDefault(); fdTodo = true; fdForm.requestSubmit(); }
       else if (a) fdSug.hidden = true;
     });
     document.addEventListener('click', e => { if (!e.target.closest('#fdForm')) fdSug.hidden = true; });

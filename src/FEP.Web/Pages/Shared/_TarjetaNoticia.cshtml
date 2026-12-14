@@ -1,0 +1,18 @@
+@* Tarjeta de una noticia en los listados («Noticias» y «Buscar»): foto con la categoría, fecha, titular y entradilla, con
+   las palabras buscadas resaltadas. Modelo: (Noticia, Texto buscado, En grande, Posición en la lista). Estilos en noticias.css. *@
+@model (FEP.Web.Pages.TarjetaListado Noticia, string? Buscado, bool Grande, int Posicion)
+@using FEP.Web.Pages
+@{
+    var n = Model.Noticia;
+}
+<li class="ntl-card@(Model.Grande ? " ntl-card--big" : "")">
+  <a href="@n.Url" @if (n.Externo){<text>target="_blank" rel="noopener"</text>}>
+    <span class="ntl-img"><img src="@n.Img" alt="" loading="@(Model.Posicion < 3 ? "eager" : "lazy")" decoding="async"><span class="tag @NoticiaModel.ClaseCategoria(n.Categoria)">@n.Categoria</span></span>
+    <span class="ntl-txt">
+      @if (n.Fecha is { } f){<time class="ntl-fecha" datetime="@f.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@NoticiasModel.Fecha(f)</time>}
+      <b class="ntl-tit">@NoticiasModel.Resaltar(n.Titulo, Model.Buscado)</b>
+      @if (n.Resumen is { } r){<span class="ntl-res">@NoticiasModel.Resaltar(r, Model.Buscado)</span>}
+      @if (n.Externo){<span class="ntl-ext">Se abre en otra web <span aria-hidden="true">↗</span></span>}
+    </span>
+  </a>
+</li>
