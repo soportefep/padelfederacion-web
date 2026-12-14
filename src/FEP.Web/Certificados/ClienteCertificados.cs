@@ -47,6 +47,17 @@ public sealed record PreinscripcionPagoWeb(int Id, decimal? Importe, bool Pagada
 /// <summary>Pago con tarjeta de un torneo por equipos listo para Redsys (<c>PagoEquiposDto</c>): <c>preinscripcion</c> o <c>equipo</c>.</summary>
 public sealed record PagoEquiposWeb(string Tipo, int Id, int IdTorneo, string Torneo, string Concepto, decimal Importe, PagoRedsysWeb Pago);
 
+/// <summary>Pago de varios equipos de una federación en la Copa (<c>PagoCopaDto</c>).</summary>
+public sealed record PagoCopaWeb(
+    int IdTorneo, string Torneo, IReadOnlyList<FederacionCopaWeb> Federaciones, FederacionCopaWeb? Federacion,
+    IReadOnlyList<EquipoCopaWeb> Equipos, bool Disponible);
+
+/// <summary>Federación autonómica en la Copa (<c>FederacionCopaDto</c>).</summary>
+public sealed record FederacionCopaWeb(int Id, string Nombre);
+
+/// <summary>Equipo de una federación en la Copa (<c>EquipoCopaDto</c>).</summary>
+public sealed record EquipoCopaWeb(int Id, string Nombre, string Genero, string? Categoria, decimal? Cuota, bool Pagado, bool SePuedePagar);
+
 /// <summary>Cómo ha quedado el pago de un torneo por equipos tras volver de Redsys (<c>PagoEquiposHechoDto</c>).</summary>
 public sealed record PagoEquiposHechoWeb(string Tipo, int Id, int IdTorneo, string Torneo, string Concepto, decimal Importe, bool Pagado);
 
@@ -200,6 +211,28 @@ public sealed class ClienteCertificados(HttpClient http)
     public Task<(PagoEquiposWeb? Datos, FalloCertificado? Fallo)> PagarEquiposAsync(string tipo, int id, string ip, CancellationToken ct) =>
         PedirAsync<PagoEquiposWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/{(tipo == "equipo" ? "equipos" : "preinscripciones")}/{id}"),
             JsonContent.Create(new { }, options: Json), ip, ct, "Ahora mismo no se puede pagar con tarjeta.");
+
+    /// <summary>
+    /// Federaciones con equipos en la Copa y, con <paramref name="federacion"/>, sus equipos; <c>null</c> si el torneo no
+    /// existe o no es de la Copa. Lanza si la API falla.
+    /// </summary>
+    public async Task<PagoCopaWeb?> CopaAsync(int idTorneo, int? federacion, CancellationToken ct)
+    {
+        var ruta = string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/copa/{idTorneo}{(federacion is > 0 ? "?federacion=" + federacion.Value.ToString(CultureInfo.InvariantCulture) : "")}");
+        using var respuesta = await http.GetAsync(new Uri(ruta, UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<PagoCopaWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Prepara con un pedido nuevo el pago de los equipos marcados de una federación en la Copa, o por qué no.</summary>
+    public Task<(PagoEquiposWeb? Datos, FalloCertificado? Fallo)> PagarCopaAsync(int idTorneo, int federacion, IReadOnlyList<int> equipos, string ip, CancellationToken ct) =>
+        PedirAsync<PagoEquiposWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/copa/{idTorneo}"),
+            JsonContent.Create(new { idFederacion = federacion, equipos }, options: Json), ip, ct, "Ahora mismo no se puede pagar con tarjeta.");
 
     /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de un torneo por equipos, o por qué no vale.</summary>
     public Task<(PagoEquiposHechoWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoEquiposAsync(

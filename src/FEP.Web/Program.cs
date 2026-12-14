@@ -32,6 +32,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/EliminarEquipo", "Camp_Equipos_ModificarEquipo.asp");
     o.Conventions.AddPageRoute("/PreinscribirClub", "Camp_Equipos_InscPrevia.asp");
     o.Conventions.AddPageRoute("/ClubesPreinscritos", "Camp_Equipos_Clubes.asp");
+    o.Conventions.AddPageRoute("/PagoCopa", "Copa_AbonoFed.asp");
     // Rankings y estadísticas: la pestaña sale de la dirección antigua (RankingsModel.RutasAntiguas).
     foreach (var ruta in FEP.Web.Pages.RankingsModel.RutasAntiguas.Keys)
     {

@@ -95,6 +95,11 @@
   {
     @* Torneo por equipos: un listado por género y categoría, con la comunidad si la hay y los integrantes plegados. *@
     var conComunidad = d.Equipos.Any(c => c.Equipos.Any(e => e.Comunidad is not null));
+    @* La Copa (equipos de federaciones por categoría: «Primera categoría»…): cada federación paga sus equipos juntos. *@
+    if (conComunidad && d.Equipos.Any(c => c.Nombre.EndsWith("categoría", StringComparison.Ordinal)))
+    {
+      <p class="cdr-copa-pago"><a class="btn btn-red btn-sm" href="pago-copa?torneo=@Model.IdTorneo">Pagar los equipos de una federación</a></p>
+    }
     foreach (var c in d.Equipos.Where(c => c.Equipos.Count > 0))
     {
       <div class="cdr-insc" data-grupo data-insc-g="@c.Clave">

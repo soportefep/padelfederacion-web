@@ -1281,3 +1281,16 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 /* Pago con tarjeta en «Equipos de mi club» (pago-equipos) */
 .eqc-pago{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .eqc-pagado{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#e7f6ec;color:#0f5132;font-weight:700;font-size:.85rem}
+
+/* Pago de varios equipos de una federación en la Copa (pago-copa) */
+.copa-pago{width:100%;border-collapse:collapse;margin:8px 0 14px}
+.copa-pago th,.copa-pago td{padding:10px 12px;border-bottom:1px solid var(--line,#e6e8eb);text-align:left;vertical-align:middle}
+.copa-pago th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#5b6470)}
+.copa-pago input[type=checkbox]{width:20px;height:20px;accent-color:var(--red,#c8102e)}
+.copa-total{font-size:1.05rem;margin:0 0 12px}
+@media (max-width:640px){
+  .copa-pago thead{display:none}
+  .copa-pago tr{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line,#e6e8eb)}
+  .copa-pago td{border:0;padding:2px 0}
+  .copa-pago td[data-l="Pagar"]{grid-row:span 4;align-self:center}
+}

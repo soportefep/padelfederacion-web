@@ -1,0 +1,38 @@
+@* Paso «ir a Redsys» de los pagos de torneos por equipos (pago-equipos y pago-copa): concepto, importe y el formulario
+   firmado que se manda a la pasarela. *@
+@model FEP.Web.Certificados.PagoEquiposWeb
+@{
+    var p = Model;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+    var queEs = p.Tipo switch
+    {
+        "equipo" => "la cuota del equipo",
+        "copa" => "los equipos",
+        _ => "la preinscripción del club",
+    };
+}
+<section class="cp-sec feq-pag" aria-labelledby="h-pago-ir">
+  <header class="eqc-cab">
+    <span class="feq__escudo" aria-hidden="true">€</span>
+    <div>
+      <span class="feq__torneo">@p.Torneo</span>
+      <h2 class="eqc-cab__club" id="h-pago-ir">@p.Concepto</h2>
+      <p class="eqc-cab__resumen">Importe: <b>@Euros(p.Importe)</b></p>
+    </div>
+  </header>
+  <ol class="pre-pasos">
+    <li class="pre-paso pre-paso--ahora">
+      <b>Paga @queEs: @Euros(p.Importe)</b>
+      <span>Con tarjeta, en la pasarela segura de pago (Redsys). Al terminar volverás aquí y verás si el pago se ha completado.</span>
+      <form method="post" action="@p.Pago.Url" data-pago-redsys>
+        <input type="hidden" name="Ds_SignatureVersion" value="@p.Pago.VersionFirma">
+        <input type="hidden" name="Ds_MerchantParameters" value="@p.Pago.Parametros">
+        <input type="hidden" name="Ds_Signature" value="@p.Pago.Firma">
+        <button class="btn btn-red" type="submit">Pagar @Euros(p.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
+      </form>
+    </li>
+  </ol>
+  <p><a class="feq-volver" href="torneo?id=@p.IdTorneo.ToString(inv)">← Volver al torneo</a></p>
+</section>
