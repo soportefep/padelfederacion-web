@@ -1,0 +1,155 @@
+@page "/inscribirse"
+@model FEP.Web.Pages.InscribirseModel
+@{
+    ViewData["Title"] = "Inscribirse en el torneo · FEP";
+    ViewData["Descripcion"] = "Inscripción de una pareja en un torneo de la Federación Española de Pádel, con pago con tarjeta.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var c = Model.Creada;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+    string? minNac = d?.AnioMin is { } amin ? $"{amin.ToString(inv)}-01-01" : null;
+    string? maxNac = d?.AnioMax is { } amax ? $"{amax.ToString(inv)}-12-31" : null;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-ins">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Inscribirse</span></nav>
+    <span class="kicker">Competición · Parejas</span>
+    <h1 class="tt" id="h-ins"><span>Inscribirse</span><b>en el torneo</b></h1>
+    <p class="cp-lead">Rellena los datos de la pareja tal y como están en vuestra licencia y paga la inscripción con tarjeta. La inscripción cuenta en cuanto se completa el pago.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (Model.Torneo is not > 0 || (d is null && !Model.ApiCaida))
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.Torneo is > 0 ? "No encontramos el torneo" : "Falta el torneo")</h2>
+    <p>Entra desde «Inscribirme» en la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se puede hacer la inscripción. Prueba en unos minutos.</p>
+  </div>
+}
+else if (c is not null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-ins-pago">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">2</span>
+      <div>
+        <span class="feq__torneo">@c.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-ins-pago">Falta el pago</h2>
+        <p class="eqc-cab__resumen"><b>@string.Join(" y ", c.Jugadores)</b> · @c.Categoria</p>
+      </div>
+    </header>
+    <ol class="pre-pasos">
+      <li class="pre-paso pre-paso--hecho"><b>Datos comprobados</b><span>Las licencias, los DNI y las fechas de nacimiento coinciden y cumplís los requisitos del torneo.</span></li>
+      <li class="pre-paso pre-paso--ahora">
+        <b>Paga la inscripción: @Euros(c.Importe)</b>
+        <span>Con tarjeta, en la pasarela segura de pago (Redsys). Hasta que no se complete el pago, la inscripción no cuenta.</span>
+        <form method="post" action="@c.Pago.Url" data-pago-redsys>
+          <input type="hidden" name="Ds_SignatureVersion" value="@c.Pago.VersionFirma">
+          <input type="hidden" name="Ds_MerchantParameters" value="@c.Pago.Parametros">
+          <input type="hidden" name="Ds_Signature" value="@c.Pago.Firma">
+          <button class="btn btn-red" type="submit">Pagar @Euros(c.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
+        </form>
+      </li>
+      <li class="pre-paso"><b>Recibiréis el resguardo por email</b><span>Con el código de inscripción, que sirve para eliminarla o modificarla hasta el cierre.</span></li>
+    </ol>
+    <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
+  </section>
+}
+else if (!d.Abierta)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-ins-cerrada">
+    <h2 class="feq-que" id="h-ins-cerrada">@d.Torneo</h2>
+    @if (d.Motivo == "cerrada")
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">@(d.FinInscripcion is { } fin ? $"La inscripción cerró el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : "La inscripción ya está cerrada.")</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">La inscripción de este torneo se hace en la web actual de la federación.</p>
+      <p><a class="btn btn-gold btn-sm" href="@FEP.Web.Competicion.Formato.EnlaceWebActual(d.IdTorneo)">Inscribirme en la web actual <span aria-hidden="true">↗</span></a></p>
+    }
+  </section>
+}
+else
+{
+  <section class="cp-sec feq-pag meq" aria-labelledby="h-ins-form">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">1</span>
+      <div>
+        <span class="feq__torneo">@d.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-ins-form">@(d.SoloUnJugador ? "Inscripción individual" : "Inscripción de la pareja")</h2>
+        @if (d.FinInscripcion is { } fin) {<p class="eqc-cab__resumen">Hasta el <b>@fin.ToString("d 'de' MMMM 'a las' HH:mm", es)</b> (hora peninsular)</p>}
+      </div>
+    </header>
+
+    @if (d.Informacion is { } info) {<div class="cp-texto ins-info">@Html.Raw(info)</div>}
+
+    @if (d.Cuotas.Count > 0)
+    {
+      <p class="meq-nota">Cuota por jugador/a: @string.Join(" · ", d.Cuotas.Select(q => $"{q.Nombre} {Euros(q.Cuota)}")). La categoría sale del género de la pareja.</p>
+    }
+
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+
+    <form class="meq-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+      @foreach (var (n, j) in d.SoloUnJugador ? new[] { (1, Model.Jugador1) } : new[] { (1, Model.Jugador1), (2, Model.Jugador2) })
+      {
+        var p = $"Jugador{n}";
+        <fieldset class="meq-bloque">
+          <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@n</span>@(d.SoloUnJugador ? "Jugador/a" : $"Jugador/a {n}")</legend>
+          <div class="meq-campos meq-campos--2">
+            <label><span>Nº de licencia</span><input name="@(p).Licencia" value="@j.Licencia" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off"></label>
+            <label><span>DNI o NIE</span><input name="@(p).Dni" value="@j.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <label><span>Fecha de nacimiento</span><input name="@(p).FechaNacimiento" type="date" value="@j.FechaNacimiento?.ToString("yyyy-MM-dd", inv)" min="@minNac" max="@maxNac" required></label>
+            <label><span>Móvil@(n == 1 ? "" : " (opcional)")</span><input name="@(p).Movil" value="@j.Movil" type="tel" maxlength="20" required="@(n == 1)" autocomplete="@(n == 1 ? "tel" : "off")"></label>
+            <label class="meq-campos__todo"><span>Email@(n == 1 ? " (aquí llega el resguardo)" : " (opcional)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required="@(n == 1)" autocomplete="@(n == 1 ? "email" : "off")"></label>
+          </div>
+        </fieldset>
+      }
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">+</span>Coach y observaciones</legend>
+        <div class="meq-campos meq-campos--2">
+          <label><span>Licencia de técnico del coach (opcional)</span><input name="LicenciaCoach" value="@Model.LicenciaCoach" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off"></label>
+          @if (d.MaxObservaciones > 0)
+          {
+            <label class="meq-campos__todo"><span>Observaciones (opcional, @d.MaxObservaciones.ToString(inv) caracteres como mucho)</span><textarea name="Observaciones" maxlength="@d.MaxObservaciones" rows="3">@Model.Observaciones</textarea></label>
+          }
+        </div>
+      </fieldset>
+
+      @if (d.Condiciones is { } cond) {<div class="cp-texto ins-info">@Html.Raw(cond)</div>}
+      <label class="firma-check"><input type="checkbox" name="AceptaPrivacidad" value="true" required checked="@Model.AceptaPrivacidad"> <span>He leído y acepto la <a href="politica-privacidad" target="_blank">política de privacidad</a> y las condiciones de inscripción del torneo.</span></label>
+
+      <div class="meq-barra">
+        <a class="meq-barra__volver" href="torneo?id=@d.IdTorneo">Volver al torneo</a>
+        <span class="meq-barra__acc"><button class="btn btn-red" type="submit">Comprobar y pasar al pago</button></span>
+      </div>
+    </form>
+  </section>
+}
+</div>
+</div>
+</main>

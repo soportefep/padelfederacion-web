@@ -111,6 +111,34 @@ public sealed record FirmaWeb(int? Licencia, string? Clave, bool AceptaLopd, boo
 /// <c>…/parejas/{id}</c>), desde el
 /// servidor de la web: el navegador nunca habla con la API. Manda la IP del visitante en <c>X-Forwarded-For</c>.
 /// </summary>
+/// <summary>
+/// Formulario de inscripción de una pareja (<c>FormularioInscripcionParejaDto</c> de FEP.Api). <c>Motivo</c> si no está
+/// abierta: <c>cerrada</c>, <c>web-actual</c> o <c>sin-pago</c>.
+/// </summary>
+public sealed record FormularioInscripcionWeb(
+    int IdTorneo, string Torneo, DateTime? FinInscripcion, bool Abierta, string? Motivo, bool SoloUnJugador, int MaxObservaciones,
+    int? AnioMin, int? AnioMax, string? Informacion, string? Condiciones, IReadOnlyList<CuotaInscripcionWeb> Cuotas);
+
+/// <summary>Cuota por jugador/a de un género.</summary>
+public sealed record CuotaInscripcionWeb(string Genero, string Nombre, decimal Cuota);
+
+/// <summary>Jugador/a que se inscribe (<c>JugadorAltaDto</c>).</summary>
+public sealed record JugadorAltaWeb(int? Licencia, string? Dni, DateOnly? FechaNacimiento, string? Movil, string? Email);
+
+/// <summary>Inscripción que se manda a FEP.Api (<c>InscribirParejaDto</c>).</summary>
+public sealed record InscribirParejaWeb(JugadorAltaWeb Jugador1, JugadorAltaWeb? Jugador2, int? LicenciaCoach, string? Observaciones, bool AceptaPrivacidad);
+
+/// <summary>Inscripción guardada, pendiente de pago (<c>InscripcionParejaCreadaDto</c>).</summary>
+public sealed record InscripcionCreadaWeb(
+    int IdInscripcion, int IdTorneo, string Torneo, string Categoria, IReadOnlyList<string> Jugadores, decimal Importe, PagoRedsysWeb Pago);
+
+/// <summary>Formulario que se manda por POST a Redsys (<c>PagoRedsysDto</c>).</summary>
+public sealed record PagoRedsysWeb(string Url, string VersionFirma, string Parametros, string Firma);
+
+/// <summary>Estado del pago tras volver de Redsys (<c>PagoInscripcionParejaDto</c>).</summary>
+public sealed record PagoInscripcionWeb(
+    int IdInscripcion, int IdTorneo, string Torneo, bool Pagada, string? Codigo, IReadOnlyList<string> Jugadores, string? Categoria, decimal? Importe);
+
 public sealed class ClienteCertificados(HttpClient http)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -255,6 +283,33 @@ public sealed class ClienteCertificados(HttpClient http)
 
     private Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> PedirAsync(string ruta, HttpContent cuerpo, string ip, CancellationToken ct) =>
         PedirAsync<CertificadoWeb>(ruta, cuerpo, ip, ct);
+
+    private const string RutaAlta = "api/v1/competicion/inscripciones/parejas/";
+
+    /// <summary>El formulario de inscripción de una pareja; <c>null</c> si el torneo no existe. Lanza si la API falla.</summary>
+    public async Task<FormularioInscripcionWeb?> FormularioInscripcionAsync(int idTorneo, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"{RutaAlta}torneos/{idTorneo}/formulario"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<FormularioInscripcionWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Comprueba y guarda la inscripción (pendiente de pago) y da el pago de Redsys, o por qué no.</summary>
+    public Task<(InscripcionCreadaWeb? Datos, FalloCertificado? Fallo)> InscribirParejaAsync(
+        int idTorneo, InscribirParejaWeb pareja, string ip, CancellationToken ct) =>
+        PedirAsync<InscripcionCreadaWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaAlta}torneos/{idTorneo}"),
+            JsonContent.Create(pareja, options: Json), ip, ct, "Ahora mismo no se puede hacer la inscripción.");
+
+    /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago, o por qué no vale.</summary>
+    public Task<(PagoInscripcionWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoInscripcionAsync(
+        string? versionFirma, string? parametros, string? firma, string ip, CancellationToken ct) =>
+        PedirAsync<PagoInscripcionWeb>(RutaAlta + "pago/confirmacion", JsonContent.Create(new { versionFirma, parametros, firma }, options: Json), ip, ct,
+            "Ahora mismo no se puede comprobar el pago.");
 
     private async Task<(T? Datos, FalloCertificado? Fallo)> PedirAsync<T>(string ruta, HttpContent cuerpo, string ip, CancellationToken ct,
         string generico = "Ahora mismo no se puede descargar el certificado.")

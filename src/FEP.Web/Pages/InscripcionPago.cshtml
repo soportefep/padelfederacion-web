@@ -1,0 +1,79 @@
+@page "/inscripcion-pago"
+@model FEP.Web.Pages.InscripcionPagoModel
+@{
+    ViewData["Title"] = "Pago de la inscripción · FEP";
+    ViewData["Descripcion"] = "Resultado del pago de la inscripción de una pareja en un torneo de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var p = Model.Pago;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-pago">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (p is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@p.IdTorneo">@p.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Pago de la inscripción</span></nav>
+    <span class="kicker">Competición · Parejas</span>
+    <h1 class="tt" id="h-pago"><span>Pago de</span><b>la inscripción</b></h1>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (p is { Pagada: true })
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pago-ok">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">@p.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-pago-ok">Inscripción hecha</h2>
+        <p class="eqc-cab__resumen"><b>@string.Join(" y ", p.Jugadores)</b>@if (p.Categoria is { } cat) {<text> · @cat</text>}@if (p.Importe is { } imp) {<text> · @Euros(imp)</text>}</p>
+      </div>
+    </header>
+    <p class="bp-ok" role="status">El pago se ha completado y la inscripción ya cuenta. Os hemos mandado el resguardo por email.</p>
+    @if (p.Codigo is { } codigo)
+    {
+      <div class="bp-ficha">
+        <p>Código de inscripción: <strong class="ins-codigo">@codigo</strong></p>
+        <p class="cp-nota">Guardadlo: sirve para eliminar o modificar la inscripción hasta el cierre.</p>
+      </div>
+    }
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@p.IdTorneo">Volver al torneo</a></p>
+  </section>
+}
+else if (p is not null)
+{
+  <div class="cp-error" role="alert">
+    <h2>El pago no se ha completado</h2>
+    <p>La inscripción no cuenta porque el banco no ha autorizado el pago. No se os ha cobrado nada. Podéis volver a inscribiros desde la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="inscribirse?torneo=@p.IdTorneo">Volver a intentarlo</a> <a class="btn btn-line btn-sm" href="torneo?id=@p.IdTorneo">Volver al torneo</a></div>
+  </div>
+}
+else if (Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No podemos comprobar el pago ahora</h2>
+    <p>Si el banco lo ha autorizado, la inscripción cuenta igualmente y os llegará el resguardo por email. Si no os llega, ponte en contacto con la federación.</p>
+  </div>
+}
+else
+{
+  <div class="cp-error" role="alert">
+    <h2>No reconocemos este pago</h2>
+    <p>@(Model.Error ?? "La respuesta del pago no es válida.") Si habéis pagado y no os llega el resguardo por email, ponte en contacto con la federación.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+</div>
+</div>
+</main>

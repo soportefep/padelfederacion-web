@@ -24,6 +24,12 @@ public sealed record FichaTorneo(
 
     public string EnlaceWebActual => Formato.EnlaceWebActual(Id);
 
+    /// <summary>La pareja se inscribe (y paga) en esta web; si no, «Inscribirme» lleva a la web actual.</summary>
+    public bool InscripcionWeb { get; init; }
+
+    /// <summary>Adónde lleva «Inscribirme».</summary>
+    public string EnlaceInscripcion => InscripcionWeb ? string.Create(CultureInfo.InvariantCulture, $"inscribirse?torneo={Id}") : EnlaceWebActual;
+
     /// <summary>
     /// El lugar donde se juega en Google Maps: por las coordenadas del club si las tiene y, si no, buscando el club, su
     /// dirección y la ciudad. <c>null</c> si no se sabe dónde es.
@@ -78,6 +84,7 @@ public sealed record FichaTorneo(
         {
             Mapa = MapaDe(t.Club, t.Ciudad),
             Notificaciones = NotificacionesDe(t.Notificaciones),
+            InscripcionWeb = t.InscripcionWeb,
         };
     }
 
