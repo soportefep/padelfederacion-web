@@ -31,9 +31,19 @@ public sealed record InscritosCategoria(string Clave, string Nombre, IReadOnlyLi
 /// <param name="Comunidad">La que representa (copas) o la de su club.</param>
 /// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
 /// <param name="Capitan">Nombre del capitán/a (solo sale en el Excel, como en la web actual).</param>
+/// <param name="Coaches">Coach del equipo, en su orden (Coach, Coach2…), como Camp_Equipos_Integrantes.asp.</param>
 public sealed record EquipoFila(
     int Orden, string Nombre, string? Club, string? Comunidad, string? Puntos, IReadOnlyList<JugadorFila> Jugadores, decimal? Valor = null,
-    string? Capitan = null, int? Id = null);
+    string? Capitan = null, int? Id = null, IReadOnlyList<CoachEquipo>? Coaches = null);
+
+/// <summary>
+/// Coach de un equipo. Para ejercer tiene que tener la licencia de técnico del año y estar en el Registro Nacional de
+/// Técnicos (el aviso de Camp_Equipos_Integrantes.asp).
+/// </summary>
+public sealed record CoachEquipo(string Nombre, bool LicenciaAlDia, bool RegistroTecnicos, bool Firmado)
+{
+    public bool PuedeEjercer => LicenciaAlDia && RegistroTecnicos;
+}
 
 /// <summary>Equipos inscritos de un género y una categoría.</summary>
 /// <param name="MaxJugadores">Máximo de jugadores por equipo, el de la inscripción (<c>NumJugMax</c>); <c>null</c> si no se sabe.</param>
@@ -426,7 +436,9 @@ public sealed record DatosTorneo(
                                 j.Puntos is { } pj and > 0 ? pj.ToString("#,0.##", Formato.Es) : null, j.Puntos, j.Licencia is > 0 ? j.Licencia : null,
                                 string.IsNullOrWhiteSpace(j.Categoria) ? null : Formato.Texto(j.Categoria),
                                 j.IdInscripcion is > 0 ? j.IdInscripcion : null, j.Firmado == true))],
-                        e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan), e.Id > 0 ? e.Id : null))
+                        e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan), e.Id > 0 ? e.Id : null,
+                        [.. (e.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
+                            .Select(c => new CoachEquipo(Formato.Nombre(Formato.Texto(c.Nombre)), c.LicenciaAlDia, c.RegistroTecnicos, c.Firmado))]))
                     .ToList();
                 listaEquipos.Add(new EquiposCategoria(clave, nombre, filas, g.MaxJugadores is > 0 ? g.MaxJugadores : null));
             }
@@ -505,8 +517,12 @@ public sealed record DatosTorneo(
             [.. partidos.Where(p => p.Jugado && !p.Exento).OrderByDescending(p => p.Horario ?? DateTimeOffset.MinValue).ThenBy(p => p.Avance)])
         {
             Equipos = listaEquipos,
-            Coaches = [.. (inscritos?.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
-                .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas))],
+            // Coach: los que las parejas han pedido acreditar o, en equipos, los de cada equipo (con su equipo), por nombre.
+            Coaches = listaEquipos is not null
+                ? [.. listaEquipos.SelectMany(c => c.Equipos).SelectMany(e => (e.Coaches ?? []).Select(c => new CoachFila(c.Nombre, c.Firmado, e.Nombre, c.PuedeEjercer)))
+                    .OrderBy(c => c.Nombre, StringComparer.CurrentCulture).ThenBy(c => c.Equipo, StringComparer.CurrentCulture)]
+                : [.. (inscritos?.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
+                    .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas))],
         };
     }
 
@@ -622,5 +638,8 @@ public sealed record DatosTorneo(
     }
 }
 
-/// <summary>Coach inscrito en un torneo: nombre y si ha aceptado las cláusulas.</summary>
-public sealed record CoachFila(string Nombre, bool AceptaClausulas);
+/// <summary>
+/// Coach inscrito en un torneo: nombre y si ha aceptado las cláusulas (en equipos, si ha firmado las autorizaciones del
+/// equipo). En equipos, también su equipo y si puede ejercer (licencia de técnico del año y Registro Nacional de Técnicos).
+/// </summary>
+public sealed record CoachFila(string Nombre, bool AceptaClausulas, string? Equipo = null, bool PuedeEjercer = true);

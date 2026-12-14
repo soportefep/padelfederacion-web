@@ -819,6 +819,52 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
+    public async Task En_un_torneo_por_equipos_cada_equipo_lleva_sus_coach_y_hay_acceso_y_tabla_de_coach()
+    {
+        // Como Camp_Equipos_Integrantes.asp: los coach de cada equipo con licencia del año, registro de técnicos y firma.
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/28855", """
+                {"id":28855,"federacion":0,"nombre":"Campeonato de prueba por equipos","fechaInicio":"2026-11-27","fechaFin":"2026-11-29",
+                 "finInscripcion":"2026-07-31T23:45:00","finInscripcionJugadores":null,"tipo":"EQUIPOS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/28855/equipos", """
+                {"idTorneo":28855,"grupos":[
+                  {"genero":"M","categoria":null,"nombre":"Masculino","equipos":[
+                    {"id":1,"nombre":"CLUB UNO","club":"Club Uno","comunidad":null,"puntos":10,
+                     "jugadores":[{"nombre":"ANA PRUEBA","federacion":null,"ranking":null,"puntos":5}],
+                     "coaches":[{"nombre":"LUISA COACH","licenciaAlDia":true,"registroTecnicos":true,"firmado":true},
+                                {"nombre":"PEPE SINREGISTRO","licenciaAlDia":true,"registroTecnicos":false,"firmado":false}]},
+                    {"id":2,"nombre":"CLUB DOS","club":"Club Dos","comunidad":null,"puntos":5,
+                     "jugadores":[{"nombre":"LUIS EJEMPLO","federacion":null,"ranking":null,"puntos":1}],"coaches":[]}]}]}
+                """);
+        using var web = new FabricaWeb(api);
+
+        var (estado, seccion) = await GetAsync(web, "/torneo?id=28855&handler=inscritos&n=2");
+        Assert.Equal(HttpStatusCode.OK, estado);
+        // En el equipo: el número en el resumen y su tabla, con ✓ y ✗.
+        Assert.Contains("<summary>Integrantes (1)<span class=\"cdr-insc__res\"> · 2 coach</span></summary>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<caption class=\"cdr-eqcoach__tit\">Coach <small>2</small></caption>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<span>Luisa Coach</span>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"cdr-eqcoach__c\" data-l=\"Registro de técnicos\"><span class=\"cdr-jug__est cdr-jug__est--no\">✗ No</span></td>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"cdr-eqcoach__c\" data-l=\"Autorizaciones\"><span class=\"cdr-jug__est cdr-jug__est--ok\">✓ Firmadas</span></td>", seccion, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(seccion, "cdr-eqcoach__tit"));   // el que no tiene coach, sin tabla
+        // La tabla de coach de todo el torneo: con su equipo, si han firmado y el aviso si no pueden ejercer.
+        Assert.Contains("id=\"coach\" data-coach data-coach-n=\"2\"", seccion, StringComparison.Ordinal);
+        Assert.Contains("<b>1</b> de 2 han firmado las autorizaciones", seccion, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"cdr-coach__nom\">Luisa Coach<small class=\"cdr-coach__eq\">CLUB UNO</small></span>", seccion, StringComparison.Ordinal);
+        Assert.Contains("Pepe Sinregistro<small class=\"cdr-coach__eq\">CLUB UNO</small><small class=\"cdr-coach__aviso\"", seccion, StringComparison.Ordinal);
+        Assert.Contains("Salen los coach que ha inscrito cada equipo.", seccion, StringComparison.Ordinal);
+        Assert.DoesNotContain("han aceptado las cláusulas", seccion, StringComparison.Ordinal);
+
+        // Ya en caché: el acceso «Coach» en el menú de cuadros, horarios e inscritos.
+        var (_, ficha) = await GetAsync(web, "/torneo?id=28855");
+        Assert.Contains("<a href=\"#coach\">Coach <span class=\"n\">2</span></a>", ficha, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task En_un_torneo_por_equipos_los_inscritos_son_los_equipos_por_categoria_con_comunidad_e_integrantes()
     {
         var api = ConCompeticion()
