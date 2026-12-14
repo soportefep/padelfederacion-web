@@ -62,8 +62,11 @@ else if (h is not null)
       <li class="pre-paso pre-paso--hecho"><b>Preinscripción guardada</b><span>Hemos recibido los datos del club y la autorización.@if (h.EmailEnviado) {<text> Te hemos mandado un email con el resumen.</text>}</span></li>
       <li class="pre-paso pre-paso--ahora">
         <b>Paga la preinscripción: @Euros(h.Importe)</b>
-        <span>Con tarjeta, en la pasarela de pago de la federación.</span>
-        <a class="btn btn-red" href="@h.UrlPago">Pagar @Euros(h.Importe) con tarjeta <span aria-hidden="true">↗</span></a>
+        <span>Con tarjeta, en la pasarela segura de pago (Redsys).</span>
+        <form method="post" action="pago-equipos">
+          <input type="hidden" name="Tipo" value="preinscripcion"><input type="hidden" name="Id" value="@h.Id.ToString(inv)">
+          <button class="btn btn-red" type="submit">Pagar @Euros(h.Importe) con tarjeta</button>
+        </form>
       </li>
       <li class="pre-paso"><b>Recibirás la clave del club</b><span>La federación revisa la autorización y el pago y manda la clave al email del responsable. Con ella podrás crear los equipos y ver los equipos de tu club.</span></li>
     </ol>

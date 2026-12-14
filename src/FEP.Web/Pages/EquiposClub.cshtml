@@ -6,6 +6,8 @@
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
 }
 @section Scripts {
 <meta name="robots" content="noindex">
@@ -64,6 +66,22 @@ else
       </div>
     </header>
 
+    @if (d.Preinscripcion is { Importe: > 0 } pre)
+    {
+      if (pre.Pagada)
+      {
+        <p class="meq-msg meq-msg--ok" role="status">Preinscripción pagada (@Euros(pre.Importe.Value)).</p>
+      }
+      else if (pre.SePuedePagar)
+      {
+        <form class="meq-msg meq-msg--aviso eqc-pago" method="post" action="pago-equipos">
+          <span>La preinscripción del club (@Euros(pre.Importe.Value)) aún no consta como pagada.</span>
+          <input type="hidden" name="Tipo" value="preinscripcion"><input type="hidden" name="Id" value="@pre.Id.ToString(inv)">
+          <button class="btn btn-red btn-sm" type="submit">Pagar con tarjeta</button>
+        </form>
+      }
+    }
+
     @if (d.Equipos.Count == 0)
     {
       <p class="meq-msg meq-msg--aviso" role="status">Tu club todavía no tiene equipos inscritos en este torneo.</p>
@@ -75,12 +93,29 @@ else
       {
         <div class="eqc-equipo">
           @await Html.PartialAsync("_FichaEquipo", Model.Ficha(e))
-          @if (e.SePuedeCambiar)
+          @if (e.SePuedeCambiar || e.SePuedePagar || (e.Pagado && e.Cuota is > 0))
           {
             <p class="eqc-acciones">
-              <a class="btn btn-red btn-sm" href="modificar-equipo?equipo=@e.Id">Modificar</a>
-              <a class="btn btn-line btn-sm" href="eliminar-equipo?equipo=@e.Id">Eliminar</a>
+              @if (e.SePuedeCambiar)
+              {
+                <a class="btn btn-red btn-sm" href="modificar-equipo?equipo=@e.Id">Modificar</a>
+                <a class="btn btn-line btn-sm" href="eliminar-equipo?equipo=@e.Id">Eliminar</a>
+              }
+              @if (e.Pagado && e.Cuota is > 0)
+              {
+                <span class="eqc-pagado">✓ Cuota pagada</span>
+              }
+              else if (e.SePuedePagar && e.Cuota is { } cuota)
+              {
+                <button class="btn btn-gold btn-sm" type="submit" form="pagar-@e.Id">Pagar cuota (@Euros(cuota))</button>
+              }
             </p>
+            @if (e.SePuedePagar)
+            {
+              <form id="pagar-@e.Id" method="post" action="pago-equipos" hidden>
+                <input type="hidden" name="Tipo" value="equipo"><input type="hidden" name="Id" value="@e.Id.ToString(inv)">
+              </form>
+            }
           }
         </div>
       }

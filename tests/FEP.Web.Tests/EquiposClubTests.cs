@@ -89,6 +89,27 @@ public sealed partial class EquiposClubTests
         Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
     }
 
+    [Fact]
+    public async Task Ensena_que_falta_por_pagar_con_su_boton_y_lo_ya_pagado()
+    {
+        const string conPagos = """
+            {"idTorneo":30153,"torneo":"CTO. EQUIPOS","club":"CLUB DE PRUEBA","finInscripcion":"2099-05-20T12:00:00","abierta":false,
+             "equipos":[
+               {"id":741,"nombre":"Equipo 1","genero":"Masculino","capitan":null,"jugadores":[],"sePuedeCambiar":false,"cuota":60,"pagado":false,"sePuedePagar":true},
+               {"id":742,"nombre":"Equipo 2","genero":"Femenino","capitan":null,"jugadores":[],"sePuedeCambiar":false,"cuota":60,"pagado":true,"sePuedePagar":false}],
+             "preinscripcion":{"id":7,"importe":120,"pagada":false,"sePuedePagar":true}}
+            """;
+        using var web = new FabricaWeb(new ApiFalsa().Responde(HttpMethod.Post, Ruta, conPagos));
+        var html = await PostAsync(web.CreateClient(), "/equipos-club?torneo=30153", new() { ["Clave"] = "CLUB-1122026-123456" });
+
+        Assert.Contains("La preinscripción del club (120 €) aún no consta como pagada.", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Tipo\" value=\"preinscripcion\"><input type=\"hidden\" name=\"Id\" value=\"7\"", html, StringComparison.Ordinal);
+        Assert.Contains("form=\"pagar-741\">Pagar cuota (60 €)</button>", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Tipo\" value=\"equipo\"><input type=\"hidden\" name=\"Id\" value=\"741\"", html, StringComparison.Ordinal);
+        Assert.Contains("✓ Cuota pagada", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("form=\"pagar-742\"", html, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }

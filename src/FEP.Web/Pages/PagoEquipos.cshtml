@@ -1,0 +1,147 @@
+@page "/pago-equipos"
+@model FEP.Web.Pages.PagoEquiposModel
+@{
+    ViewData["Title"] = "Pago de equipos · FEP";
+    ViewData["Descripcion"] = "Pago con tarjeta de la preinscripción de un club o de la cuota de un equipo en un torneo por equipos de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var p = Model.Pago;
+    var h = Model.Hecho;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+    var esEquipo = (p?.Tipo ?? h?.Tipo ?? Model.Tipo) == FEP.Web.Pages.PagoEquiposModel.Equipo;
+    var queEs = esEquipo ? "la cuota del equipo" : "la preinscripción del club";
+    var idTorneo = p?.IdTorneo ?? h?.IdTorneo;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-pago">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (idTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@idTorneo.Value.ToString(inv)">@(p?.Torneo ?? h?.Torneo)</a>}<span aria-hidden="true">›</span><span aria-current="page">Pago</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-pago"><span>Pago</span><b>con tarjeta</b></h1>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (Model.EsVuelta && h is { Pagado: true })
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pago-ok">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">@h.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-pago-ok">Pago completado</h2>
+        <p class="eqc-cab__resumen"><b>@h.Concepto</b> · @Euros(h.Importe)</p>
+      </div>
+    </header>
+    @if (esEquipo)
+    {
+      <p class="bp-ok" role="status">La cuota del equipo consta como pagada. Puedes comprobarlo en «Equipos de mi club».</p>
+    }
+    else
+    {
+      <p class="bp-ok" role="status">La preinscripción consta como pagada. La federación revisa la autorización y manda la clave del club al email del responsable; con ella podrás crear los equipos.</p>
+    }
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@h.IdTorneo.ToString(inv)">Volver al torneo</a></p>
+  </section>
+}
+else if (Model.EsVuelta && h is not null)
+{
+  <div class="cp-error" role="alert">
+    <h2>El pago no se ha completado</h2>
+    <p>El banco no ha autorizado el pago de <b>@h.Concepto</b>. No se te ha cobrado nada.</p>
+    <form class="cp-t-cta" method="post" action="pago-equipos">
+      <input type="hidden" name="Tipo" value="@h.Tipo"><input type="hidden" name="Id" value="@h.Id.ToString(inv)">
+      <button class="btn btn-gold btn-sm" type="submit">Volver a intentarlo</button>
+    </form>
+  </div>
+}
+else if (Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No podemos @(Model.EsVuelta ? "comprobar" : "preparar") el pago ahora</h2>
+    <p>@(Model.EsVuelta ? "Si el banco lo ha autorizado, el pago cuenta igualmente. Si no aparece como pagado en unas horas, ponte en contacto con la federación." : "Prueba otra vez en unos minutos.")</p>
+  </div>
+}
+else if (Model.EsVuelta)
+{
+  <div class="cp-error" role="alert">
+    <h2>No reconocemos este pago</h2>
+    <p>@(Model.Error ?? "La respuesta del pago no es válida.") Si has pagado y no aparece como pagado, ponte en contacto con la federación.</p>
+  </div>
+}
+else if (p is not null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pago-ir">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">€</span>
+      <div>
+        <span class="feq__torneo">@p.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-pago-ir">@p.Concepto</h2>
+        <p class="eqc-cab__resumen">Importe: <b>@Euros(p.Importe)</b></p>
+      </div>
+    </header>
+    <ol class="pre-pasos">
+      <li class="pre-paso pre-paso--ahora">
+        <b>Paga @queEs: @Euros(p.Importe)</b>
+        <span>Con tarjeta, en la pasarela segura de pago (Redsys). Al terminar volverás aquí y verás si el pago se ha completado.</span>
+        <form method="post" action="@p.Pago.Url" data-pago-redsys>
+          <input type="hidden" name="Ds_SignatureVersion" value="@p.Pago.VersionFirma">
+          <input type="hidden" name="Ds_MerchantParameters" value="@p.Pago.Parametros">
+          <input type="hidden" name="Ds_Signature" value="@p.Pago.Firma">
+          <button class="btn btn-red" type="submit">Pagar @Euros(p.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
+        </form>
+      </li>
+    </ol>
+    <p><a class="feq-volver" href="torneo?id=@p.IdTorneo.ToString(inv)">← Volver al torneo</a></p>
+  </section>
+}
+else if (Model.YaPagado)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pago-ya">
+    <p class="bp-ok" role="status" id="h-pago-ya">@(Model.Error ?? "Ya está pagado.") No hace falta pagar otra vez.</p>
+    <p><a class="btn btn-line btn-sm" href="campeonatos">Campeonatos</a></p>
+  </section>
+}
+else if (Model.Error is { } error)
+{
+  <div class="cp-error" role="alert">
+    <h2>No se puede pagar con tarjeta</h2>
+    <p>@error</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Campeonatos</a></div>
+  </div>
+}
+else if (Model.Tipo is not null && Model.Id is > 0)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pago-empezar">
+    <form class="feq-opcion" method="post" action="pago-equipos">
+      <span class="feq-opcion__ico" aria-hidden="true">💳</span>
+      <h3 id="h-pago-empezar">Pagar @queEs con tarjeta</h3>
+      <p>@(esEquipo ? "Equipo" : "Preinscripción") n.º <b>@Model.Id.Value.ToString(inv)</b>. En el siguiente paso verás el importe antes de ir a la pasarela segura de pago (Redsys).</p>
+      <input type="hidden" name="Tipo" value="@Model.Tipo"><input type="hidden" name="Id" value="@Model.Id.Value.ToString(inv)">
+      <button class="btn btn-red" type="submit">Continuar</button>
+    </form>
+  </section>
+}
+else
+{
+  <div class="cp-error" role="alert">
+    <h2>Falta qué pagar</h2>
+    <p>Entra desde el enlace del email de la preinscripción o desde «Equipos de mi club» en la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+</div>
+</div>
+</main>

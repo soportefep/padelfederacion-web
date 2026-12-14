@@ -38,10 +38,22 @@ public sealed record InscripcionEquipoWeb(
 
 /// <summary>Los equipos de un club en un torneo, con la clave de su preinscripción (<c>EquiposClubDto</c> de FEP.Api).</summary>
 public sealed record EquiposClubWeb(
-    int IdTorneo, string Torneo, string Club, DateTime? FinInscripcion, bool Abierta, IReadOnlyList<EquipoClubWeb> Equipos);
+    int IdTorneo, string Torneo, string Club, DateTime? FinInscripcion, bool Abierta, IReadOnlyList<EquipoClubWeb> Equipos,
+    PreinscripcionPagoWeb? Preinscripcion = null);
+
+/// <summary>La preinscripción del club: lo que costó y si está pagada (<c>PreinscripcionPagoDto</c>).</summary>
+public sealed record PreinscripcionPagoWeb(int Id, decimal? Importe, bool Pagada, bool SePuedePagar);
+
+/// <summary>Pago con tarjeta de un torneo por equipos listo para Redsys (<c>PagoEquiposDto</c>): <c>preinscripcion</c> o <c>equipo</c>.</summary>
+public sealed record PagoEquiposWeb(string Tipo, int Id, int IdTorneo, string Torneo, string Concepto, decimal Importe, PagoRedsysWeb Pago);
+
+/// <summary>Cómo ha quedado el pago de un torneo por equipos tras volver de Redsys (<c>PagoEquiposHechoDto</c>).</summary>
+public sealed record PagoEquiposHechoWeb(string Tipo, int Id, int IdTorneo, string Torneo, string Concepto, decimal Importe, bool Pagado);
 
 /// <summary>Un equipo del club (<c>EquipoClubDto</c>).</summary>
-public sealed record EquipoClubWeb(int Id, string Nombre, string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeCambiar);
+public sealed record EquipoClubWeb(
+    int Id, string Nombre, string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeCambiar,
+    decimal? Cuota = null, bool Pagado = false, bool SePuedePagar = false);
 
 /// <summary>Formulario de preinscripción de un club (<c>PreinscripcionTorneoDto</c> de FEP.Api).</summary>
 public sealed record PreinscripcionTorneoWeb(
@@ -164,6 +176,7 @@ public sealed record ClubBuscadoWeb(string IdClub, string Nombre, string? Locali
 public sealed class ClienteCertificados(HttpClient http)
 {
     private const string RutaCertificados = "api/v1/licencias/certificados";
+    private const string RutaPagosEquipos = "api/v1/competicion/equipos/pagos";
 
     /// <summary>Formulario de solicitud de certificados (tipos, años y precios). Lanza si la API falla.</summary>
     public async Task<FormularioCertificadosWeb> FormularioCertificadosAsync(CancellationToken ct) =>
@@ -178,6 +191,20 @@ public sealed class ClienteCertificados(HttpClient http)
     public Task<(PagoCertificadoWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoCertificadoAsync(
         string? versionFirma, string? parametros, string? firma, string ip, CancellationToken ct) =>
         PedirAsync<PagoCertificadoWeb>(RutaCertificados + "/pago/confirmacion", JsonContent.Create(new { versionFirma, parametros, firma }, options: Json), ip, ct,
+            "Ahora mismo no se puede comprobar el pago.");
+
+    /// <summary>
+    /// Prepara con un pedido nuevo el pago con tarjeta de la preinscripción de un club (<paramref name="tipo"/>
+    /// <c>preinscripcion</c>) o de la cuota de un equipo (<c>equipo</c>), o por qué no.
+    /// </summary>
+    public Task<(PagoEquiposWeb? Datos, FalloCertificado? Fallo)> PagarEquiposAsync(string tipo, int id, string ip, CancellationToken ct) =>
+        PedirAsync<PagoEquiposWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/{(tipo == "equipo" ? "equipos" : "preinscripciones")}/{id}"),
+            JsonContent.Create(new { }, options: Json), ip, ct, "Ahora mismo no se puede pagar con tarjeta.");
+
+    /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de un torneo por equipos, o por qué no vale.</summary>
+    public Task<(PagoEquiposHechoWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoEquiposAsync(
+        string? versionFirma, string? parametros, string? firma, string ip, CancellationToken ct) =>
+        PedirAsync<PagoEquiposHechoWeb>(RutaPagosEquipos + "/confirmacion", JsonContent.Create(new { versionFirma, parametros, firma }, options: Json), ip, ct,
             "Ahora mismo no se puede comprobar el pago.");
 
     /// <summary>Clubes cuyo nombre contiene el texto (hasta 30). Lanza si la API falla.</summary>

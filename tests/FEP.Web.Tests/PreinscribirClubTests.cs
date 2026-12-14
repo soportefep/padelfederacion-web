@@ -118,7 +118,8 @@ public sealed partial class PreinscribirClubTests
         var html = await PostAsync(web.CreateClient(), Campos(), Encoding.ASCII.GetBytes("%PDF-1.7 prueba"));
 
         Assert.Contains("Preinscripción hecha", html, StringComparison.Ordinal);
-        Assert.Contains("href=\"https://pago.test/?Id=900\"", html, StringComparison.Ordinal);
+        Assert.Contains("action=\"pago-equipos\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Tipo\" value=\"preinscripcion\"><input type=\"hidden\" name=\"Id\" value=\"900\"", html, StringComparison.Ordinal);
         Assert.Contains("Pagar 370 € con tarjeta", html, StringComparison.Ordinal);
         var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
         Assert.Contains("\"idClub\":\"0012345\"", post.Cuerpo, StringComparison.Ordinal);
