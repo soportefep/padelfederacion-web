@@ -12,7 +12,8 @@
     var tipo = p?.Tipo ?? h?.Tipo ?? Model.Tipo;
     var esEquipo = tipo == FEP.Web.Pages.PagoEquiposModel.Equipo;
     var esCopa = tipo == "copa";
-    var queEs = esEquipo ? "la cuota del equipo" : "la preinscripción del club";
+    var esEmpresa = tipo == FEP.Web.Pages.PagoEquiposModel.Empresa;
+    var queEs = esEquipo ? "la cuota del equipo" : esEmpresa ? "la inscripción de la empresa" : "la preinscripción del club";
     var idTorneo = p?.IdTorneo ?? h?.IdTorneo;
 }
 @section Scripts {
@@ -54,6 +55,10 @@
     else if (esEquipo)
     {
       <p class="bp-ok" role="status">La cuota del equipo consta como pagada. Puedes comprobarlo en «Equipos de mi club».</p>
+    }
+    else if (esEmpresa)
+    {
+      <p class="bp-ok" role="status">La inscripción de la empresa consta como pagada. Te esperamos en el torneo.</p>
     }
     else
     {
@@ -119,7 +124,7 @@ else if (Model.Tipo is not null && Model.Id is > 0)
     <form class="feq-opcion" method="post" action="pago-equipos">
       <span class="feq-opcion__ico" aria-hidden="true">💳</span>
       <h3 id="h-pago-empezar">Pagar @queEs con tarjeta</h3>
-      <p>@(esEquipo ? "Equipo" : "Preinscripción") n.º <b>@Model.Id.Value.ToString(inv)</b>. En el siguiente paso verás el importe antes de ir a la pasarela segura de pago (Redsys).</p>
+      <p>@(esEquipo ? "Equipo" : esEmpresa ? "Inscripción" : "Preinscripción") n.º <b>@Model.Id.Value.ToString(inv)</b>. En el siguiente paso verás el importe antes de ir a la pasarela segura de pago (Redsys).</p>
       <input type="hidden" name="Tipo" value="@Model.Tipo"><input type="hidden" name="Id" value="@Model.Id.Value.ToString(inv)">
       <button class="btn btn-red" type="submit">Continuar</button>
     </form>

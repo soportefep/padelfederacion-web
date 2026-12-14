@@ -1,0 +1,204 @@
+@page "/inscribir-empresa"
+@model FEP.Web.Pages.InscribirEmpresaModel
+@{
+    ViewData["Title"] = "Inscribir mi empresa · FEP";
+    ViewData["Descripcion"] = "Inscripción de una empresa en un torneo de empresas de la Federación Española de Pádel: equipo masculino o parejas femeninas, con pago con tarjeta o transferencia.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var h = Model.Hecha;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+    var masc = d?.Modalidades.FirstOrDefault(m => m.Genero == "M");
+    var fem = d?.Modalidades.FirstOrDefault(m => m.Genero == "F");
+    var genero = Model.Genero ?? "";
+    var tallas = new[] { "S", "M", "L", "XL", "XXL" };
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/inscribir-empresa.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-emp">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Inscribir mi empresa</span></nav>
+    <span class="kicker">Competición · Empresas</span>
+    <h1 class="tt" id="h-emp"><span>Inscribir</span><b>mi empresa</b></h1>
+    <p class="cp-lead">La empresa se inscribe con un equipo masculino o con parejas femeninas. Recibirás un número de inscripción con el que podrás modificar el equipo hasta el cierre.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (Model.Torneo is not > 0 || (d is null && !Model.ApiCaida))
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.Torneo is > 0 ? "No es un torneo de empresas" : "Falta el torneo")</h2>
+    <p>Entra desde «Inscribir mi empresa» en la ficha de un torneo de empresas.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se puede hacer la inscripción. Prueba en unos minutos.</p>
+  </div>
+}
+else if (h is not null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-emp-ok">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">@d.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-emp-ok">Inscripción hecha</h2>
+        <p class="eqc-cab__resumen"><b>@h.Empresa</b> · número de inscripción <b>@h.Codigo</b></p>
+      </div>
+    </header>
+    <ol class="pre-pasos">
+      <li class="pre-paso pre-paso--hecho"><b>Equipo inscrito</b><span>Guarda el número de inscripción <b>@h.Codigo</b>: con él podrás modificar el equipo hasta el cierre.@if (h.EmailEnviado) {<text> Te hemos mandado el resguardo por email.</text>}</span></li>
+      @if (h.FormaPago == "P")
+      {
+        <li class="pre-paso pre-paso--ahora">
+          <b>Paga la inscripción: @Euros(h.Importe) (IVA incluido)</b>
+          <span>Con tarjeta, en la pasarela segura de pago (Redsys).</span>
+          <form method="post" action="pago-equipos">
+            <input type="hidden" name="Tipo" value="empresa"><input type="hidden" name="Id" value="@h.IdAcceso.ToString(inv)">
+            <button class="btn btn-red" type="submit">Pagar @Euros(h.Importe) con tarjeta</button>
+          </form>
+        </li>
+      }
+      else
+      {
+        <li class="pre-paso pre-paso--hecho"><b>Pago por transferencia: @Euros(h.Importe) (IVA incluido)</b><span>Hemos recibido el justificante; la federación lo revisará.</span></li>
+      }
+    </ol>
+    <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
+  </section>
+}
+else if (!d.Abierta)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-emp-cerrada">
+    <h2 class="feq-que" id="h-emp-cerrada">@d.Torneo</h2>
+    <p class="meq-msg meq-msg--aviso" role="status">@(d.Cierre is { } fin ? $"La inscripción terminó el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : "La inscripción de este torneo está cerrada.")</p>
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+  </section>
+}
+else
+{
+  <section class="cp-sec feq-pag meq" aria-labelledby="h-emp-form">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">€</span>
+      <div>
+        <span class="feq__torneo">@d.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-emp-form">Inscripción de la empresa</h2>
+        @if (d.Cierre is { } fin) {<p class="eqc-cab__resumen">Hasta el <b>@fin.ToString("d 'de' MMMM 'a las' HH:mm", es)</b></p>}
+      </div>
+    </header>
+
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+
+    <form class="meq-form" method="post" action="inscribir-empresa?torneo=@d.IdTorneo" enctype="multipart/form-data" data-empresa
+          data-iva="@d.Iva.ToString(inv)">@Html.AntiForgeryToken()
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">1</span>Empresa</legend>
+        <div class="meq-campos meq-campos--2">
+          <label class="meq-campos__todo"><span>Nombre de la empresa</span><input name="Empresa" value="@Model.Empresa" maxlength="150" required autocomplete="organization"></label>
+          <label><span>CIF</span><input name="Cif" value="@Model.Cif" maxlength="15" required autocapitalize="characters" spellcheck="false"></label>
+          <label><span>Domicilio</span><input name="Domicilio" value="@Model.Domicilio" maxlength="200" required autocomplete="street-address"></label>
+          <label><span>Código postal</span><input name="Cp" value="@Model.Cp" maxlength="10" required inputmode="numeric" autocomplete="postal-code"></label>
+          <label><span>Localidad</span><input name="Localidad" value="@Model.Localidad" maxlength="100" required autocomplete="address-level2"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">2</span>Responsable o capitán</legend>
+        <p class="meq-nota">El resguardo con el número de inscripción llegará a este email.</p>
+        <div class="meq-campos meq-campos--2">
+          <label class="meq-campos__todo"><span>Nombre y apellidos</span><input name="Responsable" value="@Model.Responsable" maxlength="150" required autocomplete="name"></label>
+          <label><span>Email</span><input name="Email" value="@Model.Email" type="email" maxlength="150" required autocomplete="email"></label>
+          <label><span>Teléfono</span><input name="Telefono" value="@Model.Telefono" type="tel" maxlength="30" required autocomplete="tel"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Modalidad</legend>
+        <div class="emp-modalidades">
+          @if (masc is not null)
+          {
+            <label class="emp-modalidad"><input type="radio" name="Genero" value="M" required checked="@(genero == "M")" data-emp-genero>
+              <span><b>@masc.Nombre</b><small>@Euros(masc.PrecioBase) por equipo + @Euros(masc.PrecioPorUnidad) por jugador, más IVA. Entre @masc.Minimo y @masc.Maximo jugadores.</small></span></label>
+          }
+          @if (fem is not null)
+          {
+            <label class="emp-modalidad"><input type="radio" name="Genero" value="F" required checked="@(genero == "F")" data-emp-genero>
+              <span><b>@fem.Nombre</b><small>@Euros(fem.PrecioPorUnidad) por pareja, más IVA. En cada pareja, al menos una jugadora vinculada a la empresa.</small></span></label>
+          }
+        </div>
+      </fieldset>
+
+      @foreach (var (m, femenina, filas) in new[] { (masc, false, FEP.Web.Pages.InscribirEmpresaModel.FilasMasculina), (fem, true, FEP.Web.Pages.InscribirEmpresaModel.FilasFemenina) })
+      {
+        if (m is null) { continue; }
+        var nombreLista = femenina ? "Femenina" : "Masculina";
+        <fieldset class="meq-bloque" data-emp-lista="@(femenina ? "F" : "M")" data-emp-base="@m.PrecioBase.ToString(inv)" data-emp-unidad="@m.PrecioPorUnidad.ToString(inv)">
+          <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">4</span>@(femenina ? "Parejas (femenina)" : "Jugadores (masculina)")</legend>
+          <p class="meq-nota">Con licencia, basta con el número de licencia. Sin licencia, escribe DNI, nombre, apellidos, fecha de nacimiento, teléfono y email: quedará dado de alta con una licencia pendiente. Los técnicos del Registro Nacional no pueden participar.</p>
+          @for (var i = 0; i < filas; i++)
+          {
+            var f = Model.FilaDe(femenina, i);
+            var p = $"{nombreLista}[{i}]";
+            <div class="emp-jug" data-emp-fila>
+              <p class="emp-jug__n">@(femenina ? $"Pareja {i / 2 + 1} · jugadora {i % 2 + 1}" : $"Jugador {i + 1}")</p>
+              <div class="meq-campos meq-campos--4">
+                <label><span>Nº de licencia</span><input name="@(p).Licencia" value="@f.Licencia" inputmode="numeric" maxlength="7" autocomplete="off"></label>
+                <label><span>DNI o NIE</span><input name="@(p).Dni" value="@f.Dni" maxlength="15" autocomplete="off" autocapitalize="characters"></label>
+                <label><span>Nombre</span><input name="@(p).Nombre" value="@f.Nombre" maxlength="100" autocomplete="off"></label>
+                <label><span>Primer apellido</span><input name="@(p).Apellido1" value="@f.Apellido1" maxlength="100" autocomplete="off"></label>
+                <label><span>Segundo apellido</span><input name="@(p).Apellido2" value="@f.Apellido2" maxlength="100" autocomplete="off"></label>
+                <label><span>Nacimiento</span><input name="@(p).Nacimiento" value="@f.Nacimiento" type="date" autocomplete="off"></label>
+                <label><span>Teléfono</span><input name="@(p).Telefono" value="@f.Telefono" type="tel" maxlength="30" autocomplete="off"></label>
+                <label><span>Email</span><input name="@(p).Email" value="@f.Email" type="email" maxlength="150" autocomplete="off"></label>
+                <label><span>Talla</span><select name="@(p).Talla"><option value="">—</option>@foreach (var t in tallas) {<option value="@t" selected="@(f.Talla == t)">@t</option>}</select></label>
+                <label class="firma-check"><input type="checkbox" name="@(p).Vinculado" value="true" checked="@f.Vinculado"> <span>Trabaja en la empresa</span></label>
+                <label class="firma-check"><input type="checkbox" name="@(p).Publicidad" value="true" checked="@f.Publicidad"> <span>Acepta publicidad</span></label>
+              </div>
+            </div>
+          }
+        </fieldset>
+      }
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">5</span>Pago</legend>
+        <p class="emp-total" data-emp-total hidden>Importe: <b data-emp-importe></b> (IVA incluido)</p>
+        <div class="emp-modalidades">
+          @if (d.PagoConTarjeta)
+          {
+            <label class="emp-modalidad"><input type="radio" name="FormaPago" value="P" required checked="@(Model.FormaPago != "T")" data-emp-pago>
+              <span><b>Con tarjeta</b><small>Al terminar la inscripción, en la pasarela segura de pago (Redsys).</small></span></label>
+          }
+          <label class="emp-modalidad"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T" || !d.PagoConTarjeta)" data-emp-pago>
+            <span><b>Por transferencia</b><small>@(d.Cuenta is { } cuenta ? $"A la cuenta de la FEP {cuenta}. " : "")Adjunta el justificante (PDF, JPG o PNG, 5 MB como mucho).</small></span></label>
+        </div>
+        <label class="feq-campo" data-emp-justificante><span>Justificante de la transferencia</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
+        <label class="firma-check"><input type="checkbox" name="AceptaCondiciones" value="true" required checked="@Model.AceptaCondiciones"> <span>Los jugadores son mayores de edad y acepto las condiciones del torneo y la <a href="politica-privacidad" target="_blank">política de privacidad</a>.</span></label>
+      </fieldset>
+
+      <div class="meq-barra">
+        <a class="meq-barra__volver" href="torneo?id=@d.IdTorneo">Volver al torneo</a>
+        <span class="meq-barra__acc"><button class="btn btn-red" type="submit">Inscribir la empresa</button></span>
+      </div>
+    </form>
+  </section>
+}
+</div>
+</div>
+</main>

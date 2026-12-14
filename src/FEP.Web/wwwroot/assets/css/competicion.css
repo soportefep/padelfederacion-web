@@ -1307,3 +1307,17 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .cdr-coach__nom small{display:block;font-size:12px;font-weight:500;color:var(--text-2)}
 .cdr-coach__nom small.cdr-coach__aviso{color:#b42318;font-weight:600}
 @media (max-width:760px){.cdr-eqcoach__tit{display:block;width:100%;box-sizing:border-box;white-space:nowrap}}
+
+/* Inscripción de empresas (inscribir-empresa) */
+.emp-modalidades{display:grid;gap:10px;margin:6px 0 12px}
+.emp-modalidad{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--bd,#e6e8eb);border-radius:14px;cursor:pointer;background:#fff}
+.emp-modalidad:has(input:checked){border-color:var(--red,#c8102e);box-shadow:0 0 0 1px var(--red,#c8102e) inset}
+.emp-modalidad input{margin-top:4px;accent-color:var(--red,#c8102e)}
+.emp-modalidad span{display:grid;gap:2px}
+.emp-modalidad small{color:var(--muted,#5b6470)}
+.emp-jug{padding:12px 0;border-top:1px solid var(--bd,#e6e8eb)}
+.emp-jug__n{font-weight:700;margin:0 0 8px}
+.meq-campos--4{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.emp-total{font-size:1.1rem;margin:0 0 10px}
+.emp-jug .firma-check{display:flex;align-items:center;gap:8px;align-self:end;min-height:44px}
+.emp-jug .firma-check input{margin:0}

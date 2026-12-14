@@ -27,6 +27,12 @@ public sealed record FichaTorneo(
     /// <summary>La pareja se inscribe (y paga) en esta web; si no, «Inscribirme» lleva a la web actual.</summary>
     public bool InscripcionWeb { get; init; }
 
+    /// <summary>Torneo de empresas: las empresas se inscriben en «inscribir-empresa» (antes Empr_Equipos.asp).</summary>
+    public bool Empresas { get; init; }
+
+    /// <summary>Página de inscripción de empresas del torneo.</summary>
+    public string EnlaceEmpresa => string.Create(CultureInfo.InvariantCulture, $"inscribir-empresa?torneo={Id}");
+
     /// <summary>Adónde lleva «Inscribirme».</summary>
     public string EnlaceInscripcion => InscripcionWeb ? string.Create(CultureInfo.InvariantCulture, $"inscribirse?torneo={Id}") : EnlaceWebActual;
 
@@ -85,6 +91,7 @@ public sealed record FichaTorneo(
             Mapa = MapaDe(t.Club, t.Ciudad),
             Notificaciones = NotificacionesDe(t.Notificaciones),
             InscripcionWeb = t.InscripcionWeb,
+            Empresas = t.Empresas,
         };
     }
 

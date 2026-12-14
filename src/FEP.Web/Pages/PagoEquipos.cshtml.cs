@@ -21,6 +21,9 @@ public sealed class PagoEquiposModel(ClienteCertificados api, ILogger<PagoEquipo
     public const string Preinscripcion = "preinscripcion";
     public const string Equipo = "equipo";
 
+    /// <summary>Inscripción de una empresa en un torneo de empresas.</summary>
+    public const string Empresa = "empresa";
+
     [BindProperty(SupportsGet = true, Name = "Ds_SignatureVersion")] public string? VersionFirma { get; set; }
     [BindProperty(SupportsGet = true, Name = "Ds_MerchantParameters")] public string? Parametros { get; set; }
     [BindProperty(SupportsGet = true, Name = "Ds_Signature")] public string? Firma { get; set; }
@@ -36,6 +39,9 @@ public sealed class PagoEquiposModel(ClienteCertificados api, ILogger<PagoEquipo
 
     /// <summary>Equipo del enlace (<c>?equipo=</c>).</summary>
     [BindProperty(SupportsGet = true, Name = "equipo")] public int? IdEquipo { get; set; }
+
+    /// <summary>Inscripción de empresa del enlace del resguardo (<c>?empresa=</c>).</summary>
+    [BindProperty(SupportsGet = true, Name = "empresa")] public int? IdEmpresa { get; set; }
 
     /// <summary>Lo que se va a pagar, listo para Redsys.</summary>
     public PagoEquiposWeb? Pago { get; private set; }
@@ -60,7 +66,7 @@ public sealed class PagoEquiposModel(ClienteCertificados api, ILogger<PagoEquipo
             return await ConfirmarAsync(ct);
         }
 
-        (Tipo, Id) = IdEquipo is > 0 ? (Equipo, IdEquipo) : IdPreinscripcion is > 0 ? (Preinscripcion, IdPreinscripcion) : (null, null);
+        (Tipo, Id) = IdEquipo is > 0 ? (Equipo, IdEquipo) : IdEmpresa is > 0 ? (Empresa, IdEmpresa) : IdPreinscripcion is > 0 ? (Preinscripcion, IdPreinscripcion) : (null, null);
         return Page();
     }
 
@@ -71,7 +77,7 @@ public sealed class PagoEquiposModel(ClienteCertificados api, ILogger<PagoEquipo
             return await ConfirmarAsync(ct);
         }
 
-        if (Tipo is not (Preinscripcion or Equipo) || Id is not > 0)
+        if (Tipo is not (Preinscripcion or Equipo or Empresa) || Id is not > 0)
         {
             Tipo = null;
             Id = null;
