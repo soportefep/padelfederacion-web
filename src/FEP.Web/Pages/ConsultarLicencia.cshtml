@@ -145,7 +145,11 @@ else
           {
             <form class="mlic-cambio" method="post" action="consultar-licencia?handler=Club" data-pre>@Html.AntiForgeryToken()@{ Acceso(); }
               <h3>Club de competición nacional</h3>
-              <p class="meq-nota">Ahora: <b>@(club.Nombre ?? "ninguno")</b>. Puedes cambiarlo mientras no hayas jugado este año con un equipo.</p>
+              <p class="meq-nota">Ahora: <b>@(club.Nombre ?? "ninguno")</b>.</p>
+              <ul class="meq-nota mlic-reglas">
+                @if (club.Nombre is not null) {<li>Solo puedes cambiar de club <b>una vez al año</b>.</li>}
+                <li>Cuando juegues o aportes puntos con un equipo en un campeonato de España, quedarás ligado/a a ese club hasta el 31 de diciembre.</li>
+              </ul>
               <div class="meq-campos" data-pre-abierto>
                 <div class="pre-combo" data-pre-buscador hidden>
                   <label for="lic-club"><span>Club nuevo</span></label>
@@ -160,7 +164,11 @@ else
                   </select>
                 </label>
               </div>
-              <button class="btn btn-sm btn-red" type="submit">Cambiar el club</button>
+              @if (club.Nombre is not null)
+              {
+                <label class="firma-check"><input type="checkbox" required><span>Entiendo que este año no podré volver a cambiarlo</span></label>
+              }
+              <button class="btn btn-sm btn-red" type="submit">@(club.Nombre is null ? "Elegir el club" : "Cambiar el club")</button>
             </form>
           }
           else
@@ -169,6 +177,7 @@ else
               <h3>Club de competición nacional</h3>
               <p class="meq-nota">@(club.Nombre ?? "No tienes ninguno")</p>
               <p class="meq-nota">@club.Motivo</p>
+              <p class="meq-nota">¿Crees que hay un error? <a href="https://www.padelfederacion.es/Contacto">Escríbenos</a>.</p>
             </div>
           }
         }

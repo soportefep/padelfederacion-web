@@ -123,6 +123,26 @@ public sealed partial class ConsultarLicenciaTests
     }
 
     [Fact]
+    public async Task El_cambio_de_club_avisa_de_que_es_uno_al_ano()
+    {
+        var html = await HtmlAsync(await EnviarAsync(Api()));
+        Assert.Contains("una vez al año", html, StringComparison.Ordinal);
+        Assert.Contains("este año no podré volver a cambiarlo", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("\"nombre\":null,\"sePuedeCambiar\":true,\"motivo\":null", "Elegir el club")]   // el primero no gasta el cambio
+    [InlineData("\"nombre\":\"CLUB DOS\",\"sePuedeCambiar\":false,\"motivo\":\"Ya cambiaste de club\"", "Ya cambiaste de club")]
+    public async Task Sin_club_o_sin_poder_cambiarlo_no_pide_aceptar_el_aviso(string club, string esperado)
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Ruta, Ficha.Replace(
+            "\"nombre\":\"CLUB DOS\",\"sePuedeCambiar\":true,\"motivo\":null", club, StringComparison.Ordinal));
+        var html = await HtmlAsync(await EnviarAsync(api));
+        Assert.Contains(esperado, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("no podré volver a cambiarlo", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Al_cambiar_la_clave_la_pagina_sigue_con_la_nueva()
     {
         var html = await HtmlAsync(await EnviarAsync(Api(), "Clave", ("ClaveNueva", "Nueva2026"), ("ClaveRepetida", "Nueva2026")));
