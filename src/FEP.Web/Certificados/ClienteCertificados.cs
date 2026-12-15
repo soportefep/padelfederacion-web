@@ -409,29 +409,11 @@ public sealed class ClienteCertificados(HttpClient http)
         return PedirAsync<LicenciaPedidaWeb>("api/v1/licencias/renovacion", form, ip, ct, "Ahora mismo no se puede renovar la licencia.");
     }
 
-    /// <summary>Formulario de la licencia de silla. Lanza si la API falla.</summary>
-    public async Task<FormularioSillaWeb> FormularioSillaAsync(CancellationToken ct) =>
-        await http.GetFromJsonAsync<FormularioSillaWeb>(new Uri("api/v1/licencias/silla/formulario", UriKind.Relative), Json, ct).ConfigureAwait(false)
-            ?? throw new HttpRequestException("Respuesta vacía.");
-
-    /// <summary>Pide la licencia de silla, o por qué no. Lanza si la API no responde.</summary>
-    public Task<(LicenciaPedidaWeb? Datos, FalloCertificado? Fallo)> PedirSillaAsync(LicenciaSillaWeb datos, string ip, CancellationToken ct) =>
-        PedirAsync<LicenciaPedidaWeb>("api/v1/licencias/silla", JsonContent.Create(datos, options: Json), ip, ct, "Ahora mismo no se puede pedir la licencia.");
-
     /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de una licencia, o por qué no vale.</summary>
     public Task<(PagoLicenciaWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoLicenciaAsync(
         string? versionFirma, string? parametros, string? firma, string ip, CancellationToken ct) =>
         PedirAsync<PagoLicenciaWeb>("api/v1/licencias/pagos/confirmacion", JsonContent.Create(new { versionFirma, parametros, firma }, options: Json), ip, ct,
             "Ahora mismo no se puede comprobar el pago.");
-
-    /// <summary>Países, comunidades y provincias (para los desplegables). Lanza si la API falla.</summary>
-    public async Task<(IReadOnlyList<TerritorioWeb> Paises, IReadOnlyList<TerritorioWeb> Comunidades, IReadOnlyList<TerritorioWeb> Provincias)> TerritoriosAsync(CancellationToken ct)
-    {
-        var paises = http.GetFromJsonAsync<List<TerritorioWeb>>(new Uri("api/v1/territorios/paises", UriKind.Relative), Json, ct);
-        var comunidades = http.GetFromJsonAsync<List<TerritorioWeb>>(new Uri("api/v1/territorios/comunidades", UriKind.Relative), Json, ct);
-        var provincias = http.GetFromJsonAsync<List<TerritorioWeb>>(new Uri("api/v1/territorios/provincias", UriKind.Relative), Json, ct);
-        return ((await paises.ConfigureAwait(false)) ?? [], (await comunidades.ConfigureAwait(false)) ?? [], (await provincias.ConfigureAwait(false)) ?? []);
-    }
 
     /// <summary>Con la clave de la preinscripción, los equipos de ese club en el torneo, o por qué no. Lanza si la API no responde.</summary>
     public Task<(EquiposClubWeb? Datos, FalloCertificado? Fallo)> EquiposClubAsync(int idTorneo, string? clave, string ip, CancellationToken ct) =>
@@ -611,26 +593,11 @@ public sealed record InscripcionEmpresaHechaWeb(
 /// <summary>Licencia de jugador renovable (<c>LicenciaRenovableDto</c>).</summary>
 public sealed record LicenciaRenovableWeb(
     int Licencia, string Nombre, int Anio, int? UltimoAnio, string? Federacion, string? Categoria, decimal? Precio, string Estado,
-    bool PagoConTarjeta, string? Cuenta);
+    bool PagoConTarjeta, string? Cuenta, string? Mensaje = null);
 
 /// <summary>Licencia pedida (<c>LicenciaPedidaDto</c>).</summary>
 public sealed record LicenciaPedidaWeb(
     string Tipo, int Licencia, int Anio, string Nombre, string Concepto, decimal Importe, string FormaPago, PagoRedsysWeb? Pago, bool Nueva = false);
 
-/// <summary>Formulario de la licencia de silla (<c>FormularioSillaDto</c>).</summary>
-public sealed record FormularioSillaWeb(int Anio, bool Disponible, IReadOnlyList<TarifaSillaWeb> Tarifas);
-
-/// <summary>Tarifa de silla (<c>TarifaSillaDto</c>).</summary>
-public sealed record TarifaSillaWeb(string Texto, int? AnoInicial, int? AnoFinal, decimal Precio);
-
-/// <summary>Licencia de silla (<c>LicenciaSillaDto</c>).</summary>
-public sealed record LicenciaSillaWeb(
-    string? Dni, string? Nombre, string? Apellido1, string? Apellido2, string? Genero, DateOnly? FechaNacimiento,
-    int? Nacionalidad, int? Comunidad, int? Provincia, string? Domicilio, string? Localidad, string? Cp, string? Telefono,
-    string? Email, int? Funcionalidad, bool Residente, bool AceptaCondiciones);
-
 /// <summary>Pago de la licencia tras volver de Redsys (<c>PagoLicenciaHechoDto</c>).</summary>
 public sealed record PagoLicenciaWeb(string Tipo, int Licencia, int Anio, string Concepto, decimal Importe, bool Pagado);
-
-/// <summary>País, comunidad o provincia (<c>PaisDto</c>, <c>ComunidadDto</c>, <c>ProvinciaDto</c>).</summary>
-public sealed record TerritorioWeb(int Id, string Nombre, int? IdComunidad = null);

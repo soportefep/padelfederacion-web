@@ -26,20 +26,20 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("La tramitamos", "En cuanto esté tramitada podrás descargarla."),
     ], Licencia: true);
 
-    /// <summary>Licencia de pádel en silla.</summary>
-    public static PanelFormulario Silla { get; } = new(
+    /// <summary>Altas y renovaciones que hace cada federación autonómica.</summary>
+    public static PanelFormulario Territorial { get; } = new(
     [
-        new("Tus datos", "Tal como están en tu DNI o NIE."),
-        PagoTarjeta,
-        new("La tramitamos", "En cuanto esté tramitada podrás descargarla."),
-    ]);
+        new("Busca tu federación", "La de la comunidad autónoma de tu licencia."),
+        new("Pídela en su web", "Ella hace las altas y las renovaciones."),
+        new("Consúltala aquí", "Cuando esté tramitada, la encontrarás en «Buscar mi licencia»."),
+    ], Licencia: true);
 
     /// <summary>Solicitud de la clave personal.</summary>
     public static PanelFormulario Clave { get; } = new(
     [
         new("Identifícate", "Con tu licencia, tu DNI y tu fecha de nacimiento."),
         new("Mira tu correo", "Mandamos la clave al email de tu licencia."),
-        new("Úsala", "Para firmar, descargar certificados y renovar la licencia."),
+        new("Úsala", "Para firmar autorizaciones y descargar certificados."),
     ]);
 
     /// <summary>Solicitud de certificados.</summary>

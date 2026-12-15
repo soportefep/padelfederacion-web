@@ -8,7 +8,6 @@
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
-    var volver = p?.Tipo == "silla" ? "licencia-silla" : "renovar-licencia";
 }
 @section Scripts {
 <meta name="robots" content="noindex">
@@ -51,7 +50,7 @@ else if (p is not null)
   <div class="cp-error" role="alert">
     <h2>El pago no se ha completado</h2>
     <p>El banco no ha autorizado el pago y la licencia sigue pendiente. No se te ha cobrado nada.</p>
-    <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="@volver">Volver a intentarlo</a></div>
+    <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="renovar-licencia">Volver a intentarlo</a></div>
   </div>
 }
 else if (Model.ApiCaida)

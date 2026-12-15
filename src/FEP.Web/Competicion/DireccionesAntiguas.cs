@@ -18,6 +18,7 @@ public static class DireccionesAntiguas
         ["Calendario_Menores_FFAA"] = "calendario-menores-ffaa",
         ["Calendario_Veteranos_FFAA"] = "calendario-veteranos-ffaa",
         ["Campeonatos"] = "campeonatos",
+        ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
     };
 
     /// <summary>

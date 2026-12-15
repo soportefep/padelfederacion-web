@@ -1,0 +1,27 @@
+@* Quién tramita las licencias: cada federación autonómica, con el enlace a su web; La Rioja, la FEP desde enero de 2027. *@
+@inject FEP.Web.Portada.ContenidoPortada Contenido
+@inject TimeProvider Reloj
+@{
+    var federaciones = (await Contenido.FederacionesAsync(Context.RequestAborted)).Where(f => f.Id != FEP.Web.Licencias.TramiteLicencias.FederacionRioja && !f.Nombre.Contains("Rioja", StringComparison.OrdinalIgnoreCase))
+        .Select(f => (f.Enlace, f.BanderaUrl, Nombre: FEP.Web.Competicion.Federaciones.Territorio(f.Id, f.Nombre)))
+        .OrderBy(f => f.Nombre, StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("es-ES"), true)).ToList();
+    var abierta = FEP.Web.Licencias.TramiteLicencias.RiojaAbierta(Reloj);
+}
+<section class="cp-sec feq-pag" aria-labelledby="h-fed-lic">
+  <h2 class="feq-que" id="h-fed-lic">Pídela en tu federación autonómica</h2>
+  <p class="cp-nota">Las altas y renovaciones de las licencias, también las de pádel en silla, las hace la federación de tu comunidad. Entra en su web:</p>
+  @if (!abierta)
+  {
+    <p class="meq-msg meq-msg--aviso"><b>La Rioja:</b> a partir del 1 de enero de 2027, las altas y renovaciones las hará la FEP.</p>
+  }
+  <ul class="fm-feds">
+    @foreach (var f in federaciones)
+    {
+      <li><a href="@f.Enlace" target="_blank" rel="noopener">@if (f.BanderaUrl is not null) {<img src="@f.BanderaUrl" alt="" width="30" height="20" loading="lazy">}<b>@f.Nombre</b><span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+    }
+  </ul>
+  @if (federaciones.Count == 0)
+  {
+    <p class="cp-nota"><a href="https://www.padelfederacion.es/Federaciones">Ver las federaciones autonómicas</a></p>
+  }
+</section>

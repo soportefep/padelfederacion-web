@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FEP.Web.Tests;
 
-/// <summary>Renovación de la licencia de jugador, licencia de silla y vuelta del pago (renovar-licencia, licencia-silla, licencia-pago).</summary>
+/// <summary>Renovación de la licencia de jugador y vuelta del pago (renovar-licencia, licencia-pago).</summary>
 public sealed partial class LicenciasPagoTests
 {
     private const string Renovable = """
@@ -16,7 +18,16 @@ public sealed partial class LicenciasPagoTests
          "formaPago":"P","pago":{"url":"https://sis-t.redsys.es:25443/sis/realizarPago","versionFirma":"HMAC_SHA256_V1","parametros":"eyJ9","firma":"abc"}}
         """;
 
-    private static async Task<(HttpClient Cliente, string Token)> AbrirAsync(FabricaWeb web, string ruta)
+    /// <summary>En enero de 2027, cuando la FEP ya tramita las licencias de La Rioja.</summary>
+    private sealed class Enero : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2027, 1, 14, 10, 0, 0, TimeSpan.Zero);
+    }
+
+    private static WebApplicationFactory<Program> EnEnero(FabricaWeb web) =>
+        web.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton<TimeProvider>(new Enero())));
+
+    private static async Task<(HttpClient Cliente, string Token)> AbrirAsync(WebApplicationFactory<Program> web, string ruta)
     {
         var cliente = web.CreateClient();
         var html = await (await cliente.GetAsync(new Uri(ruta, UriKind.Relative))).Content.ReadAsStringAsync();
@@ -30,7 +41,7 @@ public sealed partial class LicenciasPagoTests
             .Responde(HttpMethod.Post, "/api/v1/licencias/renovacion/consulta", Renovable)
             .Responde(HttpMethod.Post, "/api/v1/licencias/renovacion", Pedida, HttpStatusCode.Created);
         using var web = new FabricaWeb(api);
-        var (cliente, token) = await AbrirAsync(web, "/renovar-licencia");
+        var (cliente, token) = await AbrirAsync(EnEnero(web), "/renovar-licencia");
 
         using var paso1 = new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["Licencia"] = "12345", ["Clave"] = "buena" });
         var html = await (await cliente.PostAsync(new Uri("/renovar-licencia", UriKind.Relative), paso1)).Content.ReadAsStringAsync();
@@ -55,7 +66,7 @@ public sealed partial class LicenciasPagoTests
         var api = new ApiFalsa().Responde(HttpMethod.Post, "/api/v1/licencias/renovacion/consulta",
             """{"status":401,"detail":"El número de licencia o la clave personal no son correctos."}""", HttpStatusCode.Unauthorized);
         using var web = new FabricaWeb(api);
-        var (cliente, token) = await AbrirAsync(web, "/renovar-licencia");
+        var (cliente, token) = await AbrirAsync(EnEnero(web), "/renovar-licencia");
 
         using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["Licencia"] = "1", ["Clave"] = "mala" });
         var html = WebUtility.HtmlDecode(await (await cliente.PostAsync(new Uri("/renovar-licencia", UriKind.Relative), form)).Content.ReadAsStringAsync());
@@ -64,19 +75,27 @@ public sealed partial class LicenciasPagoTests
     }
 
     [Fact]
-    public async Task El_formulario_de_silla_trae_las_tarifas_y_las_provincias()
+    public async Task La_direccion_de_la_licencia_de_silla_lleva_a_las_federaciones()
     {
-        var api = new ApiFalsa()
-            .Responde("/api/v1/licencias/silla/formulario", """{"anio":2026,"disponible":true,"tarifas":[{"texto":"SILLA","anoInicial":1900,"anoFinal":2100,"precio":30}]}""")
-            .Responde("/api/v1/territorios/paises", """[{"id":71,"nombre":"España"},{"id":4,"nombre":"Alemania"}]""")
-            .Responde("/api/v1/territorios/comunidades", """[{"id":13,"nombre":"Madrid"}]""")
-            .Responde("/api/v1/territorios/provincias", """[{"id":28,"nombre":"Madrid","idComunidad":13}]""");
-        using var web = new FabricaWeb(api);
-        var html = WebUtility.HtmlDecode(await (await web.CreateClient().GetAsync(new Uri("/licencia-silla", UriKind.Relative))).Content.ReadAsStringAsync());
+        using var web = new FabricaWeb(ApiFalsa.ConDatos());
+        using var r = await EnEnero(web).CreateClient(new() { AllowAutoRedirect = false }).GetAsync(new Uri("/licencia-silla", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.MovedPermanently, r.StatusCode);
+        Assert.Equal("/renovar-licencia", r.Headers.Location!.OriginalString);
+    }
 
-        Assert.Contains("SILLA: 30 €", html, StringComparison.Ordinal);
-        Assert.Contains("data-comunidad=\"13\"", html, StringComparison.Ordinal);
-        Assert.Contains("<option value=\"71\" selected=\"selected\">España</option>", html, StringComparison.Ordinal);
+    [Theory]
+    [InlineData("/renovar-licencia")]
+    [InlineData("/licencia-silla")]
+    public async Task Antes_de_enero_manda_a_la_federacion_autonomica_sin_formulario(string ruta)
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos());
+        var html = WebUtility.HtmlDecode(await (await web.CreateClient().GetAsync(new Uri(ruta, UriKind.Relative))).Content.ReadAsStringAsync());
+
+        Assert.Contains("Pídela en tu federación autonómica", html, StringComparison.Ordinal);
+        Assert.Contains("a partir del 1 de enero de 2027", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://www.fap.es\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Clave\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Dni\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
