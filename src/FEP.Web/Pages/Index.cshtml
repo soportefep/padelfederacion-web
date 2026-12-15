@@ -5,7 +5,6 @@
     ViewData["Descripcion"] = "Federación Española de Pádel: selección, competiciones, calendario, rankings, licencias y formación.";
 }
 @section Scripts {
-<script src="assets/js/calendario.js" asp-append-version="true" defer></script>
 @if (Model.NoticiasJson is null)
 {
 @* Sin respuesta de la API: noticias de respaldo (las escritas a mano). *@
@@ -23,8 +22,8 @@
 }
 @if (Model.CalendarioJson is not null)
 {
-@* Calendario FEP de la API (calendario + torneos con la inscripción abierta). main.js lo usa en lugar de FEP_CALENDARIO;
-   calendario.js se sigue cargando por FEP_CALENDARIO_OFICIAL_HASTA y como respaldo. *@
+@* Calendario FEP de la API (calendario + torneos con la inscripción abierta). Solo salen las
+   pruebas visibles en la gestión. *@
 <script>window.FEP_CALENDARIO_API = @Html.Raw(Model.CalendarioJson);</script>
 }
 @if (Model.MenuJson is not null)
@@ -400,7 +399,7 @@ else
 <!-- Banda blanca: calendario FEP (donde antes estaba la Agenda FEP) -->
 <div class="band b-white">
 <div class="wrap on-light">
-  <!-- Calendario FEP (requisito 8): calendario visual por meses. Se genera en main.js desde assets/js/calendario.js -->
+  <!-- Calendario FEP (requisito 8): calendario visual por meses. Se genera en main.js con el calendario de la BD (FEP_CALENDARIO_API) -->
   <section class="panel pad" aria-labelledby="h-tor">
     <div class="sh cal-top">
       <h2 class="tt" id="h-tor"><span>Calendario</span><b>FEP</b></h2>

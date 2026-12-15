@@ -63,11 +63,9 @@ public sealed class CompeticionPaginasTests
 
         Assert.Contains("Temporada 2027", html, StringComparison.Ordinal);
         Assert.Contains("Absoluta y Veteranos de prueba", html, StringComparison.Ordinal);
-        // 2027 es futuro y su prueba no tiene sede adjudicada: calendario tentativo, sin cuenta atrás.
-        Assert.Contains("<title>Calendario tentativo 2027 · FEP</title>", html, StringComparison.Ordinal);
-        Assert.Contains("<b>Calendario tentativo 2027</b>", html, StringComparison.Ordinal);
-        Assert.Contains("is-tentativa\">Tentativa</span>", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Faltan ", html, StringComparison.Ordinal);
+        // Si la gestión la ha hecho visible, es calendario oficial aunque la sede esté sin adjudicar.
+        Assert.Contains("<title>Calendario FEP 2027 · FEP</title>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("tentativ", html, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -1249,18 +1247,6 @@ public sealed class CompeticionPaginasTests
         Assert.Equal("cartel-junior-e-infantil.jpg", carteles[2]); // …pero con el cartel oficial de la cita (misma sede)
         Assert.Equal(30, parejas[3]);         // el de otras fechas no cuenta
         Assert.False(carteles.ContainsKey(1));
-    }
-
-    [Fact]
-    public void Una_temporada_futura_es_tentativa_mientras_la_mayoria_de_sedes_esten_sin_adjudicar()
-    {
-        var hoy = new DateOnly(2026, 12, 3);
-        PruebaCalendarioDto P(int id, string? sede) => new(id, new(2027, 3, id), new(2027, 3, id), "Prueba", sede, null, ["absoluto"]);
-
-        Assert.True(CalendarioPagina.EsTentativo(new(0, 2027, [P(1, "En Licitación"), P(2, "Por Designar"), P(3, "Club X")]), hoy));
-        Assert.False(CalendarioPagina.EsTentativo(new(0, 2027, [P(1, "En Licitación"), P(2, "Club Y"), P(3, "Club X")]), hoy));
-        // La temporada en curso nunca es tentativa, aunque tenga pruebas sin sede.
-        Assert.False(CalendarioPagina.EsTentativo(new(0, 2026, [P(1, "En Licitación")]), hoy));
     }
 
     [Fact]

@@ -24,8 +24,8 @@ public sealed class CompeticionPortadaTests
         // Varios grupos: sale con el primero. Sin grupo (Sub 23): no se pinta.
         Assert.Contains("Absoluta y Veteranos de prueba\",\"cat\":\"abs\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Prueba Sub 23", html, StringComparison.Ordinal);
-        // calendario.js se sigue cargando (FEP_CALENDARIO_OFICIAL_HASTA y respaldo).
-        Assert.Contains("assets/js/calendario.js", html, StringComparison.Ordinal);
+        // Sin lista a mano de respaldo.
+        Assert.DoesNotContain("assets/js/calendario.js", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -42,12 +42,13 @@ public sealed class CompeticionPortadaTests
     }
 
     [Fact]
-    public async Task Sin_API_el_calendario_y_las_inscripciones_son_los_de_la_maqueta()
+    public async Task Sin_API_el_calendario_queda_vacio_y_las_inscripciones_son_las_de_la_maqueta()
     {
         using var web = new FabricaWeb(new ApiFalsa { Caida = true });
         var html = await PortadaAsync(web);
 
         Assert.DoesNotContain("window.FEP_CALENDARIO_API", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("calendario.js", html, StringComparison.Ordinal);
         Assert.Contains("<small>11–13 dic · Arroyomolinos (Madrid)", html, StringComparison.Ordinal);
     }
 

@@ -899,7 +899,7 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 .cal-chips button .n{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--g100);color:var(--ink);font-size:11px;font-weight:700}
 .cal-chips button[aria-pressed="true"] .n{background:rgba(255,255,255,.2);color:#fff}
 
-/* Calendario FEP: sin cuenta atrás (calendario tentativo) */
+/* Calendario FEP: sin cuenta atrás */
 .cal-card{min-height:150px}
 
 /* ===== Formación · "Tú decides dónde empezar" (requisito 13) ===== */
@@ -1216,18 +1216,6 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 .ag .evc-cd i{background:#fff;color:var(--ink)}
 .ag .evc-cd small{color:var(--g600);opacity:1}
 
-
-/* ===== Calendario FEP: años todavía sin calendario oficial («tentativo», calendario.js: FEP_CALENDARIO_OFICIAL_HASTA) ===== */
-.cal-tent-note{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:-8px 0 16px;padding:10px 14px 10px 40px;position:relative;
-  border-radius:12px;background:#fff7e0;border:1px solid #f3d98a;font-size:13.5px;color:#5c4a12}
-.cal-tent-note:before{content:"!";position:absolute;left:12px;top:50%;translate:0 -50%;width:18px;height:18px;border-radius:50%;
-  display:grid;place-items:center;background:var(--gold);color:var(--ink);font-size:12px;font-weight:800}
-.cal-tent-note b{font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-size:12.5px;color:#3d3008}
-.cal-month.tent{background:repeating-linear-gradient(135deg,var(--g100) 0 12px,#ececec 12px 24px);outline:2px dashed #d9b84f;outline-offset:-2px}
-.cal-tent-b{align-self:flex-start;margin-top:-4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;
-  padding:3px 9px;border-radius:999px;background:var(--gold);color:var(--ink)}
-.cal-card .tent{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:3px 8px;border-radius:999px;
-  background:rgba(0,0,0,.4);border:1px dashed rgba(255,255,255,.6);backdrop-filter:blur(4px)}
 
 /* Buscadores (buscar-licencia y buscar-ranking): formulario, avisos y tabla de resultados sobre fondo blanco */
 .bus{padding-top:56px;padding-bottom:72px}

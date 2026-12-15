@@ -131,9 +131,6 @@ a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .cp-pc-cuando.is-proxima{background:var(--gold);color:var(--ink)}
 .cp-pc-cuando.is-en-juego{background:var(--red)}
 .cp-pc-cuando.is-cancelado{background:#6b6f76;color:#fff}
-.cp-pc-cuando.is-tentativa{background:rgba(255,255,255,.94);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.06) 6px 12px)}
-.cp-tentativo{margin:6px 0 4px;border-style:dashed}
-.cp-tentativo .cp-t-cta{padding-top:0}
 .cp-pc-cuando.is-en-juego:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:cpLive 1.4s infinite}
 .cp-pc-in{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px 16px;flex:1}
 .cp-pc h3{font-size:16.5px;font-weight:700;line-height:1.28}

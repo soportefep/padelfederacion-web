@@ -45,7 +45,7 @@ public sealed class ContenidoPortada(ClienteFepApi api, IMemoryCache cache, ILog
 
     /// <summary>
     /// Calendario FEP (año actual y siguiente, en hora de Madrid) e inscripciones abiertas, o <c>null</c> si la API no
-    /// responde (la portada usa entonces <c>calendario.js</c> y el bloque de inscripciones escrito a mano). Cuatro
+    /// responde (la portada avisa entonces de que el calendario no está disponible y usa el bloque de inscripciones escrito a mano). Cuatro
     /// llamadas en paralelo: el calendario y los torneos con la inscripción abierta de cada año.
     /// </summary>
     public Task<CompeticionPortada?> CompeticionAsync(CancellationToken ct) =>

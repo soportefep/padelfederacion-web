@@ -5,7 +5,7 @@ using FEP.Web.Api;
 
 namespace FEP.Web.Portada;
 
-/// <summary>Prueba con la forma que espera <c>assets/js/main.js</c> (la de <c>window.FEP_CALENDARIO</c> en <c>calendario.js</c>).</summary>
+/// <summary>Prueba con la forma que espera <c>assets/js/main.js</c> (<c>window.FEP_CALENDARIO_API</c>).</summary>
 /// <param name="Cat">abs, men, vet o sil.</param>
 /// <param name="Inicio">AAAA-MM-DD.</param>
 /// <param name="Fin">AAAA-MM-DD (el inicio si no se sabe).</param>

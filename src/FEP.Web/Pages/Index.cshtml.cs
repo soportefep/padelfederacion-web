@@ -16,7 +16,7 @@ public sealed class IndexModel(ContenidoPortada contenido) : PageModel
     /// <summary>Federaciones del selector «Tu federación».</summary>
     public IReadOnlyList<FederacionWeb> Federaciones { get; private set; } = [];
 
-    /// <summary>Calendario FEP de la API en JSON para <c>window.FEP_CALENDARIO_API</c>; <c>null</c> = usar <c>calendario.js</c>.</summary>
+    /// <summary>Calendario FEP de la API en JSON para <c>window.FEP_CALENDARIO_API</c>; <c>null</c> = la API no responde (la página lo avisa).</summary>
     public string? CalendarioJson { get; private set; }
 
     /// <summary>Campeonatos con la inscripción abierta; <c>null</c> = pintar el bloque escrito a mano.</summary>
