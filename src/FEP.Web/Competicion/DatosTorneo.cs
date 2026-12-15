@@ -98,7 +98,7 @@ public sealed record Juego(int Valor, bool Gana);
 
 /// <summary>Partido listo para pintar (en el cuadro, en los horarios y en los resultados).</summary>
 /// <param name="Ganador">1, 2 o <c>null</c>.</param>
-/// <param name="Hora">«10:30».</param>
+/// <param name="Hora">«10:30»; <c>null</c> si está por publicar.</param>
 /// <param name="Dia">Clave del día (AAAA-MM-DD), para agrupar los horarios.</param>
 public sealed record PartidoFila(
     string Clave, string Cuadro, string Ronda, int Avance, ParejaPartido? Pareja1, ParejaPartido? Pareja2, int? Ganador,
@@ -503,7 +503,7 @@ public sealed record DatosTorneo(
                         .Select(g => new RondaCuadro(g.First().Nombre, g.Count() == 1 ? g.First().Partidos
                             : [.. g.SelectMany(r => r.Partidos).Select((p, i) => p with { Posicion = i + 1 })]) { Avance = g.First().Avance })];
                 }
-                else
+                else if (!EsTriangulo(fase, rondas))
                 {
                     rondas = PorRondas(rondas);
                 }
@@ -552,6 +552,14 @@ public sealed record DatosTorneo(
                     .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas))],
         };
     }
+
+    /// <summary>
+    /// Descenso a tres equipos (la misma regla de FEP.Api): todos contra todos en las casillas de un cuadro. Se juegan en
+    /// cualquier orden, así que ninguno espera a otro para poner su alineación.
+    /// </summary>
+    internal static bool EsTriangulo(string fase, IReadOnlyList<RondaCuadro> rondas) =>
+        fase.StartsWith("DESC", StringComparison.OrdinalIgnoreCase) && rondas.Any(r => r.Avance >= 3)
+        && rondas.SelectMany(r => r.Partidos).Where(p => p.Pareja1?.Id is not null || p.Pareja2?.Id is not null).All(p => p.Posicion == 1);
 
     /// <summary>
     /// Eliminatorias, de la primera ronda a la final, con las reglas de FEP.Api: la alineación se abre en cuanto el equipo está en
@@ -608,7 +616,8 @@ public sealed record DatosTorneo(
 
         return new PartidoFila(
             clave, cuadro, ronda, avance, p1, p2, ganador, resultado,
-            horario, horario?.ToString("HH:mm", CultureInfo.InvariantCulture), horario?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            // Por equipos, a las 00:00 es que solo tiene puesto el día.
+            horario, equipos && horario?.TimeOfDay == TimeSpan.Zero ? null : horario?.ToString("HH:mm", CultureInfo.InvariantCulture), horario?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             string.IsNullOrWhiteSpace(p.Pista) ? null : Formato.Texto(p.Pista),
             Uri.TryCreate(p.StreamingUrl, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" ? u.ToString() : null,
             string.IsNullOrWhiteSpace(p.Incidencia) ? null : Formato.Texto(p.Incidencia))

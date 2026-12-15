@@ -161,6 +161,18 @@ public sealed partial class AlineacionesTests
     }
 
     [Fact]
+    public void En_el_descenso_a_tres_ningun_partido_espera_a_otro()
+    {
+        Competicion.ParejaPartido uno = new(["Club Uno"], null) { Id = 1 }, dos = new(["Club Dos"], null) { Id = 2 }, tres = new(["Club Tres"], null) { Id = 3 };
+        static Competicion.RondaCuadro R(int avance, params (Competicion.ParejaPartido, Competicion.ParejaPartido)[] ps) => new("R",
+            [.. ps.Select((x, i) => new Competicion.PartidoFila("abs-m", "Masculino", "R", avance, x.Item1, x.Item2, null, null, null, null, null, null, null, null) { Posicion = i + 1 })]) { Avance = avance };
+
+        Assert.True(Competicion.DatosTorneo.EsTriangulo("Descenso", [R(3, (uno, dos)), R(2, (dos, tres)), R(1, (tres, uno))]));
+        Assert.False(Competicion.DatosTorneo.EsTriangulo("Final", [R(3, (uno, dos)), R(2, (dos, tres)), R(1, (tres, uno))]));
+        Assert.False(Competicion.DatosTorneo.EsTriangulo("Descenso", [R(2, (uno, dos), (tres, dos)), R(1, (tres, uno))]));   // a cuatro: cuadro normal
+    }
+
+    [Fact]
     public void La_ronda_siguiente_no_enlaza_hasta_que_el_equipo_juega_la_anterior()
     {
         Competicion.ParejaPartido uno = new(["Club Uno"], null) { Id = 1 }, dos = new(["Club Dos"], null) { Id = 2 }, tres = new(["Club Tres"], null) { Id = 3 };
