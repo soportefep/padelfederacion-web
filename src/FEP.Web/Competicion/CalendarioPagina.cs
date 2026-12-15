@@ -1,3 +1,4 @@
+using System.Globalization;
 using FEP.Web.Api;
 
 namespace FEP.Web.Competicion;
@@ -51,14 +52,27 @@ public sealed record CalendarioPagina(
     public int Total => Meses.Sum(m => m.Pruebas.Count) + PorConfirmar.Count;
 
     /// <summary>
-    /// Los PDF que tocan a esta temporada: la API da siempre los actuales (el calendario oficial del año en curso y la
-    /// licitación del siguiente). En la temporada actual, todos; en las futuras, solo la licitación y sus bases; en las
-    /// pasadas, ninguno (el PDF oficial sería el de otro año).
+    /// Los PDF que tocan a esta temporada: el calendario, en la del año que lleva en el nombre (la gestión solo guarda uno);
+    /// la licitación y sus bases, en la actual y en las futuras.
     /// </summary>
     public DocumentosCalendarioDto? DocumentosDeLaTemporada { get; init; }
 
     /// <summary>Calendarios de varias federaciones: cuántas pruebas tiene cada una (las que tienen alguna), por territorio.</summary>
     public IReadOnlyList<(string Fed, string Territorio, int Pruebas)> PorFederacion { get; init; } = [];
+
+    /// <summary>
+    /// La temporada ha terminado: todas sus pruebas con fecha se han jugado. Las de todo el año (sin fecha todavía) no
+    /// cuentan. Un calendario vacío no está terminado.
+    /// </summary>
+    internal static bool Terminada(IReadOnlyList<PruebaCalendarioDto> pruebas, DateOnly hoy) =>
+        pruebas.Count > 0 && pruebas.All(p =>
+            (p.FechaFin ?? p.FechaInicio) < hoy || p.FechaFin is { } fin && fin.DayNumber - p.FechaInicio.DayNumber >= DiasPorConfirmar);
+
+    /// <summary>Año del PDF del calendario: el que lleva en el nombre («Calendario 2027.pdf»); sin él, el actual.</summary>
+    internal static int AnioDelPdf(string? url, int actual) =>
+        System.Text.RegularExpressions.Regex.Match(Uri.UnescapeDataString(url?.Split('/')[^1] ?? ""), @"(?<!\d)20\d\d(?!\d)") is { Success: true } m
+            ? int.Parse(m.Value, CultureInfo.InvariantCulture)
+            : actual;
 
     /// <summary>Una prueba que dura casi todo el año (1 ene – 31 dic) es una prueba sin fecha todavía («En licitación»).</summary>
     internal const int DiasPorConfirmar = 300;
@@ -141,9 +155,9 @@ public sealed record CalendarioPagina(
             Formato.OrdenCategorias.ToDictionary(c => c, c => todas.Count(f => f.Cat == c)))
         {
             DocumentosDeLaTemporada = territorial || cal.Documentos is not { } d ? null
-                : cal.Anio > hoy.Year ? d with { CalendarioUrl = null, Actualizado = null }
-                : cal.Anio == hoy.Year ? d
-                : null,
+                : cal.Anio < hoy.Year ? null
+                : AnioDelPdf(d.CalendarioUrl, hoy.Year) == cal.Anio ? d
+                : d with { CalendarioUrl = null, Actualizado = null },
             PorFederacion = federacionDe is null ? []
                 : [.. todas.Where(f => f.Fed is not null).GroupBy(f => (f.Fed!, f.Federacion!))
                     .Select(g => (g.Key.Item1, g.Key.Item2, g.Count()))

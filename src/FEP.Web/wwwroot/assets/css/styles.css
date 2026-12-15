@@ -900,7 +900,7 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 .cal-chips button[aria-pressed="true"] .n{background:rgba(255,255,255,.2);color:#fff}
 
 /* Calendario FEP: sin cuenta atrás */
-.cal-card{min-height:150px}
+.cal-card{flex:none;min-height:150px}   /* flex:none = no encoge: los nombres largos se ven enteros */
 
 /* ===== Formación · "Tú decides dónde empezar" (requisito 13) ===== */
 .fd-start{margin-top:40px}
@@ -1263,7 +1263,6 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
    Los meses con más pruebas se desplazan por dentro, con el nombre del mes fijo arriba. */
 .cal-month{max-height:560px;overflow-y:auto;scrollbar-width:thin}
 .cal-month h3{position:sticky;top:-14px;z-index:2;margin:-14px -14px 0;padding:14px 14px 8px;background:var(--g100)}
-.cal-month.tent h3{background:#ececec}
 @media (max-width:640px){.cal-month{max-height:520px}}
 
 /* Barra de inscripciones: sin ninguna abierta, desaparece del todo (también cuando está fija bajo el menú) */

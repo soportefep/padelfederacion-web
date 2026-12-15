@@ -69,7 +69,7 @@ else
         <ul class="cp-docs">
         @if (d.CalendarioUrl is { } cu)
         {
-          <li><a href="@cu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Calendario oficial</b>@if (d.Actualizado is { } act) {<small>Actualizado el @act.ToString("d 'de' MMMM 'de' yyyy", Formato.Es)</small>}</span></a></li>
+          <li><a href="@cu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Calendario @p.Anio</b>@if (d.Actualizado is { } act) {<small>Actualizado el @act.ToString("d 'de' MMMM 'de' yyyy", Formato.Es)</small>}</span></a></li>
         }
         @if (d.LicitacionUrl is { } lu)
         {

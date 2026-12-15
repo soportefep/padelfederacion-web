@@ -51,15 +51,16 @@ public sealed class ContenidoPortada(ClienteFepApi api, IMemoryCache cache, ILog
     public Task<CompeticionPortada?> CompeticionAsync(CancellationToken ct) =>
         DesdeCacheAsync("competicion", async c =>
         {
-            var anio = TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), Madrid).Year;
+            var hoy = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), Madrid).DateTime);
+            var anio = hoy.Year;
             int[] anios = [anio, anio + 1];
             var calendarios = Task.WhenAll(anios.Select(a => api.CalendarioAsync(0, a, c)));
             var torneos = Task.WhenAll(anios.Select(a => api.TorneosConInscripcionAbiertaAsync(0, a, c)));
             await Task.WhenAll(calendarios, torneos).ConfigureAwait(false);
             return CompeticionPortada.Construir(
-                (await calendarios.ConfigureAwait(false)).SelectMany(k => k.Pruebas),
+                CompeticionPortada.PruebasVigentes([.. (await calendarios.ConfigureAwait(false)).Select(k => k.Pruebas)], hoy),
                 (await torneos.ConfigureAwait(false)).SelectMany(t => t.Items),
-                Madrid);
+                Madrid, hoy);
         }, ct);
 
     /// <summary>

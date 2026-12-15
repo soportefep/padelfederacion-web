@@ -27,6 +27,13 @@ public sealed class CalendarioModel(ContenidoCompeticion contenido) : PageModel
         var anios = await contenido.AniosAsync(ct) ?? [];
         var pedido = Anio ?? Ano;
         AnioMostrado = CalendarioPagina.ElegirAnio(pedido, anios, ahora.Year);
+        // Sin año pedido y con la temporada actual ya jugada, la siguiente (si la gestión la ha hecho visible).
+        if (pedido is null && AnioMostrado == ahora.Year && anios.Contains(ahora.Year + 1)
+            && await contenido.CalendarioAsync(ahora.Year, ct) is { } actual
+            && CalendarioPagina.Terminada(actual.Pruebas, DateOnly.FromDateTime(ahora.DateTime)))
+        {
+            AnioMostrado = ahora.Year + 1;
+        }
 
         // Calendario y torneos de la temporada a la vez: de los torneos salen el cartel y el plazo de inscripción.
         var calendario = contenido.CalendarioAsync(AnioMostrado, ct);

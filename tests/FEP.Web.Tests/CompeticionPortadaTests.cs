@@ -64,4 +64,27 @@ public sealed class CompeticionPortadaTests
     [InlineData("2026-12-11", null, "11 dic")]
     public void Las_fechas_se_escriben_como_en_la_maqueta(string inicio, string? fin, string esperado) =>
         Assert.Equal(esperado, CompeticionPortada.Fechas(DateOnly.Parse(inicio), fin is null ? null : DateOnly.Parse(fin)));
+
+    [Fact]
+    public void Con_la_temporada_jugada_y_la_siguiente_publicada_solo_sale_la_siguiente()
+    {
+        static FEP.Web.Api.PruebaCalendarioDto P(int id, string ini, string fin) =>
+            new(id, DateOnly.Parse(ini), DateOnly.Parse(fin), "Prueba", null, null, ["absoluto"]);
+        FEP.Web.Api.PruebaCalendarioDto[] t2026 = [P(1, "2026-01-01", "2026-12-31"), P(2, "2026-12-11", "2026-12-13")];
+        FEP.Web.Api.PruebaCalendarioDto[] t2027 = [P(3, "2027-01-15", "2027-01-17")];
+        int[] Ids(string hoy, FEP.Web.Api.PruebaCalendarioDto[] siguiente) =>
+            [.. CompeticionPortada.PruebasVigentes([t2026, siguiente], DateOnly.Parse(hoy)).Select(p => p.Id)];
+
+        Assert.Equal([3], Ids("2026-12-14", t2027));        // la de todo el año sin fecha no cuenta
+        Assert.Equal([1, 2, 3], Ids("2026-12-13", t2027));  // último día de la última prueba
+        Assert.Equal([1, 2], Ids("2026-12-14", []));        // sin 2027 publicado, se queda 2026
+    }
+
+    [Theory]
+    [InlineData("https://x.es/refs/docs/Calendario%20Tentativo%202027.pdf", 2027)]
+    [InlineData("https://x.es/refs/docs/CALENDARIO%20NACIONAL%202026%20A%2013.10.26.pdf", 2026)]
+    [InlineData("https://x.es/2025/calendario.pdf", 2026)]
+    [InlineData(null, 2026)]
+    public void El_pdf_del_calendario_es_del_anio_de_su_nombre(string? url, int esperado) =>
+        Assert.Equal(esperado, FEP.Web.Competicion.CalendarioPagina.AnioDelPdf(url, 2026));
 }
