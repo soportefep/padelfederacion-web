@@ -17,7 +17,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 <script src="assets/js/solicitar-certificado.js" asp-append-version="true" defer></script>
 }
 
@@ -34,7 +36,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Certificados with { Actual = c is not null ? 2 : d is { Disponible: true } ? 1 : null })
+<div class="fm-carta">
 @if (d is null)
 {
   <div class="cp-error" role="alert">
@@ -95,10 +99,10 @@ else
     <form class="meq-form" method="post" action="solicitar-certificado" data-certificado>@Html.AntiForgeryToken()
       <fieldset class="meq-bloque">
         <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">1</span>Certificado que necesitas</legend>
-        <div class="firma-radios firma-radios--col">
+        <div class="fm-tipos">
           @foreach (var t in d.Tipos)
           {
-            <label><input type="radio" name="TipoCertificado" value="@t.Clave" checked="@(tipo == t.Clave)" required> <span>@t.Texto</span></label>
+            <label class="fm-tipo"><input type="radio" name="TipoCertificado" value="@t.Clave" checked="@(tipo == t.Clave)" required>@FEP.Web.Formularios.IconoFormulario.DeCertificado(t.Clave)<b>@t.Texto</b></label>
           }
         </div>
         <div class="meq-campos meq-campos--2">
@@ -119,10 +123,10 @@ else
 
       <fieldset class="meq-bloque">
         <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">2</span>Quién lo pide</legend>
-        <div class="firma-radios">
+        <div class="fm-tipos">
           @foreach (var s in d.Solicitantes)
           {
-            <label><input type="radio" name="TipoSolicitante" value="@s.Clave" checked="@(quien == s.Clave)" required> <span>@s.Texto</span></label>
+            <label class="fm-tipo"><input type="radio" name="TipoSolicitante" value="@s.Clave" checked="@(quien == s.Clave)" required>@FEP.Web.Formularios.IconoFormulario.DeCertificado(s.Clave)<b>@s.Texto</b></label>
           }
         </div>
         <div class="meq-campos meq-campos--2">
@@ -175,6 +179,7 @@ else
     </form>
   </section>
 }
+</div>
 </div>
 </div>
 </main>

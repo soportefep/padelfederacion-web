@@ -15,7 +15,9 @@
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 <script src="assets/js/licencias.js" asp-append-version="true" defer></script>
 }
 
@@ -32,7 +34,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Renovar with { Actual = p is not null ? 3 : d is null ? 1 : d.Estado is "renovada" or "federacion" or "sin-tarifa" ? null : 2 })
+<div class="fm-carta">
 @if (p is not null)
 {
   <section class="cp-sec feq-pag" aria-labelledby="h-ren-ok">
@@ -96,13 +100,15 @@ else if (d is not null)
           <input type="hidden" name="Clave" value="@Model.Clave">
           <fieldset class="meq-bloque">
             <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">€</span>Licencia @d.Anio.ToString(inv): @(d.Categoria) · @Euros(d.Precio ?? 0)</legend>
-            <div class="emp-modalidades">
+            <div class="fm-tipos">
               @if (d.PagoConTarjeta)
               {
-                <label class="emp-modalidad"><input type="radio" name="FormaPago" value="P" required checked="@(Model.FormaPago != "T")" data-lic-pago>
+                <label class="fm-tipo"><input type="radio" name="FormaPago" value="P" required checked="@(Model.FormaPago != "T")" data-lic-pago>
+                  @FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")
                   <span><b>Con tarjeta</b><small>En la pasarela segura de pago (Redsys).</small></span></label>
               }
-              <label class="emp-modalidad"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T" || !d.PagoConTarjeta)" data-lic-pago>
+              <label class="fm-tipo"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T" || !d.PagoConTarjeta)" data-lic-pago>
+                @FEP.Web.Formularios.IconoFormulario.Svg("banco")
                 <span><b>Por transferencia</b><small>@(d.Cuenta is { } cuenta ? $"A la cuenta de la FEP {cuenta}. " : "")Adjunta el justificante (PDF, JPG o PNG, 5 MB como mucho).</small></span></label>
             </div>
             <label class="feq-campo" data-lic-justificante><span>Justificante de la transferencia</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
@@ -127,11 +133,15 @@ else
         <label><span>Clave personal</span><input name="Clave" type="password" maxlength="100" required autocomplete="current-password"></label>
       </div>
       <p class="meq-nota">¿No tienes clave o no la recuerdas? <a href="solicitar-clave">Solicita tu clave</a>.</p>
-      <p class="meq-nota">¿Juegas al pádel en silla? Tramita o renueva tu licencia en <a href="licencia-silla">licencia de pádel en silla</a>. ¿Es tu primera licencia o quieres cambiar tus datos? Hazlo en el <a href="https://www.padelfederacion.es/Consulta_Tu_Licencia">portal del federado</a>.</p>
       <div class="meq-barra"><span class="meq-barra__acc"><button class="btn btn-red" type="submit">Entrar</button></span></div>
     </form>
+    <div class="fm-atajos">
+      <a class="fm-atajo" href="licencia-silla">@FEP.Web.Formularios.IconoFormulario.Svg("silla")<span>¿Juegas al pádel en silla?<b>Licencia de pádel en silla</b></span></a>
+      <a class="fm-atajo" href="https://www.padelfederacion.es/Consulta_Tu_Licencia">@FEP.Web.Formularios.IconoFormulario.Svg("licencia")<span>¿Primera licencia o cambio de datos?<b>Portal del federado</b></span></a>
+    </div>
   </section>
 }
+</div>
 </div>
 </div>
 </main>

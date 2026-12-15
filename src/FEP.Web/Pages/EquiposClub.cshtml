@@ -13,7 +13,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
@@ -29,7 +31,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Club with { Actual = d is not null ? 2 : Model.Torneo is > 0 ? 1 : null })
+<div class="fm-carta">
 @if (Model.Torneo is not > 0)
 {
   <div class="cp-error" role="alert">
@@ -42,7 +46,7 @@ else if (d is null)
 {
   <section class="cp-sec feq-pag" aria-labelledby="h-club-clave">
     <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
-      <span class="feq-opcion__ico" aria-hidden="true">🔑</span>
+      <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
       <h3 id="h-club-clave">Escribe la clave del club para este torneo</h3>
       <p>Es la clave que mandamos al responsable del club al hacer la preinscripción. Con ella verás solo los equipos de tu club.</p>
       @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
@@ -123,6 +127,7 @@ else
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
   </section>
 }
+</div>
 </div>
 </div>
 </main>

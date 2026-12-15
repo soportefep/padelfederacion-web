@@ -18,7 +18,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 <script src="assets/js/inscribir-empresa.js" asp-append-version="true" defer></script>
 }
 
@@ -35,7 +37,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Empresa with { Actual = h is not null ? (h.FormaPago == "P" ? 2 : 3) : d is { Abierta: true } ? 1 : null })
+<div class="fm-carta">
 @if (Model.Torneo is not > 0 || (d is null && !Model.ApiCaida))
 {
   <div class="cp-error" role="alert">
@@ -131,15 +135,17 @@ else
 
       <fieldset class="meq-bloque">
         <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Modalidad</legend>
-        <div class="emp-modalidades">
+        <div class="fm-tipos">
           @if (masc is not null)
           {
-            <label class="emp-modalidad"><input type="radio" name="Genero" value="M" required checked="@(genero == "M")" data-emp-genero>
+            <label class="fm-tipo"><input type="radio" name="Genero" value="M" required checked="@(genero == "M")" data-emp-genero>
+              @FEP.Web.Formularios.IconoFormulario.Svg("equipo")
               <span><b>@masc.Nombre</b><small>@Euros(masc.PrecioBase) por equipo + @Euros(masc.PrecioPorUnidad) por jugador, más IVA. Entre @masc.Minimo y @masc.Maximo jugadores.</small></span></label>
           }
           @if (fem is not null)
           {
-            <label class="emp-modalidad"><input type="radio" name="Genero" value="F" required checked="@(genero == "F")" data-emp-genero>
+            <label class="fm-tipo"><input type="radio" name="Genero" value="F" required checked="@(genero == "F")" data-emp-genero>
+              @FEP.Web.Formularios.IconoFormulario.Svg("equipo")
               <span><b>@fem.Nombre</b><small>@Euros(fem.PrecioPorUnidad) por pareja, más IVA. En cada pareja, al menos una jugadora vinculada a la empresa.</small></span></label>
           }
         </div>
@@ -179,13 +185,15 @@ else
       <fieldset class="meq-bloque">
         <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">5</span>Pago</legend>
         <p class="emp-total" data-emp-total hidden>Importe: <b data-emp-importe></b> (IVA incluido)</p>
-        <div class="emp-modalidades">
+        <div class="fm-tipos">
           @if (d.PagoConTarjeta)
           {
-            <label class="emp-modalidad"><input type="radio" name="FormaPago" value="P" required checked="@(Model.FormaPago != "T")" data-emp-pago>
+            <label class="fm-tipo"><input type="radio" name="FormaPago" value="P" required checked="@(Model.FormaPago != "T")" data-emp-pago>
+              @FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")
               <span><b>Con tarjeta</b><small>Al terminar la inscripción, en la pasarela segura de pago (Redsys).</small></span></label>
           }
-          <label class="emp-modalidad"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T" || !d.PagoConTarjeta)" data-emp-pago>
+          <label class="fm-tipo"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T" || !d.PagoConTarjeta)" data-emp-pago>
+            @FEP.Web.Formularios.IconoFormulario.Svg("banco")
             <span><b>Por transferencia</b><small>@(d.Cuenta is { } cuenta ? $"A la cuenta de la FEP {cuenta}. " : "")Adjunta el justificante (PDF, JPG o PNG, 5 MB como mucho).</small></span></label>
         </div>
         <label class="feq-campo" data-emp-justificante><span>Justificante de la transferencia</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
@@ -199,6 +207,7 @@ else
     </form>
   </section>
 }
+</div>
 </div>
 </div>
 </main>

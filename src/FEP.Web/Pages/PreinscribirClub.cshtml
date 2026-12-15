@@ -14,7 +14,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 <script src="assets/js/preinscripcion.js" asp-append-version="true" defer></script>
 }
 
@@ -31,7 +33,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Preinscripcion with { Actual = h is not null ? 2 : d is { Abierta: true } ? 1 : null })
+<div class="fm-carta">
 @if (Model.Torneo is not > 0 || (d is null && !Model.ApiCaida))
 {
   <div class="cp-error" role="alert">
@@ -199,6 +203,7 @@ else
     </form>
   </section>
 }
+</div>
 </div>
 </div>
 </main>

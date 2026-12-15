@@ -11,7 +11,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
@@ -27,7 +29,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Firma with { Actual = Model.Firmadas ? 3 : null })
+<div class="fm-carta">
 @if (!Model.Valido || (d is null && !Model.ApiCaida))
 {
   <div class="cp-error" role="alert">
@@ -96,9 +100,9 @@ else
             <p>El tratamiento de los datos e imágenes se hace con respeto a la persona y a sus derechos, conforme a la Ley Orgánica 1/1982, de protección civil del derecho al honor, a la intimidad personal y familiar y a la propia imagen, y a la Ley Orgánica 1/1996, de Protección Jurídica del Menor, sin ninguna captación que pueda atentar contra estos derechos. Las imágenes no se usarán para otros fines ni se cederán a terceros sin tu consentimiento, salvo las cesiones autorizadas o exigidas por ley.</p>
             <p>Puedes revocar el consentimiento u oponerte al tratamiento en cualquier momento escribiendo a la sede de la Federación o a <a href="mailto:info@@padelfederacion.es">info@@padelfederacion.es</a>, con una copia de tu DNI.</p>
           </details>
-          <div class="firma-radios">
-            <label><input type="radio" name="Imagenes" value="S" required @(Model.Imagenes == "S" ? "checked" : "")> Sí, autorizo la cesión de imágenes</label>
-            <label><input type="radio" name="Imagenes" value="N" @(Model.Imagenes == "N" ? "checked" : "")> No la autorizo</label>
+          <div class="fm-tipos">
+            <label class="fm-tipo"><input type="radio" name="Imagenes" value="S" required @(Model.Imagenes == "S" ? "checked" : "")>@FEP.Web.Formularios.IconoFormulario.Svg("si")<b>Sí, autorizo la cesión de imágenes</b></label>
+            <label class="fm-tipo"><input type="radio" name="Imagenes" value="N" @(Model.Imagenes == "N" ? "checked" : "")>@FEP.Web.Formularios.IconoFormulario.Svg("no")<b>No la autorizo</b></label>
           </div>
         </fieldset>
 
@@ -130,6 +134,7 @@ else
     }
   </section>
 }
+</div>
 </div>
 </div>
 </main>

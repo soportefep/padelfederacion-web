@@ -8,19 +8,31 @@
     var es = CultureInfo.GetCultureInfo("es-ES");
 }
 @section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
 }
 
-<main id="main">
-<div class="band b-white">
-<div class="wrap on-light bus">
-  <h1 class="tt"><span>Rankings FEP</span><b>Buscar jugador/a</b></h1>
-  <p class="bus-intro">Escribe el nombre o los apellidos, o el número de licencia, y te enseñamos su puesto en cada ranking de la FEP.</p>
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-bus">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="rankings">Rankings</a><span aria-hidden="true">›</span><span aria-current="page">Buscar jugador/a</span></nav>
+    <span class="kicker">Rankings FEP</span>
+    <h1 class="tt" id="h-bus"><span>Buscar</span><b>jugador/a</b></h1>
+    <p class="cp-lead">Escribe el nombre o los apellidos, o el número de licencia, y te enseñamos su puesto en cada ranking de la FEP.</p>
+  </div>
+</section>
+</div>
 
-  <form class="field bus-q" method="get" action="buscar-ranking" role="search">
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bus fm fm--ancho">
+<div class="fm-carta">
+
+  <form class="fm-busca" method="get" action="buscar-ranking" role="search">
     <label class="sr" for="busQ">Nombre o número de licencia</label>
     <input id="busQ" name="q" value="@Model.Q" placeholder="Nombre, apellidos o nº de licencia" maxlength="120" autocomplete="off">
-    <button class="btn btn-red btn-sm" type="submit">Buscar</button>
+    <button class="btn btn-red" type="submit">Buscar</button>
   </form>
 
   @if (Model.Aviso is not null)
@@ -55,6 +67,7 @@
     }
     </div>
   }
+</div>
 </div>
 </div>
 </main>

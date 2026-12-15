@@ -9,7 +9,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
@@ -25,7 +27,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Participacion)
+<div class="fm-carta">
 @if (!Model.Valido)
 {
   <div class="cp-error" role="alert">
@@ -61,6 +65,7 @@ else
     <p class="cp-nota">El certificado se puede descargar después del sorteo del torneo, que la federación hace cuando se cierra la inscripción. Lleva tu nombre, tu DNI y tu número de licencia: no lo compartas.</p>
   </section>
 }
+</div>
 </div>
 </div>
 </main>

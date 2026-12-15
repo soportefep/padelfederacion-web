@@ -45,6 +45,9 @@ html{scroll-behavior:smooth}
 body{font-family:Saira,system-ui,sans-serif;font-size:15px;line-height:1.5;color:#fff;background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
+/* Enlaces dentro de una frase (sin clase propia): en rojo y subrayados, para que se vean. Las reglas de cada página mandan. */
+:where(main p,main ol.cp-nota li,.firma-check) a:not([class]){color:var(--red);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+:where(main p,main ol.cp-nota li,.firma-check) a:not([class]):hover{color:var(--red-d)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 32px}

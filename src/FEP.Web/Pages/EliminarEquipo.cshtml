@@ -10,7 +10,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
@@ -26,7 +28,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Equipo)
+<div class="fm-carta">
 @if (Model.Eliminado)
 {
   <section class="cp-sec" aria-labelledby="h-elim-ok">
@@ -71,7 +75,7 @@ else
       <h2 class="feq-que">¿Qué quieres hacer con el equipo?</h2>
       <div class="feq-opciones">
         <div class="feq-opcion">
-          <span class="feq-opcion__ico" aria-hidden="true">✎</span>
+          <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("lapiz")</span>
           <h3>Modificar el equipo</h3>
           <p>Cambiar el capitán/a, el contacto, los técnicos/as o los jugadores/as. Los que siguen conservan sus puntos y sus autorizaciones firmadas.</p>
           <a class="btn btn-red" href="modificar-equipo?equipo=@d.Id">Modificar el equipo</a>
@@ -79,7 +83,7 @@ else
 
         <form class="feq-opcion feq-opcion--peligro" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
           <input type="hidden" name="Torneo" value="@d.IdTorneo">
-          <span class="feq-opcion__ico" aria-hidden="true">✕</span>
+          <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("papelera")</span>
           <h3>Eliminar el equipo</h3>
           <p>Se borran el equipo y sus jugadores/as de la inscripción. No se puede deshacer.</p>
           @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
@@ -93,6 +97,7 @@ else
     }
   </section>
 }
+</div>
 </div>
 </div>
 </main>

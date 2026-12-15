@@ -14,7 +14,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 <script src="assets/js/pago-copa.js" asp-append-version="true" defer></script>
 }
 
@@ -31,7 +33,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Copa with { Actual = Model.Pago is not null ? 3 : d is null ? null : d.Federacion is null ? 1 : 2 })
+<div class="fm-carta">
 @if (Model.Pago is { } pago)
 {
   @await Html.PartialAsync("_PagoRedsysEquipos", pago)
@@ -136,6 +140,7 @@ else
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo.ToString(inv)">← Volver al torneo</a></p>
   </section>
 }
+</div>
 </div>
 </div>
 </main>

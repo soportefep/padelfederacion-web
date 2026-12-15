@@ -16,7 +16,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
@@ -32,7 +34,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Equipo with { Actual = r is { Guardado: true } ? 3 : e is not null ? 2 : resumen is not null ? 1 : null })
+<div class="fm-carta">
 @if (r is { Guardado: true } && e is not null)
 {
   <section class="cp-sec" aria-labelledby="h-meq-ok">
@@ -73,7 +77,7 @@ else if (e is null)
     else
     {
       <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
-        <span class="feq-opcion__ico" aria-hidden="true">🔑</span>
+        <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
         <h3>Escribe el código del equipo para modificarlo</h3>
         <p>Es el código que mandamos por email al responsable del club y al capitán/a al crear el equipo. Solo sirve el de este equipo.</p>
         @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
@@ -234,7 +238,7 @@ else
         </div>
       </fieldset>
 
-      <div class="meq-barra">
+      <div class="meq-barra meq-barra--fija">
         <a class="meq-barra__volver" href="torneo?id=@e.IdTorneo">Volver al torneo sin guardar</a>
         <span class="meq-barra__acc">
           <button class="btn btn-line" type="submit" formaction="@Model.EnlacePagina&amp;handler=comprobar">Comprobar</button>
@@ -244,6 +248,7 @@ else
     </form>
   </section>
 }
+</div>
 </div>
 </div>
 </main>

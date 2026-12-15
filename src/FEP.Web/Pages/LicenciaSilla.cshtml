@@ -14,7 +14,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 <script src="assets/js/licencias.js" asp-append-version="true" defer></script>
 }
 
@@ -31,7 +33,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Silla with { Actual = p?.Pago is not null ? 2 : d is { Disponible: true } ? 1 : null })
+<div class="fm-carta">
 @if (p is not null && p.Pago is { } pago)
 {
   <section class="cp-sec feq-pag" aria-labelledby="h-silla-ok">
@@ -124,6 +128,7 @@ else
     </form>
   </section>
 }
+</div>
 </div>
 </div>
 </main>
