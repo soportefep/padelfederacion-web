@@ -1,0 +1,69 @@
+using System.Globalization;
+
+namespace FEP.Web.Competicion;
+
+/// <summary>
+/// Direcciones de competición de la web actual que ya tienen página en la nueva: se redirigen (301, permanente) para que
+/// sigan valiendo los enlaces de otras webs, los marcadores y lo que tiene Google cuando el dominio pase a la web nueva.
+/// Se redirige (y no se sirve la página en las dos direcciones) para que cada página tenga una sola dirección.
+/// Las de rankings y estadísticas se sirven tal cual (Program.cs, RankingsModel.RutasAntiguas): la pestaña sale de la ruta.
+/// </summary>
+public static class DireccionesAntiguas
+{
+    /// <summary>Páginas sin parámetros: ruta antigua (sin «/», con y sin .asp) → ruta nueva.</summary>
+    private static readonly Dictionary<string, string> Fijas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["CalendarioFEP"] = "calendario",
+        ["CalendarioFT"] = "calendario-territorial",
+        ["Calendario_Menores_FFAA"] = "calendario-menores-ffaa",
+        ["Calendario_Veteranos_FFAA"] = "calendario-veteranos-ffaa",
+        ["Campeonatos"] = "campeonatos",
+    };
+
+    /// <summary>
+    /// Fichas de un torneo, con su número en idtorneo o IdTorneo: Torneos_Previo.asp lleva a Camp_Parejas, Camp_Silla o
+    /// Camp_Equipos según el torneo, y PrevioEquipos.asp son los cuadros y horarios de una categoría de los de equipos.
+    /// </summary>
+    private static readonly Dictionary<string, string> Fichas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Torneos_Previo"] = "",
+        ["Camp_Parejas"] = "",
+        ["Camp_Silla"] = "",
+        ["Camp_Equipos"] = "",
+        ["PrevioEquipos"] = "#datos",
+    };
+
+    /// <summary>Adónde lleva una dirección antigua; <c>null</c> si no es una de ellas.</summary>
+    public static string? Destino(PathString ruta, IQueryCollection consulta)
+    {
+        var nombre = ruta.Value?.Trim('/') ?? "";
+        if (nombre.Contains('/', StringComparison.Ordinal)) { return null; }
+        if (nombre.EndsWith(".asp", StringComparison.OrdinalIgnoreCase)) { nombre = nombre[..^4]; }
+
+        // «Campeonatos» ya es la página nueva (la ruta no distingue mayúsculas): solo se redirige Campeonatos.asp.
+        if (Fijas.TryGetValue(nombre, out var fija) && !string.Equals(ruta.Value?.Trim('/'), fija, StringComparison.OrdinalIgnoreCase))
+        {
+            return "/" + fija;
+        }
+        if (Fichas.TryGetValue(nombre, out var ancla))
+        {
+            var id = consulta["idtorneo"].FirstOrDefault();   // las claves de la consulta no distinguen mayúsculas
+            return int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={n}{ancla}")
+                : "/campeonatos";
+        }
+        return null;
+    }
+
+    /// <summary>Redirige las direcciones antiguas (solo GET y HEAD); el resto sigue su camino.</summary>
+    public static IApplicationBuilder UseDireccionesAntiguas(this IApplicationBuilder app) => app.Use(async (contexto, siguiente) =>
+    {
+        if ((HttpMethods.IsGet(contexto.Request.Method) || HttpMethods.IsHead(contexto.Request.Method))
+            && Destino(contexto.Request.Path, contexto.Request.Query) is { } destino)
+        {
+            contexto.Response.Redirect(contexto.Request.PathBase + destino, permanent: true);
+            return;
+        }
+        await siguiente(contexto);
+    });
+}

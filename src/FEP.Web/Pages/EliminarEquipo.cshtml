@@ -1,0 +1,103 @@
+@page "/eliminar-equipo"
+@model FEP.Web.Pages.EliminarEquipoModel
+@{
+    ViewData["Title"] = "Eliminar o modificar un equipo · FEP";
+    ViewData["Descripcion"] = "Eliminar o modificar un equipo inscrito en un torneo por equipos de la Federación Española de Pádel, hasta el cierre de la inscripción.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-elim">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Eliminar o modificar un equipo</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-elim"><span>Eliminar o modificar</span><b>un equipo</b></h1>
+    <p class="cp-lead">Hasta el cierre de la inscripción, con el código del equipo el club puede modificar el equipo (capitán/a, contacto, técnicos/as y jugadores/as) o eliminarlo.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Equipo)
+<div class="fm-carta">
+@if (Model.Eliminado)
+{
+  <section class="cp-sec" aria-labelledby="h-elim-ok">
+    <h2 class="cp-h" id="h-elim-ok">Equipo eliminado</h2>
+    <p class="bp-ok" role="status">El equipo y sus jugadores se han eliminado de la inscripción.</p>
+    <p class="cp-nota">Si el club quiere inscribir otro equipo, puede crearlo con el código del club mientras siga abierta la inscripción.</p>
+    @if (Model.Torneo is > 0) {<p><a class="btn btn-line btn-sm" href="torneo?id=@Model.Torneo">Volver al torneo</a></p>}
+  </section>
+}
+else if (Model.Equipo is not > 0 || (d is null && !Model.ApiCaida))
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.Equipo is > 0 ? "No encontramos el equipo" : "Falta el equipo")</h2>
+    <p>Entra desde el enlace «Eliminar o modificar» que aparece junto al equipo en los inscritos de la ficha del torneo. Si ya lo eliminasteis, ya no aparece.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se puede eliminar el equipo. Prueba en unos minutos.</p>
+  </div>
+}
+else
+{
+  <section class="cp-sec feq-pag" aria-label="Equipo inscrito">
+    @await Html.PartialAsync("_FichaEquipo", d)
+
+    @if (!d.SePuedeEliminar)
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Los equipos de la Copa no se eliminan desde la web. Ponte en contacto con la federación.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else if (!d.Abierta)
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede eliminar desde la web. Ponte en contacto con la federación.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else
+    {
+      <h2 class="feq-que">¿Qué quieres hacer con el equipo?</h2>
+      <div class="feq-opciones">
+        <div class="feq-opcion">
+          <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("lapiz")</span>
+          <h3>Modificar el equipo</h3>
+          <p>Cambiar el capitán/a, el contacto, los técnicos/as o los jugadores/as. Los que siguen conservan sus puntos y sus autorizaciones firmadas.</p>
+          <a class="btn btn-red" href="modificar-equipo?equipo=@d.Id">Modificar el equipo</a>
+        </div>
+
+        <form class="feq-opcion feq-opcion--peligro" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+          <input type="hidden" name="Torneo" value="@d.IdTorneo">
+          <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("papelera")</span>
+          <h3>Eliminar el equipo</h3>
+          <p>Se borran el equipo y sus jugadores/as de la inscripción. No se puede deshacer.</p>
+          @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+          <label class="feq-campo"><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          <p class="feq-ayuda">Es el código que mandamos por email al responsable del club y al capitán/a al crear el equipo.</p>
+          <label class="firma-check"><input type="checkbox" name="Confirmo" value="true" required> Quiero eliminar este equipo y sus jugadores de la inscripción.</label>
+          <button class="btn btn-line feq-borrar" type="submit">Eliminar el equipo</button>
+        </form>
+      </div>
+      <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
+    }
+  </section>
+}
+</div>
+</div>
+</div>
+</main>

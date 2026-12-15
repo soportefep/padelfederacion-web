@@ -1,6 +1,6 @@
 // Selección Española (requisito 16): una entrada por equipo (Absoluta · Menores · Veteranos).
 //   logros: resultados de la temporada (medalla: oro · plata · bronce)
-//   noticias: la primera sale en grande. Enlace: https://www.padelfederacion.es/noticia.asp?Idnoticia={id}
+//   noticias: la primera sale en grande. Enlace: noticia?id={id} (antes noticia.asp?Idnoticia={id} en la web antigua)
 // Fuente: noticias de www.padelfederacion.es (2026).
 window.FEP_SELECCION = [
   {

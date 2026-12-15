@@ -101,8 +101,14 @@
       if (!nueva) return fallo();
       sec.replaceWith(nueva);
       // el número de parejas en el acceso de arriba
-      const n = $$('tr[data-item]', nueva).length, acceso = document.querySelector('.cp-subnav a[href="#inscritos"]');
+      const n = $$('[data-item]', nueva).length, acceso = document.querySelector('.cp-subnav a[href="#inscritos"]');
       if (acceso && n) acceso.insertAdjacentHTML('beforeend', ` <span class="n">${n}</span>`);
+      // y el acceso «Coach», si hay coach (llegan con los inscritos); si se pidió #coach, se va allí
+      const coach = nueva.querySelector('#coach');
+      if (coach && acceso && !document.querySelector('.cp-subnav a[href="#coach"]')) {
+        acceso.insertAdjacentHTML('afterend', `<a href="#coach">Coach <span class="n">${coach.dataset.coachN}</span></a>`);
+      }
+      if (coach && location.hash === '#coach') coach.scrollIntoView();
       nueva.closest('[data-filtrable]')?.dispatchEvent(new Event('fep:contenido'));
     } catch { fallo(); }
   });
@@ -113,7 +119,7 @@
   const filtrarInscritos = sec => {
     const sel = sec.querySelector('[data-insc-cat]'), inp = sec.querySelector('[data-insc-q]');
     const cat = sel ? sel.value : '', palabras = norm(inp ? inp.value : '').split(/\s+/).filter(Boolean);
-    const filas = $$('tr[data-item]', sec);
+    const filas = $$('[data-item]', sec);
     let n = 0;
     filas.forEach(tr => {
       const on = (!cat || tr.dataset.cat === cat) && palabras.every(w => norm(tr.dataset.q).includes(w));
@@ -121,10 +127,10 @@
       if (on && !tr.hidden) n++;
       // equipos: si lo buscado es un integrante, se abre su lista
       const det = tr.querySelector('details');
-      if (det && palabras.length) det.open = on && $$('li', det).some(li => palabras.every(w => norm(li.textContent).includes(w)));
+      if (det && palabras.length) det.open = on && $$('[data-jug]', det).some(f => palabras.every(w => norm(f.textContent).includes(w)));
     });
     $$('[data-insc-g]', sec).forEach(g => {
-      const vis = $$('tr[data-item]', g).filter(tr => !tr.hidden && !tr.classList.contains('is-insc-fuera')).length;
+      const vis = $$('[data-item]', g).filter(tr => !tr.hidden && !tr.classList.contains('is-insc-fuera')).length;
       g.classList.toggle('is-insc-fuera', vis === 0);
       const c = g.querySelector('[data-grupo-n]');
       if (c) c.textContent = vis;
@@ -134,11 +140,41 @@
     if (st) st.textContent = filtrando ? `${n} de ${filas.length} ${tipo[filas.length === 1 ? 0 : 1]}` : '';
     if (vacio) vacio.hidden = n > 0;
   };
-  // Orden por puntos (data-pts) dentro de cada tabla; «Orden de inscripción» vuelve al de la página (data-i).
+  // ---------- Coach: filtro por cláusulas (Todos / Aceptadas / Pendientes) y por nombre ----------
+  // Las filas visibles se reparten por mitades entre las dos tablas, para que las columnas queden equilibradas.
+  const filtrarCoach = box => {
+    const est = box.querySelector('[data-coach-f][aria-pressed="true"]')?.dataset.coachF || '';
+    const palabras = norm(box.querySelector('[data-coach-q]')?.value || '').split(/\s+/).filter(Boolean);
+    const filas = $$('[data-coach-fila]', box).sort((a, b) => +a.cells[0].textContent - +b.cells[0].textContent);
+    const vis = filas.filter(tr => (!est || tr.dataset.est === est) && palabras.every(w => norm(tr.dataset.q).includes(w)));
+    const cuerpos = $$('tbody', box), mitad = Math.ceil(vis.length / cuerpos.length);
+    filas.forEach(tr => { tr.hidden = !vis.includes(tr); });
+    vis.forEach((tr, i) => cuerpos[Math.min(Math.floor(i / mitad), cuerpos.length - 1)].append(tr));
+    filas.filter(tr => tr.hidden).forEach(tr => cuerpos[cuerpos.length - 1].append(tr));
+    cuerpos.forEach(tb => { tb.closest('.cdr-table-wrap').hidden = !$$('[data-coach-fila]', tb).some(tr => !tr.hidden); });
+    const vacio = box.querySelector('[data-coach-vacio]');
+    if (vacio) vacio.hidden = vis.length > 0;
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-coach-f]');
+    if (!b) return;
+    const box = b.closest('[data-coach]');
+    $$('[data-coach-f]', box).forEach(x => x.setAttribute('aria-pressed', x === b));
+    filtrarCoach(box);
+  });
+  document.addEventListener('input', e => {
+    const i = e.target.closest('[data-coach-q]');
+    if (i) filtrarCoach(i.closest('[data-coach]'));
+  });
+
+  // Orden por puntos (data-pts) dentro de cada tabla; «Orden de inscripción» vuelve al de la página (data-i). Cada fila es
+  // un <tr data-item> (equipos) o, en parejas, un <tbody data-item> con una fila por jugador/a: se mueve entero.
   const ordenarInscritos = sec => {
     const orden = sec.querySelector('[data-insc-orden]')?.value || '';
-    $$('tbody', sec).forEach(tb => {
-      const filas = $$('tr[data-item]', tb);
+    $$('.cdr-insc > .cdr-table-wrap > table', sec).forEach(t => {
+      const filas = [...t.querySelectorAll(':scope > tbody[data-item], :scope > tbody > tr[data-item]')];
+      if (!filas.length) return;
+      const tb = filas[0].matches('tbody') ? t : filas[0].parentNode;
       filas.forEach((tr, i) => { if (tr.dataset.i === undefined) tr.dataset.i = i; });
       const pts = tr => parseFloat(tr.dataset.pts) || 0;
       filas.sort((a, b) => orden === 'desc' ? pts(b) - pts(a) || a.dataset.i - b.dataset.i
@@ -186,6 +222,13 @@
       });
     };
     tick(); setInterval(tick, 1000);
+  }
+
+  // ---------- «En juego» en Campeonatos: sale al llegar la hora del primer partido (data-desde con su zona) ----------
+  const desde = $$('[data-desde][hidden]').map(el => ({ el, t: new Date(el.dataset.desde) })).filter(d => !isNaN(d.t));
+  if (desde.length) {
+    const mirar = () => desde.forEach(d => { if (Date.now() >= d.t) d.el.hidden = false; });
+    mirar(); setInterval(mirar, 15000);
   }
 
   // ---------- Vídeo del torneo: la carátula se cambia por el reproductor al pulsarla (sin cookies de YouTube antes) ----------

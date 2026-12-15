@@ -1,0 +1,124 @@
+/* Noticia (Pages/Noticia), con la base de la web: cabecera en banda negra con textura (.topo), titular .tt y kicker
+   dorado, foto en tarjeta y franja de datos; cuerpo justificado con índice lateral fijo («En esta noticia», numerado
+   como «Titulares» de la portada) y compartir; relacionadas con las tarjetas .nw-card de la portada (styles.css).
+   Los subtítulos son los párrafos que solo llevan una negrita (así se escriben en el gestor): noticia.js les pone
+   .subt; los que la llevan dentro de un <span> son los destacados. */.nt-prog{position:fixed;inset:0 0 auto;height:3px;z-index:200;background:linear-gradient(90deg,var(--red),var(--gold));transform-origin:0 50%;transform:scaleX(0)}
+
+/* Cabecera */
+.nt-hero{padding:118px 0 0;overflow:hidden}
+.nt-hero .wrap{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:56px;align-items:center}
+.nt-hero .cp-crumbs{margin-bottom:26px}
+.nt-tt{font-size:clamp(38px,4.6vw,68px);line-height:.94;text-wrap:balance}
+.nt-lead{margin-top:22px;max-width:620px;font-size:18px;line-height:1.6;color:#cfcfcf;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.nt-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.nt-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,255,255,.1);font-size:13px;font-weight:600;color:#e6e6e6;backdrop-filter:blur(8px)}
+.nt-chip svg{width:15px;height:15px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nt-chip--fep img{width:18px;height:18px}
+
+.nt-foto{position:relative;margin:0;aspect-ratio:5/4.2;border-radius:var(--r);overflow:hidden;isolation:isolate;
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08)}
+.nt-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;animation:ntZoom 12s ease-out both}
+@keyframes ntZoom{from{transform:scale(1.07)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.nt-foto img{animation:none}}
+.nt-foto::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.7));z-index:-1}
+.nt-foto .tag{position:absolute;left:18px;bottom:18px;font-size:12px;padding:6px 12px;border-radius:8px;--c:var(--gold);color:var(--ink)}
+
+/* Franja de datos: minutos, secciones y relacionadas */
+.nt-hero .nt-franja{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:56px;padding-bottom:56px}
+.nt-dato{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid rgba(255,255,255,.08)}
+.nt-dato b{font-family:"Saira Condensed",sans-serif;font-size:34px;font-weight:800;line-height:1;color:var(--gold)}
+.nt-dato span{font-size:13px;line-height:1.3;color:#bdbdbd}
+
+/* Cuerpo */
+.nt-cuerpo{display:grid;grid-template-columns:300px minmax(0,740px) 1fr;gap:64px;padding-top:64px;padding-bottom:96px;color:var(--ink)}
+.nt-lado{position:sticky;top:calc(var(--nav-h,72px) + 24px);align-self:start;display:grid;gap:16px}
+.nt-panel{border-radius:18px;background:var(--band-black);color:#fff;padding:18px 12px 12px;position:relative;overflow:hidden;isolation:isolate}
+.nt-panel::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 80% at 100% 0,rgba(227,6,19,.28),transparent 60%)}
+.nt-panel h2{display:flex;justify-content:space-between;align-items:center;padding:0 8px 10px;font-family:"Saira Condensed",sans-serif;font-size:20px;font-weight:800;text-transform:uppercase}
+.nt-panel h2 small{font-family:Saira,sans-serif;font-size:12px;font-weight:600;color:var(--gold);text-transform:none}
+.nt-indice{list-style:none;counter-reset:s;display:grid;gap:2px;max-height:calc(100vh - 340px);overflow:auto;scrollbar-width:thin}
+.nt-indice a{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:9px 8px;border-radius:10px;font-size:13.5px;line-height:1.3;color:#bdbdbd;transition:.2s}
+.nt-indice a::before{content:counter(s,decimal-leading-zero);font-family:"Saira Condensed",sans-serif;font-size:22px;font-weight:800;line-height:1;color:#555}
+.nt-indice a span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nt-indice a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nt-indice a[aria-current]{background:rgba(255,255,255,.09);color:#fff;font-weight:600}
+.nt-indice a[aria-current]::before{color:var(--red)}
+.nt-comp{display:flex;gap:8px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--g100)}
+.nt-comp small{flex:1;font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#5a5a5a}
+.nt-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#fff;color:var(--ink);border:0;cursor:pointer;transition:.18s}
+.nt-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nt-ic:hover{background:var(--ink);color:#fff;transform:translateY(-2px)}
+.nt-ic[data-ok]{background:#16a34a;color:#fff}
+
+.nt-doc{counter-reset:t;font-size:18px;line-height:1.78;color:#2b2b2b}
+.nt-doc>*+*{margin-top:18px}
+/* Texto justificado, con guiones en español para que no queden huecos grandes entre palabras */
+.nt-doc p:not(.subt),.nt-doc li{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:7 3 3}
+.nt-lead{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+.nt-doc>p:first-child{font-size:22px;line-height:1.55;color:var(--ink);font-weight:500}
+.nt-doc b{color:var(--ink)}
+.nt-doc .subt{scroll-margin-top:calc(var(--nav-h,72px) + 24px);margin-top:56px;
+  font-family:"Saira Condensed",sans-serif;font-size:clamp(25px,2.4vw,32px);line-height:1.05;text-transform:uppercase}
+.nt-doc .subt::before{content:"";display:block;width:48px;height:5px;border-radius:3px;background:var(--red);margin-bottom:16px}
+.nt-doc .subt b{font-weight:800}
+/* Destacados (párrafo con una frase en negrita dentro de <span>): tarjeta negra */
+.nt-doc .subt:has(span){display:block;position:relative;isolation:isolate;overflow:hidden;margin:48px 0;padding:34px 36px 34px 40px;border-radius:var(--r);
+  background:var(--band-black);color:#fff;text-transform:none;font-size:clamp(23px,2.2vw,29px);line-height:1.2}
+.nt-doc .subt:has(span)::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;min-width:0;height:auto;border-radius:0;background:linear-gradient(var(--gold),var(--red))}
+.nt-doc .subt:has(span)::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(90% 120% at 100% 100%,rgba(252,188,0,.18),transparent 60%)}
+.nt-doc .subt:has(span) b{color:#fff}
+.nt-doc a{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.nt-doc img,.nt-doc iframe{max-width:100%;height:auto;border-radius:16px}
+.nt-pie{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:56px;padding-top:24px;border-top:1px solid var(--g200);font-size:14px;color:#5a5a5a}
+.nt-pie .tag{--c:var(--ink)}
+.nt-pie .btn{margin-left:auto}
+
+/* Relacionadas: mismas tarjetas que «Noticias» de la portada */
+.nt-mas .nw-top{margin-bottom:28px}
+
+@media (max-width:1100px){.nt-cuerpo{grid-template-columns:260px minmax(0,1fr);gap:40px}}
+@media (max-width:900px){
+  .nt-hero{padding-top:92px}
+  .nt-hero .wrap{grid-template-columns:1fr;gap:28px}
+  .nt-foto{order:-1;aspect-ratio:16/11}
+  .nt-hero .nt-franja{grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:28px;padding-bottom:36px}
+  .nt-dato{flex-direction:column;align-items:flex-start;gap:4px;padding:12px}
+  .nt-dato b{font-size:26px}
+  .nt-cuerpo{grid-template-columns:1fr;gap:24px;padding-top:36px}
+  .nt-lado{position:static}
+  .nt-panel{display:none}
+  .nt-doc .subt:has(span){padding:26px 22px 26px 28px}
+  .nt-mas .nw-mag{grid-template-columns:1fr}
+}
+
+/* Cabecera sin foto y páginas de aviso (sin noticia o sin API) */
+.nt-hero--sin-foto .wrap{grid-template-columns:minmax(0,1fr)}
+.nt-hero--sin-foto .nt-tt,.nt-hero--sin-foto .nt-lead{max-width:960px}
+.nt-hero>.wrap:only-child{padding-bottom:72px}
+.nt-hero .btn{margin-top:24px}
+
+/* Foto propia del cuerpo, documentos, etiquetas y fecha de actualización */
+.nt-art{min-width:0}
+.nt-fig{margin:0 0 32px;border-radius:var(--r);overflow:hidden;background:var(--g100)}
+.nt-fig img{display:block;width:100%;height:auto;max-height:560px;object-fit:cover}
+.nt-adj{margin-top:44px;padding:22px;border-radius:var(--r);background:var(--band-black);color:#fff}
+.nt-adj h2{font-family:"Saira Condensed",sans-serif;font-size:20px;font-weight:800;text-transform:uppercase;margin-bottom:12px}
+.nt-adj ul{list-style:none;display:grid;gap:8px}
+.nt-adj a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);font-weight:600;transition:.18s}
+.nt-adj a:hover{background:rgba(255,255,255,.14);color:var(--gold)}
+.nt-adj-ic{flex:none;min-width:52px;padding:6px 8px;border-radius:7px;background:var(--red);color:#fff;font-size:11px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:.5px}
+.nt-etq{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.nt-etq span{padding:4px 10px;border-radius:999px;background:var(--g100);font-size:13px;font-weight:600;color:#3d3d3d}
+.nt-mod{margin:0}.nt-hero .wrap:has(+ .nt-franja[hidden]){padding-bottom:64px}
+
+/* Accesos a las noticias de la misma categoría (portada, pestaña de «Noticias»: /#noticias-{categoría}) */
+.nt-kicker:hover{color:#fff}
+.nt-kicker:hover::before{background:#fff}
+a.tag{transition:filter .18s,transform .18s}
+a.tag:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.nt-dato--ir{position:relative;transition:border-color .2s,background .2s,transform .2s}
+.nt-dato--ir strong{color:#fff;font-weight:700}
+.nt-dato--ir svg{width:20px;height:20px;margin-left:auto;flex:none;fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.nt-dato--ir:hover{border-color:var(--gold);background:rgba(252,188,0,.08);transform:translateY(-2px)}
+.nt-dato--ir:hover svg{transform:translateX(4px)}
+@media (max-width:900px){.nt-dato--ir svg{position:absolute;top:12px;right:12px}}

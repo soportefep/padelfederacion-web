@@ -74,7 +74,27 @@ public sealed class ContenidoPortada(ClienteFepApi api, IMemoryCache cache, ILog
             int[] anios = [ahora.Year, ahora.Year + 1];
             var paginas = await Task.WhenAll(anios.SelectMany(a => new[] { false, true }.Select(liga => api.TorneosAsync(0, a, liga, c))))
                 .ConfigureAwait(false);
-            return EventoWeb.Construir(paginas.SelectMany(p => p.Items), DateOnly.FromDateTime(ahora.DateTime), Madrid);
+            var hoy = DateOnly.FromDateTime(ahora.DateTime);
+            var eventos = EventoWeb.Construir(paginas.SelectMany(p => p.Items), hoy, Madrid);
+            // Los que empiezan pronto o están en juego: si ya tienen cuadros visibles, el sorteo está hecho; con horarios visibles,
+            // la hora del primer partido para la cuenta atrás. Un fallo con un torneo solo le quita ese estado.
+            return (IReadOnlyList<EventoWeb>)await Task.WhenAll(eventos.Select(async e =>
+            {
+                if (e.Hasta < hoy || e.Desde > hoy.AddDays(EventoWeb.DiasSorteo))
+                {
+                    return e;
+                }
+                try
+                {
+                    var cuadros = await api.CuadrosTorneoAsync(e.Id, c).ConfigureAwait(false);
+                    return e with { Sorteado = cuadros is { Count: > 0 }, PrimerPartido = EventoWeb.PrimerPartidoDe(cuadros, Madrid) };
+                }
+                catch (Exception ex) when ((ex is HttpRequestException or JsonException) && !c.IsCancellationRequested)
+                {
+                    log.LogWarning(ex, "FEP.Api no ha devuelto los cuadros del torneo {Id} para la agenda.", e.Id);
+                    return e;
+                }
+            })).ConfigureAwait(false);
         }, ct);
 
     /// <summary>

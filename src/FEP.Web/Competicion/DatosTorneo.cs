@@ -31,12 +31,23 @@ public sealed record InscritosCategoria(string Clave, string Nombre, IReadOnlyLi
 /// <param name="Comunidad">La que representa (copas) o la de su club.</param>
 /// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
 /// <param name="Capitan">Nombre del capitán/a (solo sale en el Excel, como en la web actual).</param>
+/// <param name="Coaches">Coach del equipo, en su orden (Coach, Coach2…), como Camp_Equipos_Integrantes.asp.</param>
 public sealed record EquipoFila(
     int Orden, string Nombre, string? Club, string? Comunidad, string? Puntos, IReadOnlyList<JugadorFila> Jugadores, decimal? Valor = null,
-    string? Capitan = null);
+    string? Capitan = null, int? Id = null, IReadOnlyList<CoachEquipo>? Coaches = null);
+
+/// <summary>
+/// Coach de un equipo. Para ejercer tiene que tener la licencia de técnico del año y estar en el Registro Nacional de
+/// Técnicos (el aviso de Camp_Equipos_Integrantes.asp).
+/// </summary>
+public sealed record CoachEquipo(string Nombre, bool LicenciaAlDia, bool RegistroTecnicos, bool Firmado)
+{
+    public bool PuedeEjercer => LicenciaAlDia && RegistroTecnicos;
+}
 
 /// <summary>Equipos inscritos de un género y una categoría.</summary>
-public sealed record EquiposCategoria(string Clave, string Nombre, IReadOnlyList<EquipoFila> Equipos);
+/// <param name="MaxJugadores">Máximo de jugadores por equipo, el de la inscripción (<c>NumJugMax</c>); <c>null</c> si no se sabe.</param>
+public sealed record EquiposCategoria(string Clave, string Nombre, IReadOnlyList<EquipoFila> Equipos, int? MaxJugadores = null);
 
 /// <summary>
 /// Pareja (o equipo) en un cuadro. Si la plaza está libre (un exento o la que viene de la previa), <see cref="Hueco"/>
@@ -130,6 +141,40 @@ public sealed record PartidoFila(
 
     /// <summary>Partido de equipos (eliminatoria «3/0»: el marcador es arriba/abajo).</summary>
     public bool DeEquipos { get; init; }
+
+    /// <summary>Por equipos: los partidos de la eliminatoria (antes EquiposEnfrentamientos.asp); <c>null</c> si no hay.</summary>
+    public IReadOnlyList<PartidoEliminatoria>? Eliminatoria { get; init; }
+
+    /// <summary>Id del panel con los partidos de la eliminatoria (único por vista: el cuadro y los resultados lo pintan dos veces).</summary>
+    public string IdEliminatoria(string vista) =>
+        $"elim-{vista}-{Clave}-{Regex.Replace(Cuadro.ToLowerInvariant(), "[^a-z0-9]+", "")}-{Avance.ToString(CultureInfo.InvariantCulture)}-{Posicion.ToString(CultureInfo.InvariantCulture)}";
+}
+
+/// <summary>Partido de una eliminatoria por equipos: la pareja de cada equipo y sus sets (de arriba/abajo).</summary>
+/// <param name="Ganador">1 (el equipo de arriba), 2 o <c>null</c>.</param>
+public sealed record PartidoEliminatoria(
+    int Numero, IReadOnlyList<string> Pareja1, IReadOnlyList<string> Pareja2, int? Ganador, IReadOnlyList<Juego> Juegos1,
+    IReadOnlyList<Juego> Juegos2, string? Incidencia)
+{
+    internal static IReadOnlyList<PartidoEliminatoria>? De(IReadOnlyList<PartidoEliminatoriaDto>? partidos)
+    {
+        if (partidos is not { Count: > 0 })
+        {
+            return null;
+        }
+        return [.. partidos.OrderBy(p => p.Numero).Select(p =>
+        {
+            static IReadOnlyList<string> Nombres(IReadOnlyList<string>? j) =>
+                [.. (j ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => Formato.Nombre(Formato.Texto(n)))];
+            var sets = Regex.Matches(p.Resultado ?? "", @"(\d+)\s*/\s*(\d+)")
+                .Select(m => (A: int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), B: int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
+                .ToList();
+            return new PartidoEliminatoria(
+                p.Numero, Nombres(p.Jugadores1), Nombres(p.Jugadores2), p.Ganador is 1 or 2 ? p.Ganador : null,
+                [.. sets.Select(s => new Juego(s.A, s.A > s.B))], [.. sets.Select(s => new Juego(s.B, s.B > s.A))],
+                string.IsNullOrWhiteSpace(p.Incidencia) ? null : Formato.Texto(p.Incidencia));
+        })];
+    }
 }
 
 /// <summary>Una ronda del cuadro, con lo jugado para la barra de progreso.</summary>
@@ -305,6 +350,12 @@ public sealed record DatosTorneo(
     /// <summary>Equipos inscritos (torneos por equipos), por género y categoría; <c>null</c> si no se han pedido o la API no los da.</summary>
     public IReadOnlyList<EquiposCategoria>? Equipos { get; init; }
 
+    /// <summary>
+    /// Coach que las parejas han pedido acreditar (antes Camp_Parejas_Inscritos.asp?tipo=C), por nombre. Vacío si no hay o la
+    /// API no los da.
+    /// </summary>
+    public IReadOnlyList<CoachFila> Coaches { get; init; } = [];
+
     public int TotalParejas => Inscritos?.Sum(c => c.Parejas.Count) ?? 0;
 
     public int TotalEquipos => Equipos?.Sum(c => c.Equipos.Count) ?? 0;
@@ -385,9 +436,11 @@ public sealed record DatosTorneo(
                                 j.Puntos is { } pj and > 0 ? pj.ToString("#,0.##", Formato.Es) : null, j.Puntos, j.Licencia is > 0 ? j.Licencia : null,
                                 string.IsNullOrWhiteSpace(j.Categoria) ? null : Formato.Texto(j.Categoria),
                                 j.IdInscripcion is > 0 ? j.IdInscripcion : null, j.Firmado == true))],
-                        e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan)))
+                        e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan), e.Id > 0 ? e.Id : null,
+                        [.. (e.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
+                            .Select(c => new CoachEquipo(Formato.Nombre(Formato.Texto(c.Nombre)), c.LicenciaAlDia, c.RegistroTecnicos, c.Firmado))]))
                     .ToList();
-                listaEquipos.Add(new EquiposCategoria(clave, nombre, filas));
+                listaEquipos.Add(new EquiposCategoria(clave, nombre, filas, g.MaxJugadores is > 0 ? g.MaxJugadores : null));
             }
         }
 
@@ -464,6 +517,12 @@ public sealed record DatosTorneo(
             [.. partidos.Where(p => p.Jugado && !p.Exento).OrderByDescending(p => p.Horario ?? DateTimeOffset.MinValue).ThenBy(p => p.Avance)])
         {
             Equipos = listaEquipos,
+            // Coach: los que las parejas han pedido acreditar o, en equipos, los de cada equipo (con su equipo), por nombre.
+            Coaches = listaEquipos is not null
+                ? [.. listaEquipos.SelectMany(c => c.Equipos).SelectMany(e => (e.Coaches ?? []).Select(c => new CoachFila(c.Nombre, c.Firmado, e.Nombre, c.PuedeEjercer)))
+                    .OrderBy(c => c.Nombre, StringComparer.CurrentCulture).ThenBy(c => c.Equipo, StringComparer.CurrentCulture)]
+                : [.. (inscritos?.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
+                    .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas))],
         };
     }
 
@@ -516,6 +575,7 @@ public sealed record DatosTorneo(
             Juegos2 = j2,
             Nota = nota,
             DeEquipos = equipos,
+            Eliminatoria = equipos ? PartidoEliminatoria.De(p.Enfrentamiento) : null,
         };
     }
 
@@ -577,3 +637,9 @@ public sealed record DatosTorneo(
         return char.ToUpper(s[0], Formato.Es) + s[1..];
     }
 }
+
+/// <summary>
+/// Coach inscrito en un torneo: nombre y si ha aceptado las cláusulas (en equipos, si ha firmado las autorizaciones del
+/// equipo). En equipos, también su equipo y si puede ejercer (licencia de técnico del año y Registro Nacional de Técnicos).
+/// </summary>
+public sealed record CoachFila(string Nombre, bool AceptaClausulas, string? Equipo = null, bool PuedeEjercer = true);

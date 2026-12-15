@@ -15,6 +15,12 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/AvisoLegal", "Aviso_Legal");
     o.Conventions.AddPageRoute("/PoliticaPrivacidad", "Politica_Privacidad");
     o.Conventions.AddPageRoute("/PoliticaCookies", "Politica_Cookies");
+    o.Conventions.AddPageRoute("/Noticia", "noticia.asp");   // noticia.asp?Idnoticia=N (la ruta no distingue mayúsculas)
+    o.Conventions.AddPageRoute("/Noticias", "Noticias.asp");   // ?anonoti=&mesnoti=&tematica= (los filtros de la web actual)
+    o.Conventions.AddPageRoute("/Noticias", "News.asp");
+    o.Conventions.AddPageRoute("/Buscar", "busqueda.asp");   // en la web actual da 404; sus formularios mandaban «textobusqueda»
+    o.Conventions.AddPageRoute("/SolicitarCertificado", "Certificados");   // la dirección antigua, con y sin .asp
+    o.Conventions.AddPageRoute("/SolicitarCertificado", "Certificados.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Equipos_Certificado_Acceso.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado.asp");
     o.Conventions.AddPageRoute("/Certificado", "Camp_Parejas_DescargarCertificado");   // así la enlazaba la web actual
@@ -24,8 +30,15 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Parejas_AccesoClausulas");
     o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave.asp");
     o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave");
+    o.Conventions.AddPageRoute("/PortalFederado", "Portal-del-Federado");   // la dirección de la web actual (sin .asp)
+    o.Conventions.AddPageRoute("/PortalFederado", "Portal_Federado.asp");
     o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcion.asp");
     o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcionOK.asp");
+    o.Conventions.AddPageRoute("/EliminarEquipo", "Camp_Equipos_ModificarEquipo.asp");
+    o.Conventions.AddPageRoute("/PreinscribirClub", "Camp_Equipos_InscPrevia.asp");
+    o.Conventions.AddPageRoute("/ClubesPreinscritos", "Camp_Equipos_Clubes.asp");
+    o.Conventions.AddPageRoute("/PagoCopa", "Copa_AbonoFed.asp");
+    o.Conventions.AddPageRoute("/InscribirEmpresa", "Empr_Equipos.asp");
     // Rankings y estadísticas: la pestaña sale de la dirección antigua (RankingsModel.RutasAntiguas).
     foreach (var ruta in FEP.Web.Pages.RankingsModel.RutasAntiguas.Keys)
     {
@@ -77,6 +90,8 @@ builder.Services.AddProxyAsistente();
 FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
 // Certificados de participación de los torneos por equipos (con la clave personal; PDF compuesto en memoria).
 FEP.Web.Certificados.CertificadosExtensions.AddCertificados(builder.Services);
+// Portal de atención al federado/a: la consulta va a FEP.Api, que la manda por correo a la FEP.
+FEP.Web.Federacion.PortalFederadoExtensions.AddPortalFederado(builder.Services);
 
 var app = builder.Build();
 
@@ -88,6 +103,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
+FEP.Web.Competicion.DireccionesAntiguas.UseDireccionesAntiguas(app);   // CalendarioFEP, Torneos_Previo.asp… → páginas nuevas (301)
 app.UseRouting();
 app.UseRateLimiter();
 app.MapRazorPages();

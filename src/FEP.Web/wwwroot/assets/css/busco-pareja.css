@@ -27,3 +27,12 @@
 .firma-radios{display:flex;flex-wrap:wrap;gap:10px 28px}
 .firma-radios label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
 .firma-jug{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+
+/* Solicitar certificados */
+.firma-radios--col{flex-direction:column;gap:8px;margin-bottom:14px}
+.cert-buscar{display:flex;gap:8px;align-items:stretch}
+.cert-buscar input{flex:1;min-width:0}
+.meq-campos__et{display:block;font-weight:600;margin-bottom:6px}
+[data-certificado] .meq-campos .firma-radios label{flex-direction:row;align-items:center}
+[data-certificado] .firma-radios{margin-bottom:12px}
+[data-certificado] [hidden]{display:none!important}

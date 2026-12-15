@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using FEP.Web.Api;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace FEP.Web.Buscadores;
 
@@ -11,37 +10,26 @@ public sealed record ResultadoRanking(RankingDto Ranking, IReadOnlyList<PuestoRa
 /// <summary>
 /// «Buscar jugador/a» del bloque Rankings de la portada: busca en todos los rankings de la FEP a la vez (la web actual
 /// obligaba a elegir antes el ranking). Un número busca por licencia; un texto, por nombre (todas las palabras).
-/// La lista de rankings se guarda 5 minutos; las búsquedas no se guardan.
+/// Es UNA llamada a la API (<c>rankings/0/buscar</c>), que lee todas las clasificaciones en una consulta; antes eran 34
+/// llamadas a la vez, que saturaban la BD y pasaban del tiempo máximo. Va por el cliente con más tiempo de espera,
+/// porque recorre todos los rankings. Las búsquedas no se guardan en caché.
 /// </summary>
-public sealed class BuscadorRanking(ClienteFepApi api, IMemoryCache cache, ILogger<BuscadorRanking> log)
+public sealed class BuscadorRanking(IHttpClientFactory clientes, ILogger<BuscadorRanking> log)
 {
-    private static readonly TimeSpan DuracionRankings = TimeSpan.FromMinutes(5);
-
-    /// <summary>
-    /// Rankings con algún resultado, en el orden de la API; <c>null</c> si la API no responde.
-    /// </summary>
+    /// <summary>Rankings con algún resultado, en el orden de la API; <c>null</c> si la API no responde.</summary>
     public async Task<IReadOnlyList<ResultadoRanking>?> BuscarAsync(string consulta, CancellationToken ct)
     {
         var q = consulta.Trim();
         int? licencia = int.TryParse(q, NumberStyles.None, CultureInfo.InvariantCulture, out var l) && l > 0 ? l : null;
         try
         {
-            var rankings = await cache.GetOrCreateAsync("rankings-fep", e =>
-            {
-                e.AbsoluteExpirationRelativeToNow = DuracionRankings;
-                return api.RankingsAsync(0, ct);
-            }).ConfigureAwait(false) ?? [];
-
-            var paginas = await Task.WhenAll(rankings.Select(r => api.BuscarEnRankingAsync(0, r.Tipo, licencia is null ? q : null, licencia, ct)))
-                .ConfigureAwait(false);
-            return [.. rankings.Zip(paginas)
-                .Where(x => x.Second.Items.Count > 0)
-                .Select(x => new ResultadoRanking(x.First, x.Second.Items))];
+            var api = new ClienteFepApi(clientes.CreateClient(ClienteFepApi.Lento));
+            var encontrados = await api.BuscarEnRankingsAsync(0, licencia is null ? q : null, licencia, ct).ConfigureAwait(false);
+            return [.. encontrados.Where(e => e.Puestos.Count > 0).Select(e => new ResultadoRanking(e.Ranking, e.Puestos))];
         }
         catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) && !ct.IsCancellationRequested)
         {
             log.LogWarning(ex, "FEP.Api no ha respondido a la búsqueda en el ranking.");
-            cache.Remove("rankings-fep");
             return null;
         }
     }

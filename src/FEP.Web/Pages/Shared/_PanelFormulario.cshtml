@@ -1,0 +1,26 @@
+@* Panel oscuro de los formularios: los pasos del trámite y la ayuda. Los textos, en Formularios/PanelFormulario.cs. *@
+@model FEP.Web.Formularios.PanelFormulario
+@using FEP.Web.Formularios
+<aside class="fm-lado" aria-labelledby="h-fm-pasos">
+  <h2 id="h-fm-pasos">Cómo funciona</h2>
+  <ol class="fm-pasos">
+    @for (var i = 0; i < Model.Pasos.Count; i++)
+    {
+      var hecho = i + 1 < Model.Actual;
+      var ahora = i + 1 == Model.Actual;
+      <li class="@(hecho ? "es-hecho" : ahora ? "es-ahora" : null)" aria-current="@(ahora ? "step" : null)"><span class="fm-num" aria-hidden="true">@(hecho ? "✓" : (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))</span><div><b>@Model.Pasos[i].Titulo@if (hecho) {<span class="sr"> (hecho)</span>}</b><span>@Model.Pasos[i].Texto</span></div></li>
+    }
+  </ol>
+  @if (Model.Licencia)
+  {
+    <div class="fm-ayuda">
+      <p>¿Te falta algún dato?</p>
+      <a href="buscar-licencia">@IconoFormulario.Svg("lupa")Buscar mi licencia</a>
+      <a href="solicitar-clave">@IconoFormulario.Svg("llave")Pedir mi clave personal</a>
+    </div>
+  }
+  <div class="fm-ayuda">
+    <p>¿Necesitas ayuda?</p>
+    <a href="tel:+34915103400">@IconoFormulario.Svg("telefono")915 103 400</a>
+  </div>
+</aside>

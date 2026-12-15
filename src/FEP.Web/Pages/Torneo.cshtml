@@ -70,8 +70,9 @@ else
         </div>
       }
       <div class="cp-t-cta">
-        @if (f.Estado == "abierta") {<a class="btn btn-gold" href="@f.EnlaceWebActual">Inscribirme</a>}
-        @if (Model.Directo.HayAlgo) {<a class="btn btn-red" href="#directo"><span class="cp-live" aria-hidden="true"></span>Directo</a>}
+        @if (f.Empresas && Model.EquiposAbiertos) {<a class="btn btn-gold" href="@f.EnlaceEmpresa">Inscribir mi empresa</a>}
+        else if (f.Estado == "abierta") {<a class="btn btn-gold" href="@f.EnlaceInscripcion">Inscribirme</a>}
+        @if (Model.Directo.HayAlgo) {<a class="btn btn-red" href="#directo">@if (!Model.Directo.Finalizado) {<span class="cp-live" aria-hidden="true"></span>}@Model.Directo.Titulo</a>}
         @if (Model.Datos.HayAlgo || Model.InscritosPendientes)
         {
           <a class="btn btn-line" href="#datos">Inscritos, cuadros y resultados</a>
@@ -80,6 +81,7 @@ else
         {
           <a class="btn btn-line" href="@f.EnlaceWebActual">Inscritos, cuadros y resultados <span aria-hidden="true">↗</span></a>
         }
+        @if (Model.ClubesVisibles) {<a class="btn btn-line" href="clubes-preinscritos?torneo=@f.Id">Clubes preinscritos</a>}
         <button type="button" class="btn btn-line" data-compartir>Compartir</button>
       </div>
     </div>
@@ -157,6 +159,18 @@ else
         </div>
     }
 
+    // Avisos de la organización (cambios de horario, sede, listas…): lo primero de la ficha mientras el torneo está por
+    // jugarse o en juego; con el torneo ya terminado, al final (debajo de las categorías y la información).
+    // El HTML llega saneado de la API (lista blanca de etiquetas, sin scripts, eventos ni estilos).
+    void Notificaciones()
+    {
+        if (f.Notificaciones is not { } n) { return; }
+        <section class="cp-sec cp-notif" id="notificaciones" aria-labelledby="h-notif">
+          <h2 class="cp-h" id="h-notif"><span>@(Num())</span>Notificaciones</h2>
+          <div class="cp-texto cp-notif__txt">@Html.Raw(n)</div>
+        </section>
+    }
+
     void ListaDocumentos(string clase)
     {
         <ul class="@clase">
@@ -231,7 +245,7 @@ if (!cuadrosPrimero)
   @* Con cuadros o inscritos, sin columna lateral: sus cajas van en fila bajo las categorías y los cuadros empiezan justo después. *@
   <div class="wrap cp-body cp-ficha-body@(Model.Datos.HayAlgo ? " cp-ficha-body-datos" : "")">
     <div class="cp-main">
-      @{ Aviso(); Categorias(); Informacion(); }
+      @{ Aviso(); Notificaciones(); Categorias(); Informacion(); }
       @if (Model.BuscoPareja is { } bp)
       {
         <section class="cp-sec" aria-labelledby="h-bp" id="busco-pareja">
@@ -257,7 +271,7 @@ if (!cuadrosPrimero)
     {
       @await Html.PartialAsync("_DirectoTorneo", (Model.Directo, Num()))
     }
-    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta))
+    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta, Model.EquiposAbiertos))
   </div>
   </div>
 }
@@ -267,7 +281,7 @@ else
      inscritos) y al final las categorías y la información del torneo. *@
   <div class="band b-white">
   <div class="wrap cp-ficha-top">
-    @{ Aviso(); }
+    @{ Aviso(); if (f.Estado != "finalizada") { Notificaciones(); } }
     @if (Model.Datos.ConCampeon.Count > 0)
     {
       @await Html.PartialAsync("_CuadroHonor", (Model.Datos.ConCampeon, f.Id, Num()))
@@ -288,14 +302,14 @@ else
 
   <div class="band b-white cp-datos-band">
   <div class="wrap">
-    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta))
+    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta, Model.EquiposAbiertos))
   </div>
   </div>
 
   <div class="band b-white cp-info-band">
   <div class="wrap cp-body cp-ficha-body cp-ficha-body-fin">
     <div class="cp-main">
-      @{ Categorias(); Informacion(); }
+      @{ Categorias(); Informacion(); if (f.Estado == "finalizada") { Notificaciones(); } }
     </div>
     @{ Lateral(conDocumentos: false); }
   </div>

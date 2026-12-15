@@ -1,0 +1,77 @@
+@page "/clubes-preinscritos"
+@model FEP.Web.Pages.ClubesPreinscritosModel
+@{
+    var d = Model.Datos;
+    ViewData["Title"] = d is null ? "Clubes preinscritos · FEP" : $"Clubes preinscritos · {d.Torneo} · FEP";
+    ViewData["Descripcion"] = "Clubes preinscritos en un torneo por equipos de la Federación Española de Pádel y si ya tienen el código para crear los equipos.";
+    ViewData["ClaseBody"] = "page-cp";
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var quien = d?.PorFederacion == true ? "Federación" : "Club";
+    var grupos = (d?.Clubes ?? []).GroupBy(c => d!.PorFederacion ? null : c.Comunidad).ToList();
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-preinsc">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">@(d?.PorFederacion == true ? "Federaciones preinscritas" : "Clubes preinscritos")</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-preinsc"><span>@(d?.PorFederacion == true ? "Federaciones" : "Clubes")</span><b>preinscritos</b></h1>
+    @if (d is not null) {<p class="cp-lead">@d.Torneo</p>}
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+@if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.ApiCaida ? "No disponible" : "No encontramos el torneo")</h2>
+    <p>@(Model.ApiCaida ? "Ahora mismo no se puede cargar la lista. Prueba en unos minutos." : "Entra desde el botón «Clubes preinscritos» de la ficha del torneo.")</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else
+{
+  <section class="cp-sec" aria-labelledby="h-preinsc-l">
+    <h2 class="cp-h" id="h-preinsc-l">@(d.PorFederacion ? "Federaciones" : "Clubes") preinscritos <small>@d.Clubes.Count</small></h2>
+    <p class="cp-nota">Los marcados con «Sí» ya han recibido de la FEP, por email al contacto de la preinscripción, el código para crear los equipos. El resto están en proceso de revisión.</p>
+    @if (d.Clubes.Count == 0)
+    {
+      <p class="cp-texto">Aún no hay ningún @(d.PorFederacion ? "federación preinscrita" : "club preinscrito").</p>
+    }
+    @foreach (var g in grupos)
+    {
+      <div class="cdr-insc">
+        @if (g.Key is { } comunidad) {<h3 class="cdr-section__title">@comunidad <small>@g.Count()</small></h3>}
+        <div class="cdr-table-wrap">
+          <table class="cdr-table">
+            <thead><tr><th scope="col">Fecha</th><th scope="col" class="cdr-table__name">@quien</th><th scope="col">Equipos masculinos</th><th scope="col">Equipos femeninos</th>@if (Model.ConMixtos) {<th scope="col">Equipos mixtos</th>}<th scope="col">Código enviado</th></tr></thead>
+            <tbody>
+            @foreach (var c in g)
+            {
+              <tr>
+                <td>@(c.Fecha?.ToString("dd/MM/yyyy", es) ?? "—")</td>
+                <td class="cdr-table__name">@c.Nombre</td>
+                <td>@c.EquiposMasculinos</td>
+                <td>@c.EquiposFemeninos</td>
+                @if (Model.ConMixtos) {<td>@c.EquiposMixtos</td>}
+                <td>@(c.CodigoEnviado ? "Sí" : "No")</td>
+              </tr>
+            }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+  </section>
+}
+</div>
+</div>
+</main>

@@ -24,11 +24,33 @@ public sealed record FichaTorneo(
 
     public string EnlaceWebActual => Formato.EnlaceWebActual(Id);
 
+    /// <summary>La pareja se inscribe (y paga) en esta web; si no, «Inscribirme» lleva a la web actual.</summary>
+    public bool InscripcionWeb { get; init; }
+
+    /// <summary>Torneo de empresas: las empresas se inscriben en «inscribir-empresa» (antes Empr_Equipos.asp).</summary>
+    public bool Empresas { get; init; }
+
+    /// <summary>Página de inscripción de empresas del torneo.</summary>
+    public string EnlaceEmpresa => string.Create(CultureInfo.InvariantCulture, $"inscribir-empresa?torneo={Id}");
+
+    /// <summary>Adónde lleva «Inscribirme».</summary>
+    public string EnlaceInscripcion => InscripcionWeb ? string.Create(CultureInfo.InvariantCulture, $"inscribirse?torneo={Id}") : EnlaceWebActual;
+
     /// <summary>
     /// El lugar donde se juega en Google Maps: por las coordenadas del club si las tiene y, si no, buscando el club, su
     /// dirección y la ciudad. <c>null</c> si no se sabe dónde es.
     /// </summary>
     public string? Mapa { get; init; }
+
+    /// <summary>
+    /// Notificaciones de la gestión (Torneos_Notificaciones.asp; en la web antigua, el bloque «NOTIFICACIONES»), en HTML ya
+    /// saneado por la API. <c>null</c> si no hay o si solo trae etiquetas vacías del editor.
+    /// </summary>
+    public string? Notificaciones { get; init; }
+
+    internal static string? NotificacionesDe(string? html) =>
+        string.IsNullOrWhiteSpace(html)
+        || System.Text.RegularExpressions.Regex.Replace(html, @"<[^>]*>|&nbsp;|&#160;|\s", "").Length == 0 ? null : html.Trim();
 
     internal static string? MapaDe(ClubTorneoDto? club, string? ciudad)
     {
@@ -49,7 +71,7 @@ public sealed record FichaTorneo(
     internal static FichaTorneo DesdeDetalle(TorneoDetalleDto t, IReadOnlyList<string>? grupos, DateTime ahoraMadrid)
     {
         var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
-        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid && !Formato.SinCancelado(t.Nombre).Cancelado;
+        var abierta = Formato.InscripcionAbierta(t.FinInscripcion, inicio, ahoraMadrid) && !Formato.SinCancelado(t.Nombre).Cancelado;
         var tipo = t.Tipo?.Trim().ToUpperInvariant();
         return new FichaTorneo(
             t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(tipo), Formato.CatDeTorneo(t.Modalidad, grupos),
@@ -67,13 +89,16 @@ public sealed record FichaTorneo(
             t.PagoTpv, t.Wildcard, t.Entrenadores, Completa: true)
         {
             Mapa = MapaDe(t.Club, t.Ciudad),
+            Notificaciones = NotificacionesDe(t.Notificaciones),
+            InscripcionWeb = t.InscripcionWeb,
+            Empresas = t.Empresas,
         };
     }
 
     internal static FichaTorneo DesdeResumen(TorneoResumenDto t, DateTime ahoraMadrid)
     {
         var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
-        var abierta = t.FinInscripcion is { } c && c > ahoraMadrid && !Formato.SinCancelado(t.Nombre).Cancelado;
+        var abierta = Formato.InscripcionAbierta(t.FinInscripcion, inicio, ahoraMadrid) && !Formato.SinCancelado(t.Nombre).Cancelado;
         return new FichaTorneo(
             t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(t.Tipo?.Trim().ToUpperInvariant()),
             Formato.CatDeTorneo(t.Modalidad, t.Grupos), Formato.FechasLargas(inicio, fin), Bloque(inicio, fin).Dias, Bloque(inicio, fin).Mes,

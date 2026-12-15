@@ -10,7 +10,9 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
@@ -26,7 +28,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Clave with { Actual = Model.Enviada is null ? 1 : 2 })
+<div class="fm-carta">
   <section class="cp-sec" aria-labelledby="h-clave-f">
     <h2 class="cp-h" id="h-clave-f">Pedir la clave</h2>
     @if (Model.Enviada is { } email)
@@ -58,6 +62,7 @@
       <p class="cp-nota">Por seguridad, la clave nunca se enseña en la página: solo se manda al email de tu licencia.</p>
     }
   </section>
+</div>
 </div>
 </div>
 </main>

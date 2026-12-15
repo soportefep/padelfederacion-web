@@ -1,0 +1,64 @@
+using FEP.Web.Certificados;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace FEP.Web.Pages;
+
+/// <summary>
+/// Clubes (o federaciones) preinscritos en un torneo por equipos, por comunidad. Sustituye a
+/// Camp_Equipos_Clubes.asp?IdTorneo=… (que sigue funcionando como dirección). Solo nombre, fecha, número de equipos y si la
+/// FEP ya les ha mandado el código para crear los equipos. Cinco minutos en caché.
+/// </summary>
+public sealed class ClubesPreinscritosModel(ClienteCertificados api, IMemoryCache cache, ILogger<ClubesPreinscritosModel> log) : PageModel
+{
+    private static readonly TimeSpan Duracion = TimeSpan.FromMinutes(5);
+
+    /// <summary>El torneo (<c>IdPrueba</c>).</summary>
+    [BindProperty(SupportsGet = true)] public int? Torneo { get; set; }
+
+    /// <summary>El torneo en la dirección antigua (<c>?IdTorneo=</c>).</summary>
+    [BindProperty(SupportsGet = true)] public int? IdTorneo { get; set; }
+
+    public ClubesPreinscritosWeb? Datos { get; private set; }
+
+    public bool ApiCaida { get; private set; }
+
+    /// <summary>Torneo de menores: tercera columna con los equipos mixtos, como el ASP.</summary>
+    public bool ConMixtos => string.Equals(Datos?.Modalidad, "MENORES", StringComparison.OrdinalIgnoreCase);
+
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
+    {
+        Torneo ??= IdTorneo;
+        if (Torneo is not > 0)
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return Page();
+        }
+
+        var clave = $"comp-preinsc-{Torneo}";
+        if (cache.TryGetValue(clave, out ClubesPreinscritosWeb? guardado))
+        {
+            Datos = guardado;
+        }
+        else
+        {
+            try
+            {
+                Datos = await api.ClubesPreinscritosAsync(Torneo.Value, ct);
+                cache.Set(clave, Datos, Duracion);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+            {
+                log.LogWarning(ex, "FEP.Api no ha respondido a los clubes preinscritos.");
+                ApiCaida = true;
+            }
+        }
+
+        if (Datos is null && !ApiCaida)
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+        }
+        return Page();
+    }
+}

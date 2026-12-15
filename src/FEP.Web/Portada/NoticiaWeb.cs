@@ -12,7 +12,7 @@ namespace FEP.Web.Portada;
 /// <param name="Fecha">AAAA-MM-DD.</param>
 /// <param name="Cat">Categoría de la portada: Selección, Absoluto, Menores, Veteranos o FEP.</param>
 /// <param name="Url">Adónde lleva la noticia.</param>
-public sealed record NoticiaWeb(int Id, string Fecha, string Cat, string Img, string Titulo, string Resumen, bool Video, string Url)
+public sealed partial record NoticiaWeb(int Id, string Fecha, string Cat, string Img, string Titulo, string Resumen, bool Video, string Url)
 {
     /// <summary>
     /// camelCase como en <c>noticias.js</c>. El codificador por defecto escapa &lt;, &gt;, &amp; y comillas, así que el
@@ -33,10 +33,21 @@ public sealed record NoticiaWeb(int Id, string Fecha, string Cat, string Img, st
             n.Titulo,
             n.Resumen ?? "",
             EsVideo(n.Etiquetas),
-            string.IsNullOrWhiteSpace(n.Enlace)
-                ? string.Create(CultureInfo.InvariantCulture, $"https://www.padelfederacion.es/noticia.asp?Idnoticia={n.Id}")
-                : n.Enlace))
+            EnlaceDe(n.Id, n.Enlace)))
     ];
+
+    /// <summary>La noticia en la web nueva (antes <c>noticia.asp?Idnoticia=</c>).</summary>
+    internal static string Enlace(int id) => string.Create(CultureInfo.InvariantCulture, $"noticia?id={id}");
+
+    /// <summary>
+    /// Adónde lleva una noticia: a su página en la web nueva, salvo que la gestión haya puesto un enlace a otra cosa (una web
+    /// externa, una galería…). La API da a las noticias normales el enlace de la web antigua (<c>noticia.asp?Idnoticia=N</c>).
+    /// </summary>
+    internal static string EnlaceDe(int id, string? enlace) =>
+        string.IsNullOrWhiteSpace(enlace) || NoticiaAntigua().IsMatch(enlace) ? Enlace(id) : enlace;
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(^|/)noticia\.asp\?idnoticia=\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex NoticiaAntigua();
 
     /// <summary>
     /// La portada agrupa las noticias en cinco pestañas. Se elige por las etiquetas de la noticia (sin distinguir tildes

@@ -111,7 +111,10 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         }
 
         FirmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? r?.FechaInicio, ahora);
-        Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy);
+        EquiposAbiertos = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
+        // «Clubes preinscritos», solo mientras sigue abierta la inscripción (la de equipos o, si no la hay, la preinscripción).
+        ClubesVisibles = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
+        Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy) with { Finalizado = Ficha?.Estado == "finalizada" };
         BuscoPareja = await FEP.Web.BuscoPareja.SeccionBuscoPareja.CargarAsync(HttpContext, Ficha?.Cat, Ficha?.Estado, id, ct);
 
         if (Ficha is null)
@@ -141,7 +144,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         var resumen = torneo is null ? await contenido.BuscarResumenAsync(id, ct) : null;
         var tipo = torneo?.Tipo ?? resumen?.Tipo;
         // Con el plazo de inscripción abierto, el listado va por fecha de inscripción; cerrado, por puntos.
-        var porPuntos = !((torneo?.FinInscripcion ?? resumen?.FinInscripcion) is { } cierre && cierre > contenido.Ahora.DateTime);
+        var porPuntos = !Formato.InscripcionAbierta(torneo?.FinInscripcion ?? resumen?.FinInscripcion, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime);
         DatosTorneo datos;
         ResultadoFicha resultado;
         if (EsDeEquipos(tipo))
@@ -157,10 +160,11 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
         var numero = (N ?? 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
         var firmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime);
+        var equiposAbiertos = EsDeEquipos(torneo?.Tipo ?? resumen?.Tipo) && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime);
         // El certificado sale después del sorteo, que la FEP hace en SFEP tras el cierre: sorteado = ya tiene cuadros (en
         // caché: la página los acaba de pedir).
         var sorteado = porPuntos && (await contenido.CuadrosAsync(id, ct)).Valor is { Count: > 0 };
-        return Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, "", id, porPuntos, firmaAbierta, sorteado));
+        return Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, "", id, porPuntos, firmaAbierta, sorteado, equiposAbiertos));
     }
 
     /// <summary>
@@ -176,6 +180,12 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
         var (torneo, _) = await contenido.TorneoAsync(id, ct);
         var resumen = torneo is null ? await contenido.BuscarResumenAsync(id, ct) : null;
+        // Los equipos no son públicos hasta el cierre de su inscripción (cada club ve los suyos en equipos-club).
+        if (EsDeEquipos(torneo?.Tipo ?? resumen?.Tipo) && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime))
+        {
+            return NotFound();
+        }
+
         var datos = EsDeEquipos(torneo?.Tipo ?? resumen?.Tipo)
             ? DatosTorneo.Construir(null, null, (await contenido.EquiposAsync(id, ct)).Valor)
             : DatosTorneo.Construir((await contenido.InscritosAsync(id, ct)).Valor, null);
@@ -189,6 +199,17 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
     /// <summary>Aún se pueden firmar las autorizaciones (hasta 24 horas antes del inicio): si no, no sale «Firmar».</summary>
     public bool FirmaAbierta { get; private set; } = true;
+
+    /// <summary>
+    /// Torneo por equipos con el plazo de inscripción de los equipos abierto (<c>FechaInscripcion</c>, después de la
+    /// preinscripción): el listado de equipos no es público (sale «¿Qué deseas hacer?» y cada club ve los suyos en equipos-club).
+    /// </summary>
+    public bool EquiposAbiertos { get; private set; }
+
+    /// <summary>Botón «Clubes preinscritos»: torneo por equipos con la inscripción aún abierta.</summary>
+    public bool ClubesVisibles { get; private set; }
+
+    private static bool EquiposAbiertosHasta(DateTime? cierre, DateOnly? inicio, DateTime ahora) => Formato.InscripcionAbierta(cierre, inicio, ahora);
 
     /// <summary>El torneo es por equipos (sus inscritos son equipos, no parejas).</summary>
     public bool DeEquipos { get; private set; }

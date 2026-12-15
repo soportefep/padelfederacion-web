@@ -20,7 +20,7 @@ public sealed class CompeticionPortadaTests
         Assert.Contains("window.FEP_CALENDARIO_API = [", html, StringComparison.Ordinal);
         Assert.Contains("\"cat\":\"sil\"", html, StringComparison.Ordinal);
         Assert.Contains("\"cierre\":\"2026-12-02T12:00:00\\u002B01:00\"", html, StringComparison.Ordinal);
-        Assert.Contains("Torneos_Previo.asp?idtorneo=31320", html, StringComparison.Ordinal);
+        Assert.Contains("\"torneo?id=31320\"", html, StringComparison.Ordinal);   // la inscripción, a la ficha nueva
         // Varios grupos: sale con el primero. Sin grupo (Sub 23): no se pinta.
         Assert.Contains("Absoluta y Veteranos de prueba\",\"cat\":\"abs\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Prueba Sub 23", html, StringComparison.Ordinal);

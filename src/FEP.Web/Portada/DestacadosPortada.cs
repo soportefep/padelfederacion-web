@@ -31,7 +31,8 @@ public static class DestacadosPortada
     /// <summary>Noticias de la API que entran detrás del fijo.</summary>
     public const int NumeroNoticias = 3;
 
-    private const string UrlNoticia = "https://www.padelfederacion.es/noticia.asp?Idnoticia=";
+    /// <summary>La noticia en la web nueva (página <c>noticia</c>, antes <c>noticia.asp</c>).</summary>
+    private const string UrlNoticia = "noticia?id=";
     private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

@@ -1,0 +1,98 @@
+@page
+@* Buscador de la web (antes busqueda.asp, que en la web actual da 404; esa dirección lleva aquí, Program.cs), con la misma
+   cabecera que «Noticias». Secciones: las pinta main.js en [data-bq-secciones] con el mismo índice que las sugerencias de
+   la portada (menú, menú de la BD y atajos). Noticias: las más recientes con el texto, de FEP.Api, con las palabras
+   resaltadas. Estilos: competicion.css (cabecera) y noticias.css (buscador, tarjetas y .bq). *@
+@model FEP.Web.Pages.BuscarModel
+@using FEP.Web.Pages
+@{
+    ViewData["Title"] = Model.Q is { } t ? $"Buscar «{t}» · FEP" : "Buscar en la web · FEP";
+    ViewData["Descripcion"] = "Busca secciones, servicios y noticias en la web de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/noticias.css" asp-append-version="true">
+<meta name="robots" content="noindex, follow">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp" tabindex="-1">
+<div class="band b-black">
+<section class="cp-hero ntl-hero" aria-labelledby="h-bq">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Buscar</span></nav>
+    <span class="kicker">Web de la FEP</span>
+    <h1 class="tt" id="h-bq"><span>Buscar</span><b>@(Model.Q is null ? "en la web" : "Resultados")</b></h1>
+    <form class="ntl-buscar" method="get" action="buscar" role="search">
+      <label class="sr" for="bqQ">Buscar en la web de la FEP</label>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="bqQ" name="q" type="search" value="@Model.Q" placeholder="Rankings, calendario, licencias, cursos, noticias…" maxlength="100" autocomplete="off" enterkeyhint="search" required>
+      <button class="btn btn-red" type="submit">Buscar</button>
+    </form>
+    <p class="ntl-ayuda">Secciones de la web y noticias. Con un número de licencia, te llevamos a ella.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap ntl bq">
+  @if (Model.Aviso is not null)
+  {
+    <p class="bus-aviso" role="alert">@Model.Aviso</p>
+  }
+  else if (Model.Q is { } q)
+  {
+    @if (Model.EsLicencia)
+    {
+      <section class="bq-sec" aria-labelledby="h-bq-lic">
+        <h2 class="bq-h" id="h-bq-lic">Licencia nº @q</h2>
+        <ul class="bq-links">
+          <li><a href="buscar-licencia?tipo=jugador&amp;texto=@q"><b>Buscar la licencia @q</b><small>Licencias · nombre, federación y estado</small></a></li>
+          <li><a href="estadisticas?id=@q"><b>Estadísticas del jugador/a con licencia @q</b><small>Rankings · puestos y puntos</small></a></li>
+        </ul>
+      </section>
+    }
+
+    <section class="bq-sec" aria-labelledby="h-bq-sec" data-bq-secciones data-q="@q" hidden>
+      <h2 class="bq-h" id="h-bq-sec">Secciones de la web <small data-bq-n></small></h2>
+      <ul class="bq-links" data-bq-lista></ul>
+    </section>
+
+    @if (!Model.EsLicencia)
+    {
+      <section class="bq-sec" aria-labelledby="h-bq-not">
+        <h2 class="bq-h" id="h-bq-not">Noticias @if (Model.TotalNoticias > 0){<small>@Model.TotalNoticias.ToString("#,0", es)</small>}</h2>
+        @if (Model.SinApi)
+        {
+          <p class="bus-aviso" role="status">Ahora mismo no podemos buscar en las noticias. Inténtalo de nuevo en unos minutos.</p>
+        }
+        else if (Model.Noticias.Count == 0)
+        {
+          <div class="ntl-vacio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8.5 11h5"/></svg>
+            <h2>Ninguna noticia contiene «@q»</h2>
+            <p>Prueba con menos palabras u otra forma de escribirlo.</p>
+            <a class="btn btn-line btn-sm" href="noticias">Ver todas las noticias</a>
+          </div>
+        }
+        else
+        {
+          <ul class="ntl-grid">
+          @foreach (var (n, i) in Model.Noticias.Select((n, i) => (n, i)))
+          {
+            @await Html.PartialAsync("_TarjetaNoticia", (n, (string?)q, false, i + 3))
+          }
+          </ul>
+          @if (Model.TotalNoticias > Model.Noticias.Count)
+          {
+            <p class="bq-mas"><a class="btn btn-line btn-sm" href="noticias?q=@Uri.EscapeDataString(q)">Ver las @Model.TotalNoticias.ToString("#,0", es) noticias con «@q»</a></p>
+          }
+        }
+      </section>
+    }
+  }
+</div>
+</div>
+</main>

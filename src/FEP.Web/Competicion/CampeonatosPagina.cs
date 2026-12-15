@@ -9,9 +9,15 @@ namespace FEP.Web.Competicion;
 /// <param name="Cierre">Fin del plazo con su zona, si está abierto (para la cuenta atrás).</param>
 /// <param name="CierreTexto">Fin del plazo en palabras, si está abierto.</param>
 /// <param name="CerroEl">Si el plazo de inscripción ya ha cerrado: cuándo cerró («1 de diciembre»), para la etiqueta.</param>
+/// <param name="PrimerPartido">
+/// En juego por fechas y con los horarios visibles: hora del primer partido con su zona. La etiqueta «En juego» solo sale desde
+/// esa hora (como la cuenta atrás de Eventos FEP en la portada); sin horarios visibles no sale.
+/// </param>
+/// <param name="Empezado">Si a la hora de pintar la página ya ha llegado el primer partido.</param>
 public sealed record TorneoTarjeta(
     int Id, string Nombre, string Tipo, string TipoClave, string Cat, string Dias, string Mes, string Fechas, string? Lugar,
-    string? Cartel, string Estado, string? Cierre, string? CierreTexto, DateOnly Inicio, DateOnly Fin, string? CerroEl = null)
+    string? Cartel, string Estado, string? Cierre, string? CierreTexto, DateOnly Inicio, DateOnly Fin, string? CerroEl = null,
+    string? PrimerPartido = null, bool Empezado = false)
 {
     public (string Texto, string Clase) Etiqueta => Formato.Etiquetas[Cat];
 
@@ -20,7 +26,8 @@ public sealed record TorneoTarjeta(
     /// <summary>Accesos a inscritos, cuadros, horarios o resultados de la ficha, según el momento del torneo.</summary>
     public IReadOnlyList<(string Texto, string Enlace)> Accesos => Formato.AccesosFicha(Enlace, Estado);
 
-    public string EnlaceInscripcion => Formato.EnlaceWebActual(Id);
+    /// <summary>La ficha: su «Inscribirme» lleva al formulario de esta web o al de la web actual, según el torneo.</summary>
+    public string EnlaceInscripcion => Enlace;
 }
 
 /// <summary>
@@ -45,7 +52,7 @@ public sealed record CampeonatosPagina(
                 var inicio = t.FechaInicio!.Value;
                 var fin = t.FechaFin is { } f && f >= inicio ? f : inicio;
                 var (dias, mes) = Formato.Bloque(inicio, fin);
-                var abierta = t.FinInscripcion is { } c && c > ahoraMadrid;
+                var abierta = Formato.InscripcionAbierta(t.FinInscripcion, inicio, ahoraMadrid);
                 var tipo = t.Tipo?.Trim().ToUpperInvariant();
                 var (nombre, cancelado) = Formato.SinCancelado(t.Nombre);
                 abierta &= !cancelado;

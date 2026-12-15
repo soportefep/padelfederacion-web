@@ -12,7 +12,7 @@
     var yt = "M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8ZM10 15V9l5.2 3L10 15Z";
 }
 <section class="cp-sec dz" id="directo" aria-labelledby="h-directo">
-  <h2 class="cp-h" id="h-directo"><span>@Model.Numero</span>Directo</h2>
+  <h2 class="cp-h" id="h-directo"><span>@Model.Numero</span>@d.Titulo</h2>
 
   <div class="dz-bar">
     @if (d.EnJuego > 0)
@@ -39,7 +39,7 @@
           <span class="dz-yt-play" aria-hidden="true"><svg viewBox="0 0 68 48" width="76" height="54"><path d="M66.5 7.7A8.5 8.5 0 0 0 60.5 1.6C55.2.2 34 .2 34 .2S12.8.2 7.5 1.6A8.5 8.5 0 0 0 1.5 7.7C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6.1C12.8 47.8 34 47.8 34 47.8s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6.1C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3Z" fill="#e30613"/><path d="M27 34V14l18 10-18 10Z" fill="#fff"/></svg></span>
           <span class="dz-yt-cap">@if (d.DestacadoPartido is { Estado: EstadoEmision.EnJuego }) {<span class="cp-live" aria-hidden="true"></span>}@d.RotuloPrincipal</span>
         </button>
-        <p class="dz-player-pie"><a href="@d.VideoUrl" target="_blank" rel="noopener">Abrir en YouTube ↗</a><a href="@(DirectoTorneo.Canal)/live" target="_blank" rel="noopener">Directo en el canal ↗</a><a href="@(DirectoTorneo.Canal)/streams" target="_blank" rel="noopener">Emisiones anteriores ↗</a></p>
+        <p class="dz-player-pie"><a href="@d.VideoUrl" target="_blank" rel="noopener">Abrir en YouTube ↗</a>@if (!d.Finalizado) {<a href="@(DirectoTorneo.Canal)/live" target="_blank" rel="noopener">Directo en el canal ↗</a>}<a href="@(DirectoTorneo.Canal)/streams" target="_blank" rel="noopener">Emisiones anteriores ↗</a></p>
       }
       else
       {
@@ -54,9 +54,16 @@
             <span class="dz-tv-kicker">Próxima retransmisión · @siguiente.Dia@if (siguiente.Hora is { } h) {<text> · @h</text>}</span>
           }
           <p class="dz-tv-t">@(siguiente?.Titulo ?? "Retransmisiones en el canal de YouTube de la FEP")</p>
-          <p class="dz-tv-s">Los partidos marcados con 📺 se emiten en directo en el canal de la Federación y allí se quedan grabados.</p>
+          @if (d.Finalizado)
+          {
+            <p class="dz-tv-s">Los partidos marcados con 📺 se retransmitieron en el canal de la Federación y allí se quedan grabados.</p>
+          }
+          else
+          {
+            <p class="dz-tv-s">Los partidos marcados con 📺 se emiten en directo en el canal de la Federación y allí se quedan grabados.</p>
+          }
           <div class="dz-tv-l">
-            <a class="btn btn-red btn-sm" href="@(DirectoTorneo.Canal)/live" target="_blank" rel="noopener">Ver en directo ↗</a>
+            @if (!d.Finalizado) {<a class="btn btn-red btn-sm" href="@(DirectoTorneo.Canal)/live" target="_blank" rel="noopener">Ver en directo ↗</a>}
             <a class="btn btn-ghost btn-sm" href="@(DirectoTorneo.Canal)/streams" target="_blank" rel="noopener">Emisiones anteriores ↗</a>
           </div>
         </div>

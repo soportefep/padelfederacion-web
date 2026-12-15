@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "fep-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "C:/Users/angela/Desktop/fep-api/src/FEP.Api", "--launch-profile", "http"],
+      "port": 5125
+    },
+    {
       "name": "padelfederacion-web",
       "runtimeExecutable": "dotnet",
       "runtimeArgs": ["run", "--project", "src/FEP.Web", "--launch-profile", "http"],
