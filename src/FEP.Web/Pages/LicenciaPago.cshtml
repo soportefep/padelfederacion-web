@@ -5,6 +5,7 @@
     ViewData["Descripcion"] = "Resultado del pago de una licencia de la Federación Española de Pádel.";
     ViewData["ClaseBody"] = "page-cp";
     var p = Model.Pago;
+    var club = p?.Tipo == "club";
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
@@ -23,7 +24,7 @@
   <div class="wrap">
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="buscar-licencia">Licencias</a><span aria-hidden="true">›</span><span aria-current="page">Pago</span></nav>
     <span class="kicker">Licencias</span>
-    <h1 class="tt" id="h-pago"><span>Pago de la</span><b>licencia</b></h1>
+    <h1 class="tt" id="h-pago"><span>Pago @(club ? "del" : "de la")</span><b>@(club ? "club" : "licencia")</b></h1>
   </div>
 </section>
 </div>
@@ -37,11 +38,11 @@
       <span class="feq__escudo" aria-hidden="true">✓</span>
       <div>
         <span class="feq__torneo">Temporada @p.Anio.ToString(inv)</span>
-        <h2 class="eqc-cab__club" id="h-pago-ok">Licencia pagada</h2>
+        <h2 class="eqc-cab__club" id="h-pago-ok">@(club ? "Club pagado" : "Licencia pagada")</h2>
         <p class="eqc-cab__resumen"><b>@p.Concepto</b> · @Euros(p.Importe)</p>
       </div>
     </header>
-    <p class="bp-ok" role="status">El pago se ha completado. La federación tramitará tu licencia y, en cuanto esté tramitada, podrás descargarla.</p>
+    <p class="bp-ok" role="status">El pago se ha completado. @(club ? "La FEP revisará los datos y activará el club." : "La federación tramitará tu licencia y, en cuanto esté tramitada, podrás descargarla.")</p>
     <p><a class="btn btn-line btn-sm" href="/">Volver al inicio</a></p>
   </section>
 }
@@ -49,8 +50,8 @@ else if (p is not null)
 {
   <div class="cp-error" role="alert">
     <h2>El pago no se ha completado</h2>
-    <p>El banco no ha autorizado el pago y la licencia sigue pendiente. No se te ha cobrado nada.</p>
-    <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="renovar-licencia">Volver a intentarlo</a></div>
+    <p>El banco no ha autorizado el pago y @(club ? "el club" : "la licencia") sigue pendiente. No se te ha cobrado nada.</p>
+    <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="@(club ? "licencia-club" : "renovar-licencia")">Volver a intentarlo</a></div>
   </div>
 }
 else if (Model.ApiCaida)

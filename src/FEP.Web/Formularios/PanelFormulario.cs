@@ -34,6 +34,14 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("La tramitamos", "En cuanto esté tramitada podrás descargarla."),
     ], Licencia: true);
 
+    /// <summary>Alta o renovación de un club de La Rioja.</summary>
+    public static PanelFormulario ClubRioja { get; } = new(
+    [
+        new("Rellena los datos", "Elige tu club o da de alta uno nuevo."),
+        PagoTarjeta,
+        new("La FEP activa el club", "Desde entonces sale en las licencias de jugador."),
+    ]);
+
     /// <summary>Altas y renovaciones que hace cada federación autonómica.</summary>
     public static PanelFormulario Territorial { get; } = new(
     [

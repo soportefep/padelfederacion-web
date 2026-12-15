@@ -180,6 +180,75 @@ public sealed partial class LicenciasPagoTests
         Assert.Contains("SR1200", html, StringComparison.Ordinal);
     }
 
+    private static ApiFalsa ApiClubes() => new ApiFalsa().Responde("/api/v1/licencias/clubes/formulario", """
+        {"anio":2027,"disponible":true,"precio":100,
+         "clubes":[{"idClub":"1626001","nombre":"CLUB LOGROÑO","localidad":"logroño","alDia":false},{"idClub":"1626002","nombre":"CLUB B","localidad":null,"alDia":true}]}
+        """);
+
+    private static string PedidoClub(bool nuevo) => """
+        {"idClub":"1626001","anio":2027,"nombre":"CLUB LOGROÑO","importe":100,"nuevo":NUEVO,
+         "pago":{"url":"https://sis-t.redsys.es:25443/sis/realizarPago","versionFirma":"HMAC_SHA256_V1","parametros":"eyJ9","firma":"abc"}}
+        """.Replace("NUEVO", nuevo ? "true" : "false", StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("/licencia-club", "renovacion", "Renovación del club")]
+    [InlineData("/licencia-club?tipo=alta", "alta", "Alta del club")]
+    public async Task Un_club_de_La_Rioja_acaba_en_el_pago_de_100_euros(string ruta, string operacion, string titulo)
+    {
+        var alta = operacion == "alta";
+        using var web = new FabricaWeb(ApiClubes().Responde(HttpMethod.Post, "/api/v1/licencias/clubes/" + operacion, PedidoClub(alta), HttpStatusCode.Created));
+        var (cliente, token) = await AbrirAsync(EnEnero(web), ruta);
+        var html = WebUtility.HtmlDecode(await cliente.GetStringAsync(new Uri(ruta, UriKind.Relative)));
+        Assert.Contains(": 100 €</h2>", html, StringComparison.Ordinal);
+        Assert.Equal(alta, html.Contains("name=\"Cif\"", StringComparison.Ordinal));
+        Assert.Equal(!alta, html.Contains("<option value=\"1626002\" disabled=\"disabled\">CLUB B (ya renovado)</option>", StringComparison.Ordinal));
+
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["Tipo"] = alta ? "alta" : "", ["IdClub"] = "1626001", ["Contacto"] = "Luis", ["AceptaCondiciones"] = "true",
+        });
+        html = WebUtility.HtmlDecode(await (await cliente.PostAsync(new Uri("/licencia-club", UriKind.Relative), form)).Content.ReadAsStringAsync());
+        Assert.Contains(titulo, html, StringComparison.Ordinal);
+        Assert.Contains("Pagar 100 € con tarjeta", html, StringComparison.Ordinal);
+        Assert.Contains("action=\"https://sis-t.redsys.es:25443/sis/realizarPago\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Un_fallo_en_el_alta_del_club_lo_dice_y_conserva_lo_escrito()
+    {
+        using var web = new FabricaWeb(ApiClubes().Responde(HttpMethod.Post, "/api/v1/licencias/clubes/alta", """{"status":409,"detail":"Ya consta un club."}""", HttpStatusCode.Conflict));
+        var (cliente, token) = await AbrirAsync(EnEnero(web), "/licencia-club?tipo=alta");
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["Tipo"] = "alta", ["Nombre"] = "Haro", ["CristalCubiertas"] = "3" });
+        var html = WebUtility.HtmlDecode(await (await cliente.PostAsync(new Uri("/licencia-club", UriKind.Relative), form)).Content.ReadAsStringAsync());
+        Assert.Contains("Ya consta un club.", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Nombre\" value=\"Haro\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"CristalCubiertas\" value=\"3\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Los_clubes_solo_se_tramitan_desde_enero()
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos());
+        using var r = await web.CreateClient(new() { AllowAutoRedirect = false }).GetAsync(new Uri("/licencia-club", UriKind.Relative));
+        Assert.Equal("/renovar-licencia", r.Headers.Location!.OriginalString);
+        Assert.DoesNotContain("licencia-club", await web.CreateClient().GetStringAsync(new Uri("/renovar-licencia", UriKind.Relative)), StringComparison.Ordinal);
+        Assert.Contains("href=\"licencia-club\"", await EnEnero(web).CreateClient().GetStringAsync(new Uri("/renovar-licencia", UriKind.Relative)), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, "Club pagado")]
+    [InlineData(false, "href=\"licencia-club\">Volver a intentarlo")]
+    public async Task La_vuelta_del_pago_de_un_club(bool pagado, string esperado)
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, "/api/v1/licencias/pagos/confirmacion",
+            """{"tipo":"club","licencia":1626001,"anio":2027,"concepto":"Renovación de club 2027 · CLUB LOGROÑO","importe":100,"pagado":PAGADO}""".Replace("PAGADO", pagado ? "true" : "false", StringComparison.Ordinal));
+        using var web = new FabricaWeb(api);
+        var html = WebUtility.HtmlDecode(await web.CreateClient().GetStringAsync(
+            new Uri("/licencia-pago?Ds_SignatureVersion=HMAC_SHA256_V1&Ds_MerchantParameters=eyJ9&Ds_Signature=abc", UriKind.Relative)));
+        Assert.Contains(esperado, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("tramitará tu licencia", html, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }

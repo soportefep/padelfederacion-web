@@ -431,6 +431,19 @@ public sealed class ClienteCertificados(HttpClient http)
         return PedirAsync<LicenciaPedidaWeb>("api/v1/licencias/alta", form, ip, ct, "Ahora mismo no se puede dar de alta la licencia.");
     }
 
+    /// <summary>Precio y clubes de La Rioja para el alta y la renovación. Lanza si la API falla.</summary>
+    public async Task<FormularioClubWeb> FormularioClubAsync(CancellationToken ct) =>
+        await http.GetFromJsonAsync<FormularioClubWeb>(new Uri("api/v1/licencias/clubes/formulario", UriKind.Relative), Json, ct).ConfigureAwait(false)
+            ?? throw new HttpRequestException("Respuesta vacía.");
+
+    /// <summary>Renueva un club de La Rioja, o por qué no. Lanza si la API no responde.</summary>
+    public Task<(ClubPedidoWeb? Datos, FalloCertificado? Fallo)> RenovarClubAsync(RenovarClubWeb datos, string ip, CancellationToken ct) =>
+        PedirAsync<ClubPedidoWeb>("api/v1/licencias/clubes/renovacion", JsonContent.Create(datos, options: Json), ip, ct, "Ahora mismo no se puede renovar el club.");
+
+    /// <summary>Da de alta un club de La Rioja, o por qué no. Lanza si la API no responde.</summary>
+    public Task<(ClubPedidoWeb? Datos, FalloCertificado? Fallo)> AltaClubAsync(AltaClubWeb datos, string ip, CancellationToken ct) =>
+        PedirAsync<ClubPedidoWeb>("api/v1/licencias/clubes/alta", JsonContent.Create(datos, options: Json), ip, ct, "Ahora mismo no se puede dar de alta el club.");
+
     /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de una licencia, o por qué no vale.</summary>
     public Task<(PagoLicenciaWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoLicenciaAsync(
         string? versionFirma, string? parametros, string? firma, string ip, CancellationToken ct) =>
@@ -637,6 +650,24 @@ public sealed record AltaLicenciaWeb(
     string? Dni, string? Nombre, string? Apellido1, string? Apellido2, string? Genero, DateOnly? FechaNacimiento, int? Nacionalidad,
     int? SegundaNacionalidad, bool Residente, bool ResidenciaPermanente, string? IdClub, string? Domicilio, string? Localidad, string? Cp,
     string? Telefono, string? Email, string? Tutor, string? DniTutor, bool AutorizaTutor, string? FormaPago, bool AceptaCondiciones);
+
+/// <summary>Alta y renovación de clubes (<c>FormularioClubDto</c>).</summary>
+public sealed record FormularioClubWeb(int Anio, bool Disponible, decimal Precio, IReadOnlyList<ClubAfiliadoWeb> Clubes);
+
+/// <summary>Club que ya consta (<c>ClubAfiliadoDto</c>).</summary>
+public sealed record ClubAfiliadoWeb(string IdClub, string Nombre, string? Localidad, bool AlDia);
+
+/// <summary>Renovación de un club (<c>RenovarClubDto</c>).</summary>
+public sealed record RenovarClubWeb(string? IdClub, string? Contacto, string? Telefono, string? Email, bool AceptaCondiciones);
+
+/// <summary>Alta de un club (<c>AltaClubDto</c>).</summary>
+public sealed record AltaClubWeb(
+    string? Nombre, string? Cif, string? Presidente, string? Contacto, string? Direccion, string? Localidad, string? Cp, string? Telefono,
+    string? Email, string? Web, int? CristalCubiertas, int? CristalDescubiertas, int? MuroCubiertas, int? MuroDescubiertas, int? Individuales,
+    bool AceptaCondiciones);
+
+/// <summary>Club pendiente de pago (<c>ClubPedidoDto</c>).</summary>
+public sealed record ClubPedidoWeb(string IdClub, int Anio, string Nombre, decimal Importe, bool Nuevo, PagoRedsysWeb Pago);
 
 /// <summary>País (<c>PaisDto</c>).</summary>
 public sealed record PaisWeb(int Id, string Nombre);
