@@ -114,7 +114,8 @@ internal static partial class Formato
     /// Ficha en la web actual, con la inscripción, los inscritos y los cuadros (<c>Torneos_Previo.asp</c> lleva a la de
     /// parejas, silla o equipos según el torneo).
     /// </summary>
-    internal static string EnlaceWebActual(int id) => CompeticionPortada.EnlaceTorneo(id);
+    internal static string EnlaceWebActual(int id) =>
+        string.Create(CultureInfo.InvariantCulture, $"{WebActual}Torneos_Previo.asp?idtorneo={id}");
 
     /// <summary>Página de licitación de pruebas en la web actual.</summary>
     internal const string OrganizarTorneo = WebActual + "Organizacion_Torneos";

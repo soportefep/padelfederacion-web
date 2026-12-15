@@ -35,7 +35,7 @@
 
 <!-- Inscripciones abiertas (requisitos 1 y 2): inscripción directa desde la portada + cuenta atrás hasta el cierre.
      Un .insc-item por campeonato con inscripción abierta. data-close = fecha tope (Campeonatos de la web actual).
-     El enlace va a Torneos_Previo.asp?idtorneo=…, que lleva al formulario de inscripción de ese campeonato.
+     El enlace va a la ficha del torneo (torneo?id=…), cuyo «Inscribirme» lleva al formulario de esta web o al de la actual.
      Al pasar la fecha tope el campeonato desaparece solo; si no queda ninguno, la barra entera desaparece (main.js).
      Si la API dice que no hay ninguna abierta, sale ya oculta desde el servidor (sin parpadeo al cargar). -->
 <section class="insc" id="insc" aria-label="Inscripciones abiertas" hidden="@(Model.Inscripciones is { Count: 0 })">
@@ -61,7 +61,7 @@ else
       <div class="insc-item" data-close="2026-12-02T12:00:00+01:00">
         <div class="insc-ev"><small>11–13 dic · Arroyomolinos (Madrid) · <span class="tag c-sil">En silla</span></small><b>Cto. España Absoluto por Parejas en Silla</b></div>
         <div class="insc-cd"><span>Cierra en</span><div><b data-u="d">0</b><small>Días</small></div><div><b data-u="h">00</b><small>Horas</small></div><div><b data-u="m">00</b><small>Min</small></div><div><b data-u="s">00</b><small>Seg</small></div></div>
-        <a class="btn btn-red btn-sm insc-go" href="https://www.padelfederacion.es/Torneos_Previo.asp?idtorneo=31320">Inscribirme<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-red btn-sm insc-go" href="torneo?id=31320">Inscribirme<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
 }
     </div>
@@ -296,7 +296,7 @@ else
         <ul class="tl-inc" aria-label="La licencia incluye"><li>Compite en torneos y campeonatos oficiales</li><li>Suma puntos en los rankings de la FEP</li><li>Seguro deportivo incluido</li></ul>
         <div class="quick-l">
           <a href="buscar-licencia">Buscar licencia <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
-          <a href="https://www.padelfederacion.es/Portal-del-Federado">Portal del federado <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
+          <a href="portal-federado">Portal del federado <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
         </div>
       </div>
       <div class="zp" id="rankings">

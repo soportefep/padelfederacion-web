@@ -1,0 +1,78 @@
+/* Portal de atención al federado/a (Pages/PortalFederado.cshtml): panel oscuro con los pasos y el contacto, y el
+   formulario en una tarjeta por bloques. Usa la cabecera de competicion.css y los colores de styles.css. */
+.pf{display:grid;grid-template-columns:340px minmax(0,1fr);gap:32px;align-items:start;padding-top:48px;padding-bottom:90px}
+.pf .i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Panel lateral */
+.pf-lado{position:sticky;top:calc(var(--nav-h,76px) + 20px);padding:30px 28px;border-radius:var(--r);background:radial-gradient(420px 260px at 100% 0,rgba(227,6,19,.5),transparent 70%),var(--ink);color:#fff}
+.pf-lado h2,.pf-bloque legend,.pf-ok h2{font-family:"Saira Condensed",sans-serif;font-weight:800;text-transform:uppercase;line-height:1.1}
+.pf-lado h2{font-size:28px;margin-bottom:22px}
+.pf-pasos{list-style:none;display:grid;gap:20px}
+.pf-pasos li{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px}
+.pf-pasos li:not(:last-child):after{content:"";position:absolute;left:17px;top:40px;bottom:-16px;width:2px;background:rgba(255,255,255,.18)}
+.pf-num{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--gold);color:var(--ink);font-family:"Saira Condensed",sans-serif;font-size:18px;font-weight:800}
+.pf-pasos b{display:block;font-size:15px}
+.pf-pasos span:not(.pf-num){font-size:13.5px;color:#c4c4c4}
+.pf-contacto{display:grid;gap:4px;margin-top:26px;padding-top:20px;border-top:1px solid rgba(255,255,255,.16)}
+.pf-contacto p{font-size:13px;color:#c4c4c4}
+.pf-contacto a{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:600;overflow-wrap:anywhere}
+.pf-contacto a:hover{color:var(--gold)}
+.pf-contacto .i{color:var(--gold)}
+
+/* Tarjeta del formulario */
+.pf-carta{min-width:0;padding:34px 36px;border:1px solid var(--g200);border-radius:var(--r);background:#fff;box-shadow:0 24px 60px -36px rgba(0,0,0,.35);scroll-margin-top:calc(var(--nav-h,76px) + 20px)}
+.pf-form{display:grid;gap:32px}
+.pf-bloque{border:0;min-width:0}
+.pf-bloque legend{display:block;margin-bottom:14px;font-size:24px}
+.pf-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pf-todo{grid-column:1/-1}
+
+/* Tipo de mensaje: tres tarjetas que se eligen */
+.pf-tipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pf-tipo{position:relative;display:grid;gap:6px;align-content:start;padding:18px;border:1.5px solid var(--g200);border-radius:16px;cursor:pointer;transition:border-color .2s,background .2s}
+.pf-tipo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pf-tipo .i{width:28px;height:28px;color:var(--red)}
+.pf-tipo b{font-size:16px}
+.pf-tipo small{font-size:13px;line-height:1.4;color:var(--muted)}
+.pf-tipo:hover{border-color:var(--g400)}
+.pf-tipo:has(:checked){border-color:var(--red);background:#fff5f5;box-shadow:inset 0 0 0 1px var(--red)}
+.pf-tipo:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+
+/* Campos */
+.pf-campo{display:grid;gap:7px;align-content:start;font-size:14px;font-weight:600}
+.pf-campo small,.pf-cuenta{font-size:13px;font-weight:400;color:var(--muted)}
+.pf-campo input,.pf-campo textarea{width:100%;min-width:0;padding:13px 15px;border:1.5px solid #8f8f8f;border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:400;transition:border-color .2s,box-shadow .2s}
+.pf-campo textarea{min-height:190px;resize:vertical}
+.pf-campo :is(input,textarea):focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px var(--gold)}
+.pf-campo :is(input,textarea):is(:user-invalid,[aria-invalid=true]){border-color:var(--red);background:#fff5f5}
+.pf-cuenta{justify-self:end;font-variant-numeric:tabular-nums}
+.pf-error{display:flex;gap:10px;align-items:center;margin-bottom:26px;padding:14px 16px;border-radius:12px;background:#fdecec;color:#8d0610;font-weight:600}
+
+/* Privacidad y envío */
+.pf-fin{display:grid;gap:16px;padding-top:26px;border-top:1px solid var(--g200)}
+.pf-acepto{display:flex;gap:12px;align-items:flex-start;font-weight:600;cursor:pointer}
+.pf-acepto input{width:22px;height:22px;flex:none;accent-color:var(--red)}
+.pf-acepto a,.pf-legal a{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.pf-legal{font-size:13px;color:var(--muted)}
+.pf-legal summary{width:max-content;max-width:100%;padding:4px 0;font-weight:600;cursor:pointer}
+.pf-legal p{margin-top:6px}
+.pf-fin .btn{justify-self:start;padding:15px 30px;font-size:17px}
+.pf-fin .btn[disabled]{opacity:.6;cursor:progress}
+
+/* Enviada */
+.pf-ok{display:grid;justify-items:center;gap:14px;padding:30px 0;text-align:center}
+.pf-ok>.i{width:72px;height:72px;padding:18px;border-radius:50%;background:#e3f5ea;color:#0f6b3a;stroke-width:2.4}
+.pf-ok h2{font-size:34px}
+.pf-ok p{max-width:52ch;color:var(--muted)}
+.pf-ok .btn{margin-top:8px}
+
+@media (max-width:980px){.pf{grid-template-columns:minmax(0,1fr)}.pf-lado{position:static;order:2}}
+@media (max-width:640px){
+  .pf{gap:20px;padding-top:24px;padding-bottom:60px}
+  .pf-carta{padding:24px 18px}
+  .pf-campos,.pf-tipos{grid-template-columns:minmax(0,1fr)}
+  .pf-tipo{grid-template-columns:28px minmax(0,1fr);gap:2px 14px;padding:14px 16px}
+  .pf-tipo .i{grid-row:span 2;align-self:center}
+  .pf-fin .btn{justify-self:stretch}
+}
+@media (prefers-reduced-motion:reduce){.pf-tipo,.pf-campo input,.pf-campo textarea{transition:none}}

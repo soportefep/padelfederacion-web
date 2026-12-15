@@ -1,0 +1,112 @@
+@page "/portal-federado"
+@model FEP.Web.Pages.PortalFederadoModel
+@{
+    ViewData["Title"] = "Portal de atención al federado/a · FEP";
+    ViewData["Descripcion"] = "Envía a la Federación Española de Pádel tu consulta, propuesta o proyecto: te responderemos al email que nos des.";
+    ViewData["ClaseBody"] = "page-cp";
+    string? Invalido(string campo) => Model.Campo == campo ? "true" : null;
+    string? Descrito(string campo) => Model.Campo == campo ? "portal-error" : null;
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/portal.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/portal.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-portal">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Portal de atención al federado/a</span></nav>
+    <span class="kicker">La Federación</span>
+    <h1 class="tt" id="h-portal"><span>Portal de atención</span> <b>al federado/a</b></h1>
+    <p class="cp-lead">Plataforma de atención y apoyo a los federados de la Federación Española de Pádel. Cuéntanos tu consulta, tu propuesta o tu proyecto y te responderemos al email que nos des.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap pf">
+  <aside class="pf-lado" aria-labelledby="h-portal-como">
+    <h2 id="h-portal-como">Cómo funciona</h2>
+    <ol class="pf-pasos">
+      <li><span class="pf-num" aria-hidden="true">1</span><div><b>Cuéntanos</b><span>Elige qué nos envías y explícalo con tus palabras.</span></div></li>
+      <li><span class="pf-num" aria-hidden="true">2</span><div><b>Lo leemos</b><span>Tu mensaje llega directamente a la Federación.</span></div></li>
+      <li><span class="pf-num" aria-hidden="true">3</span><div><b>Te respondemos</b><span>Al email que escribas en el formulario.</span></div></li>
+    </ol>
+    <div class="pf-contacto">
+      <p>¿Es sobre tu licencia?</p>
+      <a href="buscar-licencia"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Buscar mi licencia</a>
+      <a href="solicitar-clave"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-4 4 3 3"/></svg>Pedir mi clave personal</a>
+    </div>
+    <div class="pf-contacto">
+      <p>¿Prefieres hablar con nosotros?</p>
+      <a href="tel:+34915103400"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>915 103 400</a>
+    </div>
+  </aside>
+
+  <section class="pf-carta" id="escribenos" aria-label="Envíanos tu consulta">
+    @if (Model.Enviada)
+    {
+      <div class="pf-ok" role="status">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        <h2>¡Recibido!</h2>
+        <p>Tu consulta se ha enviado correctamente. Te responderemos lo antes posible al email que nos has dado. Gracias por contactar con la Federación Española de Pádel.</p>
+        <a class="btn btn-red" href="portal-federado">Enviar otra consulta</a>
+      </div>
+    }
+    else
+    {
+      @if (Model.Error is { } error)
+      {
+        <p class="pf-error" role="alert" id="portal-error"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5m0 3.5v.01"/></svg><span>@error</span></p>
+      }
+      <form class="pf-form" method="post" action="portal-federado#escribenos">@Html.AntiForgeryToken()
+        <fieldset class="pf-bloque">
+          <legend>¿Qué nos quieres enviar?</legend>
+          <div class="pf-tipos">
+            <label class="pf-tipo"><input type="radio" name="Tipo" value="Consulta" checked="@(Model.Tipo is not ("Propuesta" or "Proyecto"))"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8m-8 3h5"/></svg><b>Consulta</b><small>Tienes una duda o necesitas ayuda</small></label>
+            <label class="pf-tipo"><input type="radio" name="Tipo" value="Propuesta" checked="@(Model.Tipo == "Propuesta")"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b>Propuesta</b><small>Una idea para mejorar el pádel</small></label>
+            <label class="pf-tipo"><input type="radio" name="Tipo" value="Proyecto" checked="@(Model.Tipo == "Proyecto")"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM9 7V4h6v3M3 12h18"/></svg><b>Proyecto</b><small>Una actividad que quieres poner en marcha</small></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="pf-bloque">
+          <legend>Tus datos</legend>
+          <div class="pf-campos">
+            <label class="pf-campo pf-todo"><span>Nombre y apellidos</span><input name="Nombre" value="@Model.Nombre" maxlength="100" required autocomplete="name" aria-invalid="@Invalido("nombre")" aria-describedby="@Descrito("nombre")"></label>
+            <label class="pf-campo"><span>Email</span><input type="email" name="Email" value="@Model.Email" maxlength="100" required autocomplete="email" aria-invalid="@Invalido("email")" aria-describedby="@Descrito("email")"></label>
+            <label class="pf-campo"><span>Teléfono <small>(opcional)</small></span><input type="tel" name="Telefono" value="@Model.Telefono" maxlength="20" autocomplete="tel" aria-invalid="@Invalido("telefono")" aria-describedby="@Descrito("telefono")"></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="pf-bloque">
+          <legend>Tu mensaje</legend>
+          <div class="pf-campos">
+            <label class="pf-campo pf-todo"><span>Asunto</span><input name="Asunto" value="@Model.Asunto" maxlength="130" required aria-invalid="@Invalido("asunto")" aria-describedby="@Descrito("asunto")"></label>
+            <div class="pf-campo pf-todo">
+              <label for="pf-consulta">Cuéntanoslo</label>
+              <textarea id="pf-consulta" name="Consulta" rows="7" maxlength="4000" required aria-invalid="@Invalido("consulta")" aria-describedby="@Descrito("consulta")">@Model.Consulta</textarea>
+              <span class="pf-cuenta" hidden></span>
+            </div>
+          </div>
+        </fieldset>
+
+        <label class="bp-trampa" aria-hidden="true"><span>Web</span><input type="text" name="Web" tabindex="-1" autocomplete="off"></label>
+
+        <div class="pf-fin">
+          <label class="pf-acepto"><input type="checkbox" name="AceptaPrivacidad" value="true" required checked="@Model.AceptaPrivacidad" aria-invalid="@Invalido("aceptaPrivacidad")" aria-describedby="@Descrito("aceptaPrivacidad")"> <span>He leído y acepto la <a href="politica-privacidad" target="_blank">política de privacidad</a>.</span></label>
+          <details class="pf-legal">
+            <summary>Información básica sobre protección de datos</summary>
+            <p>Responsable: Federación Española de Pádel. Finalidad: atender tu consulta y responderte. Legitimación: interés legítimo del responsable. Destinatarios: no se cederán datos a terceros, salvo obligación legal. Derechos: acceder, rectificar y suprimir los datos, y los demás que se indican en la <a href="politica-privacidad" target="_blank">política de privacidad</a>.</p>
+          </details>
+          <button class="btn btn-red" type="submit">Enviar mensaje</button>
+        </div>
+      </form>
+    }
+  </section>
+</div>
+</div>
+</main>

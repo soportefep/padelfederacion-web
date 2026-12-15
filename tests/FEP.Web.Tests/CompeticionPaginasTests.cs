@@ -92,7 +92,9 @@ public sealed class CompeticionPaginasTests
         var abiertos = html[html.IndexOf("id=\"abiertos\"", StringComparison.Ordinal)..];
         Assert.Contains("Cto. España en Silla de prueba", abiertos, StringComparison.Ordinal);
         Assert.Contains("data-cierre=\"2026-12-02T12:00:00&#x2B;01:00\"", abiertos, StringComparison.Ordinal);
-        Assert.Contains("Torneos_Previo.asp?idtorneo=31320", abiertos, StringComparison.Ordinal);
+        // «Inscribirme» lleva a la ficha nueva (su botón decide si el formulario es el de esta web o el de la actual).
+        Assert.Contains("href=\"torneo?id=31320\">Inscribirme</a>", abiertos, StringComparison.Ordinal);
+        Assert.DoesNotContain("Torneos_Previo.asp", abiertos, StringComparison.Ordinal);
         // El Máster (22 de noviembre) ya se ha jugado: va en «Ya jugados».
         Assert.Contains("Máster de Menores de prueba", html[html.IndexOf("id=\"jugados\"", StringComparison.Ordinal)..], StringComparison.Ordinal);
     }

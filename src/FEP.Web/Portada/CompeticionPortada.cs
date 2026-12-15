@@ -33,8 +33,6 @@ public sealed record CompeticionPortada(IReadOnlyList<PruebaWeb> Calendario, IRe
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private const string WebActual = "https://www.padelfederacion.es/";
-
     internal static readonly IReadOnlyDictionary<string, (string Texto, string Clase)> Etiquetas = new Dictionary<string, (string, string)>
     {
         ["abs"] = ("Absoluto", "c-abs"), ["men"] = ("Menores", "c-men"), ["vet"] = ("Veteranos", "c-vet"), ["sil"] = ("En silla", "c-sil"),
@@ -106,9 +104,11 @@ public sealed record CompeticionPortada(IReadOnlyList<PruebaWeb> Calendario, IRe
     internal static string? CatDeGrupos(IReadOnlyList<string>? grupos) =>
         (grupos ?? []).Select(g => CatDeGrupo.GetValueOrDefault(g)).FirstOrDefault(c => c is not null);
 
-    /// <summary>Ficha del torneo en la web actual (lleva al formulario de inscripción), mientras no exista en la nueva.</summary>
-    internal static string EnlaceTorneo(int id) =>
-        string.Create(CultureInfo.InvariantCulture, $"{WebActual}Torneos_Previo.asp?idtorneo={id}");
+    /// <summary>
+    /// Ficha del torneo en la web nueva: su botón «Inscribirme» lleva al formulario de esta web o, si el torneo aún no se
+    /// inscribe aquí, al de la web actual (FichaTorneo.EnlaceInscripcion).
+    /// </summary>
+    internal static string EnlaceTorneo(int id) => FEP.Web.Competicion.Formato.EnlaceFicha(id);
 
     private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

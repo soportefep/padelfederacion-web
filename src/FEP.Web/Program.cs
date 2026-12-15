@@ -30,6 +30,8 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/FirmarAutorizaciones", "Camp_Parejas_AccesoClausulas");
     o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave.asp");
     o.Conventions.AddPageRoute("/SolicitarClave", "Licencias_SolicitaClave");
+    o.Conventions.AddPageRoute("/PortalFederado", "Portal-del-Federado");   // la dirección de la web actual (sin .asp)
+    o.Conventions.AddPageRoute("/PortalFederado", "Portal_Federado.asp");
     o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcion.asp");
     o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcionOK.asp");
     o.Conventions.AddPageRoute("/EliminarEquipo", "Camp_Equipos_ModificarEquipo.asp");
@@ -88,6 +90,8 @@ builder.Services.AddProxyAsistente();
 FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
 // Certificados de participación de los torneos por equipos (con la clave personal; PDF compuesto en memoria).
 FEP.Web.Certificados.CertificadosExtensions.AddCertificados(builder.Services);
+// Portal de atención al federado/a: la consulta va a FEP.Api, que la manda por correo a la FEP.
+FEP.Web.Federacion.PortalFederadoExtensions.AddPortalFederado(builder.Services);
 
 var app = builder.Build();
 
@@ -99,6 +103,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
+FEP.Web.Competicion.DireccionesAntiguas.UseDireccionesAntiguas(app);   // CalendarioFEP, Torneos_Previo.asp… → páginas nuevas (301)
 app.UseRouting();
 app.UseRateLimiter();
 app.MapRazorPages();
