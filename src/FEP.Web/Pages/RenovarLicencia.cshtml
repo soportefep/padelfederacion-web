@@ -1,13 +1,13 @@
 @page "/renovar-licencia"
 @model FEP.Web.Pages.RenovarLicenciaModel
-@inject TimeProvider Reloj
+@inject FEP.Web.Licencias.TramiteLicencias Tramite
 @{
     ViewData["Title"] = "Altas y renovaciones de licencias · FEP";
     ViewData["Descripcion"] = "Quién tramita tu licencia de pádel: las altas y renovaciones las hace la federación de tu comunidad autónoma.";
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
     var p = Model.Pedida;
-    var rioja = FEP.Web.Licencias.TramiteLicencias.RiojaAbierta(Reloj);
+    var rioja = Tramite.RiojaAbierta;
     var conFormulario = rioja || p is not null || d is not null;
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -38,7 +38,7 @@
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm">
-@await Html.PartialAsync("_PanelFormulario", (conFormulario ? FEP.Web.Formularios.PanelFormulario.Renovar : FEP.Web.Formularios.PanelFormulario.Territorial) with { Actual = !conFormulario ? null : p is not null ? 3 : d is null ? 1 : d.Estado is "renovada" or "federacion" or "sin-tarifa" ? null : 2 })
+@await Html.PartialAsync("_PanelFormulario", (conFormulario ? FEP.Web.Formularios.PanelFormulario.Renovar : FEP.Web.Formularios.PanelFormulario.Territorial) with { Actual = !conFormulario ? null : p is not null ? 3 : d is null ? 1 : d.Estado is "renovada" or "federacion" or "sin-tarifa" or "precio-pendiente" ? null : 2 })
 <div class="fm-carta">
 @if (p is not null)
 {
@@ -94,6 +94,9 @@ else if (d is not null)
       case "federacion":
         <p class="meq-msg meq-msg--aviso" role="status">@(d.Mensaje ?? "Las altas y renovaciones las tramita tu federación autonómica: ponte en contacto con ella.")</p>
         break;
+      case "precio-pendiente":
+        <p class="meq-msg meq-msg--aviso" role="status">@(d.Mensaje ?? "El precio oficial de la licencia todavía no está publicado.")</p>
+        break;
       case "sin-tarifa":
         <p class="meq-msg meq-msg--aviso" role="status">No hay tarifa de licencia para tu edad en tu federación. Escribe a la FEP.</p>
         break;
@@ -102,7 +105,8 @@ else if (d is not null)
           <input type="hidden" name="Licencia" value="@d.Licencia.ToString(inv)">
           <input type="hidden" name="Clave" value="@Model.Clave">
           <fieldset class="meq-bloque">
-            <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">€</span>Licencia @d.Anio.ToString(inv): @(d.Categoria) · @Euros(d.Precio ?? 0)</legend>
+            <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">€</span>Licencia @d.Anio.ToString(inv)@(d.Precio is { } precio ? $": {d.Categoria} · {Euros(precio)}" : "")</legend>
+            @if (d.Precio is null) {<p class="meq-nota">El precio oficial está pendiente de publicar.</p>}
             <div class="fm-tipos">
               @if (d.PagoConTarjeta)
               {
@@ -110,11 +114,21 @@ else if (d is not null)
                   @FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")
                   <span><b>Con tarjeta</b><small>En la pasarela segura de pago (Redsys).</small></span></label>
               }
+              @if (d.Cuenta is not null)
+              {
               <label class="fm-tipo"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T" || !d.PagoConTarjeta)" data-lic-pago>
                 @FEP.Web.Formularios.IconoFormulario.Svg("banco")
-                <span><b>Por transferencia</b><small>@(d.Cuenta is { } cuenta ? $"A la cuenta de la FEP {cuenta}. " : "")Adjunta el justificante (PDF, JPG o PNG, 5 MB como mucho).</small></span></label>
+                <span><b>Por transferencia</b><small>A la cuenta de la FEP @d.Cuenta. Adjunta el justificante (PDF, JPG o PNG, 5 MB como mucho).</small></span></label>
+              }
+              else if (!d.PagoConTarjeta)
+              {
+                <p class="meq-msg meq-msg--aviso">Ahora mismo no se puede pagar en la web. Prueba más tarde.</p>
+              }
             </div>
+            @if (d.Cuenta is not null)
+            {
             <label class="feq-campo" data-lic-justificante><span>Justificante de la transferencia</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
+            }
           </fieldset>
           <div class="meq-barra">
             <a class="meq-barra__volver" href="renovar-licencia">Salir</a>
@@ -134,7 +148,11 @@ else
   else
   {
   <section class="cp-sec feq-pag meq" aria-labelledby="h-ren-acc">
-    <h2 class="feq-que" id="h-ren-acc">¿Eres de La Rioja? Renueva aquí</h2>
+    <h2 class="feq-que" id="h-ren-acc">¿Eres de La Rioja?</h2>
+    <div class="fm-atajos">
+      <a class="fm-atajo" href="alta-licencia">@FEP.Web.Formularios.IconoFormulario.Svg("licencia")<span>¿Es tu primera licencia?<b>Date de alta</b></span></a>
+    </div>
+    <h3 class="feq-que fm-sep">Si ya has tenido licencia, renuévala</h3>
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
     <form class="meq-form" method="post" action="renovar-licencia">@Html.AntiForgeryToken()
       <div class="meq-campos meq-campos--2">

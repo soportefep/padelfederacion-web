@@ -10,7 +10,7 @@ public sealed partial class LicenciasPagoTests
 {
     private const string Renovable = """
         {"licencia":12345,"nombre":"ANA PÉREZ RUIZ","anio":2026,"ultimoAnio":2025,"federacion":"FEDERACIÓN X","categoria":"SENIOR",
-         "precio":60,"estado":"renovable","pagoConTarjeta":true,"cuenta":null}
+         "precio":60,"estado":"renovable","pagoConTarjeta":true,"cuenta":"ES00 1234"}
         """;
 
     private const string Pedida = """
@@ -72,6 +72,75 @@ public sealed partial class LicenciasPagoTests
         var html = WebUtility.HtmlDecode(await (await cliente.PostAsync(new Uri("/renovar-licencia", UriKind.Relative), form)).Content.ReadAsStringAsync());
         Assert.Contains("no son correctos", html, StringComparison.Ordinal);
         Assert.DoesNotContain("FormaPago", html, StringComparison.Ordinal);
+    }
+
+    private static ApiFalsa ApiAlta() => new ApiFalsa()
+        .Responde("/api/v1/territorios/paises", """[{"id":71,"nombre":"España"},{"id":4,"nombre":"Alemania"}]""")
+        .Responde("/api/v1/licencias/alta/formulario", """
+            {"anio":2027,"disponible":true,"pagoConTarjeta":true,"cuenta":null,
+             "tarifas":[{"texto":"SENIOR","anoInicial":1900,"anoFinal":2008,"precio":50},{"texto":"MENOR","anoInicial":2009,"anoFinal":2027,"precio":25}],
+             "clubes":[{"idClub":"1626001","nombre":"CLUB LOGROÑO","localidad":"logroño"}]}
+            """);
+
+    [Fact]
+    public async Task El_alta_de_La_Rioja_ensena_clubes_y_tarifas_y_acaba_en_el_pago()
+    {
+        var api = ApiAlta().Responde(HttpMethod.Post, "/api/v1/licencias/alta", Pedida.Replace("\"importe\":60", "\"importe\":50", StringComparison.Ordinal), HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var (cliente, token) = await AbrirAsync(EnEnero(web), "/alta-licencia");
+        var html = WebUtility.HtmlDecode(await cliente.GetStringAsync(new Uri("/alta-licencia", UriKind.Relative)));
+        Assert.Contains("CLUB LOGROÑO · Logroño", html, StringComparison.Ordinal);
+        Assert.Contains("Nacidos hasta 2008: 50 €", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Por transferencia", html, StringComparison.Ordinal);   // sin cuenta no se ofrece
+
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(token), "__RequestVerificationToken" },
+            { new StringContent("Luis"), "Nombre" },
+            { new StringContent("1990-02-02"), "Nacimiento" },
+            { new StringContent("P"), "FormaPago" },
+        };
+        html = WebUtility.HtmlDecode(await (await cliente.PostAsync(new Uri("/alta-licencia", UriKind.Relative), form)).Content.ReadAsStringAsync());
+        Assert.Contains("Tu número de licencia: 12345", html, StringComparison.Ordinal);
+        Assert.Contains("Pagar 50 € con tarjeta", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Sin_precio_oficial_el_alta_no_se_puede_pedir()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde("/api/v1/territorios/paises", "[]").Responde("/api/v1/licencias/alta/formulario",
+            """{"anio":2027,"disponible":false,"pagoConTarjeta":true,"cuenta":null,"tarifas":[],"clubes":[],"precioPendiente":true}"""));
+        var html = WebUtility.HtmlDecode(await EnEnero(web).CreateClient().GetStringAsync(new Uri("/alta-licencia", UriKind.Relative)));
+        Assert.Contains("El precio oficial de la licencia de 2027 aún no está publicado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<form class=\"meq-form\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task El_alta_con_un_fallo_lo_dice_y_conserva_lo_escrito()
+    {
+        var api = ApiAlta().Responde(HttpMethod.Post, "/api/v1/licencias/alta", """{"status":400,"detail":"El DNI o NIE no es correcto."}""", HttpStatusCode.BadRequest);
+        using var web = new FabricaWeb(api);
+        var (cliente, token) = await AbrirAsync(EnEnero(web), "/alta-licencia");
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(token), "__RequestVerificationToken" },
+            { new StringContent("Luis"), "Nombre" },
+            { new StringContent("1626001"), "IdClub" },
+        };
+        var html = WebUtility.HtmlDecode(await (await cliente.PostAsync(new Uri("/alta-licencia", UriKind.Relative), form)).Content.ReadAsStringAsync());
+        Assert.Contains("El DNI o NIE no es correcto.", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Nombre\" value=\"Luis\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"1626001\" selected=\"selected\">", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Antes_de_enero_el_alta_lleva_a_las_federaciones()
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos());
+        using var r = await web.CreateClient(new() { AllowAutoRedirect = false }).GetAsync(new Uri("/alta-licencia", UriKind.Relative));
+        Assert.Equal("/renovar-licencia", r.Headers.Location!.OriginalString);
+        Assert.DoesNotContain("alta-licencia", await web.CreateClient().GetStringAsync(new Uri("/renovar-licencia", UriKind.Relative)), StringComparison.Ordinal);
+        Assert.Contains("href=\"alta-licencia\"", await EnEnero(web).CreateClient().GetStringAsync(new Uri("/renovar-licencia", UriKind.Relative)), StringComparison.Ordinal);
     }
 
     [Fact]

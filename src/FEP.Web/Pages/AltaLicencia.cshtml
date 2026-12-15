@@ -1,0 +1,185 @@
+@page "/alta-licencia"
+@model FEP.Web.Pages.AltaLicenciaModel
+@{
+    ViewData["Title"] = "Alta de licencia en La Rioja · FEP";
+    ViewData["Descripcion"] = "Alta de la licencia federativa de jugador/a de pádel de La Rioja, que tramita la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var p = Model.Pedida;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var orden = StringComparer.Create(es, true);
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+    string Lugar(string? l) => string.IsNullOrWhiteSpace(l) ? "" : " · " + es.TextInfo.ToTitleCase(l.Trim().ToLower(es));
+    var conTransferencia = d?.Cuenta is not null;
+    var tarifas = System.Text.Json.JsonSerializer.Serialize((d?.Tarifas ?? []).Select(t => new { de = t.AnoInicial, a = t.AnoFinal, precio = Euros(t.Precio) }));
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+<script src="assets/js/licencias.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-alta">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="renovar-licencia">Altas y renovaciones</a><span aria-hidden="true">›</span><span aria-current="page">Alta en La Rioja</span></nav>
+    <span class="kicker">Licencias · La Rioja</span>
+    <h1 class="tt" id="h-alta"><span>Alta de</span><b>tu licencia</b></h1>
+    <p class="cp-lead">Para jugadores y jugadoras que viven en La Rioja y nunca han tenido licencia. Si ya la has tenido, <a href="renovar-licencia">renuévala</a> con tu mismo número.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Alta with { Actual = p is not null ? (p.Pago is null ? 3 : 2) : d is { Disponible: true } ? 1 : null })
+<div class="fm-carta">
+@if (p is not null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-alta-ok">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">Temporada @p.Anio.ToString(inv)</span>
+        <h2 class="eqc-cab__club" id="h-alta-ok">Tu número de licencia: @p.Licencia.ToString(inv)</h2>
+        <p class="eqc-cab__resumen"><b>@p.Nombre</b> · @Euros(p.Importe)</p>
+      </div>
+    </header>
+    @if (p.Pago is { } pago)
+    {
+      <ol class="pre-pasos">
+        <li class="pre-paso pre-paso--hecho"><b>Datos guardados</b><span>Tu licencia queda pendiente hasta que se complete el pago.</span></li>
+        <li class="pre-paso pre-paso--ahora">
+          <b>Paga la licencia: @Euros(p.Importe)</b>
+          <span>Con tarjeta, en la pasarela segura de pago (Redsys).</span>
+          <form method="post" action="@pago.Url" data-pago-redsys>
+            <input type="hidden" name="Ds_SignatureVersion" value="@pago.VersionFirma">
+            <input type="hidden" name="Ds_MerchantParameters" value="@pago.Parametros">
+            <input type="hidden" name="Ds_Signature" value="@pago.Firma">
+            <button class="btn btn-red" type="submit">Pagar @Euros(p.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
+          </form>
+        </li>
+        <li class="pre-paso"><b>La FEP tramita la licencia</b><span>En cuanto esté tramitada podrás descargarla.</span></li>
+      </ol>
+    }
+    else
+    {
+      <p class="bp-ok" role="status">Hemos recibido tus datos y el justificante de la transferencia. La FEP los revisará y tramitará tu licencia.</p>
+    }
+    <p class="meq-nota">Apunta tu número de licencia. Con él puedes <a href="solicitar-clave">solicitar tu clave personal</a> para consultar y renovar la licencia.</p>
+  </section>
+}
+else if (d is { Disponible: false, PrecioPendiente: true })
+{
+  <div class="cp-error" role="status">
+    <h2>Todavía no está abierta</h2>
+    <p>El precio oficial de la licencia de @d.Anio.ToString(inv) aún no está publicado. En cuanto lo esté, podrás darte de alta aquí.</p>
+  </div>
+}
+else if (d is not { Disponible: true })
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>@(Model.Error ?? "Ahora mismo no se puede dar de alta la licencia en la web.") Prueba más tarde o <a href="portal-federado">escribe a la FEP</a>.</p>
+  </div>
+}
+else
+{
+  <section class="cp-sec feq-pag meq" aria-labelledby="h-alta-form">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("licencia")</span>
+      <div>
+        <span class="feq__torneo">Temporada @d.Anio.ToString(inv)</span>
+        <h2 class="eqc-cab__club" id="h-alta-form">Datos para la licencia</h2>
+        <p class="eqc-cab__resumen">@(d.PrecioPendiente ? "El precio oficial está pendiente de publicar." : "")@string.Join(" · ", d.Tarifas.Select(t => $"{(t.AnoInicial is > 1900 ? $"Nacidos de {t.AnoInicial} a {t.AnoFinal}" : $"Nacidos hasta {t.AnoFinal}")}: {Euros(t.Precio)}"))</p>
+      </div>
+    </header>
+
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+
+    <form class="meq-form" method="post" action="alta-licencia" enctype="multipart/form-data" data-licencia-alta data-tarifas="@tarifas">@Html.AntiForgeryToken()
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">1</span>Jugador o jugadora</legend>
+        <div class="meq-campos meq-campos--2">
+          <label><span>Nombre</span><input name="Nombre" value="@Model.Nombre" maxlength="50" required autocomplete="given-name"></label>
+          <label><span>Primer apellido</span><input name="Apellido1" value="@Model.Apellido1" maxlength="50" required autocomplete="family-name"></label>
+          <label><span>Segundo apellido</span><input name="Apellido2" value="@Model.Apellido2" maxlength="50" autocomplete="off"></label>
+          <label><span>Fecha de nacimiento</span><input name="Nacimiento" value="@Model.Nacimiento" type="date" required autocomplete="bday" data-alta-nacimiento></label>
+          <label><span>DNI o NIE <small data-alta-sin-dni>(los menores de 14 años pueden dejarlo vacío)</small></span><input name="Dni" value="@Model.Dni" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" data-alta-dni></label>
+          <label><span>Género</span><select name="Genero" required><option value="">—</option><option value="M" selected="@(Model.Genero == "M")">Masculino</option><option value="F" selected="@(Model.Genero == "F")">Femenino</option></select></label>
+          <label><span>Nacionalidad</span><select name="Nacionalidad" required data-alta-nacionalidad>@foreach (var x in Model.Paises.OrderBy(x => x.Id == 71 ? 0 : 1).ThenBy(x => x.Nombre, orden)) {<option value="@x.Id" selected="@(Model.Nacionalidad == x.Id)">@x.Nombre</option>}</select></label>
+          <label><span>Segunda nacionalidad <small>(si la tienes)</small></span><select name="SegundaNacionalidad"><option value="">Ninguna</option>@foreach (var x in Model.Paises.OrderBy(x => x.Nombre, orden)) {<option value="@x.Id" selected="@(Model.SegundaNacionalidad == x.Id)">@x.Nombre</option>}</select></label>
+          <label class="firma-check meq-campos__todo" data-alta-extranjero><input type="checkbox" name="Residente" value="true" checked="@Model.Residente"> <span>No tengo la nacionalidad española y resido en España</span></label>
+          <label class="firma-check meq-campos__todo" data-alta-extranjero><input type="checkbox" name="ResidenciaPermanente" value="true" checked="@Model.ResidenciaPermanente"> <span>Tengo la residencia permanente</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="meq-bloque" data-alta-menor>
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">+</span>Padre, madre o tutor/a <small>(solo menores de 18 años)</small></legend>
+        <div class="meq-campos meq-campos--2">
+          <label><span>Nombre y apellidos</span><input name="Tutor" value="@Model.Tutor" maxlength="80" autocomplete="off"></label>
+          <label><span>DNI o NIE</span><input name="DniTutor" value="@Model.DniTutor" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          <label class="firma-check meq-campos__todo"><input type="checkbox" name="AutorizaTutor" value="true" checked="@Model.AutorizaTutor"> <span>Soy su padre, madre o tutor/a legal y autorizo el alta de la licencia y el tratamiento de sus datos.</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">2</span>Domicilio y contacto</legend>
+        <div class="meq-campos meq-campos--2">
+          <label class="meq-campos__todo"><span>Domicilio en La Rioja</span><input name="Domicilio" value="@Model.Domicilio" maxlength="150" required autocomplete="street-address"></label>
+          <label><span>Localidad</span><input name="Localidad" value="@Model.Localidad" maxlength="100" required autocomplete="address-level2"></label>
+          <label><span>Código postal</span><input name="Cp" value="@Model.Cp" maxlength="5" required inputmode="numeric" pattern="26[0-9]{3}" title="Código postal de La Rioja: empieza por 26" autocomplete="postal-code"></label>
+          <label><span>Teléfono</span><input name="Telefono" value="@Model.Telefono" type="tel" maxlength="15" required autocomplete="tel"></label>
+          <label><span>Email</span><input name="Email" value="@Model.Email" type="email" maxlength="150" required autocomplete="email"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Club</legend>
+        <div class="meq-campos">
+          <label><span>Club de la licencia</span><select name="IdClub" required><option value="">Elige un club</option>@foreach (var c in d.Clubes) {<option value="@c.IdClub" selected="@(Model.IdClub == c.IdClub)">@(c.Nombre + Lugar(c.Localidad))</option>}</select></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">4</span>Pago<span data-alta-precio aria-live="polite"></span></legend>
+        <div class="fm-tipos">
+          @if (d.PagoConTarjeta)
+          {
+            <label class="fm-tipo"><input type="radio" name="FormaPago" value="P" required checked="@(Model.FormaPago != "T")" data-lic-pago>
+              @FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")
+              <span><b>Con tarjeta</b><small>En la pasarela segura de pago (Redsys).</small></span></label>
+          }
+          @if (conTransferencia)
+          {
+            <label class="fm-tipo"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T" || !d.PagoConTarjeta)" data-lic-pago>
+              @FEP.Web.Formularios.IconoFormulario.Svg("banco")
+              <span><b>Por transferencia</b><small>A la cuenta de la FEP @d.Cuenta. Adjunta el justificante (PDF, JPG o PNG, 5 MB como mucho).</small></span></label>
+          }
+        </div>
+        @if (conTransferencia)
+        {
+          <label class="feq-campo" data-lic-justificante><span>Justificante de la transferencia</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
+        }
+        <p class="meq-nota">La licencia vale hasta el 31 de diciembre de @d.Anio.ToString(inv). El importe no se devuelve.</p>
+        <label class="firma-check"><input type="checkbox" name="AceptaCondiciones" value="true" required checked="@Model.AceptaCondiciones"> <span>Acepto las condiciones de la licencia y la <a href="politica-privacidad" target="_blank">política de privacidad</a>.</span></label>
+      </fieldset>
+
+      <div class="meq-barra">
+        <a class="meq-barra__volver" href="renovar-licencia">Volver</a>
+        <span class="meq-barra__acc"><button class="btn btn-red" type="submit">Dar de alta la licencia</button></span>
+      </div>
+    </form>
+  </section>
+}
+</div>
+</div>
+</div>
+</main>

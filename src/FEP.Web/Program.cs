@@ -84,6 +84,7 @@ builder.Services.AddScoped<FEP.Web.Rankings.ContenidoRankings>();
 builder.Services.AddSingleton<FEP.Web.Buscadores.LimiteBusquedas>();
 // Reloj del sistema (los tests lo sustituyen por uno fijo).
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<FEP.Web.Licencias.TramiteLicencias>();
 // FEPi: la web reenvía las preguntas del chat a FEP.Api (el navegador sigue sin llamar a la API).
 builder.Services.AddProxyAsistente();
 // «Busco pareja» de los torneos de menores: la web llama a FEP.Api desde el servidor, con su límite por visitante.

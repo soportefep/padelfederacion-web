@@ -1,14 +1,14 @@
 @* Quién tramita las licencias: cada federación autonómica, con el enlace a su web; La Rioja, la FEP desde enero de 2027. *@
 @inject FEP.Web.Portada.ContenidoPortada Contenido
-@inject TimeProvider Reloj
+@inject FEP.Web.Licencias.TramiteLicencias Tramite
 @{
     var federaciones = (await Contenido.FederacionesAsync(Context.RequestAborted)).Where(f => f.Id != FEP.Web.Licencias.TramiteLicencias.FederacionRioja && !f.Nombre.Contains("Rioja", StringComparison.OrdinalIgnoreCase))
         .Select(f => (f.Enlace, f.BanderaUrl, Nombre: FEP.Web.Competicion.Federaciones.Territorio(f.Id, f.Nombre)))
         .OrderBy(f => f.Nombre, StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("es-ES"), true)).ToList();
-    var abierta = FEP.Web.Licencias.TramiteLicencias.RiojaAbierta(Reloj);
+    var abierta = Tramite.RiojaAbierta;
 }
 <section class="cp-sec feq-pag" aria-labelledby="h-fed-lic">
-  <h2 class="feq-que" id="h-fed-lic">Pídela en tu federación autonómica</h2>
+  <h2 class="feq-que" id="h-fed-lic">@(abierta ? "¿Eres de otra comunidad?" : "Pídela en tu federación autonómica")</h2>
   <p class="cp-nota">Las altas y renovaciones de las licencias, también las de pádel en silla, las hace la federación de tu comunidad. Entra en su web:</p>
   @if (!abierta)
   {

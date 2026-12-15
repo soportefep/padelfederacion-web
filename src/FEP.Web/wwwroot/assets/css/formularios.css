@@ -190,3 +190,4 @@
 .fm-feds img{flex:none;width:30px;height:20px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 .fm-feds b{font-weight:600}
 .fm-carta>.cp-sec+.cp-sec{margin-top:36px;padding-top:32px;border-top:1px solid var(--g200)}
+.fm-atajos+.fm-sep{margin-top:28px}

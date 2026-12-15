@@ -21,8 +21,16 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     public static PanelFormulario Renovar { get; } = new(
     [
         new("Entra", "Con tu número de licencia y tu clave personal."),
-        new("Elige cómo pagar", "Con tarjeta o por transferencia."),
+        PagoTarjeta,
         new("Termina el pago", "Tu licencia queda pendiente hasta que se complete."),
+        new("La tramitamos", "En cuanto esté tramitada podrás descargarla."),
+    ], Licencia: true);
+
+    /// <summary>Alta de la licencia de jugador de La Rioja.</summary>
+    public static PanelFormulario Alta { get; } = new(
+    [
+        new("Rellena tus datos", "Tal como están en tu DNI o NIE, y elige tu club."),
+        PagoTarjeta,
         new("La tramitamos", "En cuanto esté tramitada podrás descargarla."),
     ], Licencia: true);
 

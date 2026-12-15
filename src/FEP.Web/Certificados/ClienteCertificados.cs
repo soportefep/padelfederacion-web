@@ -409,6 +409,28 @@ public sealed class ClienteCertificados(HttpClient http)
         return PedirAsync<LicenciaPedidaWeb>("api/v1/licencias/renovacion", form, ip, ct, "Ahora mismo no se puede renovar la licencia.");
     }
 
+    /// <summary>Formulario de alta de la licencia de La Rioja. Lanza si la API falla.</summary>
+    public async Task<FormularioAltaWeb> FormularioAltaAsync(CancellationToken ct) =>
+        await http.GetFromJsonAsync<FormularioAltaWeb>(new Uri("api/v1/licencias/alta/formulario", UriKind.Relative), Json, ct).ConfigureAwait(false)
+            ?? throw new HttpRequestException("Respuesta vacía.");
+
+    /// <summary>Países (para los desplegables). Lanza si la API falla.</summary>
+    public async Task<IReadOnlyList<PaisWeb>> PaisesAsync(CancellationToken ct) =>
+        await http.GetFromJsonAsync<List<PaisWeb>>(new Uri("api/v1/territorios/paises", UriKind.Relative), Json, ct).ConfigureAwait(false) ?? [];
+
+    /// <summary>Da de alta la licencia (con el justificante si es por transferencia), o por qué no. Lanza si la API no responde.</summary>
+    public Task<(LicenciaPedidaWeb? Datos, FalloCertificado? Fallo)> AltaLicenciaAsync(
+        AltaLicenciaWeb datos, byte[]? justificante, string? nombreArchivo, string ip, CancellationToken ct)
+    {
+        var form = new MultipartFormDataContent { { new StringContent(JsonSerializer.Serialize(datos, Json), System.Text.Encoding.UTF8), "datos" } };
+        if (justificante is { Length: > 0 })
+        {
+            form.Add(new ByteArrayContent(justificante), "justificante", string.IsNullOrWhiteSpace(nombreArchivo) ? "justificante" : nombreArchivo);
+        }
+
+        return PedirAsync<LicenciaPedidaWeb>("api/v1/licencias/alta", form, ip, ct, "Ahora mismo no se puede dar de alta la licencia.");
+    }
+
     /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de una licencia, o por qué no vale.</summary>
     public Task<(PagoLicenciaWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoLicenciaAsync(
         string? versionFirma, string? parametros, string? firma, string ip, CancellationToken ct) =>
@@ -598,6 +620,26 @@ public sealed record LicenciaRenovableWeb(
 /// <summary>Licencia pedida (<c>LicenciaPedidaDto</c>).</summary>
 public sealed record LicenciaPedidaWeb(
     string Tipo, int Licencia, int Anio, string Nombre, string Concepto, decimal Importe, string FormaPago, PagoRedsysWeb? Pago, bool Nueva = false);
+
+/// <summary>Formulario de alta de la licencia (<c>FormularioAltaLicenciaDto</c>).</summary>
+public sealed record FormularioAltaWeb(
+    int Anio, bool Disponible, bool PagoConTarjeta, string? Cuenta, IReadOnlyList<TarifaAltaWeb> Tarifas, IReadOnlyList<ClubAltaWeb> Clubes,
+    bool PrecioPendiente = false);
+
+/// <summary>Tarifa por año de nacimiento (<c>TarifaAltaDto</c>).</summary>
+public sealed record TarifaAltaWeb(string Texto, int? AnoInicial, int? AnoFinal, decimal Precio);
+
+/// <summary>Club del alta (<c>ClubAltaDto</c>).</summary>
+public sealed record ClubAltaWeb(string IdClub, string Nombre, string? Localidad);
+
+/// <summary>Alta de la licencia (<c>AltaLicenciaJugadorDto</c>).</summary>
+public sealed record AltaLicenciaWeb(
+    string? Dni, string? Nombre, string? Apellido1, string? Apellido2, string? Genero, DateOnly? FechaNacimiento, int? Nacionalidad,
+    int? SegundaNacionalidad, bool Residente, bool ResidenciaPermanente, string? IdClub, string? Domicilio, string? Localidad, string? Cp,
+    string? Telefono, string? Email, string? Tutor, string? DniTutor, bool AutorizaTutor, string? FormaPago, bool AceptaCondiciones);
+
+/// <summary>País (<c>PaisDto</c>).</summary>
+public sealed record PaisWeb(int Id, string Nombre);
 
 /// <summary>Pago de la licencia tras volver de Redsys (<c>PagoLicenciaHechoDto</c>).</summary>
 public sealed record PagoLicenciaWeb(string Tipo, int Licencia, int Anio, string Concepto, decimal Importe, bool Pagado);
