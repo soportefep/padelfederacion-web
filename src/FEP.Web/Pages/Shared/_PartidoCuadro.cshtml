@@ -15,7 +15,11 @@
         var real = pa is { Real: true };
         <div class="cdr-team@(gana ? " is-winner" : "")@(pierde ? " is-loser" : "")@(real ? "" : " is-empty")" data-k="@(real ? pa!.Clave : null)">
           <span class="cdr-seed" aria-label="@(pa?.CabezaDeSerie is { } s ? $"Cabeza de serie {s}" : null)">@pa?.CabezaDeSerie</span>
-          @if (real && pa!.EsEquipo)
+          @if (real && ViewData["PonerAlineacion"] is true && p.EnlaceAlineacion(pa!) is { } alineacion)
+          {
+            <a class="cdr-team__name cdr-team__name--team cdr-team__ali" href="@alineacion" rel="nofollow" title="@pa!.Nombres: poner la alineación" aria-label="@pa.Nombres: poner la alineación">@pa.Nombres</a>
+          }
+          else if (real && pa!.EsEquipo)
           {
             <span class="cdr-team__name cdr-team__name--team" title="@pa.Nombres">@pa.Nombres</span>
           }

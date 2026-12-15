@@ -119,6 +119,35 @@ public sealed record ComprobacionPersonaWeb(int? Licencia, string? Nombre, strin
 /// <summary>Un jugador/a comprobado: nombre, categoría, puntos o por qué no puede jugar en el equipo.</summary>
 public sealed record ComprobacionJugadorWeb(int Licencia, string? Nombre, string? Categoria, decimal? Puntos, string? Error, bool Nuevo);
 
+/// <summary>Partidos de un equipo con su alineación (<c>AlineacionesEquipoDto</c> de FEP.Api). Solo llega con el código del equipo.</summary>
+public sealed record AlineacionesEquipoWeb(
+    int Id, int IdTorneo, string Torneo, string Nombre, string? Capitan, int MinutosAntes,
+    IReadOnlyList<JugadorAlineacionWeb> Jugadores, IReadOnlyList<EliminatoriaEquipoWeb> Eliminatorias);
+
+/// <summary>Jugador/a que se puede alinear (si ha firmado sus autorizaciones). La edad solo llega en veteranos.</summary>
+public sealed record JugadorAlineacionWeb(int Licencia, string Nombre, string? Categoria, decimal Puntos, int? Edad, bool Firmado, string? Genero = null);
+
+/// <summary>Eliminatoria del equipo: rival, hora, hora tope y estado (abierta, cerrada, ronda-anterior, jugada o no-disponible).</summary>
+public sealed record EliminatoriaEquipoWeb(
+    string Clave, string Cuadro, string Ronda, string? Rival, DateTimeOffset? Horario, string? Lugar, string? Pista,
+    DateTimeOffset? Tope, string Estado, IReadOnlyList<ParejaAlineacionWeb> Parejas, string? CapitanRival = null)
+{
+    public bool Abierta => Estado == "abierta";
+}
+
+/// <summary>Pareja de un partido de la eliminatoria y lo que pide ese partido (edades o categoría).</summary>
+public sealed record ParejaAlineacionWeb(int Partido, int? Licencia1, int? Licencia2, string? Requisito, int? EdadMinima = null, string? Genero = null);
+
+/// <summary>Alineación que se manda a FEP.Api (<c>GuardarAlineacionDto</c>).</summary>
+public sealed record GuardarAlineacionWeb(string? Codigo, string? Clave, IReadOnlyList<ParejaElegidaWeb> Parejas, bool SoloComprobar);
+
+/// <summary>Los dos jugadores/as de un partido.</summary>
+public sealed record ParejaElegidaWeb(int? Licencia1, int? Licencia2);
+
+/// <summary>Resultado de comprobar o guardar una alineación (<c>ResultadoAlineacionDto</c>).</summary>
+public sealed record ResultadoAlineacionWeb(
+    bool Guardado, bool Valido, IReadOnlyList<string> Errores, IReadOnlyList<string> Avisos, bool CorreoEnviado = false);
+
 /// <summary>Clubes preinscritos en un torneo por equipos (<c>ClubesPreinscritosDto</c> de FEP.Api).</summary>
 public sealed record ClubesPreinscritosWeb(int IdTorneo, string Torneo, string? Modalidad, bool PorFederacion, IReadOnlyList<ClubPreinscritoWeb> Clubes);
 
@@ -338,6 +367,25 @@ public sealed class ClienteCertificados(HttpClient http)
         int id, ModificarEquipoWeb cambios, string ip, CancellationToken ct) =>
         PedirAsync<ResultadoModificacionWeb>(RutaEquipo(id) + "/modificar", JsonContent.Create(cambios, options: Json), ip, ct,
             "Ahora mismo no se puede modificar el equipo.");
+
+    /// <summary>Los partidos del equipo con su alineación, con su código, o por qué no. Lanza si la API no responde o falla.</summary>
+    public Task<(AlineacionesEquipoWeb? Datos, FalloCertificado? Fallo)> AlineacionesAsync(int id, string? codigo, string ip, CancellationToken ct) =>
+        PedirAsync<AlineacionesEquipoWeb>(RutaEquipo(id) + "/alineaciones", JsonContent.Create(new { codigo }, options: Json), ip, ct,
+            "Ahora mismo no se pueden ver las alineaciones.");
+
+    /// <summary>Comprueba (y, si no es solo comprobar y todo vale, guarda) la alineación de una eliminatoria, o por qué no.</summary>
+    public Task<(ResultadoAlineacionWeb? Datos, FalloCertificado? Fallo)> GuardarAlineacionAsync(
+        int id, GuardarAlineacionWeb alineacion, string ip, CancellationToken ct) =>
+        PedirAsync<ResultadoAlineacionWeb>(RutaEquipo(id) + "/alineaciones/guardar", JsonContent.Create(alineacion, options: Json), ip, ct,
+            "Ahora mismo no se puede guardar la alineación.");
+
+    /// <summary>Manda el código del equipo al email de la licencia del capitán/a: a qué email (oculto en parte), o por qué no.</summary>
+    public async Task<(string? Email, FalloCertificado? Fallo)> EnviarCodigoEquipoAsync(int id, int? licenciaCapitan, string ip, CancellationToken ct)
+    {
+        var (datos, fallo) = await PedirAsync<JsonElement>(RutaEquipo(id) + "/codigo", JsonContent.Create(new { licenciaCapitan }, options: Json), ip, ct,
+            "Ahora mismo no podemos mandar el código.").ConfigureAwait(false);
+        return (fallo is null && datos.TryGetProperty("email", out var e) ? e.GetString() : null, fallo);
+    }
 
     /// <summary>El formulario de preinscripción de un club; <c>null</c> si el torneo no existe o no es por clubes. Lanza si la API falla.</summary>
     public async Task<PreinscripcionTorneoWeb?> PreinscripcionAsync(int idTorneo, CancellationToken ct)

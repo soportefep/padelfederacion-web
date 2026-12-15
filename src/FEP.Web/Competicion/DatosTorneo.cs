@@ -63,6 +63,9 @@ public sealed record ParejaPartido(IReadOnlyList<string> Jugadores, int? CabezaD
     /// <summary>«Ana Prueba / Bea Prueba», el equipo o el hueco.</summary>
     public string Nombres => Real ? string.Join(" / ", Jugadores) : Hueco!;
 
+    /// <summary>Número de la pareja o del equipo inscrito.</summary>
+    public int? Id { get; init; }
+
     /// <summary>Clave para buscar y para seguir su recorrido por el cuadro (<c>data-k</c>).</summary>
     public string Clave => Real ? DatosTorneo.SinTildes(Nombres) : "";
 
@@ -86,7 +89,7 @@ public sealed record ParejaPartido(IReadOnlyList<string> Jugadores, int? CabezaD
                 return new([], null, ("Previa " + m.Groups[1].Value.Trim().ToUpperInvariant()).Trim());
             }
         }
-        return new([.. nombres.Select(Formato.Nombre)], p.CabezaDeSerie is > 0 ? p.CabezaDeSerie : null);
+        return new([.. nombres.Select(Formato.Nombre)], p.CabezaDeSerie is > 0 ? p.CabezaDeSerie : null) { Id = p.IdPareja is > 0 ? p.IdPareja : null };
     }
 }
 
@@ -141,6 +144,21 @@ public sealed record PartidoFila(
 
     /// <summary>Partido de equipos (eliminatoria «3/0»: el marcador es arriba/abajo).</summary>
     public bool DeEquipos { get; init; }
+
+    /// <summary>Por equipos: este partido para FEP.Api y el cuadro al que se vuelve, para poner su alineación.</summary>
+    internal (string Partido, string Cuadro)? Alineacion { get; init; }
+
+    /// <summary>Equipos que no ponen alineación aquí: les falta jugar una ronda anterior o ya han pasado sin jugar este partido.</summary>
+    internal IReadOnlySet<int>? SinAlineacion { get; init; }
+
+    /// <summary>
+    /// Donde el capitán/a de ese equipo pone la alineación de este partido. Se entra pulsando el equipo en el cuadro, como en
+    /// la web anterior; <c>null</c> si no es de equipos, ya se ha jugado o el equipo aún no ha jugado la ronda anterior.
+    /// </summary>
+    public string? EnlaceAlineacion(ParejaPartido equipo) => DeEquipos && !Jugado && !Exento && Alineacion is { } a && equipo is { EsEquipo: true, Id: { } id }
+        && SinAlineacion?.Contains(id) != true
+        ? string.Create(CultureInfo.InvariantCulture, $"alineaciones?equipo={id}&partido={Uri.EscapeDataString(a.Partido)}&cuadro={Uri.EscapeDataString(a.Cuadro)}")
+        : null;
 
     /// <summary>Por equipos: los partidos de la eliminatoria (antes EquiposEnfrentamientos.asp); <c>null</c> si no hay.</summary>
     public IReadOnlyList<PartidoEliminatoria>? Eliminatoria { get; init; }
@@ -457,13 +475,23 @@ public sealed record DatosTorneo(
                 var titulo = string.IsNullOrWhiteSpace(c.Titulo) ? nombres[clave] : TituloCuadro(c.Titulo);
                 var fase = Formato.Texto(c.Fase);
                 var grupo = fase.StartsWith("LIG", StringComparison.OrdinalIgnoreCase) || fase.StartsWith("GRU", StringComparison.OrdinalIgnoreCase);
+                var id = Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null);
+                for (var n = 2; !ids.Add(id); n++)
+                {
+                    id = $"{Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null)}-{n}";
+                }
                 // La API da las rondas en el orden del cuadro (de la primera a la final; en grupos, por jornada).
                 var rondas = (c.Rondas ?? [])
                     .Select(r =>
                     {
                         var nombreRonda = string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : Formato.Texto(r.Nombre);
                         var ps = (r.Partidos ?? []).OrderBy(p => p.Posicion)
-                            .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, conMarcador, videos, retransmitidos)).ToList();
+                            .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, conMarcador, videos, retransmitidos) with
+                            {
+                                // La misma clave que da FEP.Api a la eliminatoria (AlineacionesEquipo.Clave).
+                                Alineacion = (string.Create(CultureInfo.InvariantCulture,
+                                    $"{c.Genero?.Trim()}|{c.Categoria?.Trim()}|{c.Fase?.Trim()}|{c.Nivel}|{r.Avance}|{p.Posicion}").ToUpperInvariant(), id),
+                            }).ToList();
                         return new RondaCuadro(nombreRonda, ps) { Avance = r.Avance };
                     })
                     .Where(r => r.Partidos.Count > 0)
@@ -475,13 +503,12 @@ public sealed record DatosTorneo(
                         .Select(g => new RondaCuadro(g.First().Nombre, g.Count() == 1 ? g.First().Partidos
                             : [.. g.SelectMany(r => r.Partidos).Select((p, i) => p with { Posicion = i + 1 })]) { Avance = g.First().Avance })];
                 }
+                else
+                {
+                    rondas = PorRondas(rondas);
+                }
                 partidos.AddRange(rondas.SelectMany(r => r.Partidos));
 
-                var id = Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null);
-                for (var n = 2; !ids.Add(id); n++)
-                {
-                    id = $"{Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null)}-{n}";
-                }
                 var final = rondas.Count > 0 && rondas[^1].Avance == 1 ? rondas[^1].Partidos.FirstOrDefault() : null;
                 listaCuadros.Add(new CuadroTorneo(
                     id, clave, titulo, Formato.Parrafos(c.Observaciones),
@@ -524,6 +551,28 @@ public sealed record DatosTorneo(
                 : [.. (inscritos?.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
                     .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas))],
         };
+    }
+
+    /// <summary>
+    /// Eliminatorias, de la primera ronda a la final, con las reglas de FEP.Api: la alineación se abre en cuanto el equipo está en
+    /// la ronda, aunque no tenga rival; no, si le falta jugar una anterior o si ya pasó esta sin rival (un BYE).
+    /// </summary>
+    internal static List<RondaCuadro> PorRondas(IReadOnlyList<RondaCuadro> rondas)
+    {
+        HashSet<int> porJugar = [];
+        List<RondaCuadro> lista = [];
+        static IEnumerable<int> Equipos(PartidoFila p) => new[] { p.Pareja1?.Id, p.Pareja2?.Id }.OfType<int>();
+        for (var i = 0; i < rondas.Count; i++)
+        {
+            var antes = porJugar.ToHashSet();
+            var despues = rondas.Skip(i + 1).SelectMany(r => r.Partidos).SelectMany(Equipos).ToHashSet();
+            lista.Add(rondas[i] with
+            {
+                Partidos = [.. rondas[i].Partidos.Select(p => p with { SinAlineacion = p.Pendiente ? antes : antes.Union(despues).ToHashSet() })],
+            });
+            porJugar.UnionWith(rondas[i].Partidos.Where(p => p.Pendiente && p.Incidencia is null).SelectMany(Equipos));
+        }
+        return lista;
     }
 
     private static readonly Regex Set = new(@"(\d{1,2})\s*/\s*(\d{1,2})", RegexOptions.CultureInvariant);

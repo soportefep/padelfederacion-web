@@ -1,0 +1,288 @@
+@page "/alineaciones"
+@model FEP.Web.Pages.AlineacionesModel
+@using FEP.Web.Certificados
+@{
+    ViewData["Title"] = "Alineaciones de un equipo · FEP";
+    ViewData["Descripcion"] = "El capitán/a pone la alineación de cada partido de su equipo con el código del equipo, hasta 30 minutos antes de la hora.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var el = Model.Elegida;
+    var r = Model.Resultado;
+    var resumen = Model.Resumen;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var idTorneo = d?.IdTorneo ?? resumen?.IdTorneo ?? Model.Torneo;
+    var torneo = d?.Torneo ?? resumen?.Torneo;
+    // En veteranos cuentan los años; en el resto, los puntos (como en la web anterior).
+    var porEdad = d?.Jugadores.Any(x => x.Edad is not null) == true;
+    string Suma(int i)
+    {
+        var dos = new[] { Model.Jugador(Model.Elegido(i, false)), Model.Jugador(Model.Elegido(i, true)) };
+        return dos.Any(j => j is null || (porEdad && j.Edad is null)) ? "—" : dos.Sum(j => porEdad ? j!.Edad!.Value : j!.Puntos).ToString("0.##", es);
+    }
+    string Dia(DateTimeOffset f) => f.DateTime.ToString("dddd d 'de' MMMM", es);
+    string Hora(DateTimeOffset f) => f.DateTime.ToString("HH:mm", es);
+    string Datos(JugadorAlineacionWeb j) => string.Join(" · ", new[]
+    {
+        j.Nombre, j.Categoria, d!.Jugadores.Any(x => x.Edad is not null) ? (j.Edad is { } ed ? $"{ed} años" : "edad sin comprobar") : null,
+        $"{j.Puntos.ToString("0.##", es)} puntos", j.Firmado ? null : "sin firmar",
+    }.Where(x => x is not null));
+    Func<object?, Microsoft.AspNetCore.Html.IHtmlContent> elegir = @<text>
+        <label class="feq-campo ali-equipo"><span>Equipo</span>
+          <select name="Equipo" required>
+            <option value="">Elige…</option>
+            @foreach (var c in Model.Equipos)
+            {
+              <optgroup label="@c.Nombre">
+                @foreach (var q in c.Equipos.Where(q => q.Id is not null).OrderBy(q => q.Nombre, StringComparer.Create(es, true))) {<option value="@q.Id!.Value.ToString(inv)">@q.Nombre@(q.Comunidad is { } com ? $" ({com})" : "")</option>}
+              </optgroup>
+            }
+          </select></label>
+    </text>;
+    Microsoft.AspNetCore.Html.IHtmlContent ElegirEquipo() => elegir(null);
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-ali">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (idTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@idTorneo">@(torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Alineaciones</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-ali"><span>Alineaciones</span><b>de tu equipo</b></h1>
+    <p class="cp-lead">El capitán/a elige la pareja de cada partido con el código del equipo. Se puede poner y cambiar hasta 30 minutos antes de la hora; el rival no la ve hasta que se cierra el plazo.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Alineaciones with { Actual = Model.Guardada is not null ? 4 : d is not null ? 3 : 2 })
+<div class="fm-carta">
+@if (d is not null && el is not null)
+{
+  <section class="cp-sec meq" aria-labelledby="h-ali-f">
+    <header class="meq-cab">
+      <div>
+        <h2 class="cp-h" id="h-ali-f">@d.Nombre@if (el.Rival is { } rival) {<text> – @rival</text>}</h2>
+        @if (el.Rival is { } eqRival) {<p class="meq-cab__t ali-rival">Equipo rival: <b>@eqRival</b>@if (el.CapitanRival is { } cr) {<text> · Capitán/a: <b>@cr</b></text>}</p>}
+        @if (el.Rival is null) {<p class="meq-cab__t">Rival por decidir: puedes dejar puesta ya la alineación.</p>}
+        <p class="meq-cab__t">@el.Cuadro · @el.Ronda</p>
+      </div>
+      <dl class="meq-datos">
+        @if (el.Horario is { } h) {<div class="meq-dato meq-dato--cierre"><dt>Partido</dt><dd>@Dia(h), @Hora(h)</dd></div>} else {<div class="meq-dato meq-dato--cierre"><dt>Partido</dt><dd>Hora por publicar</dd></div>}
+        @if (el.Tope is { } t) {<div class="meq-dato meq-dato--cierre"><dt>Plazo hasta las</dt><dd><b>@Hora(t)</b></dd></div>} else {<div class="meq-dato meq-dato--cierre"><dt>Plazo</dt><dd>30 minutos antes del partido</dd></div>}
+      </dl>
+    </header>
+
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+    @if (r is { Valido: false })
+    {
+      <div class="meq-msg meq-msg--mal" role="alert">
+        <p><strong>La alineación no se ha guardado. Corrige esto:</strong></p>
+        <ul>@foreach (var x in r.Errores) {<li>@x</li>}</ul>
+      </div>
+    }
+    else if (r is { Valido: true })
+    {
+      <p class="meq-msg meq-msg--ok" role="status">La alineación cumple las normas. Aún no está guardada: pulsa «Guardar alineación».</p>
+    }
+    @foreach (var aviso in r?.Avisos ?? []) {<p class="meq-msg meq-msg--aviso" role="status">@aviso</p>}
+    @if (d.Jugadores.Count(j => !j.Firmado) is > 0 and var sinFirmar)
+    {
+      <p class="meq-msg meq-msg--aviso">@(sinFirmar == 1 ? "Un jugador/a no ha firmado sus autorizaciones y no se puede" : $"{sinFirmar} jugadores/as no han firmado sus autorizaciones y no se pueden") alinear.</p>
+    }
+
+    <form class="meq-form ali-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+      <input type="hidden" name="Codigo" value="@Model.Codigo">
+      <input type="hidden" name="Partido" value="@el.Clave">
+      <input type="hidden" name="Cuadro" value="@Model.Cuadro">
+      @for (var i = 0; i < el.Parejas.Count; i++)
+      {
+        var p = el.Parejas[i];
+        <fieldset class="meq-bloque" data-pareja data-minimo="@p.EdadMinima">
+          <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@p.Partido</span>Partido @p.Partido</legend>
+          @if (p.Requisito is { } req) {<p class="meq-nota">@req</p>}
+          <div class="meq-campos meq-campos--2">
+            @foreach (var segundo in new[] { false, true })
+            {
+              var sel = Model.Elegido(i, segundo);
+              <label><span>@(segundo ? "Segundo jugador/a" : "Primer jugador/a")</span>
+                <select name="@(segundo ? "Jugador2" : "Jugador1")">
+                  <option value="">Elige…</option>
+                  @foreach (var j in d.Jugadores.Where(j => p.Genero is null || j.Genero is null || j.Genero == p.Genero)) {<option value="@j.Licencia.ToString(inv)" data-valor="@(porEdad ? j.Edad?.ToString(inv) : j.Puntos.ToString(inv))" selected="@(sel == j.Licencia && j.Firmado)" disabled="@(!j.Firmado)">@Datos(j)</option>}
+                </select></label>
+            }
+          </div>
+          <p class="ali-suma">@(porEdad ? "Suma de edades" : "Puntos de la pareja"): <output>@Suma(i)</output></p>
+        </fieldset>
+      }
+      <div class="meq-barra meq-barra--fija">
+        <a class="ali-volver" href="@Model.EnlaceCuadro(d.IdTorneo)">Volver al cuadro sin guardar</a>
+        <span class="meq-barra__acc">
+          <button class="btn btn-line" type="submit" formaction="@Model.EnlacePagina&amp;handler=comprobar">Comprobar</button>
+          <button class="btn btn-red" type="submit" formaction="@Model.EnlacePagina&amp;handler=guardar">Guardar alineación</button>
+        </span>
+      </div>
+    </form>
+  </section>
+}
+else if (d is not null)
+{
+  <section class="cp-sec meq" aria-labelledby="h-ali-l">
+    <header class="meq-cab">
+      <div>
+        <h2 class="cp-h" id="h-ali-l">@d.Nombre</h2>
+        <p class="meq-cab__t">@d.Torneo@if (d.Capitan is { } cap) {<text> · Capitán/a: @cap</text>}</p>
+      </div>
+    </header>
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+    @if (Model.Guardada is { } g)
+    {
+      <p class="meq-msg meq-msg--ok" role="status"><strong>Alineación guardada</strong> (@g.Ronda@if (g.Rival is { } gr) {<text>, contra @gr</text>}).@if (g.Tope is { } gt) {<text> Puedes cambiarla hasta las @Hora(gt) del @Dia(gt).</text>} else {<text> Puedes cambiarla hasta 30 minutos antes del partido.</text>} @(r is { CorreoEnviado: true } ? "La hemos mandado por email al equipo y a su capitán/a." : "No hemos podido mandar el correo, pero la alineación está guardada.")</p>
+      @foreach (var aviso in r?.Avisos ?? []) {<p class="meq-msg meq-msg--aviso" role="status">@aviso</p>}
+    }
+    @if (Model.Visibles.Count == 0)
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Tu equipo todavía no tiene partidos en los cuadros publicados. Vuelve después del sorteo.</p>
+    }
+    <div class="ali-lista">
+    @foreach (var e in Model.Visibles)
+    {
+      var puesta = e.Parejas.Any(p => p.Licencia1 is not null && p.Licencia2 is not null);
+      <article class="meq-bloque ali">
+        <header class="ali__cab">
+          <div>
+            <p class="ali__ronda">@e.Cuadro · @e.Ronda</p>
+            <h3 class="ali__rival">@(e.Rival is { } rv ? $"Contra {rv}" : "Rival por decidir")</h3>
+            @if (e.CapitanRival is { } cr) {<p class="ali__hora">Capitán/a rival: @cr</p>}
+            <p class="ali__hora">@if (e.Horario is { } h) {<text><b>@Dia(h), @Hora(h)</b></text>} else {<text>Sin horario publicado</text>}@if (e.Lugar is { } lugar) {<text> · @lugar</text>}@if (e.Pista is { } pista) {<text> · Pista @pista</text>}</p>
+          </div>
+          @if (e.Abierta)
+          {
+            <span class="meq-estado @(puesta ? "meq-estado--nuevo" : "meq-estado--mal")">@(puesta ? "✓ Puesta" : "Sin poner")</span>
+          }
+          else
+          {
+            <span class="meq-estado">@(e.Estado switch { "ronda-anterior" => "Aún no disponible", "jugada" => "Jugado", "cerrada" => "Plazo cerrado", _ => "No disponible" })</span>
+          }
+        </header>
+        @if (puesta)
+        {
+          <ol class="ali__parejas">
+            @foreach (var p in e.Parejas)
+            {
+              <li><span class="meq-bloque__n" aria-hidden="true">@p.Partido</span><span><span class="sr">Partido @p.Partido: </span>@if (p.Licencia1 is not null && p.Licencia2 is not null) {<text>@(Model.Jugador(p.Licencia1)?.Nombre ?? "Ya no está en el equipo") y @(Model.Jugador(p.Licencia2)?.Nombre ?? "ya no está en el equipo")</text>} else {<text>Sin pareja</text>}</span></li>
+            }
+          </ol>
+        }
+        @if (e.Abierta)
+        {
+          <form class="ali__pie" method="post" action="@Model.EnlacePagina&amp;handler=elegir">@Html.AntiForgeryToken()
+            <input type="hidden" name="Codigo" value="@Model.Codigo">
+            <input type="hidden" name="Partido" value="@e.Clave">
+            <input type="hidden" name="Cuadro" value="@Model.Cuadro">
+            <button class="btn @(puesta ? "btn-line" : "btn-red") btn-sm" type="submit">@(puesta ? "Cambiar la alineación" : "Poner la alineación")</button>
+            @if (e.Tope is { } t) {<span>Hasta las <b>@Hora(t)</b> del @Dia(t)</span>} else {<span>Hasta 30 minutos antes del partido</span>}
+          </form>
+        }
+        else if (e.Estado == "cerrada")
+        {
+          <p class="ali__pie">@if (e.Tope is { } t) {<text>El plazo terminó a las @Hora(t) del @Dia(t).</text>} @(puesta ? "" : "Habla con el juez árbitro.")</p>
+        }
+        else if (e.Estado == "ronda-anterior")
+        {
+          <p class="ali__pie">Podrás poner la alineación cuando tu equipo haya jugado la ronda anterior.</p>
+        }
+        else if (e.Estado != "jugada")
+        {
+          <p class="ali__pie">La alineación de este partido no se puede poner desde la web. Ponte en contacto con la federación.</p>
+        }
+      </article>
+    }
+    </div>
+    <div class="feq-pie ali-pie">
+      <a class="feq-volver" href="@Model.EnlaceCuadro(d.IdTorneo)">← Volver al cuadro</a>
+      @if (Model.Visibles.Count < d.Eliminatorias.Count)
+      {
+        <form method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
+          <input type="hidden" name="Codigo" value="@Model.Codigo"><input type="hidden" name="Cuadro" value="@Model.Cuadro">
+          <button class="ali-volver" type="submit">Ver todos los partidos del equipo</button>
+        </form>
+      }
+    </div>
+  </section>
+}
+else if (Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>@(Model.Error ?? "Ahora mismo no se pueden ver las alineaciones. Prueba en unos minutos.")</p>
+  </div>
+}
+else if (resumen is not null || Model.Equipos.Count > 0)
+{
+  <section class="cp-sec feq-pag" aria-label="Código del equipo">
+    <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
+      <input type="hidden" name="Partido" value="@Model.Partido"><input type="hidden" name="Cuadro" value="@Model.Cuadro">
+      <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
+      <h3>@(resumen?.Nombre ?? "Elige tu equipo y escribe su código")</h3>
+      @if (resumen?.Capitan is { } capitan) {<p>Capitán/a: <strong>@capitan</strong></p>}
+      <p>@if (resumen is not null) {<text>@resumen.Torneo. </text>}Es el código del equipo que se mandó por email al inscribirlo. Solo sirve el de este equipo.</p>
+      @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+      @if (resumen is null)
+      {
+        @ElegirEquipo()
+      }
+      <div class="feq-codigo__fila">
+        <label class="feq-campo"><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <button class="btn btn-red" type="submit">@(string.IsNullOrWhiteSpace(Model.Partido) ? "Ver los partidos" : "Entrar")</button>
+      </div>
+    </form>
+    @* El código lo suele recibir solo el responsable del club: aquí el capitán/a lo pide y le llega al email de su licencia. *@
+    <form class="feq-opcion feq-codigo" id="sin-codigo" method="post" action="@Model.EnlacePagina&amp;handler=codigo#sin-codigo">@Html.AntiForgeryToken()
+      <input type="hidden" name="Partido" value="@Model.Partido"><input type="hidden" name="Cuadro" value="@Model.Cuadro">
+      <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("sobre")</span>
+      <h3>¿Eres el capitán/a y no tienes el código?</h3>
+      @if (Model.CodigoEnviadoA is { } enviado)
+      {
+        <p class="meq-msg meq-msg--ok" role="status">Te hemos mandado el código a <strong>@enviado</strong>. Si no lo ves en unos minutos, mira en la carpeta de correo no deseado.</p>
+      }
+      else
+      {
+        <p>Escribe tu número de licencia y te lo mandamos al email que consta en ella. No hace falta pedírselo al club.</p>
+        @if (Model.ErrorEnvio is { } ee) {<p class="meq-msg meq-msg--mal" role="alert">@ee</p>}
+        @if (resumen is null)
+        {
+          @ElegirEquipo()
+        }
+        <div class="feq-codigo__fila">
+          <label class="feq-campo"><span>Licencia del capitán/a</span><input name="LicenciaCapitan" value="@Model.LicenciaCapitan" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off"></label>
+          <button class="btn btn-line" type="submit">Enviarme el código</button>
+        </div>
+      }
+    </form>
+    @if (idTorneo is > 0) {<p class="feq-pie"><a class="feq-volver" href="@Model.EnlaceCuadro(idTorneo.Value)">← Volver al cuadro</a></p>}
+  </section>
+}
+else
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.Equipo is > 0 ? "No encontramos el equipo" : Model.Torneo is > 0 ? "Todavía no hay partidos" : "Falta el torneo")</h2>
+    <p>@(Model.Equipo is not > 0 && Model.Torneo is > 0
+        ? "Las alineaciones se ponen cuando los cuadros por equipos del torneo están publicados."
+        : "Entra en la ficha del torneo y pulsa el nombre de tu equipo en el cuadro.")</p>
+    <div class="cp-t-cta">@if (idTorneo is > 0) {<a class="btn btn-line btn-sm" href="torneo?id=@idTorneo">Volver al torneo</a>} else {<a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a>}</div>
+  </div>
+}
+</div>
+</div>
+</div>
+</main>

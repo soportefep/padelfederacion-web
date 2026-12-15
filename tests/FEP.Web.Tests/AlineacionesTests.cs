@@ -1,0 +1,262 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
+namespace FEP.Web.Tests;
+
+/// <summary>
+/// Alineaciones de un equipo con su código (antes EquiposAlineaciones.asp): la web pide el código, enseña los partidos y el
+/// formulario, y la API comprueba el plazo y las normas.
+/// </summary>
+public sealed partial class AlineacionesTests
+{
+    private const string Ruta = "/api/v1/competicion/inscripciones/equipos/741";
+    private const string Pagina = "/alineaciones?equipo=741";
+
+    private const string Resumen = """
+        {"id":741,"idTorneo":7401,"torneo":"Campeonato de prueba por equipos","fechaInicio":"2099-06-08","finInscripcion":"2099-05-20T12:00:00",
+         "abierta":false,"nombre":"CLUB EJEMPLO","genero":"Masculino","capitan":"CAPITANA PRUEBA","jugadores":["ROSA PRUEBA"],"sePuedeEliminar":true}
+        """;
+
+    private static string Datos(string estado = "abierta") => $$"""
+        {"id":741,"idTorneo":7401,"torneo":"Campeonato de prueba por equipos","nombre":"CLUB EJEMPLO","capitan":"CAPITANA PRUEBA","minutosAntes":30,
+         "jugadores":[{"licencia":1,"nombre":"ROSA PRUEBA","categoria":"CAT40","puntos":120,"edad":null,"firmado":true},
+                      {"licencia":2,"nombre":"LUIS PRUEBA","categoria":null,"puntos":80.5,"edad":null,"firmado":true},
+                      {"licencia":3,"nombre":"PEPE SINFIRMA","categoria":null,"puntos":10,"edad":null,"firmado":false}],
+         "eliminatorias":[
+           {"clave":"M|ABS|Final|1|2|1","cuadro":"Masculino","ronda":"Semifinales","rival":"CLUB RIVAL","horario":"2099-06-08T12:00:00+02:00",
+            "lugar":"Central","pista":"3","tope":"2099-06-08T11:30:00+02:00","estado":"{{estado}}","capitanRival":"CAPITAN RIVAL",
+            "parejas":[{"partido":1,"licencia1":1,"licencia2":2,"requisito":"La pareja tiene que sumar 100 años o más","edadMinima":100},{"partido":2,"licencia1":null,"licencia2":null,"requisito":null}]},
+           {"clave":"M|ABS|Final|1|1|1","cuadro":"Masculino","ronda":"Final","rival":null,"horario":null,"lugar":null,"pista":null,"tope":null,
+            "estado":"abierta","parejas":[{"partido":1,"licencia1":null,"licencia2":null,"requisito":null}]}]}
+        """;
+
+    private static ApiFalsa Api(string? datos = null) =>
+        new ApiFalsa().Responde(Ruta, Resumen).Responde(HttpMethod.Post, Ruta + "/alineaciones", datos ?? Datos());
+
+    private static async Task<string> GetAsync(HttpClient cliente, string ruta) =>
+        await (await cliente.GetAsync(new Uri(ruta, UriKind.Relative))).Content.ReadAsStringAsync();
+
+    private static async Task<string> PostAsync(HttpClient cliente, string handler, params (string, string)[] campos)
+    {
+        var token = Token().Match(await GetAsync(cliente, Pagina));
+        Assert.True(token.Success, "La página no lleva el token antifalsificación.");
+        using var cuerpo = new FormUrlEncodedContent(campos.Append(("__RequestVerificationToken", WebUtility.HtmlDecode(token.Groups[1].Value)))
+            .Select(c => new KeyValuePair<string, string>(c.Item1, c.Item2)));
+        return await (await cliente.PostAsync(new Uri($"{Pagina}&handler={handler}", UriKind.Relative), cuerpo)).Content.ReadAsStringAsync();
+    }
+
+    private static (string, string)[] Formulario() =>
+    [
+        ("Codigo", "741-M-1234"), ("Partido", "M|ABS|Final|1|2|1"), ("Jugador1", "1"), ("Jugador2", "2"), ("Jugador1", ""), ("Jugador2", "3"),
+    ];
+
+    [Fact]
+    public async Task Sin_codigo_lo_pide_y_no_ensena_los_partidos()
+    {
+        var api = Api();
+        using var web = new FabricaWeb(api);
+        var html = await GetAsync(web.CreateClient(), Pagina);
+
+        Assert.Contains("CLUB EJEMPLO", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Codigo\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("CLUB RIVAL", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [Fact]
+    public async Task Con_el_codigo_ensena_los_partidos_con_su_hora_tope()
+    {
+        using var web = new FabricaWeb(Api());
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Codigo", "741-M-1234"));
+
+        Assert.Contains("Contra CLUB RIVAL", html, StringComparison.Ordinal);
+        Assert.Contains("Hasta las <b>11:30</b> del lunes 8 de junio", html, StringComparison.Ordinal);
+        Assert.Contains("ROSA PRUEBA y LUIS PRUEBA", html, StringComparison.Ordinal);
+        Assert.Contains("Cambiar la alineación", html, StringComparison.Ordinal);
+        Assert.Contains("Rival por decidir", html, StringComparison.Ordinal);
+        Assert.Contains("Hasta 30 minutos antes del partido", html, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(html, "handler=elegir").Count);   // también el que aún no tiene rival ni hora
+    }
+
+    [Fact]
+    public async Task El_formulario_sale_con_la_alineacion_puesta_y_sin_los_que_no_han_firmado()
+    {
+        using var web = new FabricaWeb(Api());
+        var html = await PostAsync(web.CreateClient(), "elegir", ("Codigo", "741-M-1234"), ("Partido", "M|ABS|Final|1|2|1"));
+
+        Assert.Equal(4, Regex.Matches(html, "<select name=\"Jugador[12]\"").Count);
+        Assert.Single(Regex.Matches(html, "<option value=\"1\" data-valor=\"120\" selected=\"selected\">ROSA PRUEBA · CAT40 · 120 puntos</option>"));
+        Assert.Equal(4, Regex.Matches(html, "<option value=\"3\" data-valor=\"10\" disabled=\"disabled\">").Count);
+        Assert.Contains("sumar 100 años", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Desde_el_partido_del_cuadro_el_codigo_abre_sus_parejas_con_el_rival_y_su_capitan()
+    {
+        using var web = new FabricaWeb(Api());
+        using var cliente = web.CreateClient();
+        Assert.Contains("name=\"Partido\" value=\"M|ABS|FINAL|1|2|1\"",
+            await GetAsync(cliente, Pagina + "&partido=M%7CABS%7CFINAL%7C1%7C2%7C1&cuadro=abs-m-1-final"), StringComparison.Ordinal);
+
+        var html = await PostAsync(cliente, "acceder", ("Codigo", "741-M-1234"), ("Partido", "M|ABS|FINAL|1|2|1"), ("Cuadro", "abs-m-1-final"));
+        Assert.Equal(4, Regex.Matches(html, "<select name=\"Jugador[12]\"").Count);
+        Assert.Contains("Equipo rival: <b>CLUB RIVAL</b> · Capitán/a: <b>CAPITAN RIVAL</b>", html, StringComparison.Ordinal);
+        Assert.Contains("Puntos de la pareja: <output>200,5</output>", html, StringComparison.Ordinal);
+        Assert.Contains("<dd><b>11:30</b></dd>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"torneo?id=7401&amp;cuadro=abs-m-1-final#cuadros\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("cerrada", "M|ABS|FINAL|1|2|1", "El plazo terminó a las 11:30")]
+    [InlineData("ronda-anterior", "M|ABS|FINAL|1|2|1", "cuando tu equipo haya jugado la ronda anterior")]
+    [InlineData("abierta", "M|ABS|FINAL|1|9|9", "Ese partido ya no es de este equipo")]
+    public async Task Desde_el_cuadro_explica_por_que_no_se_puede_poner(string estado, string partido, string texto)
+    {
+        using var web = new FabricaWeb(Api(Datos(estado)));
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Codigo", "741-M-1234"), ("Partido", partido));
+
+        Assert.Contains(texto, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<select", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void El_equipo_del_cuadro_enlaza_a_su_partido_hasta_que_se_juega()
+    {
+        var equipo = new Competicion.ParejaPartido(["Club Uno"], null) { Id = 741 };
+        var p = new Competicion.PartidoFila("abs-m", "Masculino", "Semifinales", 2, equipo, null, null, null, null, null, null, null, null, null)
+        {
+            DeEquipos = true,
+            Alineacion = ("M|ABS|FINAL|1|2|1", "abs-m-1-final"),
+        };
+        Assert.Equal("alineaciones?equipo=741&partido=M%7CABS%7CFINAL%7C1%7C2%7C1&cuadro=abs-m-1-final", p.EnlaceAlineacion(equipo));
+        Assert.Null((p with { Ganador = 1 }).EnlaceAlineacion(equipo));
+        Assert.Null((p with { DeEquipos = false }).EnlaceAlineacion(equipo));
+        Assert.Null(p.EnlaceAlineacion(equipo with { Id = null }));
+    }
+
+    [Fact]
+    public async Task Sin_rival_ni_hora_tambien_se_abre_el_formulario()
+    {
+        using var web = new FabricaWeb(Api());
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Codigo", "741-M-1234"), ("Partido", "M|ABS|FINAL|1|1|1"));
+
+        Assert.Equal(2, Regex.Matches(html, "<select name=\"Jugador[12]\"").Count);
+        Assert.Contains("Rival por decidir", html, StringComparison.Ordinal);
+        Assert.Contains("Hora por publicar", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Contra_un_bye_no_enlaza_y_esperando_rival_si()
+    {
+        var uno = new Competicion.ParejaPartido(["Club Uno"], null) { Id = 1 };
+        foreach (var bye in new Competicion.ParejaPartido?[] { new([], null, "Exento"), null })   // marcado o sin marcar
+        {
+            Competicion.PartidoFila P(int avance, Competicion.ParejaPartido? rival) =>
+                new("abs-m", "Masculino", "R", avance, uno, rival, null, null, null, null, null, null, null, null) { DeEquipos = true, Alineacion = ("X", "c") };
+            var r = Competicion.DatosTorneo.PorRondas([new("Octavos", [P(4, bye)]), new("Cuartos", [P(3, null)])]);
+            Assert.Null(r[0].Partidos[0].EnlaceAlineacion(uno));
+            Assert.NotNull(r[1].Partidos[0].EnlaceAlineacion(uno));
+        }
+    }
+
+    [Fact]
+    public void La_ronda_siguiente_no_enlaza_hasta_que_el_equipo_juega_la_anterior()
+    {
+        Competicion.ParejaPartido uno = new(["Club Uno"], null) { Id = 1 }, dos = new(["Club Dos"], null) { Id = 2 }, tres = new(["Club Tres"], null) { Id = 3 };
+        static Competicion.PartidoFila P(int avance, Competicion.ParejaPartido a, Competicion.ParejaPartido b, int? ganador = null) =>
+            new("abs-m", "Masculino", "R", avance, a, b, ganador, null, null, null, null, null, null, null) { DeEquipos = true, Alineacion = ("X", "c") };
+        static Competicion.PartidoFila Semifinal(params Competicion.RondaCuadro[] rondas) => Competicion.DatosTorneo.PorRondas(rondas)[1].Partidos[0];
+        var semis = new Competicion.RondaCuadro("Semifinales", [P(2, uno, tres)]);
+
+        var antes = Semifinal(new("Cuartos", [P(3, uno, dos)]), semis);
+        Assert.Null(antes.EnlaceAlineacion(uno));
+        Assert.NotNull(antes.EnlaceAlineacion(tres));   // pasó exento: no tiene ronda anterior
+        Assert.NotNull(Semifinal(new("Cuartos", [P(3, uno, dos, ganador: 1)]), semis).EnlaceAlineacion(uno));
+    }
+
+    [Fact]
+    public async Task Fuera_de_plazo_no_se_abre_el_formulario()
+    {
+        using var web = new FabricaWeb(Api(Datos("cerrada")));
+        var html = await PostAsync(web.CreateClient(), "elegir", ("Codigo", "741-M-1234"), ("Partido", "M|ABS|Final|1|2|1"));
+
+        Assert.Contains("ya no se puede cambiar", html, StringComparison.Ordinal);
+        Assert.Contains("El plazo terminó a las 11:30", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<select", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Los_errores_de_la_api_dejan_lo_elegido_en_el_formulario()
+    {
+        var api = Api().Responde(HttpMethod.Post, Ruta + "/alineaciones/guardar",
+            """{"guardado":false,"valido":false,"errores":["Elige los dos jugadores/as de cada partido."],"avisos":[]}""");
+        using var web = new FabricaWeb(api);
+        var html = await PostAsync(web.CreateClient(), "comprobar", Formulario());
+
+        var post = Assert.Single(api.Peticiones, p => p.Ruta.EndsWith("/guardar", StringComparison.Ordinal));
+        Assert.Contains("\"soloComprobar\":true", post.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"parejas\":[{\"licencia1\":1,\"licencia2\":2},{\"licencia1\":null,\"licencia2\":3}]", post.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("<li>Elige los dos jugadores/as de cada partido.</li>", html, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(html, "<option value=\"2\" data-valor=\"80.5\" selected=\"selected\">"));
+    }
+
+    [Fact]
+    public async Task Al_guardar_confirma_con_las_parejas_y_el_correo()
+    {
+        var api = Api().Responde(HttpMethod.Post, Ruta + "/alineaciones/guardar", """{"guardado":true,"valido":true,"errores":[],"avisos":["Revisa la edad."],"correoEnviado":true}""");
+        using var web = new FabricaWeb(api);
+        var html = await PostAsync(web.CreateClient(), "guardar", Formulario());
+
+        Assert.Contains("Alineación guardada", html, StringComparison.Ordinal);
+        Assert.Contains("Puedes cambiarla hasta las 11:30", html, StringComparison.Ordinal);
+        Assert.Contains("Revisa la edad.", html, StringComparison.Ordinal);
+        Assert.Contains("ROSA PRUEBA y LUIS PRUEBA", html, StringComparison.Ordinal);
+        Assert.Contains("por email al equipo y a su capitán/a", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rival por decidir", html, StringComparison.Ordinal);   // solo ese partido, no la lista
+        Assert.Contains("Ver todos los partidos del equipo", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<select", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task El_capitan_sin_codigo_lo_recibe_en_el_email_de_su_licencia()
+    {
+        var api = Api().Responde(HttpMethod.Post, Ruta + "/codigo", """{"email":"ca***@ejemplo.test"}""");
+        using var web = new FabricaWeb(api);
+        using var cliente = web.CreateClient();
+        Assert.Contains("id=\"sin-codigo\"", await GetAsync(cliente, Pagina), StringComparison.Ordinal);
+
+        var vacio = await PostAsync(cliente, "codigo", ("LicenciaCapitan", "abc"));
+        Assert.Contains("Escribe el número de licencia del capitán/a.", vacio, StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
+
+        var html = await PostAsync(cliente, "codigo", ("LicenciaCapitan", " 500001 "));
+        Assert.Contains("\"licenciaCapitan\":500001", Assert.Single(api.Peticiones, p => p.Metodo == "POST").Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("<strong>ca***@ejemplo.test</strong>", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Codigo\"", html, StringComparison.Ordinal);   // y sigue pudiendo escribirlo
+    }
+
+    [Fact]
+    public async Task Entrando_por_el_torneo_se_elige_el_equipo_si_hay_cuadros()
+    {
+        const string torneo = "/api/v1/competicion/torneos/28854";
+        var api = new ApiFalsa().Responde(torneo + "/equipos", """
+            {"idTorneo":28854,"grupos":[{"genero":"M","categoria":null,"nombre":"Masculino","equipos":[
+              {"id":741,"nombre":"CLUB EJEMPLO","club":"CLUB EJEMPLO","comunidad":null,"puntos":10,"jugadores":[]}]}]}
+            """);
+        using (var web = new FabricaWeb(api))
+        {
+            Assert.DoesNotContain("<option value=\"741\">", await GetAsync(web.CreateClient(), "/alineaciones?torneo=28854"), StringComparison.Ordinal);
+        }
+
+        api.Responde(torneo + "/cuadros", """[{"genero":"M","categoria":"ABSOLUTO","nombre":"Final","titulo":"Masculino","rondas":[]}]""");
+        using (var web = new FabricaWeb(api))
+        {
+            var html = await GetAsync(web.CreateClient(), "/alineaciones?torneo=28854");
+            Assert.Contains("<option value=\"741\">CLUB EJEMPLO</option>", html, StringComparison.Ordinal);
+            Assert.Contains("name=\"Codigo\"", html, StringComparison.Ordinal);
+        }
+    }
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
+    private static partial Regex Token();
+}

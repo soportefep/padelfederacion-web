@@ -38,6 +38,12 @@ public static class DireccionesAntiguas
         ["PrevioEquipos"] = "#datos",
     };
 
+    /// <summary>Alineaciones de los equipos de un torneo, una por modalidad en la web actual: con el torneo, a la página nueva.</summary>
+    private static readonly HashSet<string> Alineaciones = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "EquiposAlineaciones", "Equipos-Alineaciones-Absoluto", "Equipos-Alineaciones-Menores", "Equipos-Alineaciones-Veteranos",
+    };
+
     /// <summary>Adónde lleva una dirección antigua; <c>null</c> si no es una de ellas.</summary>
     public static string? Destino(PathString ruta, IQueryCollection consulta)
     {
@@ -49,6 +55,12 @@ public static class DireccionesAntiguas
         if (Fijas.TryGetValue(nombre, out var fija) && !string.Equals(ruta.Value?.Trim('/'), fija, StringComparison.OrdinalIgnoreCase))
         {
             return "/" + fija;
+        }
+        if (Alineaciones.Contains(nombre))
+        {
+            return int.TryParse(consulta["idtorneo"].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var t) && t > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"/alineaciones?torneo={t}")
+                : "/campeonatos";
         }
         if (Fichas.TryGetValue(nombre, out var ancla))
         {

@@ -5,7 +5,7 @@
    Todo llega pintado del servidor: sin JS se ve el cuadro y el resto completo.
    Modelo: (Datos, EnlaceWebActual, NoDisponibles, numeración de secciones, Id del torneo, ?cuadro= pedido, inscritos
    pendientes, inscritos ordenados por puntos —plazo de inscripción cerrado— o por fecha de inscripción). *@
-@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, FEP.Web.Competicion.NumeroSeccion Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes, bool PorPuntos, bool FirmaAbierta, bool EquiposAbiertos)
+@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, FEP.Web.Competicion.NumeroSeccion Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes, bool PorPuntos, bool FirmaAbierta, bool EquiposAbiertos, bool PorEquipos)
 @using FEP.Web.Competicion
 @{
     var d = Model.Datos;
@@ -49,8 +49,14 @@ else
     var cats = cs.Where(c => c.GeneroClave == sel.GeneroClave).Select(c => (c.CategoriaClave, c.Categoria)).Distinct().ToList();
     var tipos = cs.Where(c => c.GeneroClave == sel.GeneroClave && c.CategoriaClave == sel.CategoriaClave).ToList();
     var campeon = sel.Campeon?.Clave;
+    ViewData["PonerAlineacion"] = Model.PorEquipos;   // en las tarjetas (_PartidoCuadro), el equipo enlaza a su alineación
     <section class="cp-sec cdr-sec" id="cuadros" aria-labelledby="h-cuadros">
       <h2 class="cp-h" id="h-cuadros"><span>@(Num())</span>Cuadros</h2>
+      @* Torneo por equipos sin terminar: el capitán/a pulsa su equipo en el cuadro y pone la alineación con su código (antes EquiposAlineaciones.asp). *@
+      @if (Model.PorEquipos && cs.Any(c => c.Campeon is null))
+      {
+        <p class="ali-aviso"><span><b>¿Eres capitán/a?</b> Pulsa el nombre de tu equipo en el partido que vas a jugar y pon la alineación con el código del equipo, hasta 30 minutos antes de la hora.</span></p>
+      }
 
       @if (cs.Count > 1)
       {
