@@ -71,6 +71,17 @@ public sealed partial class PortalFederadoTests
     }
 
     [Fact]
+    public async Task Mi_Portal_esta_pendiente_y_la_licencia_se_consulta_aparte()
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos());
+        var (_, html) = await GetAsync(web.CreateClient(), "/");
+
+        Assert.Contains("data-soon=\"Mi Portal\"", html, StringComparison.Ordinal);
+        Assert.Contains("Consulta_Tu_Licencia\">Consultar tu licencia", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Consulta_Tu_Licencia\">Mi Portal", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Envia_la_consulta_a_la_api_con_la_ip_del_visitante_y_dice_que_ha_llegado()
     {
         var api = new ApiFalsa().Responde(HttpMethod.Post, RutaApi, "", HttpStatusCode.Accepted);

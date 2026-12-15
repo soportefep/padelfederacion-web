@@ -791,7 +791,12 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 .tl-acts{display:grid;gap:8px}
 .tl-acts .btn{width:100%}
 .acc-help{align-self:center;margin-top:4px;font-size:13px;font-weight:600;color:var(--red);text-decoration:underline;text-underline-offset:3px}
-.acc .quick-l{margin-top:auto;padding-top:14px}
+.acc .quick-l{margin-top:auto;padding-top:14px;grid-template-columns:repeat(3,1fr)}
+.acc .quick-l a{line-height:1.25}
+.acc .quick-l .i{flex:none}
+/* Los tres en una fila; si la tarjeta es estrecha (móvil), uno debajo de otro */
+.acc{container-type:inline-size}
+@container (max-width:460px){.acc .quick-l{grid-template-columns:1fr}}
 /* Aviso "Próximamente" al pulsar Mi Club */
 .toast{position:fixed;left:50%;bottom:24px;z-index:120;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 18px;border-radius:12px;background:var(--ink);color:#fff;font-size:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.6);transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}

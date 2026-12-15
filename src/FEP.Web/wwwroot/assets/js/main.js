@@ -537,7 +537,7 @@
   drawer.addEventListener('cancel', e => { e.preventDefault(); setDrawer(false); });
   drawer.addEventListener('close', () => burger.setAttribute('aria-expanded', 'false'));
 
-  // ---------- Portales aún no publicados (Mi Club): aviso "Próximamente" en lugar de navegar ----------
+  // ---------- Portales aún no publicados (Mi Portal y Mi Club): aviso "Próximamente" en lugar de navegar ----------
   // Cuando exista el portal, basta con poner su URL en el href y quitar data-soon / aria-disabled.
   const toast = document.createElement('div');
   toast.className = 'toast'; toast.setAttribute('role', 'status');
@@ -575,7 +575,7 @@
     ['Inscripciones abiertas', '#insc', 'Portada', 'inscribirme inscripcion plazo abierto campeonato'],
     ['Buscar licencia', 'buscar-licencia', 'Licencias', 'numero licencia buscar consultar federado'],
     ['Buscar jugador en el ranking', 'buscar-ranking', 'Rankings', 'jugador jugadora puesto puntos clasificacion buscar'],
-    ['Mi Portal', FEP + 'Consulta_Tu_Licencia', 'Portal del federado', 'login entrar clave acceso privado federado datos carnet licencia'],
+    ['Consultar tu licencia', FEP + 'Consulta_Tu_Licencia', 'Licencias', 'login entrar clave codigo acceso cambiar modificar datos carnet licencia'],
     ['Tu licencia', '#acceso', 'Portada', 'licencia tramitar renovar alta certificados carnet'],
     ['Agenda FEP · Eventos', '#h-evs', 'Portada', 'carteles torneos eventos agenda pruebas proximos inscripcion cuenta atras'],
     ['Calendario FEP', '#h-tor', 'Portada', 'calendario pruebas campeonatos fechas'],
