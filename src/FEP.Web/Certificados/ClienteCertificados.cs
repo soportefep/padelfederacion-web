@@ -379,14 +379,6 @@ public sealed class ClienteCertificados(HttpClient http)
         PedirAsync<ResultadoAlineacionWeb>(RutaEquipo(id) + "/alineaciones/guardar", JsonContent.Create(alineacion, options: Json), ip, ct,
             "Ahora mismo no se puede guardar la alineación.");
 
-    /// <summary>Manda el código del equipo al email de la licencia del capitán/a: a qué email (oculto en parte), o por qué no.</summary>
-    public async Task<(string? Email, FalloCertificado? Fallo)> EnviarCodigoEquipoAsync(int id, int? licenciaCapitan, string ip, CancellationToken ct)
-    {
-        var (datos, fallo) = await PedirAsync<JsonElement>(RutaEquipo(id) + "/codigo", JsonContent.Create(new { licenciaCapitan }, options: Json), ip, ct,
-            "Ahora mismo no podemos mandar el código.").ConfigureAwait(false);
-        return (fallo is null && datos.TryGetProperty("email", out var e) ? e.GetString() : null, fallo);
-    }
-
     /// <summary>El formulario de preinscripción de un club; <c>null</c> si el torneo no existe o no es por clubes. Lanza si la API falla.</summary>
     public async Task<PreinscripcionTorneoWeb?> PreinscripcionAsync(int idTorneo, CancellationToken ct)
     {

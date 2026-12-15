@@ -60,6 +60,7 @@ public sealed partial class AlineacionesTests
         Assert.Contains("CLUB EJEMPLO", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Codigo\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("CLUB RIVAL", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("LicenciaCapitan", html, StringComparison.Ordinal);   // solo se entra con el código
         Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
     }
 
@@ -215,24 +216,6 @@ public sealed partial class AlineacionesTests
         Assert.DoesNotContain("Rival por decidir", html, StringComparison.Ordinal);   // solo ese partido, no la lista
         Assert.Contains("Ver todos los partidos del equipo", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<select", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task El_capitan_sin_codigo_lo_recibe_en_el_email_de_su_licencia()
-    {
-        var api = Api().Responde(HttpMethod.Post, Ruta + "/codigo", """{"email":"ca***@ejemplo.test"}""");
-        using var web = new FabricaWeb(api);
-        using var cliente = web.CreateClient();
-        Assert.Contains("id=\"sin-codigo\"", await GetAsync(cliente, Pagina), StringComparison.Ordinal);
-
-        var vacio = await PostAsync(cliente, "codigo", ("LicenciaCapitan", "abc"));
-        Assert.Contains("Escribe el número de licencia del capitán/a.", vacio, StringComparison.Ordinal);
-        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
-
-        var html = await PostAsync(cliente, "codigo", ("LicenciaCapitan", " 500001 "));
-        Assert.Contains("\"licenciaCapitan\":500001", Assert.Single(api.Peticiones, p => p.Metodo == "POST").Cuerpo, StringComparison.Ordinal);
-        Assert.Contains("<strong>ca***@ejemplo.test</strong>", html, StringComparison.Ordinal);
-        Assert.Contains("name=\"Codigo\"", html, StringComparison.Ordinal);   // y sigue pudiendo escribirlo
     }
 
     [Fact]

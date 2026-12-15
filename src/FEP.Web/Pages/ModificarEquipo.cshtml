@@ -79,7 +79,7 @@ else if (e is null)
       <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
         <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
         <h3>Escribe el código del equipo para modificarlo</h3>
-        <p>Es el código que mandamos por email al responsable del club y al capitán/a al crear el equipo. Solo sirve el de este equipo. <a href="alineaciones?equipo=@Model.Equipo#sin-codigo">¿Eres el capitán/a y no lo tienes?</a></p>
+        <p>Es el código que mandamos por email al responsable del club y al capitán/a al crear el equipo. Solo sirve el de este equipo.</p>
         @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
         <div class="feq-codigo__fila">
           <label class="feq-campo"><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>

@@ -25,15 +25,6 @@ public sealed class AlineacionesModel(
 
     [BindProperty] public string? Codigo { get; set; }
 
-    /// <summary>Licencia del capitán/a, para que le mandemos el código.</summary>
-    [BindProperty] public string? LicenciaCapitan { get; set; }
-
-    /// <summary>El email (oculto en parte) al que se acaba de mandar el código.</summary>
-    public string? CodigoEnviadoA { get; private set; }
-
-    /// <summary>Por qué no se ha mandado el código.</summary>
-    public string? ErrorEnvio { get; private set; }
-
     /// <summary>La eliminatoria que se está poniendo.</summary>
     [BindProperty(SupportsGet = true)] public string? Partido { get; set; }
 
@@ -98,39 +89,6 @@ public sealed class AlineacionesModel(
                 ElegirConLoPuesto(d);
             }
         }
-        return Page();
-    }
-
-    /// <summary>«No tengo el código»: la API lo manda al email de la licencia del capitán/a, nunca a uno que se escriba.</summary>
-    public async Task<IActionResult> OnPostCodigoAsync(CancellationToken ct)
-    {
-        if (Equipo is not > 0)
-        {
-            ErrorEnvio = "Elige tu equipo.";
-        }
-        else if (Licencia(LicenciaCapitan) is not { } licencia)
-        {
-            ErrorEnvio = "Escribe el número de licencia del capitán/a.";
-        }
-        else if (!limite.Permitir(HttpContext))
-        {
-            ErrorEnvio = "Has hecho muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.";
-        }
-        else
-        {
-            try
-            {
-                var (email, fallo) = await api.EnviarCodigoEquipoAsync(Equipo.Value, licencia, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
-                CodigoEnviadoA = email;
-                ErrorEnvio = fallo?.Mensaje;
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
-            {
-                log.LogWarning(ex, "FEP.Api no ha respondido al mandar el código de un equipo.");
-                ErrorEnvio = "Ahora mismo no podemos mandar el código. Prueba en unos minutos.";
-            }
-        }
-        await CargarEntradaAsync(ct);
         return Page();
     }
 

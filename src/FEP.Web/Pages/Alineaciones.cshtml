@@ -27,19 +27,6 @@
         j.Nombre, j.Categoria, d!.Jugadores.Any(x => x.Edad is not null) ? (j.Edad is { } ed ? $"{ed} años" : "edad sin comprobar") : null,
         $"{j.Puntos.ToString("0.##", es)} puntos", j.Firmado ? null : "sin firmar",
     }.Where(x => x is not null));
-    Func<object?, Microsoft.AspNetCore.Html.IHtmlContent> elegir = @<text>
-        <label class="feq-campo ali-equipo"><span>Equipo</span>
-          <select name="Equipo" required>
-            <option value="">Elige…</option>
-            @foreach (var c in Model.Equipos)
-            {
-              <optgroup label="@c.Nombre">
-                @foreach (var q in c.Equipos.Where(q => q.Id is not null).OrderBy(q => q.Nombre, StringComparer.Create(es, true))) {<option value="@q.Id!.Value.ToString(inv)">@q.Nombre@(q.Comunidad is { } com ? $" ({com})" : "")</option>}
-              </optgroup>
-            }
-          </select></label>
-    </text>;
-    Microsoft.AspNetCore.Html.IHtmlContent ElegirEquipo() => elegir(null);
 }
 @section Scripts {
 <meta name="robots" content="noindex">
@@ -239,35 +226,21 @@ else if (resumen is not null || Model.Equipos.Count > 0)
       @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
       @if (resumen is null)
       {
-        @ElegirEquipo()
+        <label class="feq-campo ali-equipo"><span>Equipo</span>
+          <select name="Equipo" required>
+            <option value="">Elige…</option>
+            @foreach (var c in Model.Equipos)
+            {
+              <optgroup label="@c.Nombre">
+                @foreach (var q in c.Equipos.Where(q => q.Id is not null).OrderBy(q => q.Nombre, StringComparer.Create(es, true))) {<option value="@q.Id!.Value.ToString(inv)">@q.Nombre@(q.Comunidad is { } com ? $" ({com})" : "")</option>}
+              </optgroup>
+            }
+          </select></label>
       }
       <div class="feq-codigo__fila">
         <label class="feq-campo"><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <button class="btn btn-red" type="submit">@(string.IsNullOrWhiteSpace(Model.Partido) ? "Ver los partidos" : "Entrar")</button>
       </div>
-    </form>
-    @* El código lo suele recibir solo el responsable del club: aquí el capitán/a lo pide y le llega al email de su licencia. *@
-    <form class="feq-opcion feq-codigo" id="sin-codigo" method="post" action="@Model.EnlacePagina&amp;handler=codigo#sin-codigo">@Html.AntiForgeryToken()
-      <input type="hidden" name="Partido" value="@Model.Partido"><input type="hidden" name="Cuadro" value="@Model.Cuadro">
-      <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("sobre")</span>
-      <h3>¿Eres el capitán/a y no tienes el código?</h3>
-      @if (Model.CodigoEnviadoA is { } enviado)
-      {
-        <p class="meq-msg meq-msg--ok" role="status">Te hemos mandado el código a <strong>@enviado</strong>. Si no lo ves en unos minutos, mira en la carpeta de correo no deseado.</p>
-      }
-      else
-      {
-        <p>Escribe tu número de licencia y te lo mandamos al email que consta en ella. No hace falta pedírselo al club.</p>
-        @if (Model.ErrorEnvio is { } ee) {<p class="meq-msg meq-msg--mal" role="alert">@ee</p>}
-        @if (resumen is null)
-        {
-          @ElegirEquipo()
-        }
-        <div class="feq-codigo__fila">
-          <label class="feq-campo"><span>Licencia del capitán/a</span><input name="LicenciaCapitan" value="@Model.LicenciaCapitan" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off"></label>
-          <button class="btn btn-line" type="submit">Enviarme el código</button>
-        </div>
-      }
     </form>
     @if (idTorneo is > 0) {<p class="feq-pie"><a class="feq-volver" href="@Model.EnlaceCuadro(idTorneo.Value)">← Volver al cuadro</a></p>}
   </section>

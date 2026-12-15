@@ -110,7 +110,7 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     public static PanelFormulario Alineaciones { get; } = new(
     [
         new("Pulsa tu equipo en el cuadro", "En el partido que vas a jugar."),
-        new("Escribe el código", "Si no lo tienes, te lo mandamos a tu email."),
+        new("Escribe el código", "El que mandamos por email al inscribir el equipo."),
         new("Pon las parejas y guarda", "Hasta 30 minutos antes. Comprobamos las normas."),
     ]);
 
@@ -191,7 +191,6 @@ public static class IconoFormulario
         ["documento"] = "<path d=\"M6 3h8l5 5v13H6zM14 3v5h5M9 13h6m-6 4h6\"/>",
         ["si"] = "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12.5 2.8 2.8L16 9.5\"/>",
         ["no"] = "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m9 9 6 6m0-6-6 6\"/>",
-        ["sobre"] = "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3 7 9 6 9-6\"/>",
         ["llave"] = "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"m11 12 9-9m-4 4 3 3\"/>",
         ["lupa"] = "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/>",
         ["telefono"] = "<path d=\"M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z\"/>",
