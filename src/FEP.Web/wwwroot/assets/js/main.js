@@ -565,7 +565,7 @@
     ['Inscripciones abiertas', '#insc', 'Portada', 'inscribirme inscripcion plazo abierto campeonato'],
     ['Buscar licencia', 'buscar-licencia', 'Licencias', 'numero licencia buscar consultar federado'],
     ['Buscar jugador en el ranking', 'buscar-ranking', 'Rankings', 'jugador jugadora puesto puntos clasificacion buscar'],
-    ['Consultar tu licencia', FEP + 'Consulta_Tu_Licencia', 'Licencias', 'login entrar clave codigo acceso cambiar modificar datos carnet licencia'],
+    ['Consultar tu licencia', 'consultar-licencia', 'Licencias', 'login entrar clave codigo acceso cambiar modificar datos carnet licencia'],
     ['Tu licencia', '#acceso', 'Portada', 'licencia tramitar renovar alta certificados carnet'],
     ['Agenda FEP · Eventos', '#h-evs', 'Portada', 'carteles torneos eventos agenda pruebas proximos inscripcion cuenta atras'],
     ['Calendario FEP', '#h-tor', 'Portada', 'calendario pruebas campeonatos fechas'],

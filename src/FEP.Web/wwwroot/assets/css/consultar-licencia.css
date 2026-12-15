@@ -1,0 +1,55 @@
+/* «Consultar tu licencia» (consultar-licencia): la ficha de la persona federada. Va después de formularios.css. */
+.mlic-cab{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-bottom:26px;padding-bottom:24px;border-bottom:1px solid var(--g200)}
+.mlic-cab .eqc-cab__club{color:var(--ink);font-size:34px}
+.mlic-cab .eqc-cab__resumen{color:var(--muted)}
+.mlic-cab .eqc-cab__resumen b{color:var(--ink)}
+.mlic-cab>div{flex:1 1 240px;min-width:0}
+.mlic-foto{width:96px;height:102px;border-radius:14px;object-fit:cover;background:#f5f5f5}
+.mlic-salir{flex:none;border:1.5px solid var(--ink);color:var(--ink)}
+.mlic-salir:hover{background:var(--ink);color:#fff}
+.mlic>.cp-sec:first-of-type{padding-top:0}
+
+.mlic-datos{display:grid;gap:14px 22px}
+.mlic-datos dt{font-size:13px;color:var(--muted)}
+.mlic-datos dd{margin:2px 0 0;font-size:15.5px;font-weight:600;overflow-wrap:anywhere}
+.mlic-datos--4{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.fm .mlic-nota{margin:20px 0 0}
+.mlic a:not(.btn,.fm-atajo){color:var(--red);text-decoration:underline;text-underline-offset:3px}
+
+.mlic-lista{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.mlic-una{padding:22px;border:1px solid var(--g200);border-radius:16px}
+.mlic-una__t{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:16px}
+.mlic-una__n{margin:8px 0 16px;font-family:"Saira Condensed",sans-serif;font-size:40px;font-weight:800;line-height:1;color:var(--red)}
+.mlic-est{padding:4px 12px;border-radius:999px;background:#fff7dc;color:#6b4e00;font-size:13px;font-weight:700}
+.mlic-est--si{background:#e3f5ea;color:#0f5132}
+.fm .mlic-carne{margin:22px 0 14px}
+
+.mlic-cambios{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;align-items:start}
+.mlic-cambio{display:grid;gap:16px;justify-items:start;min-width:0;padding:22px;border-radius:16px;background:#f5f5f5}
+.mlic-cambio h3{font-size:18px;font-weight:700;line-height:1.3}
+.mlic-cambio .meq-nota{margin:0!important}
+.mlic-cambio .meq-campos{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+.mlic-cambio .meq-campos label{display:flex;flex-direction:column}
+.mlic-cambio .btn-sm{min-height:44px}
+
+/* Los nombres largos ocupan dos líneas; el histórico largo se desplaza dentro de su caja */
+.mlic-tabla tbody th{min-width:240px;white-space:normal}
+.mlic-tabla tbody td:nth-child(2){white-space:normal}
+.mlic-hist{max-height:560px;overflow:auto}
+.mlic-hist thead th{position:sticky;top:0;z-index:1}
+.mlic .cp-tabla-w:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+@media (max-width:640px){
+  .mlic-cab .eqc-cab__club{font-size:27px}
+  .mlic-foto{width:72px;height:77px}
+  .mlic-cab>div{flex-basis:150px}
+  .mlic-una,.mlic-cambio{padding:18px 16px}
+  .mlic-carne .btn{width:100%;justify-content:center}
+  /* En el móvil, cada fila es una tarjeta con sus etiquetas */
+  .mlic-tabla,.mlic-tabla tbody,.mlic-tabla tr,.mlic-tabla th,.mlic-tabla td{display:block}
+  .mlic-tabla thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mlic-tabla tr{padding:14px 16px;border-bottom:1px solid var(--g200)}
+  .mlic-tabla tr:last-child{border-bottom:0}
+  .mlic-tabla tbody :is(th,td){min-width:0;padding:3px 0;border:0;white-space:normal}
+  .mlic-tabla td::before{content:attr(data-l) ": ";color:var(--muted)}
+}

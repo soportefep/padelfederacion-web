@@ -91,6 +91,8 @@ builder.Services.AddProxyAsistente();
 FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
 // Certificados de participación de los torneos por equipos (con la clave personal; PDF compuesto en memoria).
 FEP.Web.Certificados.CertificadosExtensions.AddCertificados(builder.Services);
+// «Consultar tu licencia», con la licencia y la clave personal.
+FEP.Web.Licencias.ConsultaLicenciaExtensions.AddConsultaLicencia(builder.Services);
 // Portal de atención al federado/a: la consulta va a FEP.Api, que la manda por correo a la FEP.
 FEP.Web.Federacion.PortalFederadoExtensions.AddPortalFederado(builder.Services);
 

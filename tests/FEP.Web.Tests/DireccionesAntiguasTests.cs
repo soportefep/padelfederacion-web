@@ -27,6 +27,9 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Camp_Equipos.asp?IdTorneo=28212", "/torneo?id=28212")]
     [InlineData("/Camp_Parejas.asp?IdTorneo=28127", "/torneo?id=28127")]
     [InlineData("/PrevioEquipos.asp?IdTorneo=28212&Genero=X&Nivel=1&Cat=CADETE&Cuadro=Final", "/torneo?id=28212#datos")]
+    [InlineData("/Consulta_Tu_Licencia", "/consultar-licencia")]
+    [InlineData("/Licencias_TuLicencia.asp", "/consultar-licencia")]
+    [InlineData("/Licencias_TuLicenciaOk.asp", "/consultar-licencia")]
     [InlineData("/Torneos_Previo.asp", "/campeonatos")]   // sin número, o con uno que no lo es
     [InlineData("/Torneos_Previo.asp?idtorneo=abc", "/campeonatos")]
     public async Task Llevan_a_la_pagina_nueva_con_redireccion_permanente(string antigua, string nueva)

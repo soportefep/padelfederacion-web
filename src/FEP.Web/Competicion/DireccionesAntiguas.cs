@@ -19,6 +19,10 @@ public static class DireccionesAntiguas
         ["Calendario_Veteranos_FFAA"] = "calendario-veteranos-ffaa",
         ["Campeonatos"] = "campeonatos",
         ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
+        ["Consulta_Tu_Licencia"] = "consultar-licencia",
+        ["Licencias_TuLicencia"] = "consultar-licencia",
+        ["Licencias_TuLicenciaOk"] = "consultar-licencia",
+        ["Licencias_TuLicenciaError"] = "consultar-licencia",
     };
 
     /// <summary>
