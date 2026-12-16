@@ -1,0 +1,467 @@
+@page "/mi-portal"
+@model FEP.Web.Pages.MiPortalModel
+@using System.Globalization
+@using FEP.Web.Pages
+@{
+    var es = CultureInfo.GetCultureInfo("es-ES");
+    var p = Model.Perfil;
+    var c = Model.Competicion;
+    var sec = Model.SeccionActual;
+    ViewData["Title"] = (Model.ConSesion && p is not null ? $"Mi Portal · {p.Nombre}" : "Mi Portal · Acceso") + " · FEP";
+    ViewData["Descripcion"] = "Mi Portal de la Federación Española de Pádel: tu ficha, tu licencia y tu carné, tus inscripciones, tus torneos y tus rankings.";
+    ViewData["ClaseBody"] = "page-cp page-mp";
+    string F(DateTime? f) => MiPortalModel.Fecha(f);
+    string Pts(decimal? v) => v?.ToString("#,##0.##", es) ?? "—";
+    var hoy = DateTime.Now;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/mi-portal.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp mp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-mp">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Mi Portal</span></nav>
+    @if (Model.ConSesion && p is not null)
+    {
+      <div class="mp-cab">
+        @if (p.FotoUrl is { } foto)
+        {
+          <img class="mp-foto" src="@foto" alt="" width="84" height="84" loading="lazy">
+        }
+        else
+        {
+          <span class="mp-foto mp-ini" aria-hidden="true">@(p.Nombre[..1])@(p.Apellido1 is { Length: > 0 } a ? a[..1] : "")</span>
+        }
+        <div>
+          <span class="kicker">Mi Portal</span>
+          <h1 class="tt" id="h-mp"><span>Hola,</span><b>@p.NombreCompleto</b></h1>
+        </div>
+        <form method="post" action="mi-portal?handler=Salir" class="mp-salir">@Html.AntiForgeryToken()<button class="btn btn-line btn-sm" type="submit">Cerrar sesión</button></form>
+      </div>
+      <nav class="cp-tabs" aria-label="Mi Portal">
+        @foreach (var (clave, titulo) in MiPortalModel.Secciones)
+        {
+          <a href="mi-portal@(clave == "resumen" ? "" : "?s=" + clave)" aria-current="@(sec == clave ? "page" : null)">@titulo</a>
+        }
+      </nav>
+    }
+    else
+    {
+      <span class="kicker">Zona privada del federado</span>
+      <h1 class="tt" id="h-mp"><span>Mi</span><b>Portal</b></h1>
+      <p class="cp-lead">Tu ficha y tu carné, tus inscripciones, las pruebas nacionales abiertas para ti, tu historial y tus rankings.</p>
+    }
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (!Model.ConSesion || p is null)
+{
+  <section class="cp-sec mp-acceso" aria-labelledby="h-entrar">
+    <div>
+      <h2 class="cp-h" id="h-entrar">Entra con tu licencia</h2>
+      @if (Model.Caducada)
+      {
+        <p class="bus-aviso" role="status">Tu sesión ha caducado. Vuelve a entrar.</p>
+      }
+      @if (Model.Error is { } error)
+      {
+        <p class="bus-aviso" role="alert">@error</p>
+      }
+      <form class="bus-form bp-form mp-form-acceso" method="post" action="mi-portal?handler=Entrar">@Html.AntiForgeryToken()
+        <label><span>Número de licencia</span><input type="number" name="Licencia" value="@Model.Licencia" min="1" required inputmode="numeric" autocomplete="username"></label>
+        <label><span>Clave personal</span><input type="password" name="Clave" maxlength="50" required autocomplete="current-password"></label>
+        <button class="btn btn-red" type="submit">Entrar</button>
+      </form>
+      <p class="cp-nota">Vale la licencia de jugador, de silla, de técnico o de juez-árbitro (en silla, solo el número). La clave es la misma con la que firmas las autorizaciones y descargas tus certificados.</p>
+      <p class="mp-ayuda"><a class="cp-link" href="solicitar-clave">Solicita tu clave / No la recuerdo</a> · <a class="cp-link" href="buscar-licencia">No sé mi número de licencia</a></p>
+    </div>
+    <ul class="mp-incluye" aria-label="Qué hay en Mi Portal">
+      <li><b>Tu ficha</b> Cambia tu contacto, tus comunicaciones y tu clave.</li>
+      <li><b>Tu carné</b> Descárgalo en PDF con la licencia del año.</li>
+      <li><b>Tus torneos</b> Inscripciones, pruebas nacionales abiertas e historial.</li>
+      <li><b>Tus rankings</b> Tu puesto y tus puntos en cada ranking.</li>
+    </ul>
+  </section>
+}
+else
+{
+  @if (Model.Error is { } error)
+  {
+    <p class="bus-aviso" role="alert">@error</p>
+  }
+
+  @* ───────────── Resumen ───────────── *@
+  @if (sec == "resumen")
+  {
+    <section class="cp-sec" aria-labelledby="h-lic">
+      <h2 class="cp-h" id="h-lic">Mis licencias</h2>
+      <div class="mp-lics">
+        @foreach (var l in p.Licencias)
+        {
+          <article class="mp-lic @(l.Vigente ? "is-vigente" : "")">
+            <div class="mp-lic-top">
+              <span class="mp-lic-tipo">@l.TipoNombre</span>
+              <span class="mp-estado">@(l.Vigente ? $"En vigor {l.Temporada}" : l.Temporada is { } t ? $"Última: {t}{(l.Tramitada ? "" : " · sin tramitar")}" : "Sin tramitar")</span>
+            </div>
+            <b class="mp-lic-num">@(l.Tipo == "S" ? "PS" : "")@l.Numero.ToString("N0", es)</b>
+            <dl class="mp-lic-dl">
+              @if (l.Federacion is { } fed) { <div><dt>Federación</dt><dd>@fed</dd></div> }
+              @if (l.ClubLicencia is { } club) { <div><dt>Club</dt><dd>@club</dd></div> }
+              @if (l.Tipo == "J") { <div><dt>Club nacional</dt><dd>@(l.ClubNacional ?? "Sin elegir")</dd></div> }
+              @if (l.Prelicencia) { <div><dt>Tipo</dt><dd>Prelicencia</dd></div> }
+            </dl>
+            @if (l.Carnet)
+            {
+              <a class="btn btn-red btn-sm" href="mi-portal?handler=Carnet&amp;tipo=@l.Tipo">Descargar carné<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></a>
+            }
+            else if (l.Tipo is "J" or "S")
+            {
+              <a class="btn btn-line btn-sm" href="https://www.padelfederacion.es/Licencias_RenovarJugador.asp?id=@l.Numero">Renovar licencia</a>
+            }
+            else
+            {
+              <p class="mp-mini">Se renueva en tu federación territorial.</p>
+            }
+          </article>
+        }
+      </div>
+    </section>
+
+    <div class="mp-grid">
+      <section class="cp-sec" aria-labelledby="h-r-insc">
+        <h2 class="cp-h" id="h-r-insc">Mis inscripciones</h2>
+        @if (c is null || c.Inscripciones.Count + c.EnJuego.Count == 0)
+        {
+          <p class="cp-empty">No tienes inscripciones abiertas ahora mismo.</p>
+        }
+        else
+        {
+          <ul class="mp-lista">
+            @foreach (var i in c.Inscripciones.Take(4))
+            {
+              <li><a href="torneo?id=@i.IdPrueba"><b>@i.Torneo</b><span>@F(i.FechaInicio) · @i.Categoria@(i.Pareja is { Length: > 1 } pa ? $" · con {pa}" : "")</span></a><em class="mp-tag">Inscrito</em></li>
+            }
+            @foreach (var t in c.EnJuego.Take(3))
+            {
+              <li><a href="torneo?id=@t.IdPrueba"><b>@t.Torneo</b><span>@F(t.FechaInicio) – @F(t.FechaFin)</span></a><em class="mp-tag is-live">En juego</em></li>
+            }
+          </ul>
+        }
+        <a class="cp-link" href="mi-portal?s=competicion">Ver mi competición</a>
+      </section>
+
+      <section class="cp-sec" aria-labelledby="h-r-ab">
+        <h2 class="cp-h" id="h-r-ab">Pruebas nacionales abiertas para ti</h2>
+        @if (c is null || c.Abiertos.Count == 0)
+        {
+          <p class="cp-empty">Ahora no hay pruebas nacionales con la inscripción abierta para tu edad y categoría.</p>
+        }
+        else
+        {
+          <ul class="mp-lista">
+            @foreach (var t in c.Abiertos.Take(5))
+            {
+              <li><a href="torneo?id=@t.IdPrueba"><b>@t.Torneo</b><span>@F(t.FechaInicio)@(t.Provincia is { } pr ? $" · {pr}" : "") · inscripción hasta @F(t.FinInscripcion)</span></a></li>
+            }
+          </ul>
+        }
+        <a class="cp-link" href="campeonatos">Ver todos los campeonatos</a>
+      </section>
+
+      @if (Model.Estadisticas is { Existe: true } est)
+      {
+        <section class="cp-sec" aria-labelledby="h-r-rk">
+          <h2 class="cp-h" id="h-r-rk">Mis rankings</h2>
+          <ul class="mp-rks">
+            @foreach (var r in est.Rankings.Where(r => r.Puesto is not null).Take(4))
+            {
+              <li><span>@r.Ranking.Nombre</span><b>@(r.Puesto!.Posicion is > 0 ? $"{r.Puesto.Posicion}º" : "—")</b><em>@Pts(r.Puesto.Puntos) pts</em></li>
+            }
+          </ul>
+          <a class="cp-link" href="mi-portal?s=rankings">Ver mis rankings</a>
+        </section>
+      }
+
+      @if (p.Sanciones.Count > 0)
+      {
+        <section class="cp-sec" aria-labelledby="h-r-san">
+          <h2 class="cp-h" id="h-r-san">Sanciones</h2>
+          <ul class="mp-lista">
+            @foreach (var s in p.Sanciones.Take(3))
+            {
+              <li><div><b>@s.Sancion</b><span>@F(s.Fecha) · @s.Torneo@(s.InhabilitaNacional ? " · inhabilita en competición nacional" : "")</span></div></li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+
+  @* ───────────── Mis datos ───────────── *@
+  @if (sec == "datos")
+  {
+    @if (Model.Guardado is "contacto" or "clave" or "club")
+    {
+      <p class="bp-ok" role="status">@(Model.Guardado switch { "clave" => "Tu clave se ha cambiado. Úsala la próxima vez que entres.", "club" => "Tu club de competición nacional se ha cambiado.", _ => "Tus datos se han guardado." })</p>
+    }
+    <div class="mp-grid">
+      <section class="cp-sec" aria-labelledby="h-ficha">
+        <h2 class="cp-h" id="h-ficha">Datos personales</h2>
+        <dl class="cp-dl mp-dl2">
+          <div><dt>Nombre</dt><dd>@p.NombreCompleto</dd></div>
+          <div><dt>DNI / NIE</dt><dd>@(p.Dni ?? "—")</dd></div>
+          <div><dt>Fecha de nacimiento</dt><dd>@(p.FechaNacimiento?.ToString("d 'de' MMMM 'de' yyyy", es) ?? "—")</dd></div>
+          <div><dt>Género</dt><dd>@(p.Genero switch { "M" => "Masculino", "F" => "Femenino", _ => "—" })</dd></div>
+        </dl>
+        <p class="cp-nota">El nombre, el DNI, la fecha de nacimiento y el género solo los puede corregir la federación: <a class="cp-link" href="https://www.padelfederacion.es/Contacto">pídelo aquí</a>.</p>
+      </section>
+
+      <section class="cp-sec" id="contacto" aria-labelledby="h-contacto">
+        <h2 class="cp-h" id="h-contacto">Contacto y comunicaciones</h2>
+        @if (Model.ErrorFormulario is ("contacto", var mc))
+        {
+          <p class="bus-aviso" role="alert">@mc</p>
+        }
+        <form class="bus-form bp-form mp-form" method="post" action="mi-portal?handler=Contacto">@Html.AntiForgeryToken()
+          @if (p.ContactoEditable)
+          {
+            <label class="mp-ancho"><span>Domicilio</span><input name="Contacto.Domicilio" value="@Model.Contacto.Domicilio" maxlength="100" required autocomplete="street-address"></label>
+            <label><span>Localidad</span><input name="Contacto.Localidad" value="@Model.Contacto.Localidad" maxlength="100" required autocomplete="address-level2"></label>
+            <label><span>Código postal</span><input name="Contacto.CodigoPostal" value="@Model.Contacto.CodigoPostal" maxlength="5" pattern="[0-9]{5}" required inputmode="numeric" autocomplete="postal-code"></label>
+            <label><span>Provincia</span>
+              <select name="Contacto.IdProvincia" required>
+                <option value="">Elige tu provincia</option>
+                @foreach (var pr in Model.Provincias)
+                {
+                  <option value="@pr.Id" selected="@(Model.Contacto.IdProvincia == pr.Id)">@pr.Nombre</option>
+                }
+              </select>
+            </label>
+            <label><span>Móvil</span><input name="Contacto.Movil" value="@Model.Contacto.Movil" maxlength="15" inputmode="tel" autocomplete="tel"></label>
+            <label><span>Teléfono fijo (opcional)</span><input name="Contacto.Telefono" value="@Model.Contacto.Telefono" maxlength="15" inputmode="tel"></label>
+            <label class="mp-ancho"><span>Email</span><input type="email" name="Contacto.Email" value="@Model.Contacto.Email" maxlength="100" required autocomplete="email"></label>
+          }
+          else
+          {
+            <dl class="cp-dl mp-dl2 mp-ancho">
+              <div><dt>Domicilio</dt><dd>@(p.Contacto.Domicilio ?? "—")</dd></div>
+              <div><dt>Localidad</dt><dd>@(p.Contacto.Localidad ?? "—") @(p.Contacto.CodigoPostal)</dd></div>
+              <div><dt>Provincia</dt><dd>@(p.Contacto.Provincia ?? "—")</dd></div>
+              <div><dt>Teléfonos</dt><dd>@(string.Join(" · ", new[] { p.Contacto.Movil, p.Contacto.Telefono }.Where(t => !string.IsNullOrEmpty(t))) is { Length: > 0 } tel ? tel : "—")</dd></div>
+              <div><dt>Email</dt><dd>@(p.Contacto.Email ?? "—")</dd></div>
+            </dl>
+            <p class="cp-nota mp-ancho">Tu licencia la gestiona @p.FederacionGestora: los cambios de domicilio, teléfono o email se piden allí.</p>
+          }
+          <label class="cp-check mp-ancho"><input type="checkbox" name="Contacto.RecibirComunicaciones" value="true" checked="@Model.Contacto.RecibirComunicaciones"><span>Quiero recibir por email las comunicaciones de la FEP</span></label>
+          <button class="btn btn-red" type="submit">Guardar</button>
+        </form>
+      </section>
+
+      <section class="cp-sec" id="clave" aria-labelledby="h-clave">
+        <h2 class="cp-h" id="h-clave">Cambiar la clave</h2>
+        @if (Model.ErrorFormulario is ("clave", var mk))
+        {
+          <p class="bus-aviso" role="alert">@mk</p>
+        }
+        <form class="bus-form bp-form mp-form" method="post" action="mi-portal?handler=Clave">@Html.AntiForgeryToken()
+          <label class="mp-ancho"><span>Clave actual</span><input type="password" name="CambioClave.Actual" maxlength="50" required autocomplete="current-password"></label>
+          <label><span>Clave nueva</span><input type="password" name="CambioClave.Nueva" minlength="8" maxlength="10" pattern="[A-Za-z0-9ñÑ._!*#]{8,10}" required autocomplete="new-password"></label>
+          <label><span>Repite la clave nueva</span><input type="password" name="CambioClave.Repetir" minlength="8" maxlength="10" required autocomplete="new-password"></label>
+          <p class="cp-nota mp-ancho">De 8 a 10 letras o cifras (también . _ ! * #). Es la misma clave para Mi Portal, las autorizaciones, los certificados y «Busco pareja».</p>
+          <button class="btn btn-red" type="submit">Cambiar la clave</button>
+        </form>
+      </section>
+
+      @if (p.Licencias.FirstOrDefault(l => l.Tipo == "J") is { } j)
+      {
+        <section class="cp-sec" id="club" aria-labelledby="h-club">
+          <h2 class="cp-h" id="h-club">Club de competición nacional</h2>
+          @if (Model.ErrorFormulario is ("club", var mcl))
+          {
+            <p class="bus-aviso" role="alert">@mcl</p>
+          }
+          <p>Ahora: <b>@(j.ClubNacional ?? "sin elegir")</b></p>
+          @if (j.PuedeCambiarClubNacional)
+          {
+            <form class="bus-form mp-form" method="get" action="mi-portal#club">
+              <input type="hidden" name="s" value="datos">
+              <label class="mp-ancho"><span>Busca tu club por su nombre</span><input name="club" value="@Model.BuscarClub" minlength="3" maxlength="60" required></label>
+              <button class="btn btn-line" type="submit">Buscar</button>
+            </form>
+            @if (Model.Clubes is { } clubes)
+            {
+              @if (clubes.Count == 0)
+              {
+                <p class="cp-empty">No hay clubes con ese nombre.</p>
+              }
+              else
+              {
+                <form method="post" action="mi-portal?handler=Club" class="mp-clubes">@Html.AntiForgeryToken()
+                  <fieldset><legend class="sr">Elige el club</legend>
+                    @foreach (var cl in clubes)
+                    {
+                      <label class="mp-club"><input type="radio" name="IdClub" value="@cl.IdClub" required><span><b>@cl.Nombre</b> @cl.Localidad@(cl.Provincia is { } prv ? $" ({prv})" : "")</span></label>
+                    }
+                  </fieldset>
+                  <button class="btn btn-red" type="submit">Elegir este club</button>
+                </form>
+              }
+            }
+          }
+          else
+          {
+            <p class="cp-nota">Solo se puede cambiar con la licencia de jugador de este año tramitada y si aún no has jugado esta temporada con otro equipo.</p>
+          }
+        </section>
+      }
+    </div>
+  }
+
+  @* ───────────── Competición ───────────── *@
+  @if (sec == "competicion")
+  {
+    <section class="cp-sec" aria-labelledby="h-c-insc">
+      <h2 class="cp-h" id="h-c-insc">Inscripciones con el plazo abierto</h2>
+      @if (c is null || c.Inscripciones.Count == 0)
+      {
+        <p class="cp-empty">No tienes inscripciones con el plazo abierto.</p>
+      }
+      else
+      {
+        <div class="cp-tabla-w"><table class="cp-tabla">
+          <thead><tr><th>Torneo</th><th>Fechas</th><th>Categoría</th><th>Pareja</th><th>Fin inscripción</th><th><span class="sr">Acciones</span></th></tr></thead>
+          <tbody>
+          @foreach (var i in c.Inscripciones)
+          {
+            <tr>
+              <th><a class="cp-link" href="torneo?id=@i.IdPrueba">@i.Torneo</a>@if (i.Club is { } cl) {<small class="mp-sub">@cl</small>}</th>
+              <td>@F(i.FechaInicio) – @F(i.FechaFin)</td>
+              <td>@i.Categoria @(i.Genero switch { "M" => "masc.", "F" => "fem.", "X" => "mixto", _ => "" })</td>
+              <td>@(i.Pareja ?? "—")</td>
+              <td>@(i.FinInscripcion?.ToString("d MMM, HH:mm", es) ?? "—")</td>
+              <td>@if (i.Codigo is { Length: > 0 } cod) {<span class="mp-cod" title="Código de inscripción">@cod</span>}</td>
+            </tr>
+          }
+          </tbody>
+        </table></div>
+        <p class="cp-nota">Con el código de inscripción puedes <a class="cp-link" href="Camp_Parejas_ModInscripcion.asp">eliminar una inscripción</a> mientras el plazo esté abierto o <a class="cp-link" href="Camp_Parejas_AccesoClausulas">firmar las autorizaciones</a>.</p>
+      }
+    </section>
+
+    <section class="cp-sec" aria-labelledby="h-c-juego">
+      <h2 class="cp-h" id="h-c-juego">Próximos y en juego</h2>
+      @if (c is null || c.EnJuego.Count == 0)
+      {
+        <p class="cp-empty">No tienes torneos con la inscripción cerrada pendientes de jugar.</p>
+      }
+      else
+      {
+        <ul class="mp-lista">
+          @foreach (var t in c.EnJuego)
+          {
+            <li><a href="torneo?id=@t.IdPrueba"><b>@t.Torneo</b><span>@F(t.FechaInicio) – @F(t.FechaFin)@(t.Club is { } cl ? $" · {cl}" : "")</span></a><em class="mp-tag @(t.FechaInicio <= hoy ? "is-live" : "")">@(t.FechaInicio <= hoy ? "En juego" : "Próximo")</em></li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="cp-sec" aria-labelledby="h-c-ab">
+      <h2 class="cp-h" id="h-c-ab">Pruebas nacionales abiertas para ti</h2>
+      <p class="cp-nota">Pruebas de la FEP con la inscripción abierta y alguna categoría de tu edad y género.</p>
+      @if (c is null || c.Abiertos.Count == 0)
+      {
+        <p class="cp-empty">Ahora no hay pruebas nacionales abiertas para ti.</p>
+      }
+      else
+      {
+        <div class="cp-tabla-w"><table class="cp-tabla">
+          <thead><tr><th>Prueba</th><th>Fechas</th><th>Sede</th><th>Inscripción hasta</th><th><span class="sr">Acciones</span></th></tr></thead>
+          <tbody>
+          @foreach (var t in c.Abiertos)
+          {
+            <tr>
+              <th>@t.Torneo</th>
+              <td>@F(t.FechaInicio) – @F(t.FechaFin)</td>
+              <td>@(string.Join(" · ", new[] { t.Club, t.Provincia }.Where(x => !string.IsNullOrEmpty(x))))</td>
+              <td>@(t.FinInscripcion?.ToString("d MMM, HH:mm", es) ?? "—")</td>
+              <td><a class="btn btn-red btn-sm" href="torneo?id=@t.IdPrueba">Ver e inscribirme</a></td>
+            </tr>
+          }
+          </tbody>
+        </table></div>
+      }
+    </section>
+
+    <section class="cp-sec" aria-labelledby="h-c-hist">
+      <h2 class="cp-h" id="h-c-hist">Mi historial</h2>
+      @if (c is null || c.Historial.Count == 0)
+      {
+        <p class="cp-empty">Aún no hay torneos jugados en tu historial.</p>
+      }
+      else
+      {
+        <div class="cp-tabla-w"><table class="cp-tabla">
+          <thead><tr><th>Torneo</th><th>Fecha</th><th>Categoría</th><th>Cuadro</th><th>Resultado</th></tr></thead>
+          <tbody>
+          @foreach (var h in c.Historial)
+          {
+            <tr class="@(h.Resultado == "Campeón" ? "mp-campeon" : "")">
+              <th>@h.Torneo@if (h.Nacional) {<em class="mp-tag">FEP</em>}</th>
+              <td>@F(h.FechaFin)</td>
+              <td>@(h.Categoria ?? "—")</td>
+              <td>@(h.Cuadro ?? "—")</td>
+              <td>@(h.Resultado ?? "—")</td>
+            </tr>
+          }
+          </tbody>
+        </table></div>
+      }
+    </section>
+  }
+
+  @* ───────────── Rankings ───────────── *@
+  @if (sec == "rankings")
+  {
+    <section class="cp-sec" aria-labelledby="h-rk">
+      <h2 class="cp-h" id="h-rk">Mis rankings</h2>
+      @if (Model.LicenciaJugador is null)
+      {
+        <p class="cp-empty">Los rankings son de las licencias de jugador.</p>
+      }
+      else if (Model.Estadisticas is not { Existe: true } est)
+      {
+        <p class="cp-empty">Ahora no apareces en ningún ranking de la FEP (o no se han podido cargar).</p>
+      }
+      else
+      {
+        <div class="cp-tabla-w"><table class="cp-tabla">
+          <thead><tr><th>Ranking</th><th>Puesto</th><th>Puntos</th><th>Torneos</th></tr></thead>
+          <tbody>
+          @foreach (var r in est.Rankings)
+          {
+            <tr>
+              <th>@r.Ranking.Nombre</th>
+              <td>@(r.Puesto?.Posicion is > 0 ? $"{r.Puesto.Posicion}º" : "—")</td>
+              <td>@Pts(r.Puesto?.Puntos)</td>
+              <td>@(r.Puesto?.Torneos?.ToString(es) ?? "—")</td>
+            </tr>
+          }
+          </tbody>
+        </table></div>
+        <a class="btn btn-red" href="estadisticas?id=@Model.LicenciaJugador.Numero">Ver mis estadísticas completas</a>
+      }
+    </section>
+  }
+}
+</div>
+</div>
+</main>
