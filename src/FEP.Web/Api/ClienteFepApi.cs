@@ -21,6 +21,33 @@ public sealed class ClienteFepApi(HttpClient http)
         GetAsync<PaginaDto<NoticiaResumenDto>>(
             string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/noticias?pagina=1&limite={limite}"), ct);
 
+    /// <summary>
+    /// Listado de noticias (<c>GET /api/v1/contenidos/noticias</c>) con los filtros de la página de noticias: texto a buscar
+    /// (<c>q</c>), año, mes y temática (<c>etiqueta</c>), de la más reciente a la más antigua.
+    /// </summary>
+    public Task<PaginaDto<NoticiaResumenDto>> ListadoNoticiasAsync(
+        string? texto, int? anio, int? mes, string? etiqueta, int pagina, int limite, CancellationToken ct)
+    {
+        var ruta = new System.Text.StringBuilder(string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/noticias?pagina={pagina}&limite={limite}"));
+        if (!string.IsNullOrWhiteSpace(texto)) { ruta.Append("&q=").Append(Uri.EscapeDataString(texto.Trim())); }
+        if (anio is { } a) { ruta.Append(CultureInfo.InvariantCulture, $"&anio={a}"); }
+        if (mes is { } m) { ruta.Append(CultureInfo.InvariantCulture, $"&mes={m}"); }
+        if (!string.IsNullOrWhiteSpace(etiqueta)) { ruta.Append("&etiqueta=").Append(Uri.EscapeDataString(etiqueta.Trim())); }
+        return GetAsync<PaginaDto<NoticiaResumenDto>>(ruta.ToString(), ct);
+    }
+
+    /// <summary>Años con noticias, del más reciente al más antiguo (<c>GET /api/v1/contenidos/noticias/anios</c>).</summary>
+    public async Task<IReadOnlyList<int>> AniosNoticiasAsync(CancellationToken ct) =>
+        await GetAsync<List<int>>("api/v1/contenidos/noticias/anios", ct).ConfigureAwait(false);
+
+    /// <summary>Temáticas de las noticias (<c>GET /api/v1/contenidos/noticias/etiquetas</c>).</summary>
+    public async Task<IReadOnlyList<string>> EtiquetasNoticiasAsync(CancellationToken ct) =>
+        await GetAsync<List<string>>("api/v1/contenidos/noticias/etiquetas", ct).ConfigureAwait(false);
+
+    /// <summary>Una noticia publicada (<c>GET /api/v1/contenidos/noticias/{id}</c>); <c>null</c> si no existe o no se ve (404).</summary>
+    public Task<NoticiaDto?> NoticiaAsync(int id, CancellationToken ct) =>
+        GetONullAsync<NoticiaDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/noticias/{id}"), ct);
+
     /// <summary>Federaciones con su web y su bandera, por identificador (<c>GET /api/v1/federacion/federaciones</c>).</summary>
     public async Task<IReadOnlyList<FederacionDto>> FederacionesAsync(CancellationToken ct) =>
         await GetAsync<List<FederacionDto>>("api/v1/federacion/federaciones", ct).ConfigureAwait(false);
@@ -116,6 +143,15 @@ public sealed class ClienteFepApi(HttpClient http)
     public Task<PaginaDto<PuestoRankingDto>> BuscarEnRankingAsync(int federacion, int tipo, string? texto, int? licencia, CancellationToken ct) =>
         GetAsync<PaginaDto<PuestoRankingDto>>(string.Create(CultureInfo.InvariantCulture,
             $"api/v1/competicion/rankings/{federacion}/{tipo}?limite=200{(licencia is { } l ? $"&licencia={l}" : $"&texto={Uri.EscapeDataString(texto ?? "")}")}"), ct);
+
+    /// <summary>
+    /// Jugadores de TODOS los rankings de una federación que tienen las palabras de <paramref name="texto"/> en el nombre, o
+    /// el de esa <paramref name="licencia"/>, con su puesto en cada uno, en una sola llamada
+    /// (<c>GET /api/v1/competicion/rankings/{federacion}/buscar</c>). Hasta 200 por ranking.
+    /// </summary>
+    public async Task<IReadOnlyList<BusquedaRankingDto>> BuscarEnRankingsAsync(int federacion, string? texto, int? licencia, CancellationToken ct) =>
+        await GetAsync<List<BusquedaRankingDto>>(string.Create(CultureInfo.InvariantCulture,
+            $"api/v1/competicion/rankings/{federacion}/buscar?limite=200{(licencia is { } l ? $"&licencia={l}" : $"&texto={Uri.EscapeDataString(texto ?? "")}")}"), ct).ConfigureAwait(false);
 
     /// <summary>Una página de la clasificación de un ranking (<c>GET /api/v1/competicion/rankings/{federacion}/{tipo}</c>).</summary>
     public Task<PaginaDto<PuestoRankingDto>> ClasificacionAsync(int federacion, int tipo, int pagina, int limite, CancellationToken ct) =>

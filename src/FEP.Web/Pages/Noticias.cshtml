@@ -1,0 +1,153 @@
+@page
+@* Todas las noticias (antes Noticias.asp y News.asp; esas direcciones siguen funcionando, Program.cs), con la cabecera y los
+   filtros de las páginas de competición (Campeonatos): buscador grande en la cabecera, píldoras de temática, año, mes y
+   temática en desplegables, y los filtros activos, cada uno con su ×. Todo son enlaces y formularios GET (funciona sin
+   JavaScript); noticias-listado.js busca mientras se escribe y cambia los resultados sin recargar la página.
+   Estilos: competicion.css (cabecera, píldoras) y noticias.css. *@
+@model FEP.Web.Pages.NoticiasModel
+@using FEP.Web.Pages
+@{
+    ViewData["Title"] = Model.Q is { } bq ? $"«{bq}» en las noticias · FEP" : Model.Pagina > 1 ? $"Noticias (página {Model.Pagina}) · FEP" : "Noticias · FEP";
+    ViewData["Descripcion"] = "Todas las noticias de la Federación Española de Pádel: competiciones, selección, menores, veteranos, formación y la federación.";
+    ViewData["ClaseBody"] = "page-cp";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var desde = Model.Anios.Count > 0 ? Model.Anios.Min() : (int?)null;
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/noticias.css" asp-append-version="true">
+@if (Model.Filtrado || Model.Pagina > 1){<meta name="robots" content="noindex, follow">}
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/noticias-listado.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp" tabindex="-1">
+<div class="band b-black">
+<section class="cp-hero ntl-hero" aria-labelledby="h-ntl">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Actualidad</span><span aria-hidden="true">›</span><span aria-current="page">Noticias</span></nav>
+    <span class="kicker">Actualidad</span>
+    <h1 class="tt" id="h-ntl"><span>Lo último de la FEP</span><b>Noticias</b></h1>
+    <p class="cp-lead">Competiciones, Selección, menores, veteranos, formación y la vida de la federación@(desde is { } d ? $", desde {d.ToString(inv)}" : "").</p>
+    <form class="ntl-buscar" method="get" action="noticias" role="search" data-ntl-buscar>
+      <label class="sr" for="ntlQ">Buscar en las noticias</label>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="ntlQ" name="q" type="search" value="@Model.Q" placeholder="Jugador, torneo, ciudad…" maxlength="100" autocomplete="off" enterkeyhint="search">
+      <input type="hidden" name="anio" value="@Model.Anio?.ToString(inv)">
+      <input type="hidden" name="mes" value="@Model.Mes?.ToString(inv)">
+      <input type="hidden" name="tema" value="@Model.Tema">
+      <button class="btn btn-red" type="submit">Buscar</button>
+    </form>
+    <p class="ntl-ayuda">Busca en el titular, la entradilla y el texto, sin importar tildes ni mayúsculas.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap ntl" id="resultados" data-ntl-vivo aria-busy="false">
+  <div class="cp-tools ntl-tools">
+    @if (Model.Temas.Count > 0)
+    {
+      <nav class="cp-chips ntl-temas" aria-label="Temática">
+        <a href="@Model.EnlaceTema(null)" aria-current="@(Model.Tema is null ? "true" : null)">Todas</a>
+        @foreach (var (tema, texto, clase) in Model.TemasDestacados)
+        {
+          <a href="@Model.EnlaceTema(tema)" aria-current="@(Model.EsTema(tema) ? "true" : null)"><i class="dot @clase" aria-hidden="true"></i>@texto</a>
+        }
+      </nav>
+    }
+    <form class="ntl-fil" method="get" action="noticias" data-ntl-filtros>
+      <input type="hidden" name="q" value="@Model.Q">
+      <label class="ntl-f"><span>Año</span>
+        <select name="anio">
+          <option value="">Todos</option>
+          @foreach (var a in Model.Anios){<option value="@a.ToString(inv)" selected="@(a == Model.Anio)">@a.ToString(inv)</option>}
+          @if (Model.Anio is { } aa && !Model.Anios.Contains(aa)){<option value="@aa.ToString(inv)" selected>@aa.ToString(inv)</option>}
+        </select></label>
+      <label class="ntl-f"><span>Mes</span>
+        <select name="mes" disabled="@(Model.Anio is null)" title="@(Model.Anio is null ? "Elige antes un año" : null)">
+          <option value="">Todos</option>
+          @for (var m = 1; m <= 12; m++){<option value="@m.ToString(inv)" selected="@(m == Model.Mes)">@NoticiasModel.NombreMes(m)</option>}
+        </select></label>
+      @if (Model.Temas.Count > 0 || Model.Tema is not null)
+      {
+        <label class="ntl-f ntl-f--tema"><span>Temática</span>
+          <select name="tema">
+            <option value="">Todas</option>
+            @foreach (var t in Model.Temas){<option value="@t" selected="@(Model.EsTema(t))">@t</option>}
+            @if (Model.Tema is { } tt && !Model.Temas.Contains(tt, StringComparer.OrdinalIgnoreCase)){<option value="@tt" selected>@tt</option>}
+          </select></label>
+      }
+      <noscript><button class="btn btn-line btn-sm" type="submit">Filtrar</button></noscript>
+    </form>
+  </div>
+
+  @if (Model.Aviso is not null)
+  {
+    <p class="bus-aviso" role="alert">@Model.Aviso</p>
+  }
+  else if (Model.SinApi)
+  {
+    <p class="bus-aviso" role="alert">Ahora mismo no podemos cargar las noticias. Inténtalo de nuevo en unos minutos o <a href="https://www.padelfederacion.es/Noticias">consúltalas en la web actual</a>.</p>
+  }
+  else
+  {
+    <div class="ntl-estado">
+      <p class="ntl-cuenta" role="status">
+        @if (Model.Total == 0)
+        {
+          <text>Ninguna noticia</text>
+        }
+        else
+        {
+          <b>@Model.Total.ToString("#,0", es)</b> @(Model.Total == 1 ? "noticia" : "noticias")@if (Model.Paginas > 1){<span class="ntl-pagx"> · página @Model.Pagina de @Model.Paginas</span>}
+        }
+      </p>
+      @if (Model.Filtrado)
+      {
+        <ul class="ntl-activos" aria-label="Filtros puestos">
+          @if (Model.Q is { } q){<li><a href="@Model.EnlaceSinTexto()" aria-label="Quitar la búsqueda «@q»">«@q»<span aria-hidden="true">×</span></a></li>}
+          @if (Model.Tema is { } t){<li><a href="@Model.EnlaceTema(null)" aria-label="Quitar la temática @t">@t<span aria-hidden="true">×</span></a></li>}
+          @if (Model.Anio is { } a){<li><a href="@Model.EnlaceSinFecha()" aria-label="Quitar la fecha">@(Model.Mes is { } m ? $"{NoticiasModel.NombreMes(m)} de {a.ToString(inv)}" : a.ToString(inv))<span aria-hidden="true">×</span></a></li>}
+          <li><a class="ntl-limpiar" href="noticias">Quitar todo</a></li>
+        </ul>
+      }
+    </div>
+    @if (Model.Noticias.Count > 0)
+    {
+      <ul class="ntl-grid">
+      @foreach (var (n, i) in Model.Noticias.Select((n, i) => (n, i)))
+      {
+        @await Html.PartialAsync("_TarjetaNoticia", (n, (string?)Model.Q, i == 0 && Model.Pagina == 1 && !Model.Filtrado, i))
+      }
+      </ul>
+    }
+    else
+    {
+      <div class="ntl-vacio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8.5 11h5"/></svg>
+        <h2>No hay noticias@(Model.Q is { } q0 ? $" con «{q0}»" : "")@(Model.Tema is not null || Model.Anio is not null ? " con estos filtros" : "")</h2>
+        <p>Prueba con menos palabras, otra forma de escribirlo o quita algún filtro.</p>
+        <a class="btn btn-line btn-sm" href="noticias">Ver todas las noticias</a>
+      </div>
+    }
+    @if (Model.Paginas > 1)
+    {
+      <nav class="ntl-pag" aria-label="Páginas de noticias">
+        @if (Model.Pagina > 1){<a class="ntl-pag__ir" href="@Model.EnlacePagina(Model.Pagina - 1)" rel="prev"><span aria-hidden="true">←</span> Anteriores</a>}
+        <ol>
+        @foreach (var p in Model.PaginasVisibles())
+        {
+          if (p == 0) { <li class="ntl-pag__hueco" aria-hidden="true">…</li> }
+          else if (p == Model.Pagina) { <li><span aria-current="page">@p.ToString(inv)</span></li> }
+          else { <li><a href="@Model.EnlacePagina(p)" aria-label="Página @p.ToString(inv)">@p.ToString(inv)</a></li> }
+        }
+        </ol>
+        @if (Model.Pagina < Model.Paginas){<a class="ntl-pag__ir" href="@Model.EnlacePagina(Model.Pagina + 1)" rel="next">Siguientes <span aria-hidden="true">→</span></a>}
+      </nav>
+    }
+  }
+</div>
+</div>
+</main>

@@ -1,0 +1,146 @@
+@page "/pago-copa"
+@model FEP.Web.Pages.PagoCopaModel
+@{
+    ViewData["Title"] = "Pagar equipos de una federación · FEP";
+    ViewData["Descripcion"] = "Pago con tarjeta de varios equipos de una federación autonómica en la Copa de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+    var torneo = Model.Pago?.Torneo ?? d?.Torneo;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+<script src="assets/js/pago-copa.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-copa">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.IdTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.IdTorneo.Value.ToString(inv)">@(torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Pagar equipos</span></nav>
+    <span class="kicker">Competición · Copa</span>
+    <h1 class="tt" id="h-copa"><span>Pagar equipos</span><b>de una federación</b></h1>
+    <p class="cp-lead">Cada federación autonómica puede pagar con tarjeta varios de sus equipos a la vez: elige la federación, marca los equipos y paga el total en un solo pago.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Copa with { Actual = Model.Pago is not null ? 3 : d is null ? null : d.Federacion is null ? 1 : 2 })
+<div class="fm-carta">
+@if (Model.Pago is { } pago)
+{
+  @await Html.PartialAsync("_PagoRedsysEquipos", pago)
+}
+else if (Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se pueden cargar los equipos. Prueba en unos minutos.</p>
+  </div>
+}
+else if (Model.IdTorneo is not > 0 || d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.IdTorneo is > 0 ? "Este torneo no tiene pago por federación" : "Falta el torneo")</h2>
+    <p>El pago de varios equipos de una federación es solo para la Copa, cuando ya hay equipos aceptados. Entra desde la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-copa-fed">
+    <form class="feq-opcion feq-codigo" method="get" action="pago-copa">
+      <input type="hidden" name="torneo" value="@d.IdTorneo.ToString(inv)">
+      <h3 id="h-copa-fed">Federación</h3>
+      <div class="feq-codigo__fila">
+        <label class="feq-campo"><span>Elige la federación</span>
+          <select name="federacion" data-copa-federacion required>
+            <option value="">--</option>
+            @foreach (var f in d.Federaciones)
+            {
+              <option value="@f.Id.ToString(inv)" selected="@(d.Federacion?.Id == f.Id)">@f.Nombre</option>
+            }
+          </select>
+        </label>
+        <button class="btn btn-line" type="submit">Ver sus equipos</button>
+      </div>
+    </form>
+
+    @if (Model.Error is { } error)
+    {
+      <p class="meq-msg meq-msg--mal" role="alert">@error</p>
+    }
+
+    @if (d.Federacion is { } fed)
+    {
+      var sinPagar = d.Equipos.Count(e => e.SePuedePagar);
+      <form method="post" action="pago-copa?torneo=@d.IdTorneo.ToString(inv)&amp;federacion=@fed.Id.ToString(inv)" data-copa-pago>@Html.AntiForgeryToken()
+        <h3 class="eqh-tit">Equipos de @fed.Nombre</h3>
+        @if (d.Equipos.Count == 0)
+        {
+          <p class="meq-msg meq-msg--aviso" role="status">Esta federación no tiene equipos aceptados en el torneo.</p>
+        }
+        else
+        {
+          <div class="cp-tabla-w">
+          <table class="cp-tabla copa-pago">
+            <thead><tr><th scope="col">Pagar</th><th scope="col">Equipo</th><th scope="col">Género</th><th scope="col">Categoría</th><th scope="col">Cuota</th></tr></thead>
+            <tbody>
+            @foreach (var e in d.Equipos)
+            {
+              <tr>
+                <td data-l="Pagar">
+                  @if (e.Pagado)
+                  {
+                    <span class="eqc-pagado">✓ Pagado</span>
+                  }
+                  else if (e.SePuedePagar)
+                  {
+                    <input type="checkbox" name="Equipos" value="@e.Id.ToString(inv)" data-cuota="@e.Cuota!.Value.ToString(inv)" checked="@Model.Equipos.Contains(e.Id)" aria-label="Pagar @e.Nombre">
+                  }
+                  else
+                  {
+                    <span>—</span>
+                  }
+                </td>
+                <td data-l="Equipo"><b>@e.Nombre</b></td>
+                <td data-l="Género">@e.Genero</td>
+                <td data-l="Categoría">@(e.Categoria ?? "—")</td>
+                <td data-l="Cuota">@(e.Cuota is { } c ? Euros(c) : "—")</td>
+              </tr>
+            }
+            </tbody>
+          </table>
+          </div>
+          @if (sinPagar > 0)
+          {
+            <p class="copa-total" data-copa-total hidden>Total marcado: <b data-copa-importe>0 €</b></p>
+            <button class="btn btn-red" type="submit">Pagar los equipos marcados con tarjeta</button>
+          }
+          else if (!d.Disponible)
+          {
+            <p class="meq-msg meq-msg--aviso" role="status">Este pago no se puede hacer con tarjeta desde la web. Ponte en contacto con la FEP.</p>
+          }
+          else
+          {
+            <p class="meq-msg meq-msg--ok" role="status">Todos los equipos de esta federación están pagados.</p>
+          }
+        }
+      </form>
+    }
+    <p><a class="feq-volver" href="torneo?id=@d.IdTorneo.ToString(inv)">← Volver al torneo</a></p>
+  </section>
+}
+</div>
+</div>
+</div>
+</main>

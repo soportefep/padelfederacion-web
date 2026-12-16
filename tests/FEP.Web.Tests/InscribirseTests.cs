@@ -1,0 +1,165 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
+namespace FEP.Web.Tests;
+
+/// <summary>Inscripción de una pareja con pago en Redsys (antes Camp_Parejas.asp, Camp_Parejas_intro.asp y Camp_Parejas_TPV*.asp).</summary>
+public sealed partial class InscribirseTests
+{
+    private const string Base = "/api/v1/competicion/inscripciones/parejas/";
+
+    private static string Formulario(bool abierta = true, string? motivo = null, bool solo = false) => $$"""
+        {"idTorneo":31400,"torneo":"Open de prueba","finInscripcion":"2031-01-20T23:45:00","abierta":{{(abierta ? "true" : "false")}},
+         "motivo":{{(motivo is null ? "null" : $"\"{motivo}\"")}},"soloUnJugador":{{(solo ? "true" : "false")}},"maxObservaciones":80,
+         "anioMin":null,"anioMax":2012,"informacion":"<p>Trae la licencia</p>","condiciones":null,
+         "cuotas":[{"genero":"M","nombre":"Absoluta masculina","cuota":25},{"genero":"X","nombre":"Absoluta mixta","cuota":20}]}
+        """;
+
+    private const string Creada = """
+        {"idInscripcion":5001,"idTorneo":31400,"torneo":"Open de prueba","categoria":"Absoluta masculina",
+         "jugadores":["ANA PRUEBA","BEA PRUEBA"],"importe":50,
+         "pago":{"url":"https://sis-t.redsys.es:25443/sis/realizarPago","versionFirma":"HMAC_SHA256_V1","parametros":"eyJEU19NRVJDSEFOVF9PUkRFUiI6IjAwNDIifQ==","firma":"FIRMA+/="}}
+        """;
+
+    private static async Task<(HttpStatusCode Estado, string Html)> GetAsync(HttpClient cliente, string ruta)
+    {
+        var r = await cliente.GetAsync(new Uri(ruta, UriKind.Relative));
+        return (r.StatusCode, await r.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<string> PostAsync(HttpClient cliente, string ruta, Dictionary<string, string> campos)
+    {
+        var (_, html) = await GetAsync(cliente, ruta);
+        var token = Token().Match(html);
+        Assert.True(token.Success, "La página no lleva el token antifalsificación.");
+        campos["__RequestVerificationToken"] = WebUtility.HtmlDecode(token.Groups[1].Value);
+        using var cuerpo = new FormUrlEncodedContent(campos);
+        var r = await cliente.PostAsync(new Uri(ruta, UriKind.Relative), cuerpo);
+        return await r.Content.ReadAsStringAsync();
+    }
+
+    private static Dictionary<string, string> Pareja() => new()
+    {
+        ["Jugador1.Licencia"] = "1001", ["Jugador1.Dni"] = "12345678Z", ["Jugador1.FechaNacimiento"] = "1990-05-03",
+        ["Jugador1.Movil"] = "600000000", ["Jugador1.Email"] = "ana@ejemplo.test",
+        ["Jugador2.Licencia"] = "1002", ["Jugador2.Dni"] = "X1234567L", ["Jugador2.FechaNacimiento"] = "1992-01-09",
+        ["LicenciaCoach"] = "777", ["Observaciones"] = "Por la tarde", ["AceptaPrivacidad"] = "true",
+    };
+
+    [Fact]
+    public async Task Pinta_el_formulario_y_tras_comprobar_lleva_al_pago_de_Redsys()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Formulario())
+            .Responde(HttpMethod.Post, Base + "torneos/31400", Creada, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+
+        var (estado, html) = await GetAsync(cliente, "/inscribirse?torneo=31400");
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("Inscripción de la pareja", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Jugador2.Licencia\"", html, StringComparison.Ordinal);
+        Assert.Contains("max=\"2012-12-31\"", html, StringComparison.Ordinal);
+        Assert.Contains("<p>Trae la licencia</p>", html, StringComparison.Ordinal);
+        Assert.Contains("Absoluta masculina 25 €", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Observaciones\" maxlength=\"80\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Model.", html, StringComparison.Ordinal);
+
+        var pago = await PostAsync(cliente, "/inscribirse?torneo=31400", Pareja());
+        Assert.Contains("Falta el pago", pago, StringComparison.Ordinal);
+        Assert.Contains("action=\"https://sis-t.redsys.es:25443/sis/realizarPago\"", pago, StringComparison.Ordinal);
+        Assert.Contains("name=\"Ds_Signature\" value=\"FIRMA&#x2B;/=\"", pago, StringComparison.Ordinal);
+        Assert.Contains("Pagar 50 € con tarjeta", pago, StringComparison.Ordinal);
+
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Contains("\"jugador1\":{\"licencia\":1001,\"dni\":\"12345678Z\",\"fechaNacimiento\":\"1990-05-03\"", post.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"licenciaCoach\":777", post.Cuerpo, StringComparison.Ordinal);
+        Assert.NotNull(post.Ip);
+    }
+
+    [Fact]
+    public async Task Si_la_API_dice_que_no_se_explica_y_se_mantienen_los_datos()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Formulario())
+            .Responde(HttpMethod.Post, Base + "torneos/31400", """{"detail":"Jugador/a 2: el DNI no coincide con el de su licencia."}""", HttpStatusCode.BadRequest);
+        using var web = new FabricaWeb(api);
+        var html = await PostAsync(web.CreateClient(), "/inscribirse?torneo=31400", Pareja());
+
+        Assert.Contains("Jugador/a 2: el DNI no coincide con el de su licencia.", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"X1234567L\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"1990-05-03\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Sin_aceptar_la_privacidad_no_llama_a_la_api()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Formulario());
+        using var web = new FabricaWeb(api);
+        var campos = Pareja();
+        campos.Remove("AceptaPrivacidad");
+        var html = await PostAsync(web.CreateClient(), "/inscribirse?torneo=31400", campos);
+
+        Assert.Contains("aceptar la política de privacidad", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [Theory]
+    [InlineData("cerrada", "La inscripción cerró el 20 de enero")]
+    [InlineData("web-actual", "Inscribirme en la web actual")]
+    [InlineData("sin-pago", "Inscribirme en la web actual")]
+    public async Task Si_no_esta_abierta_aqui_no_hay_formulario(string motivo, string texto)
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Formulario(abierta: false, motivo: motivo));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/inscribirse?torneo=31400");
+
+        Assert.Contains(texto, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Jugador1.Licencia\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task En_la_inscripcion_individual_no_hay_jugador_2()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Formulario(solo: true));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/inscribirse?torneo=31400");
+
+        Assert.Contains("Inscripción individual", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Jugador2.Licencia\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task La_vuelta_de_Redsys_confirma_el_pago_con_su_firma()
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Base + "pago/confirmacion", """
+            {"idInscripcion":5001,"idTorneo":31400,"torneo":"Open de prueba","pagada":true,"codigo":"31400-5001-1234",
+             "jugadores":["ANA PRUEBA","BEA PRUEBA"],"categoria":"Absoluta masculina","importe":50}
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/inscripcion-pago?Ds_SignatureVersion=HMAC_SHA256_V1&Ds_MerchantParameters=eyJ9&Ds_Signature=abc-_");
+
+        Assert.Contains("Inscripción hecha", html, StringComparison.Ordinal);
+        Assert.Contains("31400-5001-1234", html, StringComparison.Ordinal);
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Contains("\"parametros\":\"eyJ9\"", post.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"firma\":\"abc-_\"", post.Cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Un_pago_denegado_o_sin_firma_no_da_la_inscripcion()
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Base + "pago/confirmacion", """
+            {"idInscripcion":5001,"idTorneo":31400,"torneo":"Open de prueba","pagada":false,"codigo":null,"jugadores":[],"categoria":null,"importe":null}
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, denegado) = await GetAsync(web.CreateClient(), "/inscripcion-pago?Ds_SignatureVersion=HMAC_SHA256_V1&Ds_MerchantParameters=eyJ9&Ds_Signature=abc");
+        Assert.Contains("El pago no se ha completado", denegado, StringComparison.Ordinal);
+        Assert.Contains("href=\"inscribirse?torneo=31400\"", denegado, StringComparison.Ordinal);
+
+        var (_, sinNada) = await GetAsync(web.CreateClient(), "/inscripcion-pago");
+        Assert.Contains("No reconocemos este pago", sinNada, StringComparison.Ordinal);
+        Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
+    private static partial Regex Token();
+}

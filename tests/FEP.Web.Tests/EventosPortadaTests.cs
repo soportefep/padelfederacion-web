@@ -34,9 +34,10 @@ public sealed class EventosPortadaTests
         Assert.Contains("<b>11–13</b><small>Dic</small>", bloque, StringComparison.Ordinal);
         Assert.Contains("<span class=\"tag\">En silla</span><b>Cto. España en Silla de prueba</b><small>Arroyomolinos · Club de prueba</small>",
             bloque, StringComparison.Ordinal);
-        // Liga por equipos: su página de equipos; sin cartel, el logo; sin grupo, sin etiqueta (solo en «Todos»).
+        // Liga por equipos: también su ficha en la web nueva; sin cartel, el logo; sin grupo, sin etiqueta (solo en «Todos»).
         Assert.Contains("data-cat=\"\"", bloque, StringComparison.Ordinal);
-        Assert.Contains("Camp_Equipos.asp?IdTorneo=28677", bloque, StringComparison.Ordinal);
+        Assert.Contains("href=\"torneo?id=28677\"", bloque, StringComparison.Ordinal);
+        Assert.DoesNotContain("Camp_Equipos.asp", bloque, StringComparison.Ordinal);
         Assert.Contains(EventoWeb.CartelPorDefecto, bloque, StringComparison.Ordinal);
         // Los carteles escritos a mano en la maqueta no salen.
         Assert.DoesNotContain("Fekoor", bloque, StringComparison.Ordinal);
@@ -87,5 +88,19 @@ public sealed class EventosPortadaTests
             [new TorneoResumenDto(1, "T", DateOnly.Parse(inicio), DateOnly.Parse(fin), null, null)], new DateOnly(2026, 1, 1), Madrid)[0];
 
         Assert.Equal((dias, mes), (evento.Dias, evento.Mes));
+    }
+
+    [Fact]
+    public void La_cuenta_atras_va_al_primer_partido_solo_con_los_horarios_visibles()
+    {
+        static PartidoDto Partido(DateTimeOffset? h) => new(1, 1, null, null, null, null, h, null, null, null, null);
+        static CuadroDto Cuadro(params PartidoDto[] p) => new("ABS", "M", 1, null, "Cuadro", null, [new RondaDto(1, "Final", p)], null, null);
+
+        Assert.Null(EventoWeb.PrimerPartidoDe(null, Madrid));
+        Assert.Null(EventoWeb.PrimerPartidoDe([], Madrid));
+        Assert.Null(EventoWeb.PrimerPartidoDe([Cuadro(Partido(null))], Madrid));   // sorteo hecho, horarios aún no visibles
+        Assert.Equal("2026-12-11T16:45:00+01:00", EventoWeb.PrimerPartidoDe(
+            [Cuadro(Partido(new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.FromHours(1)))),
+             Cuadro(Partido(new DateTimeOffset(2026, 12, 11, 15, 45, 0, TimeSpan.Zero)), Partido(null))], Madrid));
     }
 }

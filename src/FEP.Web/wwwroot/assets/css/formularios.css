@@ -1,0 +1,184 @@
+/* Formularios (licencias, certificados, inscripciones, equipos y pagos): panel oscuro con los pasos y la ayuda
+   (_PanelFormulario) y el formulario en una tarjeta blanca, con campos grandes y opciones en tarjetas. Va después de
+   competicion.css y busco-pareja.css. */
+.fm{grid-template-columns:320px minmax(0,1fr);gap:32px;align-items:start;padding-top:48px}
+.fm [hidden]{display:none!important}
+.fm .i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Panel de pasos ---------- */
+.fm-lado{position:sticky;top:calc(var(--nav-h,76px) + 20px);padding:30px 28px;border-radius:var(--r);background:radial-gradient(420px 260px at 100% 0,rgba(227,6,19,.5),transparent 70%),var(--ink);color:#fff}
+.fm-lado h2{margin-bottom:22px;font-family:"Saira Condensed",sans-serif;font-size:28px;font-weight:800;line-height:1.1;text-transform:uppercase}
+.fm-pasos{list-style:none;display:grid;gap:20px}
+.fm-pasos li{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px}
+.fm-pasos li:not(:last-child)::after{content:"";position:absolute;left:17px;top:40px;bottom:-16px;width:2px;background:rgba(255,255,255,.18)}
+.fm-num{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--gold);color:var(--ink);font-family:"Saira Condensed",sans-serif;font-size:18px;font-weight:800}
+.fm-pasos b{display:block;font-size:15px}
+.fm-pasos div>span{font-size:13.5px;color:#c4c4c4}
+.fm-pasos .es-hecho .fm-num{background:#1f9d57;color:#fff}
+.fm-pasos .es-ahora .fm-num{box-shadow:0 0 0 4px rgba(252,188,0,.3)}
+.fm-pasos:has(.es-ahora) li:not(.es-hecho,.es-ahora) .fm-num{background:rgba(255,255,255,.14);color:#fff}
+.fm-ayuda{display:grid;gap:4px;margin-top:26px;padding-top:20px;border-top:1px solid rgba(255,255,255,.16)}
+.fm-ayuda p{font-size:13px;color:#c4c4c4}
+.fm-ayuda a{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:600}
+.fm-ayuda a:hover,.fm-ayuda .i{color:var(--gold)}
+
+/* Contenido ancho (tablas y listas largas): el panel va arriba, con los pasos en fila */
+.fm--ancho{grid-template-columns:minmax(0,1fr)}
+@media (min-width:981px){
+  .fm--ancho .fm-lado{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:18px 36px;padding:24px 30px}
+  .fm--ancho .fm-lado h2{width:100%;margin:0;font-size:24px}
+  .fm--ancho .fm-pasos{flex:1 1 560px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:24px}
+  .fm--ancho .fm-pasos li:not(:last-child)::after{display:none}
+  .fm--ancho .fm-ayuda{margin:0;padding:0 0 0 28px;border-top:0;border-left:1px solid rgba(255,255,255,.16)}
+}
+
+/* ---------- Tarjeta del formulario ---------- */
+.fm-carta{min-width:0;padding:34px 36px;border:1px solid var(--g200);border-radius:var(--r);background:#fff;color:var(--ink);box-shadow:0 24px 60px -36px rgba(0,0,0,.35)}
+.fm-carta>.cp-sec:first-child{padding-top:0}
+.fm-carta>.cp-error{max-width:none;padding:0;border:0;background:none}
+.fm-carta .cp-h,.fm-carta .feq-que{font-size:28px}
+.fm .cp-tabla-w{position:relative}
+.fm-carta form+p{margin-top:20px}
+.fm-carta .cp-nota{margin:0 0 16px;font-size:14px}
+.fm-carta .bus-form+.cp-nota,.fm-carta .bp-ok+.cp-nota{margin-top:18px}
+
+/* Cabecera de la ficha (torneo, licencia…): clara, porque el panel de al lado ya es oscuro */
+.fm-carta .eqc-cab{margin:0 0 28px;padding:0 0 24px;border-radius:0;border-bottom:1px solid var(--g200);background:none;color:var(--ink)}
+.fm-carta .eqc-cab .feq__torneo{color:var(--red)}
+.fm-carta .eqc-cab__club{color:var(--ink)}
+.fm-carta .eqc-cab__resumen{color:var(--muted)}
+.fm-carta .eqc-cab__resumen b{color:var(--ink)}
+.fm-carta .eqc-cab .feq__escudo{color:#fff;min-width:64px;width:auto;padding:0 12px}
+
+/* Bloques: sin caja propia, dentro de la tarjeta */
+.fm .meq-form,.fm .firma-form{display:grid;gap:34px;max-width:none}
+.fm :is(.meq-bloque,.firma-bloque){min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.fm .meq-bloque__tit{margin-bottom:14px;font-size:24px;line-height:1.1}
+.fm .meq-bloque__tit~*{clear:both}
+.fm .meq-bloque__n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);font-size:18px}
+.fm .firma-bloque legend{margin-bottom:12px;padding:0;font-size:24px;line-height:1.1}
+.fm .meq-nota{font-size:14px}
+.fm section>.meq-nota{margin-bottom:28px}
+.fm .meq-form>.meq-nota{margin:-14px 0 0}
+.fm .meq-campos+.meq-nota{margin-top:16px}
+
+/* ---------- Campos ---------- */
+.fm :is(.meq-campos,.bus-form){gap:18px;max-width:none;align-items:start}
+.fm .bus-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.fm :is(.meq-campos,.bus-form) label:not(.firma-check),.fm .feq-campo,.fm .pre-combo>label{gap:7px;font-size:14px;font-weight:600;color:var(--ink)}
+.fm :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),select,textarea){width:100%;min-width:0;min-height:50px;padding:12px 15px;border:1.5px solid #8f8f8f;border-radius:12px;background-color:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:400;letter-spacing:normal;transition:border-color .2s,box-shadow .2s}
+.fm textarea{min-height:120px;resize:vertical}
+.fm select{appearance:none;padding-right:44px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e30613' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/18px;cursor:pointer}
+.fm :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),select,textarea):focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px var(--gold)}
+.fm :is(input:not([type=checkbox],[type=radio]),select,textarea):user-invalid{border-color:var(--red);background-color:#fff5f5}
+.fm .meq-tabla :is(input,select){min-height:42px!important;padding-block:8px!important;font-size:15px!important}
+
+/* Archivo: zona grande; se puede pulsar o soltar el archivo encima */
+.fm input[type=file]{width:100%;padding:20px;border:2px dashed #8f8f8f;border-radius:16px;background:#fafafa;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;transition:border-color .2s,background .2s}
+.fm input[type=file]:hover{border-color:var(--red);background:#fff5f5}
+.fm input[type=file]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.fm input[type=file]::file-selector-button{margin-right:14px;padding:10px 18px;border:0;border-radius:10px;background:var(--ink);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+
+/* Ver u ocultar la clave (formularios.js) */
+.fm-clave{position:relative;display:block}
+.fm .fm-clave input{padding-right:86px!important}
+.fm-clave button{position:absolute;inset:5px 5px 5px auto;min-width:70px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:700;color:var(--red)}
+.fm-clave button:hover{background:#fff5f5}
+
+/* ---------- Opciones en tarjetas ---------- */
+.fm-tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:0 0 18px}
+.fm-tipos:last-child{margin-bottom:0}
+.fm-tipo{position:relative;display:grid;gap:6px;align-content:start;padding:18px;border:1.5px solid var(--g200);border-radius:16px;background:#fff;cursor:pointer;transition:border-color .2s,background .2s}
+.fm-tipo>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.fm .fm-tipo .i{width:28px;height:28px;color:var(--red)}
+.fm-tipo>span{display:grid;gap:4px}
+.fm-tipo b{padding-right:26px;font-size:16px;line-height:1.3}
+.fm-tipo small{font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.fm-tipo:hover{border-color:#8f8f8f}
+.fm-tipo:has(:checked){border-color:var(--red);background:#fff5f5;box-shadow:inset 0 0 0 1px var(--red)}
+.fm-tipo:has(:checked)::after{content:"✓";position:absolute;right:14px;top:14px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:13px;font-weight:800;pointer-events:none}
+.fm-tipo:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+
+/* Casillas cortas en fila (años) */
+.fm .firma-radios{gap:10px;margin:0}
+.fm .meq-campos .firma-radios label{position:relative;flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1.5px solid var(--g200);border-radius:999px;cursor:pointer}
+.fm .firma-radios label:has(:checked){border-color:var(--red);background:#fff5f5}
+
+/* Condiciones */
+.fm .firma-check{display:flex;gap:12px;align-items:flex-start;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
+.fm .firma-check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--red)}
+.fm .meq-bloque>*+.firma-check{margin-top:18px}
+.fm .meq-campos .firma-check{flex-direction:row}
+.fm .bp-legal{font-size:12.5px;color:var(--muted)}
+
+/* ---------- Envío ---------- */
+.fm .meq-barra{margin-right:0;padding:26px 0 0;border:0;border-top:1px solid var(--g200);border-radius:0;background:none;box-shadow:none;backdrop-filter:none;position:static}
+.fm :is(.meq-barra,.bus-form,.firma-form,.pre-paso,.feq-opcion) .btn:not(.btn-sm){padding:15px 30px;font-size:17px}
+.fm .bus-form>.btn{justify-self:start;grid-column:1/-1}
+.fm .btn[disabled]{opacity:.6;cursor:progress}
+/* Con «Comprobar» y «Guardar» en una lista larga, la barra acompaña */
+.fm--ancho .meq-barra--fija{position:sticky;bottom:12px;z-index:5;margin-right:88px;padding:12px 14px 12px 20px;border:1px solid var(--g200);border-radius:16px;background:rgba(255,255,255,.95);box-shadow:0 12px 32px rgba(13,13,13,.14)}
+.fm .meq-barra--fija .btn:not(.btn-sm){padding:12px 22px;font-size:16px}
+
+/* ---------- Avisos y resultado ---------- */
+.fm :is(.meq-msg,.bus-aviso,.bp-ok){max-width:none;margin:0 0 22px;padding:14px 16px;border:0;border-radius:12px;font-weight:600}
+.fm .bus-aviso{background:#fff7dc;color:#6b4e00}
+.fm :is(.bus-aviso,.meq-msg)[role=alert]{background:#fdecec;color:#8d0610}
+.fm .bp-ok{background:#e3f5ea;color:#0f5132}
+.fm .bp-ficha{margin:0 0 24px;padding:16px 18px;border:0;border-radius:14px;background:#f5f5f5}
+.fm .pre-pasos{gap:14px}
+.fm .pre-paso{border-radius:16px}
+.fm .pre-paso--ahora{background:#fff5f5}
+
+/* ---------- Entrar con un código ---------- */
+.fm .feq-codigo{margin:0 0 20px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.fm .feq-opcion h3{font-size:26px;line-height:1.1}
+.fm .feq-opcion__ico{width:52px;height:52px;border-radius:50%;background:#fff0f0;color:var(--red)}
+.fm .feq-opcion__ico .i{width:26px;height:26px}
+.fm .feq-codigo__fila{gap:14px}
+
+/* ---------- Jugadores de la empresa ---------- */
+.fm .emp-jug{margin-bottom:14px;padding:18px;border:1px solid var(--g200);border-radius:16px;background:#fafafa}
+.fm .emp-jug__n{margin-bottom:12px;font-family:"Saira Condensed",sans-serif;font-size:19px;font-weight:800;text-transform:uppercase}
+.fm .meq-campos--4{gap:14px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.fm .emp-jug .firma-check{align-items:center;align-self:end;min-height:50px;margin:0}
+.fm :is(.emp-total,.copa-total){display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 18px;padding:14px 18px;border-radius:14px;background:var(--ink);color:#fff;font-size:15px}
+.fm :is(.emp-total,.copa-total) b{margin-left:auto;font-family:"Saira Condensed",sans-serif;font-size:28px;line-height:1;color:var(--gold)}
+
+/* ---------- Buscadores ---------- */
+.fm .bus-res{margin-top:30px;padding-top:24px;border-top:1px solid var(--g200)}
+.fm .bus-total{margin-top:0}
+.fm .bus-rk:first-child{margin-top:0}
+.fm .bus-clave{max-width:none;margin-top:32px;padding:22px;border:0;border-radius:16px;background:#f5f5f5}
+.fm .bus-clave h2{font-family:"Saira Condensed",sans-serif;font-size:24px;font-weight:800;text-transform:uppercase}
+.fm .fm-busca{display:flex;gap:12px;align-items:stretch}
+.fm .fm-busca .btn{flex:none;padding:0 28px}
+
+@media (max-width:980px){
+  .fm{grid-template-columns:minmax(0,1fr)}
+  .fm-lado{position:static;order:2}
+}
+@media (max-width:640px){
+  .fm{gap:20px;padding-top:24px;padding-bottom:60px}
+  .fm-carta{padding:24px 18px}
+  .fm .bus-form,.fm .meq-campos,.fm-tipos{grid-template-columns:minmax(0,1fr)}
+  .fm-tipo{grid-template-columns:28px minmax(0,1fr);gap:2px 14px;padding:14px 16px}
+  .fm-tipo .i{align-self:center}
+  .fm :is(.meq-barra,.bus-form,.firma-form,.pre-paso,.feq-opcion) .btn:not(.btn-sm){width:100%;justify-content:center;padding:15px 14px}
+  .fm .meq-barra__acc{width:100%}
+  .fm--ancho .meq-barra--fija{bottom:8px;margin-right:72px;padding:10px}
+  .fm .meq-barra--fija .btn:not(.btn-sm){flex:1 1 auto;width:auto;padding:11px 9px;font-size:14px;letter-spacing:0}
+  .fm .feq-codigo__fila{flex-direction:column;align-items:stretch}
+  .fm .feq-codigo__fila .feq-campo{flex:none;width:100%}
+  .fm .fm-busca{flex-direction:column}
+  .fm .fm-busca .btn{min-height:50px}
+  .fm-carta .eqc-cab .feq__escudo{min-width:52px}
+}
+@media (prefers-reduced-motion:reduce){.fm-tipo,.fm :is(input,select,textarea){transition:none!important}}
+
+/* ---------- Otros trámites, debajo del formulario ---------- */
+.fm-atajos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:30px}
+.fm-atajo{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;background:#f5f5f5;font-size:13.5px;color:var(--muted);transition:background .2s}
+.fm-atajo:hover{background:#ffeced}
+.fm .fm-atajo .i{width:28px;height:28px;color:var(--red)}
+.fm-atajo b{display:block;font-size:16px;color:var(--red);text-decoration:underline;text-underline-offset:3px}

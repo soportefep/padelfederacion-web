@@ -6,14 +6,27 @@
     ViewData["ClaseBody"] = "page-bus";
 }
 @section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
 }
 
-<main id="main">
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-bus">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Buscar licencia</span></nav>
+    <span class="kicker">Licencias</span>
+    <h1 class="tt" id="h-bus"><span>Busca</span><b>tu licencia</b></h1>
+    <p class="cp-lead">Consigue tu número de licencia buscando por tu nombre o apellidos, por tu fecha de nacimiento o por las dos cosas.</p>
+  </div>
+</section>
+</div>
+
 <div class="band b-white">
-<div class="wrap on-light bus">
-  <h1 class="tt"><span>Licencias</span><b>Busca tu licencia</b></h1>
-  <p class="bus-intro">Consigue tu número de licencia buscando por tu nombre o apellidos, por tu fecha de nacimiento o por las dos cosas.</p>
+<div class="wrap cp-body cp-body-1 bus fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.BuscarLicencia)
+<div class="fm-carta">
 
   <form class="bus-form" method="get" action="buscar-licencia">
     <label><span>Tipo de licencia</span>
@@ -77,6 +90,7 @@
     <p>Con tu número de licencia puedes pedirla y te la mandamos al email de tu licencia. La necesitas para firmar las autorizaciones de tus inscripciones, descargar tus certificados de participación y usar «Busco pareja».</p>
     <a class="btn btn-red" href="solicitar-clave">Solicita tu clave</a>
   </section>
+</div>
 </div>
 </div>
 </main>

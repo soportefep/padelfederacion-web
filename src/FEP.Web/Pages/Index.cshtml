@@ -35,7 +35,7 @@
 
 <!-- Inscripciones abiertas (requisitos 1 y 2): inscripción directa desde la portada + cuenta atrás hasta el cierre.
      Un .insc-item por campeonato con inscripción abierta. data-close = fecha tope (Campeonatos de la web actual).
-     El enlace va a Torneos_Previo.asp?idtorneo=…, que lleva al formulario de inscripción de ese campeonato.
+     El enlace va a la ficha del torneo (torneo?id=…), cuyo «Inscribirme» lleva al formulario de esta web o al de la actual.
      Al pasar la fecha tope el campeonato desaparece solo; si no queda ninguno, la barra entera desaparece (main.js).
      Si la API dice que no hay ninguna abierta, sale ya oculta desde el servidor (sin parpadeo al cargar). -->
 <section class="insc" id="insc" aria-label="Inscripciones abiertas" hidden="@(Model.Inscripciones is { Count: 0 })">
@@ -61,7 +61,7 @@ else
       <div class="insc-item" data-close="2026-12-02T12:00:00+01:00">
         <div class="insc-ev"><small>11–13 dic · Arroyomolinos (Madrid) · <span class="tag c-sil">En silla</span></small><b>Cto. España Absoluto por Parejas en Silla</b></div>
         <div class="insc-cd"><span>Cierra en</span><div><b data-u="d">0</b><small>Días</small></div><div><b data-u="h">00</b><small>Horas</small></div><div><b data-u="m">00</b><small>Min</small></div><div><b data-u="s">00</b><small>Seg</small></div></div>
-        <a class="btn btn-red btn-sm insc-go" href="https://www.padelfederacion.es/Torneos_Previo.asp?idtorneo=31320">Inscribirme<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-red btn-sm insc-go" href="torneo?id=31320">Inscribirme<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
 }
     </div>
@@ -86,7 +86,7 @@ else
       <div class="kicker" id="hK">@d0.Antetitulo</div>
       <h1 id="hT" class="@(d0.Lineas.Count == 1 ? "is-titular" : null)">@for (var ln = 0; ln < d0.Lineas.Count; ln++){<text>@(ln > 0 ? " " : "")<span class="l@(d0.Lineas.Count == 1 ? 0 : ln + 1)">@d0.Lineas[ln]</span></text>}</h1>
       <p id="hP">@d0.Resumen</p>
-      <div class="cta-row"><a class="btn btn-gold" id="hL" aria-describedby="hT" href="@d0.Url">@d0.Boton</a><a class="btn btn-line" href="https://www.padelfederacion.es/Archivos_Multimedia">Ver galería</a></div>
+      <div class="cta-row"><a class="btn btn-gold" id="hL" aria-describedby="hT" href="@d0.Url">@d0.Boton</a></div>
     </div>
   </div>
   <!-- Los destacados en foto sobre la portada: sustituyen a los puntos. La activa lleva borde dorado y una barra con el
@@ -127,7 +127,7 @@ else
     foreach (var ev in Model.Eventos)
     {
       @* Fechas con formato fijo generadas en el servidor (AAAA-MM-DDTHH:MM:SS+01:00); sin escapar el «+». *@
-      <a class="evc @(ev.Etiqueta?.Clase)" data-cat="@ev.Cat" data-start="@Html.Raw(ev.Inicio)" data-end="@Html.Raw(ev.Fin)" @if (ev.FinInscripcion is not null){<text>data-insc-fin="@Html.Raw(ev.FinInscripcion)"</text>} href="@ev.Enlace">
+      <a class="evc @(ev.Etiqueta?.Clase)" data-cat="@ev.Cat" data-start="@Html.Raw(ev.Inicio)" data-end="@Html.Raw(ev.Fin)" @if (ev.FinInscripcion is not null){<text>data-insc-fin="@Html.Raw(ev.FinInscripcion)"</text>}@if (ev.Sorteado){<text> data-drawn</text>}@if (ev.PrimerPartido is not null){<text> data-first="@Html.Raw(ev.PrimerPartido)"</text>} href="@ev.Enlace">
         @if (ev.SinCartel)
         {
         @* Sin cartel propio: el logo de la FEP centrado y entero, sin el fondo desenfocado. *@
@@ -144,39 +144,39 @@ else
 else
 {
       @* Respaldo: los carteles de la maqueta. *@
-      <a class="evc c-sil" data-cat="sil" data-start="2026-12-11T09:00:00+01:00" data-end="2026-12-13T21:00:00+01:00" data-insc-fin="2026-12-02T12:00:00+01:00" href="https://www.padelfederacion.es/Torneos_Previo.asp?idtorneo=31320">
+      <a class="evc c-sil" data-cat="sil" data-start="2026-12-11T09:00:00+01:00" data-end="2026-12-13T21:00:00+01:00" data-insc-fin="2026-12-02T12:00:00+01:00" href="torneo?id=31320">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/cartel-cto-esp-abs-parejas-silla-madrid.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/cartel-cto-esp-abs-parejas-silla-madrid.jpg" alt="Cartel del Campeonato de España de PSR Absoluto por Parejas 2026" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>11–13</b><small>Dic</small></span><span class="evc-info"><span class="tag">En silla</span><b>Cto. España Absoluto por Parejas en Silla</b><small>Arroyomolinos (Madrid) · CDB Padel G24</small></span></span>
       </a>
-      <a class="evc c-vet" data-cat="vet" data-start="2026-11-27T09:00:00+01:00" data-end="2026-11-29T21:00:00+01:00" href="https://www.padelfederacion.es/Camp_Equipos.asp?IdTorneo=28854">
+      <a class="evc c-vet" data-cat="vet" data-start="2026-11-27T09:00:00+01:00" data-end="2026-11-29T21:00:00+01:00" href="torneo?id=28854">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/cartel-copa-esp-ligas-aut-vet-zgz-2026.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/cartel-copa-esp-ligas-aut-vet-zgz-2026.jpg" alt="Cartel de la I Copa de España de Ligas Autonómicas de Veteranos" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>27–29</b><small>Nov</small></span><span class="evc-info"><span class="tag">Veteranos</span><b>I Copa de España de Ligas Autonómicas de Veteranos</b><small>Zaragoza · Regal Padel Club</small></span></span>
       </a>
-      <a class="evc c-sil" data-cat="sil" data-start="2026-11-27T09:00:00+01:00" data-end="2026-11-29T21:00:00+01:00" href="https://www.padelfederacion.es/Camp_Silla.asp?IdTorneo=31277">
+      <a class="evc c-sil" data-cat="sil" data-start="2026-11-27T09:00:00+01:00" data-end="2026-11-29T21:00:00+01:00" href="torneo?id=31277">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/cartel-x-open-nacional-psr-fekoor-bizkaia-2026.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/cartel-x-open-nacional-psr-fekoor-bizkaia-2026.jpg" alt="Cartel del X Open Nacional PSR Fekoor Bizkaia" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>27–29</b><small>Nov</small></span><span class="evc-info"><span class="tag">En silla</span><b>X Open Nacional PSR Fekoor Bizkaia</b><small>Zamudio · Club Padel Bizkaia</small></span></span>
       </a>
-      <a class="evc c-men" data-cat="men" data-start="2026-11-20T09:00:00+01:00" data-end="2026-11-22T21:00:00+01:00" href="http://circuitomenores.padelfederacion.es/Campeonato?IdTorneo=31292">
+      <a class="evc c-men" data-cat="men" data-start="2026-11-20T09:00:00+01:00" data-end="2026-11-22T21:00:00+01:00" href="torneo?id=31292">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/fep-cartel-master-final-menores.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/fep-cartel-master-final-menores.jpg" alt="Cartel del Máster Final de Menores Babolat" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>20–22</b><small>Nov</small></span><span class="evc-info"><span class="tag">Menores</span><b>Máster Final de Menores Babolat</b><small>Mérida (Badajoz) · C.D. Padelmérida</small></span></span>
       </a>
-      <a class="evc c-abs" data-cat="abs" data-start="2026-11-20T09:00:00+01:00" data-end="2026-11-22T21:00:00+01:00" href="https://www.padelfederacion.es/Camp_Equipos.asp?IdTorneo=28677">
+      <a class="evc c-abs" data-cat="abs" data-start="2026-11-20T09:00:00+01:00" data-end="2026-11-22T21:00:00+01:00" href="torneo?id=28677">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/cartel-i-copa-esp-de-ligas-aut-plata-head.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/cartel-i-copa-esp-de-ligas-aut-plata-head.jpg" alt="Cartel de la I Copa de España de Ligas Autonómicas Plata HEAD" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>20–22</b><small>Nov</small></span><span class="evc-info"><span class="tag">Absoluto</span><b>I Copa de España de Ligas Autonómicas Plata · HEAD</b><small>Madrid · C.D. Somontes</small></span></span>
       </a>
-      <a class="evc c-vet" data-cat="vet" data-start="2026-11-20T09:00:00+01:00" data-end="2026-11-22T21:00:00+01:00" href="https://www.padelfederacion.es/Camp_Equipos.asp?IdTorneo=30153">
+      <a class="evc c-vet" data-cat="vet" data-start="2026-11-20T09:00:00+01:00" data-end="2026-11-22T21:00:00+01:00" href="torneo?id=30153">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/cto-esp-eq-3-vet-40-35.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/cto-esp-eq-3-vet-40-35.jpg" alt="Cartel del Campeonato de España por Equipos de 3ª Veteranos +40 y Veteranas +35" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>20–22</b><small>Nov</small></span><span class="evc-info"><span class="tag">Veteranos</span><b>Cto. España Equipos 3ª Veteranos +40 y Veteranas +35</b><small>El Prat · Padel Barcelona</small></span></span>
       </a>
-      <a class="evc c-abs" data-cat="abs" data-start="2026-11-13T09:00:00+01:00" data-end="2026-11-15T21:00:00+01:00" href="https://www.padelfederacion.es/Camp_Equipos.asp?IdTorneo=28676">
+      <a class="evc c-abs" data-cat="abs" data-start="2026-11-13T09:00:00+01:00" data-end="2026-11-15T21:00:00+01:00" href="torneo?id=28676">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/cartel-vi-copa-de-esp-ligas-aut-head.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/cartel-vi-copa-de-esp-ligas-aut-head.jpg" alt="Cartel de la VI Copa de España de Ligas Autonómicas HEAD" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>13–15</b><small>Nov</small></span><span class="evc-info"><span class="tag">Absoluto</span><b>VI Copa de España de Ligas Autonómicas · HEAD</b><small>El Prat · Padel Barcelona</small></span></span>
       </a>
-      <a class="evc c-men" data-cat="men" data-start="2026-11-06T09:00:00+01:00" data-end="2026-11-08T21:00:00+01:00" href="https://www.padelfederacion.es/Camp_Equipos.asp?IdTorneo=30148">
+      <a class="evc c-men" data-cat="men" data-start="2026-11-06T09:00:00+01:00" data-end="2026-11-08T21:00:00+01:00" href="torneo?id=30148">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/cartel-cto-esp-eq-junior-e-infantil.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/cartel-cto-esp-eq-junior-e-infantil.jpg" alt="Cartel del Campeonato de España por Equipos Júnior e Infantil" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>6–8</b><small>Nov</small></span><span class="evc-info"><span class="tag">Menores</span><b>Cto. España por Equipos Júnior e Infantil</b><small>Zaragoza · Regal Padel Club</small></span></span>
       </a>
-      <a class="evc c-sil" data-cat="sil" data-start="2026-11-06T09:00:00+01:00" data-end="2026-11-08T21:00:00+01:00" href="https://www.padelfederacion.es/Camp_Silla.asp?IdTorneo=30180">
+      <a class="evc c-sil" data-cat="sil" data-start="2026-11-06T09:00:00+01:00" data-end="2026-11-08T21:00:00+01:00" href="torneo?id=30180">
         <span class="evc-poster"><img class="evc-blur" src="assets/img/eventos/psr-ciudad-de-malaga.jpg" alt="" aria-hidden="true" loading="lazy"><img src="assets/img/eventos/psr-ciudad-de-malaga.jpg" alt="Cartel del II Open Nacional PSR Ciudad de Málaga" loading="lazy"><span class="evc-st"></span><span class="evc-go"></span></span>
         <span class="evc-body"><span class="evc-date"><b>6–8</b><small>Nov</small></span><span class="evc-info"><span class="tag">En silla</span><b>II Open Nacional PSR Ciudad de Málaga</b><small>Málaga · Polideportivo Ciudad Jardín</small></span></span>
       </a>
@@ -191,15 +191,15 @@ else
 <div class="band b-black reels-portada">
 <!-- Buscador global (requisito 5): búsqueda con sugerencias + buscador guiado "Quiero ver…" (como la demo 2).
      Las sugerencias salen de los enlaces del menú y de las secciones de la portada (main.js). Sin sugerencia elegida,
-     busca en el buscador de la web actual (busqueda.asp). -->
+     va a la página «Buscar» (buscar?q=: secciones y noticias; antes busqueda.asp, que da 404 en la web actual). -->
 <section class="finder" id="buscar" aria-labelledby="h-buscar">
   <div class="wrap fd">
     <div class="fd-q">
       <h2 id="h-buscar">¿Qué estás buscando?</h2>
-      <form class="fd-search" id="fdForm" action="https://www.padelfederacion.es/busqueda.asp" method="post" role="search" autocomplete="off">
+      <form class="fd-search" id="fdForm" action="buscar" method="get" role="search" autocomplete="off">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <label class="sr" for="fdQ">Buscar en la web de la FEP</label>
-        <input id="fdQ" name="textobusqueda" type="search" placeholder="Rankings, calendario, licencias, cursos, noticias…" role="combobox" aria-expanded="false" aria-controls="fdSug" aria-autocomplete="list" required>
+        <input id="fdQ" name="q" type="search" placeholder="Rankings, calendario, licencias, cursos, noticias…" role="combobox" aria-expanded="false" aria-controls="fdSug" aria-autocomplete="list" required>
         <button class="btn btn-red btn-sm" type="submit">Buscar</button>
         <ul class="fd-sug" id="fdSug" role="listbox" aria-label="Sugerencias" hidden></ul>
       </form>
@@ -250,7 +250,7 @@ else
 <section class="band b-white sponsors sponsors--principales" aria-label="Patrocinadores principales">
   <div class="wrap">
     <div class="patro-nivel patro-nivel--principales" role="group" aria-labelledby="patro-principales-t">
-      <h2 class="tt patro-tt" id="patro-principales-t"><span>Nuestros</span><b>Patrocinadores</b></h2>
+      <h2 class="tt patro-tt" id="patro-principales-t"><span>Patrocinadores</span> <b>Principales</b></h2>
       <ul class="patro-nivel__list">
 @if (Model.Patrocinadores is { } patro238)
 {
@@ -291,12 +291,15 @@ else
         <div class="tl-acts">
           <a class="btn btn-red" href="mi-portal">Entrar en Mi Portal<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           <a class="btn btn-line" href="https://www.padelfederacion.es/Certificados">Solicitar certificados</a>
+          <a class="btn btn-red" href="renovar-licencia">Tramitar o renovar<svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-line" href="solicitar-certificado">Solicitar certificados</a>
         </div>
         <a class="acc-help" href="solicitar-clave">Solicita tu clave de acceso / No la recuerdo</a>
         <ul class="tl-inc" aria-label="La licencia incluye"><li>Compite en torneos y campeonatos oficiales</li><li>Suma puntos en los rankings de la FEP</li><li>Seguro deportivo incluido</li></ul>
         <div class="quick-l">
+          <a href="https://www.padelfederacion.es/Consulta_Tu_Licencia">Consultar tu licencia <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
           <a href="buscar-licencia">Buscar licencia <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
-          <a href="https://www.padelfederacion.es/Portal-del-Federado">Portal del federado <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
+          <a href="portal-federado">Portal de atención al federado <svg aria-hidden="true" class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 18 6-6-6-6"/></svg></a>
         </div>
       </div>
       <div class="zp" id="rankings">
@@ -345,10 +348,10 @@ else
 
 
 <!-- Patrocinadores y productos homologados: franja blanca, lado a lado, con el estilo de la web (barras barrapatrob22.jpg y barrapatroc8.jpg) -->
-<section class="band b-white sponsors sponsors--resto" aria-label="Patrocinadores y productos homologados">
+<section class="band b-white sponsors sponsors--resto" aria-label="Patrocinadores oficiales y productos homologados">
   <div class="wrap sponsors__resto">
     <div class="patro-nivel patro-nivel--secundarios" role="group" aria-labelledby="patro-secundarios-t">
-      <h2 class="patro-nivel__title" id="patro-secundarios-t">Patrocinadores</h2>
+      <h2 class="patro-nivel__title" id="patro-secundarios-t">Patrocinadores oficiales</h2>
       <ul class="patro-nivel__list">
 @if (Model.Patrocinadores is { } patro336)
 {
@@ -450,7 +453,7 @@ else
         <div class="ct-txt" aria-live="polite">
           <span class="ct-stage" id="ctStage">Debut</span>
           <h3 id="ctTitle">Arranca el sueño mundialista con doble triunfo</h3>
-          <div class="row"><a class="btn btn-gold" id="ctLink" aria-describedby="ctTitle" href="https://www.padelfederacion.es/noticia.asp?Idnoticia=2970">Leer la crónica</a><a class="btn btn-line" href="https://www.padelfederacion.es/Archivos_Multimedia">Galería</a></div>
+          <div class="row"><a class="btn btn-gold" id="ctLink" aria-describedby="ctTitle" href="noticia?id=2970">Leer la crónica</a></div>
         </div>
         <div class="ct-prog" aria-hidden="true"><i id="ctProg"></i></div>
       </div>
@@ -511,11 +514,11 @@ else
   <div class="wrap nw">
     <div class="nw-top">
       <h2 class="tt" id="h-news"><span>Lo último</span><b>Noticias</b></h2>
-      <a class="btn btn-line btn-sm" href="https://www.padelfederacion.es/Noticias">Todas las noticias</a>
+      <a class="btn btn-line btn-sm" href="noticias">Todas las noticias</a>
     </div>
     <div class="nw-mag" id="nwMag"></div>
     <div class="nw-split">
-      <div><h3 class="nw-h">Por categoría</h3><div class="nw-tabs" id="nwTabs" role="group" aria-label="Categoría"></div><div class="nw-list" id="nwList"></div></div>
+      <div id="nw-cat"><h3 class="nw-h">Por categoría</h3><div class="nw-tabs" id="nwTabs" role="group" aria-label="Categoría"></div><div class="nw-list" id="nwList"></div></div>
       <div><h3 class="nw-h">Titulares</h3><ol class="nw-heads" id="nwHeads"></ol></div>
     </div>
     @* «En vídeo»: main.js lo oculta si no hay ninguna noticia de vídeo. *@

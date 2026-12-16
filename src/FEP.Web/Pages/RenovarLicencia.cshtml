@@ -1,0 +1,148 @@
+@page "/renovar-licencia"
+@model FEP.Web.Pages.RenovarLicenciaModel
+@{
+    ViewData["Title"] = "Renovar mi licencia · FEP";
+    ViewData["Descripcion"] = "Renovación de la licencia de jugador de la Federación Española de Pádel, con tarjeta o por transferencia.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var p = Model.Pedida;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+<script src="assets/js/licencias.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-ren">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="buscar-licencia">Licencias</a><span aria-hidden="true">›</span><span aria-current="page">Renovar mi licencia</span></nav>
+    <span class="kicker">Licencias · Jugadores</span>
+    <h1 class="tt" id="h-ren"><span>Renovar</span><b>mi licencia</b></h1>
+    <p class="cp-lead">Entra con tu número de licencia y tu clave personal. Si tu federación territorial gestiona las licencias, la renovación se hace con ella.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Renovar with { Actual = p is not null ? 3 : d is null ? 1 : d.Estado is "renovada" or "federacion" or "sin-tarifa" ? null : 2 })
+<div class="fm-carta">
+@if (p is not null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-ren-ok">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">Licencia n.º @p.Licencia.ToString(inv)</span>
+        <h2 class="eqc-cab__club" id="h-ren-ok">Renovación @p.Anio.ToString(inv)</h2>
+        <p class="eqc-cab__resumen"><b>@p.Nombre</b> · @Euros(p.Importe)</p>
+      </div>
+    </header>
+    @if (p.Pago is { } pago)
+    {
+      <ol class="pre-pasos">
+        <li class="pre-paso pre-paso--hecho"><b>Renovación preparada</b><span>Tu licencia queda pendiente hasta que se complete el pago.</span></li>
+        <li class="pre-paso pre-paso--ahora">
+          <b>Paga la licencia: @Euros(p.Importe)</b>
+          <span>Con tarjeta, en la pasarela segura de pago (Redsys).</span>
+          <form method="post" action="@pago.Url" data-pago-redsys>
+            <input type="hidden" name="Ds_SignatureVersion" value="@pago.VersionFirma">
+            <input type="hidden" name="Ds_MerchantParameters" value="@pago.Parametros">
+            <input type="hidden" name="Ds_Signature" value="@pago.Firma">
+            <button class="btn btn-red" type="submit">Pagar @Euros(p.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
+          </form>
+        </li>
+        <li class="pre-paso"><b>La federación tramita la licencia</b><span>En cuanto esté tramitada podrás descargarla.</span></li>
+      </ol>
+    }
+    else
+    {
+      <p class="bp-ok" role="status">Hemos recibido el justificante de la transferencia. La federación lo revisará y tramitará tu licencia.</p>
+    }
+  </section>
+}
+else if (d is not null)
+{
+  <section class="cp-sec feq-pag meq" aria-labelledby="h-ren-lic">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">@d.Licencia.ToString(inv)</span>
+      <div>
+        <span class="feq__torneo">@(d.Federacion ?? "Licencia de jugador")</span>
+        <h2 class="eqc-cab__club" id="h-ren-lic">@d.Nombre</h2>
+        <p class="eqc-cab__resumen">Última licencia: <b>@(d.UltimoAnio?.ToString(inv) ?? "—")</b></p>
+      </div>
+    </header>
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+    @switch (d.Estado)
+    {
+      case "renovada":
+        <p class="bp-ok" role="status">Tu licencia de @d.Anio.ToString(inv) ya está renovada.</p>
+        break;
+      case "federacion":
+        <p class="meq-msg meq-msg--aviso" role="status">Tu licencia la renueva tu federación territorial: ponte en contacto con ella.</p>
+        break;
+      case "sin-tarifa":
+        <p class="meq-msg meq-msg--aviso" role="status">No hay tarifa de licencia para tu edad en tu federación. Escribe a la FEP.</p>
+        break;
+      default:
+        <form class="meq-form" method="post" action="renovar-licencia?handler=Renovar" enctype="multipart/form-data" data-licencia-pago>@Html.AntiForgeryToken()
+          <input type="hidden" name="Licencia" value="@d.Licencia.ToString(inv)">
+          <input type="hidden" name="Clave" value="@Model.Clave">
+          <fieldset class="meq-bloque">
+            <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">€</span>Licencia @d.Anio.ToString(inv): @(d.Categoria) · @Euros(d.Precio ?? 0)</legend>
+            <div class="fm-tipos">
+              @if (d.PagoConTarjeta)
+              {
+                <label class="fm-tipo"><input type="radio" name="FormaPago" value="P" required checked="@(Model.FormaPago != "T")" data-lic-pago>
+                  @FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")
+                  <span><b>Con tarjeta</b><small>En la pasarela segura de pago (Redsys).</small></span></label>
+              }
+              <label class="fm-tipo"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T" || !d.PagoConTarjeta)" data-lic-pago>
+                @FEP.Web.Formularios.IconoFormulario.Svg("banco")
+                <span><b>Por transferencia</b><small>@(d.Cuenta is { } cuenta ? $"A la cuenta de la FEP {cuenta}. " : "")Adjunta el justificante (PDF, JPG o PNG, 5 MB como mucho).</small></span></label>
+            </div>
+            <label class="feq-campo" data-lic-justificante><span>Justificante de la transferencia</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
+          </fieldset>
+          <div class="meq-barra">
+            <a class="meq-barra__volver" href="renovar-licencia">Salir</a>
+            <span class="meq-barra__acc"><button class="btn btn-red" type="submit">Renovar la licencia</button></span>
+          </div>
+        </form>
+        break;
+    }
+  </section>
+}
+else
+{
+  <section class="cp-sec feq-pag meq" aria-labelledby="h-ren-acc">
+    <h2 class="feq-que" id="h-ren-acc">Accede con tu licencia</h2>
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+    <form class="meq-form" method="post" action="renovar-licencia">@Html.AntiForgeryToken()
+      <div class="meq-campos meq-campos--2">
+        <label><span>Número de licencia</span><input name="Licencia" value="@Model.Licencia" inputmode="numeric" maxlength="7" required autocomplete="username"></label>
+        <label><span>Clave personal</span><input name="Clave" type="password" maxlength="100" required autocomplete="current-password"></label>
+      </div>
+      <p class="meq-nota">¿No tienes clave o no la recuerdas? <a href="solicitar-clave">Solicita tu clave</a>.</p>
+      <div class="meq-barra"><span class="meq-barra__acc"><button class="btn btn-red" type="submit">Entrar</button></span></div>
+    </form>
+    <div class="fm-atajos">
+      <a class="fm-atajo" href="licencia-silla">@FEP.Web.Formularios.IconoFormulario.Svg("silla")<span>¿Juegas al pádel en silla?<b>Licencia de pádel en silla</b></span></a>
+      <a class="fm-atajo" href="https://www.padelfederacion.es/Federaciones">@FEP.Web.Formularios.IconoFormulario.Svg("licencia")<span>¿Es tu primera licencia?<b>Pídela en tu federación autonómica</b></span></a>
+      <a class="fm-atajo" href="https://www.padelfederacion.es/Consulta_Tu_Licencia">@FEP.Web.Formularios.IconoFormulario.Svg("llave")<span>¿Quieres cambiar tus datos?<b>Consultar tu licencia</b></span></a>
+    </div>
+  </section>
+}
+</div>
+</div>
+</div>
+</main>

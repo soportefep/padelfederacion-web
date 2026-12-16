@@ -11,7 +11,9 @@
 @section Scripts {
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
@@ -27,7 +29,9 @@
 </div>
 
 <div class="band b-white">
-<div class="wrap cp-body cp-body-1 bp">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.BuscoPareja)
+<div class="fm-carta">
 @if (l is null && !Model.ApiCaida)
 {
   <div class="cp-error" role="alert">
@@ -100,7 +104,7 @@ else
   else if (l is not null)
   {
     <section class="cp-sec" aria-labelledby="h-bp-bases">
-      <h2 class="cp-h" id="h-bp-bases">Cómo funciona</h2>
+      <h2 class="cp-h" id="h-bp-bases">Antes de apuntarte</h2>
       <ul class="bp-bases">
         <li>Es solo una herramienta para que quien quiere jugar este torneo y no tiene pareja contacte con otros jugadores en la misma situación y formalicéis la inscripción.</li>
         <li>Apuntarte no te asegura participar en el torneo.</li>
@@ -138,6 +142,7 @@ else
     <p><a href="@Model.EnlaceFicha">← Volver a la ficha del torneo</a></p>
   }
 }
+</div>
 </div>
 </div>
 </main>

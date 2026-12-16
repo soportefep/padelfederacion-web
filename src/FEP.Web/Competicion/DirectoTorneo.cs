@@ -55,6 +55,12 @@ public sealed partial record DirectoTorneo(string? VideoId, IReadOnlyList<Marcad
 
     public static readonly DirectoTorneo Vacio = new(null, [], []);
 
+    /// <summary>Torneo ya terminado: la sección y el botón dicen «Retransmitido», no «Directo», y no se ofrece el directo.</summary>
+    public bool Finalizado { get; init; }
+
+    /// <summary>«Directo» mientras se juega; «Retransmitido» con el torneo terminado.</summary>
+    public string Titulo => Finalizado ? "Retransmitido" : "Directo";
+
     public bool HayAlgo => Principal is not null || Marcadores.Count > 0 || Programa.Count > 0;
 
     /// <summary>Marcadores de partidos que aún no tienen resultado (lo que está «en juego»).</summary>

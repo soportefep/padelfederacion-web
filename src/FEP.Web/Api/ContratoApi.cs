@@ -13,6 +13,20 @@ public sealed record NoticiaResumenDto(
     int Id, string Titulo, string? Resumen, DateTime? Fecha, string? ImagenUrl, string? Enlace, bool Externo,
     IReadOnlyList<string>? Etiquetas);
 
+/// <summary>Noticia completa (<c>NoticiaDto</c>).</summary>
+/// <param name="CuerpoHtml">Cuerpo en HTML ya saneado por la API.</param>
+/// <param name="FechaModificacion">Última modificación (la que enseñaba la web antigua).</param>
+/// <param name="ImagenCuerpoUrl">Imagen sobre el cuerpo, solo en la plantilla que la usa.</param>
+/// <param name="Relacionadas">Hasta 6 noticias del mismo tema.</param>
+public sealed record NoticiaDto(
+    int Id, string Titulo, string? Resumen, string? CuerpoHtml, DateTime? Fecha, DateTime? FechaModificacion, string? ImagenUrl,
+    string? ImagenCuerpoUrl, IReadOnlyList<string>? Etiquetas, IReadOnlyList<AdjuntoNoticiaDto>? Adjuntos,
+    IReadOnlyList<NoticiaResumenDto>? Relacionadas);
+
+/// <summary>Adjunto de una noticia (<c>AdjuntoNoticiaDto</c>).</summary>
+/// <param name="Tipo"><c>pdf</c>, <c>web</c>, <c>you</c>… si lo tiene.</param>
+public sealed record AdjuntoNoticiaDto(string Titulo, string? Url, string? Tipo);
+
 /// <summary>Calendario de una federación y un año (<c>CalendarioDto</c>).</summary>
 /// <param name="Documentos">Ficheros del calendario (solo en la federación 0).</param>
 /// <param name="SolicitudOrganizacionAbierta">Está abierto el plazo para pedir la organización de pruebas.</param>
@@ -39,13 +53,16 @@ public sealed record PruebaCalendarioDto(
 /// <param name="FinInscripcion">Fin del plazo (en equipos, el de la preinscripción), en hora de Madrid.</param>
 /// <param name="FinInscripcionJugadores">Solo equipos: fin del plazo para inscribir jugadores, en hora de Madrid.</param>
 /// <param name="InfoAdicional">Texto de la gestión, que puede traer HTML.</param>
+/// <param name="Notificaciones">Notificaciones de la gestión, en HTML ya saneado por la API (lista blanca).</param>
+/// <param name="InscripcionWeb">La pareja se inscribe y paga en esta web (formulario «inscribirse»); si no, en la web actual.</param>
+/// <param name="Empresas">Torneo de empresas: las empresas se inscriben en «inscribir-empresa».</param>
 public sealed record TorneoDetalleDto(
     int Id, int Federacion, string Nombre, DateOnly? FechaInicio, DateOnly? FechaFin, DateTime? FinInscripcion,
     DateTime? FinInscripcionJugadores, string? Tipo, string? Modalidad, string? Ciudad, ClubTorneoDto? Club, string? CartelUrl,
     bool PagoTpv, bool Wildcard, int Entrenadores, string? InfoAdicional, string? InfoInscripcion, string? Observaciones,
     IReadOnlyList<CategoriaInscripcionDto>? Categorias, IReadOnlyList<JuezTorneoDto>? Jueces, IReadOnlyList<DocumentoTorneoDto>? Documentos,
     string? VideoUrl = null, IReadOnlyList<MarcadorTorneoDto>? Marcadores = null, IReadOnlyList<VideoPartidoDto>? Videos = null,
-    IReadOnlyList<int>? Retransmitidos = null);
+    IReadOnlyList<int>? Retransmitidos = null, string? Notificaciones = null, bool InscripcionWeb = false, bool Empresas = false);
 
 /// <summary>Marcador on-line de un partido (<c>MarcadorTorneoDto</c>): página del marcador en directo para un iframe.</summary>
 public sealed record MarcadorTorneoDto(int? IdPartido, string Url, bool? EnJuego = null);
@@ -160,7 +177,11 @@ public sealed record ConvocatoriaDto(string Titulo, DateTime FechaLimiteInscripc
 public sealed record FederacionDto(int Id, string Nombre, string? Abreviatura, string? Web, string? BanderaUrl);
 
 /// <summary>Parejas inscritas en un torneo, por categoría (<c>GET /api/v1/competicion/torneos/{id}/inscritos</c>). Sin datos personales.</summary>
-public sealed record InscritosTorneoDto(int IdTorneo, IReadOnlyList<CategoriaInscritosDto>? Categorias);
+/// <param name="Coaches">Coach (técnicos/as) que las parejas han pedido acreditar, con su licencia de técnico del año; sin número de licencia.</param>
+public sealed record InscritosTorneoDto(int IdTorneo, IReadOnlyList<CategoriaInscritosDto>? Categorias, IReadOnlyList<CoachInscritoDto>? Coaches = null);
+
+/// <summary>Coach inscrito: su nombre y si ha aceptado las cláusulas del torneo.</summary>
+public sealed record CoachInscritoDto(string? Nombre, bool AceptaClausulas);
 
 /// <summary>Inscritos de una categoría.</summary>
 /// <param name="Genero">M, F o X, como en la base de datos.</param>
@@ -176,12 +197,16 @@ public sealed record EquiposInscritosDto(int IdTorneo, IReadOnlyList<GrupoEquipo
 /// <summary>Equipos de un género y una categoría.</summary>
 /// <param name="Categoria">«Primera categoría», «Cadete»…; <c>null</c> si el torneo no tiene categorías.</param>
 /// <param name="Nombre">«Masculino · Primera categoría».</param>
-public sealed record GrupoEquiposDto(string Genero, string? Categoria, string? Nombre, IReadOnlyList<EquipoInscritoDto>? Equipos);
+/// <param name="MaxJugadores">Máximo de jugadores por equipo de este género (<c>NumJugMax</c> del desglose); <c>null</c> si no lo hay.</param>
+public sealed record GrupoEquiposDto(string Genero, string? Categoria, string? Nombre, IReadOnlyList<EquipoInscritoDto>? Equipos, int? MaxJugadores = null);
 
-/// <summary>Equipo inscrito: nombre, club, comunidad, puntos, capitán/a (solo el nombre) y sus jugadores.</summary>
+/// <summary>Equipo inscrito: nombre, club, comunidad, puntos, capitán/a (solo el nombre), sus jugadores y sus coach.</summary>
 public sealed record EquipoInscritoDto(
     int Id, string? Nombre, string? Club, string? Comunidad, decimal? Puntos, IReadOnlyList<JugadorPublicoDto>? Jugadores,
-    string? Capitan = null);
+    string? Capitan = null, IReadOnlyList<CoachEquipoDto>? Coaches = null);
+
+/// <summary>Coach de un equipo (<c>CoachEquipoDto</c>): licencia de técnico del año, Registro Nacional de Técnicos y si ha firmado.</summary>
+public sealed record CoachEquipoDto(string? Nombre, bool LicenciaAlDia, bool RegistroTecnicos, bool Firmado);
 
 /// <summary>
 /// Jugador de una pareja o un equipo: nombre, federación, ranking, puntos y (en los equipos) licencia, categoría por edad,
@@ -202,9 +227,18 @@ public sealed record RondaDto(int Avance, string? Nombre, IReadOnlyList<PartidoD
 /// <summary>Partido de un cuadro.</summary>
 /// <param name="Ganador">1, 2 o <c>null</c> si no se ha jugado.</param>
 /// <param name="Horario">Día y hora, con la zona de Madrid.</param>
+/// <param name="Enfrentamiento">Por equipos: los partidos de la eliminatoria (parejas y sets de cada uno).</param>
 public sealed record PartidoDto(
     int? IdPartido, int Posicion, ParejaCuadroDto? Pareja1, ParejaCuadroDto? Pareja2, int? Ganador, string? Resultado,
-    DateTimeOffset? Horario, string? Lugar, string? Pista, string? StreamingUrl, string? Incidencia, bool Streaming = false);
+    DateTimeOffset? Horario, string? Lugar, string? Pista, string? StreamingUrl, string? Incidencia, bool Streaming = false,
+    IReadOnlyList<PartidoEliminatoriaDto>? Enfrentamiento = null);
+
+/// <summary>Partido de una eliminatoria por equipos: la pareja de cada equipo, el ganador y los sets («7/6-6/2», de arriba/abajo).</summary>
+public sealed record PartidoEliminatoriaDto(
+    int Numero, IReadOnlyList<string>? Jugadores1, IReadOnlyList<string>? Jugadores2, int? Ganador, string? Resultado, string? Incidencia);
 
 /// <summary>Pareja en un cuadro: nombres de los jugadores y su cabeza de serie.</summary>
 public sealed record ParejaCuadroDto(int? IdPareja, IReadOnlyList<string>? Jugadores, int? CabezaDeSerie);
+
+/// <summary>Jugadores encontrados en un ranking, con su puesto (<c>BusquedaRankingDto</c>).</summary>
+public sealed record BusquedaRankingDto(RankingDto Ranking, int Total, IReadOnlyList<PuestoRankingDto> Puestos);

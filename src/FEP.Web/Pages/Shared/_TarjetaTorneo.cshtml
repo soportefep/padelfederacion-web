@@ -16,7 +16,12 @@
   <div class="cp-t-in">
     <div class="cp-p-tags">
       <span class="cp-tipo is-@Model.TipoClave">@Model.Tipo</span><span class="tag @Model.Etiqueta.Clase">@Model.Etiqueta.Texto</span>
-      @if (estado is not null) {<span class="cp-estado is-@Model.Estado">@estado</span>}
+      @* «En juego» solo desde el primer partido (horarios visibles): oculta hasta esa hora; competicion.js la enseña al llegar. *@
+      @if (Model.Estado == "en-juego")
+      {
+        if (Model.PrimerPartido is { } primero) {<span class="cp-estado is-en-juego" data-desde="@primero" hidden="@(!Model.Empezado)">En juego</span>}
+      }
+      else if (estado is not null) {<span class="cp-estado is-@Model.Estado">@estado</span>}
       @if (Model.CerroEl is not null) {<span class="cp-estado is-cerrada">Inscripción cerrada</span>}
     </div>
     <h3><a href="@Model.Enlace">@Model.Nombre</a></h3>

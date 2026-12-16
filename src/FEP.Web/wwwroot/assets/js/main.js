@@ -235,7 +235,7 @@
       ctNum.textContent = String(at + 1).padStart(2, '0');
       ctStage.textContent = (s.classList.contains('final') ? '🏆 ' : '') + s.querySelector('small').textContent;
       ctTitle.textContent = s.querySelector('b').textContent;
-      ctLink.href = 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + s.dataset.id;
+      ctLink.href = 'noticia?id=' + s.dataset.id;
       linea();
       clearTimeout(ctTimer);
       // avanza solo mientras la sección está a la vista y el usuario no ha elegido una fase
@@ -363,8 +363,10 @@
   });
 
   // ---------- Agenda FEP · Eventos (carteles): estado, inscripción y cuenta atrás; filtro por categoría y entrada ----------
-  // Cada evento lleva su cuenta atrás hasta data-start (días · horas · min · seg); en juego, «En juego»; terminado, sin
-  // contador. Con data-insc-fin (y data-insc-ini, opcional) muestra el plazo: «Inscripción abierta · del … al …».
+  // Con el sorteo hecho (data-drawn: hay cuadros visibles), «Sorteo realizado», sin cuenta atrás. Con los horarios visibles
+  // (data-first: hora del primer partido), además «Horarios disponibles» y cuenta atrás hasta ese partido (días ·
+  // horas · min · seg); al llegar a 0, «En juego». Sin horarios no hay cuenta atrás (pasa a «En juego» al empezar el
+  // torneo, data-start). Terminado, «Finalizado». Con data-insc-fin (y data-insc-ini, opcional) muestra el plazo: «Inscripción abierta · del … al …».
   // Orden: primero los que están por jugarse o en juego (el más cercano antes) y después los terminados (el más reciente antes).
   const evs = document.querySelector('.evs');
   if (evs) {
@@ -388,17 +390,24 @@
       const cd = document.createElement('span');
       cd.className = 'evc-cd';
       cd.setAttribute('role', 'timer');
-      cd.innerHTML = '<span>Empieza en</span><i><b data-u="d">0</b><small>Días</small></i><i><b data-u="h">00</b><small>Horas</small></i>'
+      cd.innerHTML = '<span>Primer partido en</span><i><b data-u="d">0</b><small>Días</small></i><i><b data-u="h">00</b><small>Horas</small></i>'
         + '<i><b data-u="m">00</b><small>Min</small></i><i><b data-u="s">00</b><small>Seg</small></i>';
       (insc || c.querySelector('.evc-body')).after(cd);
+      // segunda etiqueta, debajo del estado: «Horarios disponibles»
+      const hor = document.createElement('span');
+      hor.className = 'evc-hor';
+      hor.textContent = 'Horarios disponibles';
+      hor.hidden = true;
+      c.querySelector('.evc-st').after(hor);
       return {
-        c, cd, insc, u: [...cd.querySelectorAll('[data-u]')], start: new Date(c.dataset.start), end: new Date(c.dataset.end),
+        c, cd, insc, hor, u: [...cd.querySelectorAll('[data-u]')], start: new Date(c.dataset.start), end: new Date(c.dataset.end),
+        first: c.dataset.first ? new Date(c.dataset.first) : null, drawn: 'drawn' in c.dataset,
         ia: c.dataset.inscIni ? new Date(c.dataset.inscIni) : null, iz: c.dataset.inscFin ? new Date(c.dataset.inscFin) : null,
       };
     });
     const evStatus = () => {
       const now = Date.now();
-      evCd.forEach(({ c, cd, insc, u, start, end, ia, iz }) => {
+      evCd.forEach(({ c, cd, insc, hor, u, start, end, first, drawn, ia, iz }) => {
         if (isNaN(start)) { cd.hidden = true; return; }
         const st = c.querySelector('.evc-st'), go = c.querySelector('.evc-go');
         // inscripción: abierta (con su plazo) · abre el … · cerrada
@@ -416,15 +425,17 @@
         }
         let txt, cls = '', cta;
         if (now >= end) { txt = 'Finalizado'; cls = 'past'; cta = 'Cuadros y resultados'; }
-        else if (now >= start) { txt = 'En juego'; cls = 'live'; cta = 'Sigue los resultados'; }
+        else if (first ? now >= first : now >= start) { txt = 'En juego'; cls = 'live'; cta = 'Sigue los resultados'; }
+        else if (first) { txt = 'Sorteo realizado'; cls = 'drawn'; cta = 'Cuadros y horarios'; }
+        else if (drawn) { txt = 'Sorteo realizado'; cls = 'drawn'; cta = 'Ver los cuadros'; }
         else if (abierta) { txt = 'Inscripción abierta'; cls = 'open'; cta = 'Inscribirme'; }
         else { txt = 'Próximamente'; cta = 'Inscripción e info'; }
         if (st.textContent !== txt) { st.textContent = txt; st.className = 'evc-st ' + cls; go.textContent = cta; }
-        cd.hidden = now >= end;
+        // cuenta atrás solo con los horarios visibles, hasta el primer partido
+        cd.hidden = hor.hidden = !(cls === 'drawn' && first);
         c.classList.toggle('is-past', cls === 'past');
-        cd.classList.toggle('live', cls === 'live');
-        cd.firstChild.textContent = cls === 'live' ? 'En juego' : 'Empieza en';
-        const s = Math.max(0, Math.floor((start - now) / 1000));
+        if (cd.hidden) return;
+        const s = Math.max(0, Math.floor((first - now) / 1000));
         const v = { d: Math.floor(s / 86400), h: pad(Math.floor(s % 86400 / 3600)), m: pad(Math.floor(s % 3600 / 60)), s: pad(s % 60) };
         u.forEach(b => { if (b.textContent != v[b.dataset.u]) b.textContent = v[b.dataset.u]; });
       });
@@ -526,7 +537,7 @@
   drawer.addEventListener('cancel', e => { e.preventDefault(); setDrawer(false); });
   drawer.addEventListener('close', () => burger.setAttribute('aria-expanded', 'false'));
 
-  // ---------- Portales aún no publicados (Mi Club): aviso "Próximamente" en lugar de navegar ----------
+  // ---------- Portales aún no publicados (Mi Portal y Mi Club): aviso "Próximamente" en lugar de navegar ----------
   // Cuando exista el portal, basta con poner su URL en el href y quitar data-soon / aria-disabled.
   const toast = document.createElement('div');
   toast.className = 'toast'; toast.setAttribute('role', 'status');
@@ -564,7 +575,7 @@
     ['Inscripciones abiertas', '#insc', 'Portada', 'inscribirme inscripcion plazo abierto campeonato'],
     ['Buscar licencia', 'buscar-licencia', 'Licencias', 'numero licencia buscar consultar federado'],
     ['Buscar jugador en el ranking', 'buscar-ranking', 'Rankings', 'jugador jugadora puesto puntos clasificacion buscar'],
-    ['Mi Portal', FEP + 'Consulta_Tu_Licencia', 'Portal del federado', 'login entrar clave acceso privado federado datos carnet licencia'],
+    ['Consultar tu licencia', FEP + 'Consulta_Tu_Licencia', 'Licencias', 'login entrar clave codigo acceso cambiar modificar datos carnet licencia'],
     ['Tu licencia', '#acceso', 'Portada', 'licencia tramitar renovar alta certificados carnet'],
     ['Agenda FEP · Eventos', '#h-evs', 'Portada', 'carteles torneos eventos agenda pruebas proximos inscripcion cuenta atras'],
     ['Calendario FEP', '#h-tor', 'Portada', 'calendario pruebas campeonatos fechas'],
@@ -586,33 +597,53 @@
     ['Calendarios territoriales', 'calendario-territorial', 'Calendarios', 'federaciones autonomicas'],
     ['Calendario de menores de las federaciones autonómicas', 'calendario-menores-ffaa', 'Calendarios', 'menores ffaa territoriales puntuables'],
     ['Calendario de veteranos de las federaciones autonómicas', 'calendario-veteranos-ffaa', 'Calendarios', 'veteranos ffaa territoriales puntuables'],
-    ['Solicitar certificados', FEP + 'Certificados', 'Licencias', 'certificado licencia seguro'],
+    ['Solicitar certificados', 'solicitar-certificado', 'Licencias', 'certificado licencia seguro'],
     ['Solicita tu clave de acceso', 'solicitar-clave', 'Licencias', 'contraseña olvidada recordar clave personal'],   // página de la web nueva
     ['Contacto', FEP + 'Contacto', 'La Federación', 'telefono email correo'],
   ].map(([t, u, g, k]) => ({ t, u, g, k }));
   INDEX.unshift(...PORTADA);
 
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mark = (text, words) => {
+    let html = esc(text);
+    words.forEach(w => { if (w.length > 1) html = html.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'), '<mark>$1</mark>'); });
+    return html;
+  };
+  // Entradas del índice que tienen todas las palabras (en el título, la sección o las palabras clave), las del título
+  // primero; sin repetir. La usan las sugerencias de la portada y la página «Buscar».
+  const buscarIndice = (texto, max) => {
+    const words = norm(texto.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const seen = new Set();
+    return INDEX.map(it => {
+      const hay = norm(`${it.t} ${it.g} ${it.k}`), title = norm(it.t);
+      if (!words.every(w => hay.includes(w))) return null;
+      return { it, score: words.filter(w => title.includes(w)).length * 2 + (title.startsWith(words[0]) ? 1 : 0) };
+    }).filter(Boolean).sort((a, b) => b.score - a.score).map(h => h.it)
+      .filter(it => !seen.has(it.t + it.u) && seen.add(it.t + it.u)).slice(0, max);
+  };
+  // Los destinos de la portada (#insc…) fuera de ella llevan a la portada.
+  const urlIndice = u => u.startsWith('#') && !document.getElementById('fdForm') ? '/' + u : u;
+
+  // Página «Buscar» (buscar?q=): las secciones de la web que encajan con el texto.
+  const bq = document.querySelector('[data-bq-secciones]');
+  if (bq) {
+    const hits = buscarIndice(bq.dataset.q || '', 24);
+    if (hits.length) {
+      const palabras = (bq.dataset.q || '').trim().split(/\s+/);
+      bq.querySelector('[data-bq-lista]').innerHTML = hits.map(it => `<li><a href="${esc(urlIndice(it.u))}"><b>${mark(it.t, palabras)}</b><small>${esc(it.g)}</small></a></li>`).join('');
+      bq.querySelector('[data-bq-n]').textContent = hits.length;
+      bq.hidden = false;
+    }
+  }
+
   const fdQ = $('fdQ'), fdSug = $('fdSug'), fdForm = $('fdForm');
   if (fdQ) {
-    let fdSel = -1, fdHits = [];
-    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const mark = (text, words) => {
-      let html = esc(text);
-      words.forEach(w => { if (w.length > 1) html = html.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'), '<mark>$1</mark>'); });
-      return html;
-    };
+    let fdSel = -1, fdHits = [], fdTodo = false;
     function fdRender() {
-      const q = norm(fdQ.value.trim());
-      const words = q.split(/\s+/).filter(Boolean);
       fdSel = -1;
-      if (!words.length) { fdSug.hidden = true; fdQ.setAttribute('aria-expanded', 'false'); return; }
-      const seen = new Set();
-      fdHits = INDEX.map(it => {
-        const hay = norm(`${it.t} ${it.g} ${it.k}`), title = norm(it.t);
-        if (!words.every(w => hay.includes(w))) return null;
-        return { it, score: words.filter(w => title.includes(w)).length * 2 + (title.startsWith(words[0]) ? 1 : 0) };
-      }).filter(Boolean).sort((a, b) => b.score - a.score).map(h => h.it)
-        .filter(it => !seen.has(it.t + it.u) && seen.add(it.t + it.u)).slice(0, 7);
+      if (!fdQ.value.trim()) { fdSug.hidden = true; fdQ.setAttribute('aria-expanded', 'false'); return; }
+      fdHits = buscarIndice(fdQ.value, 7);
       const all = `<li class="fd-all" role="option" id="fd-opt-all"><a href="#" data-all>Buscar «${esc(fdQ.value.trim())}» en toda la web</a></li>`;
       fdSug.innerHTML = fdHits.map((it, i) => `<li role="option" id="fd-opt-${i}" aria-selected="false"><a href="${esc(it.u)}"><span>${mark(it.t, fdQ.value.trim().split(/\s+/))}</span><small>${esc(it.g)}</small></a></li>`).join('') + all;
       fdSug.hidden = false;
@@ -637,9 +668,9 @@
       }
     });
     // Funciona como un filtro: Enter o «Buscar» llevan al primer resultado (p. ej. «ranking absoluto» → la pestaña Absoluto
-    // de Rankings). Solo si no hay ninguno se busca el texto en la web actual (busqueda.asp).
+    // de Rankings). Si no hay ninguno, o se elige «Buscar … en toda la web», a la página «Buscar» (secciones y noticias).
     fdForm.addEventListener('submit', e => {
-      if (fdSel >= 0) return;
+      if (fdSel >= 0 || fdTodo) { fdTodo = false; return; }
       fdRender();
       if (!fdHits.length) return;
       e.preventDefault();
@@ -648,7 +679,7 @@
     });
     fdSug.addEventListener('click', e => {
       const a = e.target.closest('a');
-      if (a && a.hasAttribute('data-all')) { e.preventDefault(); fdForm.requestSubmit(); }
+      if (a && a.hasAttribute('data-all')) { e.preventDefault(); fdTodo = true; fdForm.requestSubmit(); }
       else if (a) fdSug.hidden = true;
     });
     document.addEventListener('click', e => { if (!e.target.closest('#fdForm')) fdSug.hidden = true; });
@@ -659,17 +690,24 @@
   if (fdGuide) {
     const que = $('fdQue'), cat = $('fdCat'), amb = $('fdAmb'), dest = $('fdDest');
     const RANK = { absoluto: 'rankings?s=absoluto', menores: 'rankings?s=menores', veteranos: 'rankings?s=veteranos', equipos: 'Ranking_Equipos_Absolutos', silla: 'rankings?s=silla' };
-    const CAL_FFAA = { absoluto: 'calendario-territorial', menores: 'calendario-menores-ffaa', veteranos: 'calendario-veteranos-ffaa' };
+    // Filtro exacto en la página de destino: las de competición leen ?cat= (abs, men, vet, sil), ?tipo= (parejas, equipos;
+    // solo en campeonatos) y ?q= (texto) de la dirección y marcan el filtro al cargar (competicion.js).
+    const CAT = { absoluto: 'abs', menores: 'men', veteranos: 'vet', silla: 'sil' };
+    const filtro = c => c === 'equipos' ? 'tipo=equipos' : `cat=${CAT[c]}`;
+    // El calendario no distingue parejas de equipos: los de equipos se buscan por el nombre («… por Equipos»).
+    const filtroCal = c => c === 'equipos' ? 'q=equipos' : `cat=${CAT[c]}`;
+    // Territoriales: menores y veteranos tienen su calendario de las FF. AA.; el resto, el territorial filtrado.
+    const CAL_FFAA = { menores: 'calendario-menores-ffaa', veteranos: 'calendario-veteranos-ffaa' };
     const resolver = () => {
       const c = cat.value, ct = cat.selectedOptions[0].text.toLowerCase();
       switch (que.value) {
         case 'ranking': return [RANK[c], `Ranking ${ct}`];
-        case 'campeonato': return ['campeonatos', `Campeonatos · ${ct}`];
+        case 'campeonato': return [`campeonatos?${filtro(c)}`, `Campeonatos · ${ct}`];
         case 'licencia': return ['buscar-licencia', 'Buscador de licencias'];   // página de la web nueva
         case 'club': return ['Clubes', 'Directorio de clubes'];
         default:
-          if (amb.value === 'fep' || !CAL_FFAA[c]) return ['calendario', `Calendario nacional FEP${amb.value === 'ffaa' ? ` (${ct})` : ''}`];
-          return [CAL_FFAA[c], `Calendario territorial · ${ct}`];
+          if (amb.value === 'fep') return [`calendario?${filtroCal(c)}`, `Calendario nacional FEP · ${ct}`];
+          return [CAL_FFAA[c] || `calendario-territorial?${filtroCal(c)}`, `Calendario territorial · ${ct}`];
       }
     };
     const update = () => {
@@ -680,7 +718,7 @@
     };
     [que, cat, amb].forEach(s => s.addEventListener('change', update));
     // Las páginas que ya existen en la web nueva (buscar-…, calendario…, campeonatos) van sin la dirección de la web actual delante.
-    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos|rankings|estadisticas)/.test(d) ? d : FEP + d; });
+    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos|rankings|estadisticas|noticia)/.test(d) ? d : FEP + d; });
     update();
   }
 
@@ -738,7 +776,7 @@
     const N = window.FEP_NOTICIAS || [], mag = document.getElementById('nwMag');
     if (!N.length || !mag) return;
     // n.url: enlace que da la API (la noticia o una web externa); noticias.js no lo trae y se va a la web actual.
-    const url = n => e(n.url || 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + n.id);
+    const url = n => e(n.url || 'noticia?id=' + n.id);
     const fecha = fechaNoticia;
     const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -749,7 +787,14 @@
     // 2 · por categoría, con pestañas
     const cats = ['Selección', 'Absoluto', 'Menores', 'Veteranos', 'FEP'].filter(c => N.some(n => n.cat === c));
     const tabs = document.getElementById('nwTabs'), list = document.getElementById('nwList');
-    const pinta = c => { list.innerHTML = N.filter(n => n.cat === c).slice(0, 4).map(n => `<a class="nw-row" href="${url(n)}"><img src="${n.img}" alt="" loading="lazy"><span><time>${fecha(n.fecha)}</time><b>${e(n.titulo)}</b></span></a>`).join(''); };
+    // Cuatro y «Ver las N de …» para el resto. La noticia enlaza aquí con ese mismo N (/#noticias-{categoría}), y desde
+    // ese enlace la pestaña se abre ya con todas (irAPestana, más abajo).
+    const pinta = (c, todas) => {
+      const de = N.filter(n => n.cat === c);
+      list.innerHTML = (todas ? de : de.slice(0, 4)).map(n => `<a class="nw-row" href="${url(n)}"><img src="${n.img}" alt="" loading="lazy"><span><time>${fecha(n.fecha)}</time><b>${e(n.titulo)}</b></span></a>`).join('')
+        + (!todas && de.length > 4 ? `<button type="button" class="btn btn-line btn-sm nw-todas" data-todas="${e(c)}">Ver las ${de.length} de ${e(c)}</button>` : '');
+    };
+    list.addEventListener('click', ev => { const b = ev.target.closest('[data-todas]'); if (b) pinta(b.dataset.todas, true); });
     tabs.innerHTML = cats.map((c, i) => `<button type="button" aria-pressed="${i === 0}" data-c="${c}">${c}</button>`).join('');
     tabs.addEventListener('click', ev => { const t = ev.target.closest('button'); if (!t) return; tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === t)); pinta(t.dataset.c); });
     pinta(cats[0]);
@@ -768,7 +813,7 @@
   (() => {
     const S = window.FEP_SELECCION || [], tabs = document.getElementById('selTabs'), body = document.getElementById('selBody');
     if (!S.length || !tabs) return;
-    const url = id => 'https://www.padelfederacion.es/noticia.asp?Idnoticia=' + id;
+    const url = id => 'noticia?id=' + id;
     const fecha = fechaNoticia;
     const e = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const MED = { oro: 'Oro', plata: 'Plata', bronce: 'Bronce' };
@@ -803,7 +848,7 @@
     ranking: [c => $(`t-rk-${c}`), 'rankings'],
     calendario: [c => document.querySelector(`#calChips [data-c="${c}"]`), 'h-tor'],
     eventos: [c => document.querySelector(`.evs-chips [data-ev="${c}"]`), 'h-evs'],
-    noticias: [c => document.querySelector(`#nwTabs [data-c="${c}"]`), 'h-news'],
+    noticias: [c => document.querySelector(`#nwTabs [data-c="${c}"]`), 'nw-cat'],
     seleccion: [c => $(`selTab-${c}`), 'h-sel'],
   };
   const irAPestana = suave => {
@@ -811,6 +856,8 @@
     if (!m) return;
     const [buscar, seccion] = PESTANAS[m[1]];
     buscar(m[2])?.click();
+    // Noticias de una categoría (enlace desde una noticia o el buscador): con todas a la vista, no solo las cuatro primeras.
+    if (m[1] === 'noticias') document.querySelector('#nwList [data-todas]')?.click();
     // «instant» y no «auto»: la página tiene scroll-behavior:smooth en el CSS y «auto» lo heredaría.
     $(seccion)?.scrollIntoView({ behavior: suave && !reduceMotion ? 'smooth' : 'instant', block: 'start' });
   };
