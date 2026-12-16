@@ -67,7 +67,7 @@ public sealed class ClienteMiPortal(HttpClient http, IMemoryCache cache)
     /// <summary>Nombre del token en las propiedades de la cookie.</summary>
     public const string NombreToken = "fep_api";
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Abre la sesión; la sesión o por qué no. Lanza si la API no responde o falla.</summary>
     public async Task<(SesionWeb? Sesion, FalloPortal? Fallo)> IniciarAsync(int licencia, string clave, string ip, CancellationToken ct)
@@ -144,7 +144,7 @@ public sealed class ClienteMiPortal(HttpClient http, IMemoryCache cache)
         return await r.Content.ReadFromJsonAsync<T>(Json, ct).ConfigureAwait(false);
     }
 
-    private static HttpRequestMessage Peticion(HttpMethod metodo, string ruta, string token)
+    internal static HttpRequestMessage Peticion(HttpMethod metodo, string ruta, string token)
     {
         var p = new HttpRequestMessage(metodo, new Uri(ruta, UriKind.Relative));
         p.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -152,7 +152,7 @@ public sealed class ClienteMiPortal(HttpClient http, IMemoryCache cache)
         return p;
     }
 
-    private static void Comprobar401(HttpResponseMessage r)
+    internal static void Comprobar401(HttpResponseMessage r)
     {
         if (r.StatusCode == HttpStatusCode.Unauthorized)
         {
@@ -160,7 +160,7 @@ public sealed class ClienteMiPortal(HttpClient http, IMemoryCache cache)
         }
     }
 
-    private static async Task<FalloPortal> FalloAsync(HttpResponseMessage r, string generico, CancellationToken ct)
+    internal static async Task<FalloPortal> FalloAsync(HttpResponseMessage r, string generico, CancellationToken ct)
     {
         if ((int)r.StatusCode >= 500 && r.StatusCode != HttpStatusCode.ServiceUnavailable)
         {

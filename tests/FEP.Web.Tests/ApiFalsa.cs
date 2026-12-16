@@ -166,6 +166,7 @@ public sealed class FabricaWeb(ApiFalsa api) : WebApplicationFactory<Program>
             s.AddHttpClient<FEP.Web.BuscoPareja.ClienteBuscoPareja>().ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.Certificados.ClienteCertificados>().ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.MiPortal.ClienteMiPortal>().ConfigurePrimaryHttpMessageHandler(() => Api);
+            s.AddHttpClient<FEP.Web.MiClub.ClienteMiClub>().ConfigurePrimaryHttpMessageHandler(() => Api);
         });
     }
 }

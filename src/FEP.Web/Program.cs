@@ -84,6 +84,7 @@ FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
 FEP.Web.Certificados.CertificadosExtensions.AddCertificados(builder.Services);
 // Mi Portal: sesión con licencia y clave (la web guarda el token de FEP.Api en una cookie cifrada).
 FEP.Web.MiPortal.MiPortalExtensions.AddMiPortal(builder.Services, builder.Environment);
+FEP.Web.MiClub.MiClubExtensions.AddMiClub(builder.Services, builder.Environment);
 
 var app = builder.Build();
 

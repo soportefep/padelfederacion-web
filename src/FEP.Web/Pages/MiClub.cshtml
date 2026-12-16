@@ -1,0 +1,279 @@
+@page "/mi-club"
+@model FEP.Web.Pages.MiClubModel
+@using FEP.Web.MiClub
+@using FEP.Web.Pages
+@{
+    var f = Model.Ficha;
+    var d = Model.Datos;
+    var sec = Model.SeccionActual;
+    ViewData["Title"] = (Model.ConSesion && f is not null ? $"Mi Club · {f.Nombre}" : "Mi Club · Acceso") + " · FEP";
+    ViewData["Descripcion"] = "Mi Club de la Federación Española de Pádel: los datos del club y sus equipos en los torneos por equipos.";
+    ViewData["ClaseBody"] = "page-cp page-mp";
+    string F(DateTime? x) => MiClubModel.Fecha(x);
+    string N(int? n) => n?.ToString() ?? "";
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/mi-portal.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp mp mc">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-mc">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Mi Club</span></nav>
+    @if (Model.ConSesion && f is not null)
+    {
+      <div class="mp-cab">
+        <span class="mp-foto mp-ini" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" style="width:36px;height:36px"><path d="M4 21V9l8-5 8 5v12M9 21v-6h6v6M3 21h18"/></svg></span>
+        <div>
+          <span class="kicker">Mi Club · @f.IdClub</span>
+          <h1 class="tt" id="h-mc"><b>@f.Nombre</b></h1>
+        </div>
+        <form method="post" action="mi-club?handler=Salir" class="mp-salir">@Html.AntiForgeryToken()<button class="btn btn-line btn-sm" type="submit">Cerrar sesión</button></form>
+      </div>
+      <nav class="cp-tabs" aria-label="Mi Club">
+        @foreach (var (clave, titulo) in MiClubModel.Secciones)
+        {
+          <a href="mi-club@(clave == "torneos" ? "" : "?s=" + clave)" aria-current="@(sec == clave ? "page" : null)">@titulo</a>
+        }
+      </nav>
+    }
+    else
+    {
+      <span class="kicker">Zona privada del club</span>
+      <h1 class="tt" id="h-mc"><span>Mi</span><b>Club</b></h1>
+      <p class="cp-lead">Los datos de tu club y sus equipos en los torneos por equipos: capitanes, jugadores y la clave de cada equipo.</p>
+    }
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (!Model.ConSesion || f is null)
+{
+  <section class="cp-sec mp-acceso" aria-labelledby="h-entrar">
+    <div>
+      <h2 class="cp-h" id="h-buscar">1. Busca tu club</h2>
+      <form class="bus-form bp-form mc-buscar" method="get" action="mi-club" role="search">
+        <label><span>Nombre del club</span><input name="buscar" value="@Model.Buscar" minlength="3" maxlength="60" required placeholder="Al menos 3 letras"></label>
+        <button class="btn btn-line" type="submit">Buscar</button>
+      </form>
+      @if (Model.Clubes is { } clubes)
+      {
+        @if (clubes.Count == 0)
+        {
+          <p class="cp-nota">No hay clubes con «@Model.Buscar». Prueba con otra parte del nombre.</p>
+        }
+        else
+        {
+          <ul class="mp-lista mc-clubes" aria-label="Clubes encontrados">
+            @foreach (var c in clubes)
+            {
+              <li><a href="mi-club?club=@c.IdClub#h-entrar"><b>@c.Nombre</b><span>@string.Join(" · ", new[] { c.Localidad, c.Provincia }.Where(x => !string.IsNullOrEmpty(x))) · código @c.IdClub</span></a><em class="mp-tag @(Model.Codigo == c.IdClub ? "is-live" : "")">@(Model.Codigo == c.IdClub ? "Elegido" : "Elegir")</em></li>
+            }
+          </ul>
+        }
+      }
+
+      <h2 class="cp-h" id="h-entrar">2. Entra con la clave del club</h2>
+      @if (Model.Caducada)
+      {
+        <p class="bus-aviso" role="status">La sesión ha caducado. Vuelve a entrar.</p>
+      }
+      @if (Model.Error is { } error)
+      {
+        <p class="bus-aviso" role="alert">@error</p>
+      }
+      <form class="bus-form bp-form mp-form-acceso" method="post" action="mi-club?handler=Entrar">@Html.AntiForgeryToken()
+        <label><span>Código del club</span><input name="club" value="@Model.Codigo" maxlength="8" pattern="[0-9]{1,8}" required inputmode="numeric" autocomplete="username"></label>
+        <label><span>Clave del club</span><input type="password" name="Clave" maxlength="50" required autocomplete="current-password"></label>
+        <button class="btn btn-red" type="submit">Entrar</button>
+      </form>
+      <p class="cp-nota">La clave es la misma del censo electoral y de la asamblea de la FEP. Si el club no la tiene o no la recuerda, la federación se la manda al email del club.</p>
+    </div>
+    <ul class="mp-incluye" aria-label="Qué hay en Mi Club">
+      <li><b>Datos del club</b> Dirección, contacto, presidente, pistas y servicios.</li>
+      <li><b>Torneos por equipos</b> Todos los torneos con equipos del club.</li>
+      <li><b>Cada equipo</b> Capitán, entrenadores, jugadores y su clave.</li>
+      <li><b>Clave del club</b> Cámbiala cuando quieras.</li>
+    </ul>
+  </section>
+}
+else
+{
+  @if (Model.Error is { } error)
+  {
+    <p class="bus-aviso" role="alert">@error</p>
+  }
+  @if (f.Baja)
+  {
+    <p class="bus-aviso" role="status">El club figura de baja en la federación. Si no es así, contacta con la FEP.</p>
+  }
+
+  @* ───────────── Torneos y equipos ───────────── *@
+  @if (sec == "torneos")
+  {
+    @if (Model.Torneos.Count == 0)
+    {
+      <section class="cp-sec">
+        <h2 class="cp-h">Torneos y equipos</h2>
+        <p class="cp-nota">El club no tiene equipos inscritos en ningún torneo por equipos.</p>
+      </section>
+    }
+    @foreach (var (titulo, lista, gestionable) in new[] { ("Torneos en curso y próximos", Model.Actuales.ToList(), true), ("Torneos anteriores", Model.Anteriores.ToList(), false) })
+    {
+      @if (lista.Count == 0) { continue; }
+      <section class="cp-sec" aria-label="@titulo">
+        <h2 class="cp-h">@titulo</h2>
+        @foreach (var t in lista)
+        {
+          <article class="mc-torneo" id="t-@t.IdPrueba">
+            <header class="mc-torneo-cab">
+              <div>
+                <h3><a href="torneo?id=@t.IdPrueba">@t.Torneo</a></h3>
+                <p>@F(t.FechaInicio) – @F(t.FechaFin)@(t.Sede is { } s ? $" · {s}" : "")@(t.Provincia is { } pv ? $" · {pv}" : "")</p>
+              </div>
+              <em class="mp-tag">@t.Equipos.Count @(t.Equipos.Count == 1 ? "equipo" : "equipos")</em>
+            </header>
+            <div class="mc-equipos">
+              @foreach (var e in t.Equipos)
+              {
+                <details class="mc-equipo" open="@(gestionable && t.Equipos.Count <= 4)">
+                  <summary>
+                    <span class="mc-eq-nombre"><b>@(e.Nombre ?? "Equipo")@(e.Numero is { } n ? $" ({n})" : "")</b><span>@MiClubModel.Genero(e.Genero)@(e.Categoria is { } cat ? $" · {cat}" : "")@(e.Aceptado == false ? " · pendiente de aceptar" : "")</span></span>
+                    @if (e.Clave is { } clave)
+                    {
+                      <span class="mc-clave">Clave <code>@clave</code></span>
+                    }
+                  </summary>
+                  <div class="mc-eq-cuerpo">
+                    <dl class="cp-dl mp-dl2">
+                      <div><dt>Capitán/a</dt><dd>@(e.Capitan?.Nombre ?? "—")@(e.Capitan?.Licencia is { } lc ? $" · lic. {lc}" : "")</dd></div>
+                      <div><dt>Teléfono</dt><dd>@(e.Capitan?.Telefono ?? "—")</dd></div>
+                      <div><dt>Email</dt><dd>@if (e.Capitan?.Email is { } em) { <a class="cp-link" href="mailto:@em">@em</a> } else { <text>—</text> }</dd></div>
+                      @if (e.Responsable is { } r)
+                      {
+                        <div><dt>Responsable</dt><dd>@r</dd></div>
+                      }
+                      <div><dt>Entrenadores</dt><dd>@(e.Entrenadores.Count == 0 ? "—" : string.Join(", ", e.Entrenadores.Select(x => x.Nombre is { } nm ? $"{nm} (lic. {x.Licencia})" : $"Lic. {x.Licencia}")))</dd></div>
+                    </dl>
+                    @if (e.Jugadores.Count > 0)
+                    {
+                      <div class="cp-tabla-w"><table class="cp-tabla mc-jugadores">
+                        <caption class="sr">Jugadores de @(e.Nombre ?? "el equipo")</caption>
+                        <thead><tr><th scope="col">Jugador/a</th><th scope="col">Licencia</th><th scope="col">Categoría</th></tr></thead>
+                        <tbody>
+                          @foreach (var j in e.Jugadores)
+                          {
+                            <tr><td>@j.Nombre</td><td>@(j.Licencia?.ToString() ?? "—")</td><td>@(j.Categoria ?? "—")</td></tr>
+                          }
+                        </tbody>
+                      </table></div>
+                    }
+                    else
+                    {
+                      <p class="cp-nota">Todavía no tiene jugadores.</p>
+                    }
+                    @if (gestionable)
+                    {
+                      <p><a class="btn btn-line btn-sm" href="@MiClubExtensions.GestionEquipo(e.IdEquipo, t.IdPrueba)" rel="noopener">Gestionar el equipo</a> <span class="cp-nota">Te pedirá la clave del equipo.</span></p>
+                    }
+                  </div>
+                </details>
+              }
+            </div>
+          </article>
+        }
+      </section>
+    }
+  }
+
+  @* ───────────── Datos del club ───────────── *@
+  @if (sec == "datos")
+  {
+    @if (Model.Guardado is "datos" or "clave")
+    {
+      <p class="bp-ok" role="status">@(Model.Guardado == "clave" ? "La clave del club se ha cambiado. Úsala la próxima vez que entres (también en el censo y la asamblea)." : "Los datos del club se han guardado.")</p>
+    }
+    <div class="mp-grid">
+      <section class="cp-sec" aria-labelledby="h-fed">
+        <h2 class="cp-h" id="h-fed">En la federación</h2>
+        <dl class="cp-dl">
+          <div><dt>Código</dt><dd>@f.IdClub</dd></div>
+          <div><dt>Provincia</dt><dd>@(f.Provincia ?? "—")@(f.Comunidad is { } co ? $" ({co})" : "")</dd></div>
+          <div><dt>Afiliación @DateTime.Now.Year</dt><dd>@(f.RenovadoEsteAnio switch { true => "Renovada", false => "Sin renovar", null => "—" })</dd></div>
+          <div><dt>Asamblea</dt><dd>@(f.Asamblea ? "Sí" : "No")</dd></div>
+        </dl>
+        <p class="cp-nota">La provincia, los datos bancarios y fiscales, la baja y la renovación solo los cambia la federación.</p>
+      </section>
+
+      <section class="cp-sec" id="clave" aria-labelledby="h-clave">
+        <h2 class="cp-h" id="h-clave">Cambiar la clave del club</h2>
+        @if (Model.ErrorFormulario is ("clave", var mk))
+        {
+          <p class="bus-aviso" role="alert">@mk</p>
+        }
+        <form class="bus-form bp-form mp-form" method="post" action="mi-club?handler=Clave">@Html.AntiForgeryToken()
+          <label class="mp-ancho"><span>Clave actual</span><input type="password" name="CambioClave.Actual" maxlength="50" required autocomplete="current-password"></label>
+          <label><span>Clave nueva</span><input type="password" name="CambioClave.Nueva" minlength="8" maxlength="10" pattern="[A-Za-z0-9ñÑ._!*#]{8,10}" required autocomplete="new-password"></label>
+          <label><span>Repite la clave nueva</span><input type="password" name="CambioClave.Repetir" minlength="8" maxlength="10" required autocomplete="new-password"></label>
+          <p class="cp-nota mp-ancho">De 8 a 10 letras o cifras (también . _ ! * #). También es la clave del censo electoral y de la asamblea.</p>
+          <button class="btn btn-red" type="submit">Cambiar la clave</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="cp-sec" id="datos" aria-labelledby="h-datos">
+      <h2 class="cp-h" id="h-datos">Datos del club</h2>
+      @if (Model.ErrorFormulario is ("datos", var md))
+      {
+        <p class="bus-aviso" role="alert">@md</p>
+      }
+      <form class="bus-form bp-form mp-form mc-form" method="post" action="mi-club?handler=Datos">@Html.AntiForgeryToken()
+        <fieldset class="mp-ancho mc-grupo"><legend>El club</legend>
+          <label class="mp-ancho"><span>Nombre</span><input name="Datos.Nombre" value="@d.Nombre" minlength="3" maxlength="100" required></label>
+          <label><span>CIF</span><input name="Datos.Cif" value="@d.Cif" maxlength="12"></label>
+          <label><span>Nº de registro</span><input name="Datos.NumRegistro" value="@d.NumRegistro" maxlength="50"></label>
+          <label><span>Presidente/a</span><input name="Datos.Presidente" value="@d.Presidente" maxlength="100"></label>
+          <label><span>Persona de contacto</span><input name="Datos.Contacto" value="@d.Contacto" maxlength="100"></label>
+        </fieldset>
+        <fieldset class="mp-ancho mc-grupo"><legend>Dirección y contacto</legend>
+          <label class="mp-ancho"><span>Dirección</span><input name="Datos.Direccion" value="@d.Direccion" maxlength="150" autocomplete="street-address"></label>
+          <label><span>Localidad</span><input name="Datos.Localidad" value="@d.Localidad" maxlength="100" autocomplete="address-level2"></label>
+          <label><span>Código postal</span><input name="Datos.CodigoPostal" value="@d.CodigoPostal" maxlength="5" pattern="[0-9]{5}" inputmode="numeric" autocomplete="postal-code"></label>
+          <label><span>Teléfono</span><input name="Datos.Telefono" value="@d.Telefono" maxlength="20" required inputmode="tel"></label>
+          <label><span>Otro teléfono (opcional)</span><input name="Datos.Telefono2" value="@d.Telefono2" maxlength="20" inputmode="tel"></label>
+          <label><span>Fax (opcional)</span><input name="Datos.Fax" value="@d.Fax" maxlength="20" inputmode="tel"></label>
+          <label><span>Email</span><input type="email" name="Datos.Email" value="@d.Email" maxlength="100" required autocomplete="email"></label>
+          <label class="mp-ancho"><span>Web (opcional)</span><input name="Datos.Web" value="@d.Web" maxlength="150" placeholder="www.miclub.es" inputmode="url"></label>
+          <label><span>Latitud (opcional)</span><input name="Datos.Latitud" value="@d.Latitud" maxlength="20" inputmode="decimal" placeholder="40.4168"></label>
+          <label><span>Longitud (opcional)</span><input name="Datos.Longitud" value="@d.Longitud" maxlength="20" inputmode="decimal" placeholder="-3.7038"></label>
+        </fieldset>
+        <fieldset class="mp-ancho mc-grupo mc-pistas"><legend>Pistas</legend>
+          <label><span>Cubiertas de cristal</span><input type="number" name="Datos.PistasCubiertasCristal" value="@N(d.PistasCubiertasCristal)" min="0" max="200"></label>
+          <label><span>Cubiertas de muro</span><input type="number" name="Datos.PistasCubiertasMuro" value="@N(d.PistasCubiertasMuro)" min="0" max="200"></label>
+          <label><span>Descubiertas de cristal</span><input type="number" name="Datos.PistasDescubiertasCristal" value="@N(d.PistasDescubiertasCristal)" min="0" max="200"></label>
+          <label><span>Descubiertas de muro</span><input type="number" name="Datos.PistasDescubiertasMuro" value="@N(d.PistasDescubiertasMuro)" min="0" max="200"></label>
+          <label><span>Individuales</span><input type="number" name="Datos.PistasIndividuales" value="@N(d.PistasIndividuales)" min="0" max="200"></label>
+        </fieldset>
+        <fieldset class="mp-ancho mc-grupo"><legend>Servicios</legend>
+          <label class="cp-check"><input type="checkbox" name="Datos.ReservaWeb" value="true" checked="@d.ReservaWeb"><span>Reserva por web</span></label>
+          <label class="cp-check"><input type="checkbox" name="Datos.ReservaSms" value="true" checked="@d.ReservaSms"><span>Reserva por SMS</span></label>
+          <label class="cp-check"><input type="checkbox" name="Datos.ReservaTelefono" value="true" checked="@d.ReservaTelefono"><span>Reserva por teléfono</span></label>
+          <label class="cp-check"><input type="checkbox" name="Datos.Clases" value="true" checked="@d.Clases"><span>Organiza clases</span></label>
+          <label class="cp-check"><input type="checkbox" name="Datos.OrganizaPartidos" value="true" checked="@d.OrganizaPartidos"><span>Organiza partidos</span></label>
+        </fieldset>
+        <p class="cp-nota mp-ancho">Cada cambio queda registrado en el historial del club en la federación.</p>
+        <button class="btn btn-red" type="submit">Guardar los datos</button>
+      </form>
+    </section>
+  }
+}
+</div>
+</div>
+</main>
