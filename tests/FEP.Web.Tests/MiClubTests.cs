@@ -1,0 +1,190 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace FEP.Web.Tests;
+
+/// <summary>
+/// Mi Club: buscador de clubes, acceso con código y clave, el token del club solo en su cookie (HttpOnly) y en las
+/// llamadas del servidor, los torneos con la clave de cada equipo, los datos del club y su clave.
+/// </summary>
+public sealed partial class MiClubTests
+{
+    private const string Token = "token-de-club.firmado.xyz";
+
+    private const string Ficha = """
+        {"idClub":"0129026","nombre":"CLUB PADEL EJEMPLO","provincia":"MADRID","comunidad":"MADRID","baja":false,"renovadoEsteAnio":true,"asamblea":true,
+         "datos":{"nombre":"CLUB PADEL EJEMPLO","direccion":"CALLE 1","localidad":"MADRID","codigoPostal":"28001","telefono":"910000000","telefono2":null,
+                  "fax":null,"email":"info@ejemplo.es","web":"www.ejemplo.es","contacto":"Ana","presidente":"Luis","cif":"G00000000","numRegistro":"123",
+                  "pistasCubiertasCristal":2,"pistasCubiertasMuro":0,"pistasDescubiertasCristal":1,"pistasDescubiertasMuro":0,"pistasIndividuales":0,
+                  "reservaWeb":true,"reservaSms":false,"reservaTelefono":true,"clases":true,"organizaPartidos":false,"latitud":"40.4","longitud":"-3.7"}}
+        """;
+
+    private const string Torneos = """
+        [{"idPrueba":7001,"torneo":"Cto. España Equipos de prueba","sede":"Club Sede","provincia":"MÁLAGA","fechaInicio":"2027-03-01T00:00:00",
+          "fechaFin":"2027-03-03T00:00:00","finInscripcion":"2027-02-01T00:00:00",
+          "equipos":[{"idEquipo":501,"nombre":"EJEMPLO A","numero":1,"categoria":"+45","genero":"M","clave":"501-M-1234","aceptado":true,
+                      "capitan":{"nombre":"Juan Capitán","licencia":900001,"telefono":"600000000","email":"juan@ejemplo.es"},"responsable":null,
+                      "entrenadores":[{"licencia":700001,"nombre":"Marta Entrenadora"}],
+                      "jugadores":[{"licencia":900001,"nombre":"Juan Capitán Uno","categoria":"+45","genero":"M"}]}]},
+         {"idPrueba":6001,"torneo":"Liga 2025 de prueba","sede":null,"provincia":null,"fechaInicio":"2025-05-01T00:00:00","fechaFin":"2025-05-03T00:00:00",
+          "finInscripcion":null,"equipos":[{"idEquipo":400,"nombre":"EJEMPLO","numero":null,"categoria":null,"genero":"X","clave":"400-X-1111","aceptado":null,
+          "capitan":null,"responsable":null,"entrenadores":[],"jugadores":[]}]}]
+        """;
+
+    private static ApiFalsa Api() => ApiFalsa.ConDatos()
+        .Responde(HttpMethod.Post, "/api/v1/sesion-club", "{\"token\":\"" + Token + "\",\"caduca\":\"2099-01-01T00:00:00Z\",\"nombre\":\"CLUB PADEL EJEMPLO\",\"idClub\":\"0129026\"}")
+        .Responde("/api/v1/me/club", Ficha)
+        .Responde("/api/v1/me/club/torneos", Torneos)
+        .Responde("/api/v1/clubes?limite=30&texto=ejemplo", """
+            {"total":1,"pagina":1,"limite":30,"items":[{"idClub":"0129026","nombre":"CLUB PADEL EJEMPLO","provincia":"MADRID","localidad":"MADRID"}]}
+            """);
+
+    private static HttpClient Cliente(WebApplicationFactory<Program> web, bool seguir = true) =>
+        web.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = seguir, BaseAddress = new Uri("https://localhost") });   // la cookie es Secure
+
+    private static async Task<string> HtmlAsync(HttpClient c, string ruta) => await (await c.GetAsync(new Uri(ruta, UriKind.Relative))).Content.ReadAsStringAsync();
+
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient c, string handler, Dictionary<string, string> campos, string pagina = "/mi-club")
+    {
+        var html = await HtmlAsync(c, pagina);
+        campos["__RequestVerificationToken"] = WebUtility.HtmlDecode(Antifalsificacion().Match(html).Groups[1].Value);
+        using var cuerpo = new FormUrlEncodedContent(campos);
+        return await c.PostAsync(new Uri("/mi-club?handler=" + handler, UriKind.Relative), cuerpo);
+    }
+
+    private static async Task<HttpClient> ConSesionAsync(FabricaWeb web)
+    {
+        var c = Cliente(web);
+        var r = await PostAsync(c, "Entrar", new() { ["club"] = "129026", ["Clave"] = "1328_472" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        return c;
+    }
+
+    [Fact]
+    public async Task Sin_sesion_busca_clubes_y_el_elegido_rellena_el_codigo()
+    {
+        using var web = new FabricaWeb(Api());
+        var c = Cliente(web);
+
+        var busqueda = await HtmlAsync(c, "/mi-club?buscar=ejemplo");
+        var elegido = await HtmlAsync(c, "/mi-club?club=0129026");
+
+        Assert.Contains("href=\"mi-club?club=0129026#h-entrar\"", busqueda, StringComparison.Ordinal);
+        Assert.Contains("CLUB PADEL EJEMPLO", busqueda, StringComparison.Ordinal);
+        Assert.Contains("name=\"club\" value=\"0129026\"", elegido, StringComparison.Ordinal);
+        Assert.DoesNotContain(web.Api.Peticiones, p => p.Ruta.StartsWith("/api/v1/me", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Al_entrar_la_cookie_del_club_es_httponly_y_distinta_de_la_de_mi_portal()
+    {
+        using var web = new FabricaWeb(Api());
+        var c = Cliente(web, seguir: false);
+
+        var r = await PostAsync(c, "Entrar", new() { ["club"] = "129026", ["Clave"] = "1328_472" });
+        var cookie = r.Headers.GetValues("Set-Cookie").Single(v => v.StartsWith("fep_mi_club=", StringComparison.Ordinal));
+        var html = await HtmlAsync(c, "/mi-club");
+        var portal = await HtmlAsync(c, "/mi-portal");
+
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Token, cookie, StringComparison.Ordinal);
+        Assert.DoesNotContain(Token, html, StringComparison.Ordinal);
+        Assert.Contains(web.Api.Autorizaciones, a => a.Ruta == "/api/v1/me/club" && a.Valor == "Bearer " + Token);
+        Assert.Contains("\"club\":\"129026\"", web.Api.Peticiones.Single(p => p.Ruta == "/api/v1/sesion-club").Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("Entra con tu licencia", portal, StringComparison.Ordinal);   // la sesión del club no abre Mi Portal
+    }
+
+    [Fact]
+    public async Task Con_la_clave_mal_da_el_mensaje_de_la_api()
+    {
+        var api = Api().Responde(HttpMethod.Post, "/api/v1/sesion-club", """{"title":"No coincide","status":401,"detail":"El código del club o la clave no son correctos."}""", HttpStatusCode.Unauthorized);
+        using var web = new FabricaWeb(api);
+
+        var r = await PostAsync(Cliente(web), "Entrar", new() { ["club"] = "129026", ["Clave"] = "mal" });
+        var html = await r.Content.ReadAsStringAsync();
+
+        Assert.Contains("El código del club o la clave no son correctos.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Cerrar sesión", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Los_torneos_traen_cada_equipo_con_su_clave_capitan_y_jugadores()
+    {
+        using var web = new FabricaWeb(Api());
+        var c = await ConSesionAsync(web);
+
+        var html = await HtmlAsync(c, "/mi-club");
+
+        Assert.Contains("<code>501-M-1234</code>", html, StringComparison.Ordinal);
+        Assert.Contains("<code>400-X-1111</code>", html, StringComparison.Ordinal);
+        Assert.Contains("Juan Capitán", html, StringComparison.Ordinal);
+        Assert.Contains("mailto:juan@ejemplo.es", html, StringComparison.Ordinal);
+        Assert.Contains("Marta Entrenadora (lic. 700001)", html, StringComparison.Ordinal);
+        Assert.Contains("Juan Capitán Uno", html, StringComparison.Ordinal);
+        Assert.Contains("Torneos anteriores", html, StringComparison.Ordinal);
+        // Se gestiona en la web actual; la clave del equipo nunca va en el enlace.
+        Assert.Contains("Camp_Equipos_ModificarEquipo.asp?Idequipo=501&amp;IdTorneo=7001", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Idequipo=400", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Los_datos_mandan_el_formulario_y_ensenan_el_error_de_la_api()
+    {
+        var api = Api().Responde(HttpMethod.Put, "/api/v1/me/club/datos",
+            """{"title":"Datos","status":400,"errors":{"codigoPostal":["El código postal tiene 5 cifras."]}}""", HttpStatusCode.BadRequest);
+        using var web = new FabricaWeb(api);
+        var c = await ConSesionAsync(web);
+
+        var r = await PostAsync(c, "Datos", new()
+        {
+            ["Datos.Nombre"] = "Club Nuevo", ["Datos.CodigoPostal"] = "123", ["Datos.Telefono"] = "910000000", ["Datos.Email"] = "info@ejemplo.es",
+            ["Datos.PistasCubiertasCristal"] = "4", ["Datos.ReservaWeb"] = "true",
+        }, "/mi-club?s=datos");
+        var html = await r.Content.ReadAsStringAsync();
+
+        Assert.Contains("El código postal tiene 5 cifras.", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"Club Nuevo\"", html, StringComparison.Ordinal);   // conserva lo escrito
+        var put = web.Api.Peticiones.Single(p => p.Metodo == "PUT");
+        Assert.Contains("\"pistasCubiertasCristal\":4", put.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"reservaWeb\":true", put.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"clases\":false", put.Cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Las_claves_distintas_no_llegan_a_la_api_y_salir_cierra_la_sesion()
+    {
+        using var web = new FabricaWeb(Api());
+        var c = await ConSesionAsync(web);
+
+        var r = await PostAsync(c, "Clave", new() { ["CambioClave.Actual"] = "1328_472", ["CambioClave.Nueva"] = "Nueva1234", ["CambioClave.Repetir"] = "Otra12345" }, "/mi-club?s=datos");
+        var html = await r.Content.ReadAsStringAsync();
+        await PostAsync(c, "Salir", []);
+        var despues = await HtmlAsync(c, "/mi-club");
+
+        Assert.Contains("Las dos claves nuevas no coinciden.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nueva1234", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(web.Api.Peticiones, p => p.Ruta == "/api/v1/me/club/clave");
+        Assert.Contains("Entra con la clave del club", despues, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Si_el_token_caduca_cierra_la_sesion_y_lo_avisa()
+    {
+        var api = Api().Responde("/api/v1/me/club", "{}", HttpStatusCode.Unauthorized);
+        using var web = new FabricaWeb(api);
+        var c = Cliente(web, seguir: false);
+        await PostAsync(c, "Entrar", new() { ["club"] = "129026", ["Clave"] = "1328_472" });
+
+        var r = await c.GetAsync(new Uri("/mi-club", UriKind.Relative));
+        var aviso = await HtmlAsync(c, r.Headers.Location!.OriginalString);
+
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Contains("La sesión ha caducado", aviso, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
+    private static partial Regex Antifalsificacion();
+}
