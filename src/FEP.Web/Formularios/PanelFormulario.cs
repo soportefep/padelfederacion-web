@@ -106,6 +106,14 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Guarda", "Mandamos el resguardo por email."),
     ]);
 
+    /// <summary>Crear un equipo con la clave del club.</summary>
+    public static PanelFormulario EquipoNuevo { get; } = new(
+    [
+        new("Escribe la clave del club", "La mandamos al responsable tras la preinscripción."),
+        new("Rellena el equipo", "Capitán/a, técnicos/as y jugadores/as. Comprobamos cada licencia."),
+        new("Guarda su código", "Lo mandamos por email: sirve para cambiar el equipo y para las alineaciones."),
+    ]);
+
     /// <summary>Alineaciones de un equipo.</summary>
     public static PanelFormulario Alineaciones { get; } = new(
     [
@@ -126,9 +134,25 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     public static PanelFormulario Preinscripcion { get; } = new(
     [
         new("Rellena los datos", "Club, equipos, responsable y autorización firmada."),
-        PagoTarjeta,
+        new("Paga", "Con tarjeta o por transferencia. Sin pagar, queda sin finalizar."),
         new("Recibe la clave", "La mandamos al email del responsable."),
         new("Crea los equipos", "Con la clave del club."),
+    ]);
+
+    /// <summary>Pagar la preinscripción de un club.</summary>
+    public static PanelFormulario PagoPreinscripcion { get; } = new(
+    [
+        new("Elige cómo pagar", "Con tarjeta o por transferencia."),
+        new("Paga", "En la pasarela segura (Redsys) o mandando el justificante."),
+        new("Recibe la clave", "La mandamos al email del responsable."),
+    ]);
+
+    /// <summary>Pagar la cuota de un equipo.</summary>
+    public static PanelFormulario PagoEquipo { get; } = new(
+    [
+        new("Elige cómo pagar", "Con tarjeta o por transferencia."),
+        new("Paga", "En la pasarela segura (Redsys) o mandando el justificante."),
+        new("Listo", "El equipo queda como pagado."),
     ]);
 
     /// <summary>Inscripción de una empresa.</summary>
@@ -144,10 +168,10 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     [
         new("Elige la federación", "Verás sus equipos aceptados."),
         new("Marca los equipos", "El total se calcula solo."),
-        PagoTarjeta,
+        new("Paga", "Con tarjeta o por transferencia."),
     ]);
 
-    /// <summary>Pago con tarjeta de un equipo, una preinscripción o una empresa.</summary>
+    /// <summary>Pago con tarjeta de una empresa y vuelta de la pasarela.</summary>
     public static PanelFormulario Pago { get; } = new(
     [
         new("Comprueba el importe", "Antes de ir a la pasarela."),

@@ -45,7 +45,39 @@ public sealed partial class PagoCopaTests
         Assert.Contains("name=\"Equipos\" value=\"801\" data-cuota=\"160\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("value=\"802\"", html, StringComparison.Ordinal);
         Assert.Contains("✓ Pagado", html, StringComparison.Ordinal);
-        Assert.Contains("Pagar los equipos marcados con tarjeta", html, StringComparison.Ordinal);
+        Assert.Contains("Pagar los equipos marcados</button>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Justificante\"", html, StringComparison.Ordinal);   // sin cuenta, solo con tarjeta
+    }
+
+    [Fact]
+    public async Task Por_transferencia_manda_los_marcados_con_la_clave_de_la_federacion_y_el_justificante()
+    {
+        var api = new ApiFalsa().Responde(Base + "?federacion=1", Madrid.Replace("\"disponible\":true", "\"disponible\":true,\"conTarjeta\":true,\"cuenta\":\"ES00 0000\"", StringComparison.Ordinal))
+            .Responde(HttpMethod.Post, Base + "/transferencia", """
+                {"id":1,"idTorneo":28854,"torneo":"COPA","nombre":"1 equipo de FEDERACIÓN MADRILEÑA en la Copa","importe":160,"emailEnviado":true}
+                """, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        var pagina = await TextoAsync(await cliente.GetAsync(new Uri("/pago-copa?torneo=28854&federacion=1", UriKind.Relative)));
+        Assert.Contains("ES00 0000", pagina, StringComparison.Ordinal);
+        var token = WebUtility.HtmlDecode(Token().Match(pagina).Groups[1].Value);
+        async Task<string> Mandar(string clave)
+        {
+            using var form = new MultipartFormDataContent
+            {
+                { new StringContent(token), "__RequestVerificationToken" }, { new StringContent("801"), "Equipos" }, { new StringContent("T"), "FormaPago" },
+                { new StringContent(clave), "Clave" }, { new ByteArrayContent("%PDF-1.7 justificante"u8.ToArray()), "Justificante", "pago.pdf" },
+            };
+            return await TextoAsync(await cliente.PostAsync(new Uri("/pago-copa?torneo=28854&federacion=1", UriKind.Relative), form));
+        }
+
+        Assert.Contains("Escribe la clave de la federación", await Mandar(""), StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
+
+        Assert.Contains("Justificante recibido", await Mandar("FED-1"), StringComparison.Ordinal);
+        var cuerpo = Assert.Single(api.Peticiones, p => p.Metodo == "POST").Cuerpo;
+        Assert.Contains("FED-1", cuerpo, StringComparison.Ordinal);
+        Assert.Contains("801", cuerpo, StringComparison.Ordinal);
     }
 
     [Fact]

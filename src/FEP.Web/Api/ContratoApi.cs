@@ -56,13 +56,16 @@ public sealed record PruebaCalendarioDto(
 /// <param name="Notificaciones">Notificaciones de la gestión, en HTML ya saneado por la API (lista blanca).</param>
 /// <param name="InscripcionWeb">La pareja se inscribe y paga en esta web (formulario «inscribirse»); si no, en la web actual.</param>
 /// <param name="Empresas">Torneo de empresas: las empresas se inscriben en «inscribir-empresa».</param>
+/// <param name="ClaseEquipos">De quién son los equipos (CLUBES, AUTONOMICA…); <c>null</c> si no es por equipos o la API es anterior.</param>
+/// <param name="FinPreinscripcionClub">Hasta cuándo puede un club preinscribirse; <c>null</c> si aquí no se preinscriben clubes.</param>
 public sealed record TorneoDetalleDto(
     int Id, int Federacion, string Nombre, DateOnly? FechaInicio, DateOnly? FechaFin, DateTime? FinInscripcion,
     DateTime? FinInscripcionJugadores, string? Tipo, string? Modalidad, string? Ciudad, ClubTorneoDto? Club, string? CartelUrl,
     bool PagoTpv, bool Wildcard, int Entrenadores, string? InfoAdicional, string? InfoInscripcion, string? Observaciones,
     IReadOnlyList<CategoriaInscripcionDto>? Categorias, IReadOnlyList<JuezTorneoDto>? Jueces, IReadOnlyList<DocumentoTorneoDto>? Documentos,
     string? VideoUrl = null, IReadOnlyList<MarcadorTorneoDto>? Marcadores = null, IReadOnlyList<VideoPartidoDto>? Videos = null,
-    IReadOnlyList<int>? Retransmitidos = null, string? Notificaciones = null, bool InscripcionWeb = false, bool Empresas = false);
+    IReadOnlyList<int>? Retransmitidos = null, string? Notificaciones = null, bool InscripcionWeb = false, bool Empresas = false,
+    string? ClaseEquipos = null, DateTime? FinPreinscripcionClub = null);
 
 /// <summary>Marcador on-line de un partido (<c>MarcadorTorneoDto</c>): página del marcador en directo para un iframe.</summary>
 public sealed record MarcadorTorneoDto(int? IdPartido, string Url, bool? EnJuego = null);

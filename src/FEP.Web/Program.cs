@@ -35,6 +35,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcion.asp");
     o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcionOK.asp");
     o.Conventions.AddPageRoute("/EliminarEquipo", "Camp_Equipos_ModificarEquipo.asp");
+    o.Conventions.AddPageRoute("/CrearEquipo", "Camp_Equipos_Nuevo.asp");
     o.Conventions.AddPageRoute("/PreinscribirClub", "Camp_Equipos_InscPrevia.asp");
     o.Conventions.AddPageRoute("/ClubesPreinscritos", "Camp_Equipos_Clubes.asp");
     o.Conventions.AddPageRoute("/PagoCopa", "Copa_AbonoFed.asp");
@@ -105,6 +106,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.Use(FEP.Web.Pages.PreinscribirClubModel.ApuntarInicio);   // antes de leer los ficheros que se suben
 app.UseStaticFiles();
 FEP.Web.Competicion.DireccionesAntiguas.UseDireccionesAntiguas(app);   // CalendarioFEP, Torneos_Previo.asp… → páginas nuevas (301)
 app.UseRouting();

@@ -1,6 +1,6 @@
 // Preinscripción de un club (preinscribir-club). En un torneo abierto, el club se busca escribiendo su nombre entre todos
 // los de la FEP: según se escribe salen los que más se parecen. En uno cerrado se elige de la lista del torneo. También
-// calcula el importe total. Sin JavaScript el formulario funciona igual con el desplegable.
+// calcula el importe total y enseña lo de la transferencia solo si se paga así. Sin JavaScript el formulario funciona igual.
 (() => {
   const form = document.querySelector('[data-pre]');
   if (!form) return;
@@ -140,7 +140,23 @@
       suma += n * Number(s.dataset.preCuota);
     }
     if (total) total.textContent = equipos === 0 ? '—' : `${equipos} ${equipos === 1 ? 'equipo' : 'equipos'} · ${euros.format(suma)}`;
+    if (importe) importe.textContent = equipos === 0 ? 'elige antes los equipos' : euros.format(suma);
   };
-  form.addEventListener('change', (e) => { if (e.target.matches('[data-pre-cuota]')) sumar(); });
+  const importe = form.querySelector('[data-pre-importe]');
+  const transferencia = form.querySelector('[data-pre-transferencia]');
+  const enviar = form.querySelector('[data-pre-enviar]');
+  const pagar = () => {
+    const t = form.querySelector('[data-pre-pago]:checked')?.value === 'T';
+    if (transferencia) {
+      transferencia.hidden = !t;
+      transferencia.querySelector('input[type=file]').required = t;
+    }
+    if (enviar) enviar.textContent = t ? 'Enviar la preinscripción' : 'Continuar al pago';
+  };
+  form.addEventListener('change', (e) => {
+    if (e.target.matches('[data-pre-cuota]')) sumar();
+    if (e.target.matches('[data-pre-pago]')) pagar();
+  });
   sumar();
+  pagar();
 })();

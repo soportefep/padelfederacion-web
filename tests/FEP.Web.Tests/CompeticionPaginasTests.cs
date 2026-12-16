@@ -990,8 +990,62 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("<span class=\"cdr-insc__j\">Ana Pareja</span>", seccion, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("\"CLUBES\"", "\"2099-07-31T14:00:00\"", true, false)]
+    [InlineData("\"CLUBES\"", "\"2020-07-31T14:00:00\"", false, true)]   // plazo terminado: no se ofrece y se dice cuándo acabó
+    [InlineData("\"CLUBES\"", "null", false, false)]
+    [InlineData("\"AUTONOMICA\"", "null", false, false)]                 // a las federaciones las da de alta la FEP
+    [InlineData("null", "null", true, false)]                            // API anterior, que no lo dice
+    public async Task Que_deseas_hacer_solo_ofrece_preinscribir_el_club_por_clubes_y_en_plazo(string clase, string fin, bool ofrece, bool avisa)
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/28857", $$"""
+                {"id":28857,"federacion":0,"nombre":"Campeonato de prueba por equipos","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+                 "finInscripcion":"2099-07-31T14:00:00","finInscripcionJugadores":"2099-09-30T23:45:00","tipo":"EQUIPOS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[],"claseEquipos":{{clase}},"finPreinscripcionClub":{{fin}}}
+                """)
+            .Responde("/api/v1/competicion/torneos/28857/equipos", """
+                {"idTorneo":28857,"grupos":[{"genero":"M","categoria":null,"nombre":"Masculino","equipos":[
+                  {"id":742,"nombre":"Club Ejemplo - Equipo 1","club":"Club Ejemplo","comunidad":null,"puntos":0,"jugadores":[]}]}]}
+                """);
+        using var web = new FabricaWeb(api);
+
+        foreach (var ruta in new[] { "/torneo?id=28857&handler=inscritos&n=2", "/torneo?id=28857" })   // la sección suelta y dentro de la ficha
+        {
+            var (_, html) = await GetAsync(web, ruta);
+
+            Assert.Contains("¿Qué deseas hacer?", html, StringComparison.Ordinal);
+            Assert.Equal(ofrece, html.Contains("href=\"preinscribir-club?torneo=28857\"", StringComparison.Ordinal));
+            Assert.Equal(avisa, html.Contains("La preinscripción de clubes terminó el 31 de julio a las 14:00.", StringComparison.Ordinal));
+            Assert.Contains("href=\"equipos-club?torneo=28857\"", html, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
-    public async Task Con_la_inscripcion_de_equipos_abierta_el_listado_no_es_publico_y_sale_que_deseas_hacer()
+    public async Task Sin_ningun_equipo_todavia_la_ficha_sigue_llevando_a_que_deseas_hacer()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/28858", """
+                {"id":28858,"federacion":0,"nombre":"Campeonato recién publicado","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+                 "finInscripcion":"2099-07-31T14:00:00","finInscripcionJugadores":"2099-09-30T23:45:00","tipo":"EQUIPOS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/28858/equipos", """{"idTorneo":28858,"grupos":[]}""");
+        using var web = new FabricaWeb(api);
+        var (_, seccion) = await GetAsync(web, "/torneo?id=28858&handler=inscritos&n=2");   // la lista vacía queda en caché
+        Assert.Contains("href=\"preinscribir-club?torneo=28858\"", seccion, StringComparison.Ordinal);
+
+        var (_, ficha) = await GetAsync(web, "/torneo?id=28858");
+
+        Assert.Contains("handler=inscritos&amp;id=28858", ficha, StringComparison.Ordinal);   // la sección, que pide el navegador
+    }
+
+    [Fact]
+    public async Task Con_la_inscripcion_de_equipos_abierta_sale_que_deseas_hacer_y_cada_equipo_con_su_boton()
     {
         var api = ConCompeticion()
             .Responde("/api/v1/competicion/torneos/28855", """
@@ -1008,9 +1062,17 @@ public sealed class CompeticionPaginasTests
                 """);
         using var web = new FabricaWeb(api);
 
-        // Aunque la API (una versión anterior) mande los equipos, con la inscripción abierta no se enseñan.
+        // La cabecera, aún sin los equipos en caché: «Inscribirme» va a «¿Qué deseas hacer?».
+        var (_, antes) = await GetAsync(web, "/torneo?id=28855");
+        Assert.Contains("href=\"torneo?id=28855#que-hacer\">Inscribirme</a>", antes, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(antes, "id=\"que-hacer\""));   // mientras carga, también hay adónde ir
+
+        // Qué equipos hay es público (como en la web actual); para entrar en cada uno hace falta su código.
         var (_, seccion) = await GetAsync(web, "/torneo?id=28855&handler=inscritos&n=2");
-        Assert.DoesNotContain("Club Ejemplo - Equipo 2", seccion, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(seccion, "id=\"que-hacer\""));
+        Assert.Contains("Club Ejemplo - Equipo 2", seccion, StringComparison.Ordinal);
+        Assert.Contains("href=\"modificar-equipo?equipo=741\"", seccion, StringComparison.Ordinal);
+        Assert.Contains("href=\"crear-equipo?torneo=28855\"", seccion, StringComparison.Ordinal);
         Assert.DoesNotContain("data-insc-q", seccion, StringComparison.Ordinal);
         Assert.Contains("¿Qué deseas hacer?", seccion, StringComparison.Ordinal);
         Assert.Contains("href=\"equipos-club?torneo=28855\"", seccion, StringComparison.Ordinal);
@@ -1024,7 +1086,7 @@ public sealed class CompeticionPaginasTests
         var (_, ficha) = await GetAsync(web, "/torneo?id=28855");
         // Con la inscripción abierta, el botón «Clubes preinscritos».
         Assert.Contains("href=\"clubes-preinscritos?torneo=28855\">Clubes preinscritos</a>", ficha, StringComparison.Ordinal);
-        Assert.DoesNotContain("Club Ejemplo - Equipo 2", ficha, StringComparison.Ordinal);
+        Assert.Contains("href=\"modificar-equipo?equipo=741\"", ficha, StringComparison.Ordinal);
         Assert.Contains("href=\"equipos-club?torneo=28855\"", ficha, StringComparison.Ordinal);
     }
 

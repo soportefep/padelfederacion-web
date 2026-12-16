@@ -34,7 +34,7 @@
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Preinscripcion with { Actual = h is not null ? 2 : d is { Abierta: true } ? 1 : null })
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Preinscripcion with { Actual = h is not null ? (h.Importe > 0 && h.FormaPago != "T" ? 2 : 3) : d is { Abierta: true } ? 1 : null })
 <div class="fm-carta">
 @if (Model.Torneo is not > 0 || (d is null && !Model.ApiCaida))
 {
@@ -58,21 +58,41 @@ else if (h is not null)
       <span class="feq__escudo" aria-hidden="true">✓</span>
       <div>
         <span class="feq__torneo">@d.Torneo</span>
-        <h2 class="eqc-cab__club" id="h-pre-ok">Preinscripción hecha</h2>
+        <h2 class="eqc-cab__club" id="h-pre-ok">@(h.Importe > 0 && h.FormaPago != "T" ? "Último paso: el pago" : "Preinscripción hecha")</h2>
         <p class="eqc-cab__resumen"><b>@h.Club</b> · @h.Equipos @(h.Equipos == 1 ? "equipo" : "equipos") · preinscripción nº <b>@h.Id.ToString(inv)</b></p>
       </div>
     </header>
     <ol class="pre-pasos">
       <li class="pre-paso pre-paso--hecho"><b>Preinscripción guardada</b><span>Hemos recibido los datos del club y la autorización.@if (h.EmailEnviado) {<text> Te hemos mandado un email con el resumen.</text>}</span></li>
+      @if (h.Importe > 0 && h.FormaPago == "T")
+      {
+      <li class="pre-paso pre-paso--hecho"><b>Pago por transferencia: @Euros(h.Importe)</b><span>Hemos recibido el justificante; la federación lo comprobará.</span></li>
+      }
+      else if (h.Importe > 0)
+      {
       <li class="pre-paso pre-paso--ahora">
         <b>Paga la preinscripción: @Euros(h.Importe)</b>
-        <span>Con tarjeta, en la pasarela segura de pago (Redsys).</span>
+        <span>Con tarjeta, en la pasarela segura de pago (Redsys). Hazlo ahora: si no completas el pago, la preinscripción no vale y tendrás que hacer otra.</span>
+        @if (Model.Pago is { } pago)
+        {
+        <form method="post" action="@pago.Pago.Url" data-pago-redsys>
+          <input type="hidden" name="Ds_SignatureVersion" value="@pago.Pago.VersionFirma">
+          <input type="hidden" name="Ds_MerchantParameters" value="@pago.Pago.Parametros">
+          <input type="hidden" name="Ds_Signature" value="@pago.Pago.Firma">
+          <button class="btn btn-red" type="submit">Pagar @Euros(h.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
+        </form>
+        }
+        else
+        {
         <form method="post" action="pago-equipos">
           <input type="hidden" name="Tipo" value="preinscripcion"><input type="hidden" name="Id" value="@h.Id.ToString(inv)">
           <button class="btn btn-red" type="submit">Pagar @Euros(h.Importe) con tarjeta</button>
         </form>
+        }
+        @if (d.Cuenta is not null) {<span>¿Prefieres otra forma? <a href="pago-equipos?preinscripcion=@h.Id.ToString(inv)">Pagar por transferencia</a></span>}
       </li>
-      <li class="pre-paso"><b>Recibirás la clave del club</b><span>La federación revisa la autorización y el pago y manda la clave al email del responsable. Con ella podrás crear los equipos y ver los equipos de tu club.</span></li>
+      }
+      <li class="pre-paso"><b>Recibirás la clave del club</b><span>La federación revisa la autorización@(h.Importe > 0 ? " y el pago" : "") y manda la clave al email del responsable. Con ella podrás crear los equipos y ver los equipos de tu club.</span></li>
     </ol>
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
   </section>
@@ -84,6 +104,14 @@ else if (!d.Abierta)
     <p class="meq-msg meq-msg--aviso" role="status">@(d.Motivo == "cerrada"
         ? (d.FinPreinscripcion is { } fin ? $"El plazo de preinscripción terminó el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : "El plazo de preinscripción ya ha terminado.")
         : "Este torneo no tiene preinscripción de clubes.")</p>
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+  </section>
+}
+else if (d.Categorias.Count == 0)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pre-sin">
+    <h2 class="feq-que" id="h-pre-sin">@d.Torneo</h2>
+    <p class="meq-msg meq-msg--aviso" role="status">Este torneo todavía no tiene categorías abiertas para preinscribir equipos. Ponte en contacto con la federación.</p>
     <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
   </section>
 }
@@ -102,6 +130,7 @@ else
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
 
     <form class="meq-form" method="post" action="@Model.EnlacePagina" enctype="multipart/form-data" data-pre>@Html.AntiForgeryToken()
+      <input type="hidden" name="Envio" value="@Guid.NewGuid().ToString("N")">
 
       @* 1. Club *@
       <fieldset class="meq-bloque">
@@ -193,12 +222,37 @@ else
           <p class="pre-plantilla"><a class="btn btn-line btn-sm" href="@plantilla.Url" target="_blank" rel="noopener" download><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Descargar la plantilla de autorización</a></p>
         }
         <label class="feq-campo"><span>Autorización firmada (PDF)</span><input type="file" name="Autorizacion" accept="application/pdf,.pdf" required></label>
+      </fieldset>
+
+      @* 5. Pago: en el mismo proceso. Con tarjeta, al enviar sale el paso de Redsys; por transferencia, con su justificante. *@
+      <fieldset class="meq-bloque">
+        <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">5</span>Pago</legend>
+        @if (d.Cuenta is { } cuenta)
+        {
+          <p class="meq-nota">Importe: <b data-pre-importe>la suma de las cuotas</b>.</p>
+          <div class="fm-tipos">
+            <label class="fm-tipo"><input type="radio" name="FormaPago" value="P" required checked="@(Model.FormaPago != "T")" data-pre-pago>
+              @FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")
+              <span><b>Con tarjeta</b><small>En el paso siguiente, en la pasarela segura de pago (Redsys).</small></span></label>
+            <label class="fm-tipo"><input type="radio" name="FormaPago" value="T" required checked="@(Model.FormaPago == "T")" data-pre-pago>
+              @FEP.Web.Formularios.IconoFormulario.Svg("banco")
+              <span><b>Por transferencia bancaria</b><small>Haz antes la transferencia y adjunta aquí el justificante.</small></span></label>
+          </div>
+          <div class="pre-transfer" data-pre-transferencia>
+            <p class="meq-nota">Si pagas por transferencia, hazla a la cuenta de la FEP <b class="pre-cuenta">@cuenta</b> y pon en el concepto el nombre de tu club y el del torneo.</p>
+            <label class="feq-campo"><span>Justificante de la transferencia (PDF, JPG o PNG, 5 MB como mucho)</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
+          </div>
+        }
+        else
+        {
+          <p class="meq-nota">Se paga con tarjeta en el paso siguiente, en la pasarela segura de pago (Redsys). Importe: <b data-pre-importe>la suma de las cuotas</b>.</p>
+        }
         <label class="firma-check"><input type="checkbox" name="AceptaPrivacidad" value="true" required checked="@Model.AceptaPrivacidad"> <span>He leído y acepto la <a href="politica-privacidad" target="_blank">política de privacidad</a>.</span></label>
       </fieldset>
 
       <div class="meq-barra">
         <a class="meq-barra__volver" href="torneo?id=@d.IdTorneo">Volver al torneo</a>
-        <span class="meq-barra__acc"><button class="btn btn-red" type="submit">Enviar la preinscripción</button></span>
+        <span class="meq-barra__acc"><button class="btn btn-red" type="submit" data-pre-enviar>Enviar la preinscripción</button></span>
       </div>
     </form>
   </section>

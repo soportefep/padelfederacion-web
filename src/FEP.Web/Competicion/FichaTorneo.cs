@@ -33,8 +33,14 @@ public sealed record FichaTorneo(
     /// <summary>Página de inscripción de empresas del torneo.</summary>
     public string EnlaceEmpresa => string.Create(CultureInfo.InvariantCulture, $"inscribir-empresa?torneo={Id}");
 
-    /// <summary>Adónde lleva «Inscribirme».</summary>
-    public string EnlaceInscripcion => InscripcionWeb ? string.Create(CultureInfo.InvariantCulture, $"inscribirse?torneo={Id}") : EnlaceWebActual;
+    /// <summary>Torneo por equipos con la inscripción de equipos abierta: en la ficha sale «¿Qué deseas hacer?».</summary>
+    public bool EquiposAbiertos { get; init; }
+
+    /// <summary>
+    /// Adónde lleva «Inscribirme»: en los torneos por equipos, a «¿Qué deseas hacer?» (preinscribir el club, crear un equipo,
+    /// entrar en uno…); en los demás, al formulario de la pareja.
+    /// </summary>
+    public string EnlaceInscripcion => EquiposAbiertos ? Formato.EnlaceFicha(Id) + Formato.AnclaEquipos : InscripcionWeb ? string.Create(CultureInfo.InvariantCulture, $"inscribirse?torneo={Id}") : EnlaceWebActual;
 
     /// <summary>
     /// El lugar donde se juega en Google Maps: por las coordenadas del club si las tiene y, si no, buscando el club, su

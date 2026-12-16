@@ -26,8 +26,11 @@ public sealed record TorneoTarjeta(
     /// <summary>Accesos a inscritos, cuadros, horarios o resultados de la ficha, según el momento del torneo.</summary>
     public IReadOnlyList<(string Texto, string Enlace)> Accesos => Formato.AccesosFicha(Enlace, Estado);
 
-    /// <summary>La ficha: su «Inscribirme» lleva al formulario de esta web o al de la web actual, según el torneo.</summary>
-    public string EnlaceInscripcion => Enlace;
+    /// <summary>
+    /// La ficha: su «Inscribirme» lleva al formulario de esta web o al de la web actual, según el torneo. En los torneos por
+    /// equipos, directamente a «¿Qué deseas hacer?».
+    /// </summary>
+    public string EnlaceInscripcion => TipoClave == "equipos" ? Enlace + Formato.AnclaEquipos : Enlace;
 }
 
 /// <summary>

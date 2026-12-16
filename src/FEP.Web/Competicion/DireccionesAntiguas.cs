@@ -36,6 +36,7 @@ public static class DireccionesAntiguas
         ["Camp_Silla"] = "",
         ["Camp_Equipos"] = "",
         ["PrevioEquipos"] = "#datos",
+        ["Camp_Equipos_Modificar"] = "#que-hacer",   // la lista de equipos para entrar en uno con su código
     };
 
     /// <summary>Alineaciones de los equipos de un torneo, una por modalidad en la web actual: con el torneo, a la página nueva.</summary>

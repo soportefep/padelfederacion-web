@@ -1135,8 +1135,25 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 
 /* ---------- Torneo por equipos con la inscripción abierta: «¿Qué deseas hacer?» en lugar del listado (que no es
    público hasta el cierre) y la zona de cada club (equipos-club) ---------- */
-.eqh-aviso{display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;padding:14px 16px;border:1px solid #fde68a;border-radius:14px;background:#fffbeb;font-size:14.5px;line-height:1.5;color:#78350f;text-align:left}
 .eqh-tit{margin:0 0 12px;font-family:"Saira Condensed",sans-serif;font-size:24px;font-weight:800;text-transform:uppercase}
+.eqh-zona .cp-nota{margin:0 0 14px}
+#que-hacer,.eqi{scroll-margin-top:calc(var(--nav-h,76px) + 16px)}
+/* Equipos inscritos con la inscripción abierta: cada uno con su botón para entrar con el código */
+.eqi{margin-top:34px}
+.eqi .eqh-tit small{font-size:.75em;color:var(--text-3)}
+.eqi__g{margin:0 0 22px}
+.eqi__l{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.eqi__e{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.eqi__e+.eqi__e{border-top:1px solid var(--line)}
+.eqi__n{min-width:0;overflow-wrap:anywhere}
+.eqi__n small{display:block;font-size:13px;color:var(--text-3)}
+.eqi__e .btn{flex:none}
+.eqc-nuevo{margin:22px 0}
+/* Equipo recién creado: su código, bien visible */
+.eqn-codigo{margin:0 0 18px;padding:18px;border:2px dashed #9aa1ab;border-radius:14px;background:#f5f6f8}
+.eqn-codigo span{display:block;font-size:13.5px;color:var(--text-2)}
+.eqn-codigo b{font-size:28px;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
+@media (max-width:480px){.eqi__e{flex-direction:column;align-items:stretch}.eqi__e .btn{justify-content:center}}
 .eqh{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:0;padding:0;list-style:none;counter-reset:none}
 .eqh__paso{margin:0}
 .eqh__enl{display:flex;gap:14px;height:100%;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--text);text-decoration:none;text-align:left;box-shadow:0 1px 2px rgba(17,24,39,.04),0 8px 22px rgba(17,24,39,.05);transition:border-color .15s,box-shadow .15s,transform .15s}
@@ -1172,6 +1189,18 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .pre-paso .btn{margin-top:6px}
 .pre-paso--hecho::before{content:"✓";background:#16a34a;color:#fff}
 .pre-paso--ahora{border-color:var(--red);background:var(--red-soft)}
+.pre-paso span a{color:var(--red-dark);font-weight:700;text-decoration:underline}
+.pre-cuenta{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pre-transfer{margin:0 0 18px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--gray-bg)}
+.pre-transfer .feq-campo{margin:0}
+.pre-transfer .feq-campo + .feq-campo{margin-top:16px}
+.feq-opcion .feq-campo{width:100%;margin:0}
+.feq-opcion .feq-campo input{width:100%;max-width:100%}
+/* Estado de cada solicitud en «Clubes preinscritos» */
+
+.pre-est{display:inline-block;padding:4px 10px;border-radius:999px;background:#fff7dc;color:#6b4e00;font-size:12.5px;font-weight:700}
+.pre-est--ok{background:#e7f6ec;color:#0f5132}
+.pre-est--mal{background:#fdecee;color:#b00610}
 .pre-paso--ahora::before{background:var(--red);color:#fff}
 @media (max-width:760px){
   .pre-tabla thead{display:none}

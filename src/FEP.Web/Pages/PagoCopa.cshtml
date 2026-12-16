@@ -2,13 +2,13 @@
 @model FEP.Web.Pages.PagoCopaModel
 @{
     ViewData["Title"] = "Pagar equipos de una federación · FEP";
-    ViewData["Descripcion"] = "Pago con tarjeta de varios equipos de una federación autonómica en la Copa de la Federación Española de Pádel.";
+    ViewData["Descripcion"] = "Pago con tarjeta o por transferencia de varios equipos de una federación autonómica en la Copa de la Federación Española de Pádel.";
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
-    var torneo = Model.Pago?.Torneo ?? d?.Torneo;
+    var torneo = Model.Pago?.Torneo ?? Model.Transferencia?.Torneo ?? d?.Torneo;
 }
 @section Scripts {
 <meta name="robots" content="noindex">
@@ -27,18 +27,33 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.IdTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.IdTorneo.Value.ToString(inv)">@(torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Pagar equipos</span></nav>
     <span class="kicker">Competición · Copa</span>
     <h1 class="tt" id="h-copa"><span>Pagar equipos</span><b>de una federación</b></h1>
-    <p class="cp-lead">Cada federación autonómica puede pagar con tarjeta varios de sus equipos a la vez: elige la federación, marca los equipos y paga el total en un solo pago.</p>
+    <p class="cp-lead">Cada federación autonómica puede pagar varios de sus equipos a la vez: elige la federación, marca los equipos y paga el total en un solo pago, con tarjeta o por transferencia.</p>
   </div>
 </section>
 </div>
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm fm--ancho">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Copa with { Actual = Model.Pago is not null ? 3 : d is null ? null : d.Federacion is null ? 1 : 2 })
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Copa with { Actual = Model.Pago is not null || Model.Transferencia is not null ? 3 : d is null ? null : d.Federacion is null ? 1 : 2 })
 <div class="fm-carta">
 @if (Model.Pago is { } pago)
 {
   @await Html.PartialAsync("_PagoRedsysEquipos", pago)
+}
+else if (Model.Transferencia is { } t)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-copa-transfer">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">@t.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-copa-transfer">Justificante recibido</h2>
+        <p class="eqc-cab__resumen"><b>@t.Nombre</b> · @Euros(t.Importe)</p>
+      </div>
+    </header>
+    <p class="bp-ok" role="status">Los equipos quedan como pagados; la FEP comprobará la transferencia.@(t.EmailEnviado ? " Hemos mandado un email con el justificante a la federación." : "")</p>
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@t.IdTorneo.ToString(inv)">Volver al torneo</a></p>
+  </section>
 }
 else if (Model.ApiCaida)
 {
@@ -83,7 +98,7 @@ else
     @if (d.Federacion is { } fed)
     {
       var sinPagar = d.Equipos.Count(e => e.SePuedePagar);
-      <form method="post" action="pago-copa?torneo=@d.IdTorneo.ToString(inv)&amp;federacion=@fed.Id.ToString(inv)" data-copa-pago>@Html.AntiForgeryToken()
+      <form method="post" action="pago-copa?torneo=@d.IdTorneo.ToString(inv)&amp;federacion=@fed.Id.ToString(inv)" enctype="multipart/form-data" data-copa-pago>@Html.AntiForgeryToken()
         <h3 class="eqh-tit">Equipos de @fed.Nombre</h3>
         @if (d.Equipos.Count == 0)
         {
@@ -124,11 +139,35 @@ else
           @if (sinPagar > 0)
           {
             <p class="copa-total" data-copa-total hidden>Total marcado: <b data-copa-importe>0 €</b></p>
-            <button class="btn btn-red" type="submit">Pagar los equipos marcados con tarjeta</button>
+            @if (d.Cuenta is { } cuenta)
+            {
+              var porTransferencia = Model.FormaPago == "T" || !d.ConTarjeta;
+              @if (d.ConTarjeta)
+              {
+              <div class="fm-tipos">
+                <label class="fm-tipo"><input type="radio" name="FormaPago" value="P" required checked="@(!porTransferencia)" data-copa-forma>
+                  @FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")
+                  <span><b>Con tarjeta</b><small>En el paso siguiente, en la pasarela segura de pago (Redsys).</small></span></label>
+                <label class="fm-tipo"><input type="radio" name="FormaPago" value="T" required checked="@porTransferencia" data-copa-forma>
+                  @FEP.Web.Formularios.IconoFormulario.Svg("banco")
+                  <span><b>Por transferencia bancaria</b><small>Haz antes la transferencia y adjunta aquí el justificante.</small></span></label>
+              </div>
+              }
+              else
+              {
+                <input type="hidden" name="FormaPago" value="T">
+              }
+              <div class="pre-transfer" data-copa-transferencia>
+                <p class="meq-nota">Si pagas por transferencia, haz una sola por el total a la cuenta de la FEP <b class="pre-cuenta">@cuenta</b> y pon en el concepto el nombre de la federación y el del torneo.</p>
+                <label class="feq-campo"><span>Clave de la federación en este torneo</span><input name="Clave" value="@Model.Clave" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+                <label class="feq-campo"><span>Justificante de la transferencia (PDF, JPG o PNG, 5 MB como mucho)</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
+              </div>
+            }
+            <button class="btn btn-red" type="submit" data-copa-enviar>Pagar los equipos marcados</button>
           }
           else if (!d.Disponible)
           {
-            <p class="meq-msg meq-msg--aviso" role="status">Este pago no se puede hacer con tarjeta desde la web. Ponte en contacto con la FEP.</p>
+            <p class="meq-msg meq-msg--aviso" role="status">Este pago no se puede hacer desde la web. Ponte en contacto con la FEP.</p>
           }
           else
           {

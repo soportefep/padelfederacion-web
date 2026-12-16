@@ -93,7 +93,8 @@ public sealed record CompeticionPortada(IReadOnlyList<PruebaWeb> Calendario, IRe
                 string.IsNullOrWhiteSpace(t.Ciudad) ? null : t.Ciudad,
                 CatDeGrupos(t.Grupos) ?? catDeTorneo.GetValueOrDefault(t.Id),
                 ConZona(t.FinInscripcion!.Value, madrid),
-                EnlaceTorneo(t.Id)))
+                // En los torneos por equipos, a «¿Qué deseas hacer?» de la ficha.
+                EnlaceTorneo(t.Id) + (string.Equals(t.Tipo?.Trim(), "EQUIPOS", StringComparison.OrdinalIgnoreCase) ? FEP.Web.Competicion.Formato.AnclaEquipos : "")))
             .ToList();
 
         return new(calendario, inscripciones);

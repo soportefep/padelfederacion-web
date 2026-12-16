@@ -93,6 +93,9 @@ internal static partial class Formato
         horaMadrid.ToString("dddd d 'de' MMMM 'de' yyyy', a las' HH:mm", Es);
 
     /// <summary>Ficha del torneo en la web nueva.</summary>
+    /// <summary>«¿Qué deseas hacer?» en la ficha de un torneo por equipos (competicion.js va allí cuando llega la sección).</summary>
+    internal const string AnclaEquipos = "#que-hacer";
+
     internal static string EnlaceFicha(int id) => string.Create(CultureInfo.InvariantCulture, $"torneo?id={id}");
 
     /// <summary>

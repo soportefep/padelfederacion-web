@@ -132,8 +132,63 @@ public sealed partial class EliminarEquipoTests
         Assert.Contains("<td>02/03/2099</td>", html, StringComparison.Ordinal);
         Assert.Contains("<th scope=\"col\">Equipos mixtos</th>", html, StringComparison.Ordinal);   // en menores
         Assert.Contains("<td class=\"cdr-table__name\">Club Alfa</td>", html, StringComparison.Ordinal);
-        Assert.Contains("<td>Sí</td>", html, StringComparison.Ordinal);
+        Assert.Contains("pre-est--ok\">Código enviado</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"pre-est\">En verificación</span>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Proceso no finalizado", html, StringComparison.Ordinal);
         Assert.Contains("href=\"torneo?id=7401\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Lo_que_no_se_pago_sale_sin_finalizar_sin_ningun_boton_y_al_pagar_la_lista_se_refresca()
+    {
+        const string lista = "/api/v1/competicion/torneos/7401/clubes-preinscritos";
+        var api = new ApiFalsa().Responde(lista, """
+            {"idTorneo":7401,"torneo":"Campeonato de prueba","modalidad":"ABSOLUTO","porFederacion":false,"clubes":[
+              {"nombre":"Club Pagado","comunidad":"Madrid","fecha":null,"equiposMasculinos":1,"equiposFemeninos":0,"equiposMixtos":0,"codigoEnviado":false},
+              {"nombre":"Club Pendiente","comunidad":"Madrid","fecha":null,"equiposMasculinos":1,"equiposFemeninos":0,"equiposMixtos":0,"codigoEnviado":false,"estado":"sin-finalizar"},
+              {"nombre":"Club Pendiente","comunidad":"Madrid","fecha":null,"equiposMasculinos":2,"equiposFemeninos":0,"equiposMixtos":0,"codigoEnviado":false,"estado":"en-verificacion"}]}
+            """).Responde(HttpMethod.Post, "/api/v1/competicion/equipos/pagos/confirmacion", """
+            {"tipo":"preinscripcion","id":77,"idTorneo":7401,"torneo":"CTO.","concepto":"Preinscripción","importe":120,"pagado":true}
+            """);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+
+        var (_, html) = await GetAsync(cliente, "/clubes-preinscritos?torneo=7401");
+        Assert.DoesNotContain("pago-equipos", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Seguir con el pago", html, StringComparison.Ordinal);
+        Assert.Contains("pre-est--mal\">Proceso no finalizado</span>", html, StringComparison.Ordinal);
+        Assert.Equal(2, html.Split("<td class=\"cdr-table__name\">Club Pendiente</td>").Length - 1);   // dos solicitudes del mismo club
+
+        await GetAsync(cliente, "/pago-equipos?Ds_SignatureVersion=HMAC_SHA256_V1&Ds_MerchantParameters=eyJ9&Ds_Signature=abc");
+        await GetAsync(cliente, "/clubes-preinscritos?torneo=7401");
+        Assert.Equal(2, api.Peticiones.Count(p => p.Ruta == lista));
+    }
+
+    [Fact]
+    public async Task Con_la_inscripcion_abierta_los_jugadores_no_salen_sin_el_codigo()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, """
+            {"id":741,"idTorneo":7401,"torneo":"Campeonato","fechaInicio":"2099-06-08","finInscripcion":"2099-05-20T12:00:00","abierta":true,
+             "nombre":"Club Ejemplo","genero":"Masculino","capitan":"CAPITAN PRUEBA","jugadores":[],"sePuedeEliminar":true,"jugadoresOcultos":true}
+            """));
+
+        var (_, html) = await GetAsync(web.CreateClient(), "/modificar-equipo?equipo=741");
+
+        Assert.Contains("Para ver los jugadores/as hace falta el código del equipo.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("todavía no tiene jugadores", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task En_un_torneo_por_federaciones_los_textos_van_en_femenino()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde("/api/v1/competicion/torneos/7401/clubes-preinscritos",
+            """{"idTorneo":7401,"torneo":"Campeonato de prueba","modalidad":"ABSOLUTO","porFederacion":true,"clubes":[]}"""));
+
+        var (_, html) = await GetAsync(web.CreateClient(), "/clubes-preinscritos?torneo=7401");
+
+        Assert.Contains("Federaciones preinscritas <small>0</small>", html, StringComparison.Ordinal);
+        Assert.Contains("Aún no hay ninguna federación preinscrita.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Federaciones preinscritos", html, StringComparison.Ordinal);
     }
 
     [Fact]

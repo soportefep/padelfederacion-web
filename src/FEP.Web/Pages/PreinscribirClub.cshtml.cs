@@ -1,20 +1,25 @@
 using FEP.Web.Certificados;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FEP.Web.Pages;
 
 /// <summary>
 /// Preinscripción de un club en un torneo por equipos: sustituye a Camp_Equipos_InscPrevia.asp (que sigue funcionando
 /// como dirección), Camp_Equipos_AltaClubAA.asp, Camp_Equipos_AltaClubAC.asp y Camp_Equipos_AltaSubir2.asp. El club elige
-/// cuántos equipos lleva en cada categoría, pone su responsable y sube la autorización firmada en PDF; FEP.Api lo comprueba
-/// todo y lo guarda. El pago se hace en la pasarela de la web actual y la FEP manda la clave del club tras revisarlo.
+/// cuántos equipos lleva en cada categoría, pone su responsable, sube la autorización firmada en PDF y paga en el mismo
+/// proceso: con tarjeta (al enviarla sale ya el paso de Redsys) o por transferencia (con el justificante). FEP.Api lo
+/// comprueba todo y lo guarda; si no llega a pagar, la solicitud queda sin finalizar (borrada en la base de datos) y tiene
+/// que hacer otra. Un club puede hacer más de una: cada una es otra solicitud. La FEP manda la clave del club
+/// tras revisarla.
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-[RequestFormLimits(MultipartBodyLengthLimit = MaximoPdf + 512 * 1024)]
-[RequestSizeLimit(MaximoPdf + 512 * 1024)]
+[RequestFormLimits(MultipartBodyLengthLimit = (2 * MaximoPdf) + (512 * 1024))]
+[RequestSizeLimit((2 * MaximoPdf) + (512 * 1024))]
 public sealed class PreinscribirClubModel(
-    ClienteCertificados api, FEP.Web.Competicion.ContenidoCompeticion contenido, LimiteCertificados limite, ILogger<PreinscribirClubModel> log) : PageModel
+    ClienteCertificados api, FEP.Web.Competicion.ContenidoCompeticion contenido, LimiteCertificados limite,
+    Microsoft.Extensions.Caching.Memory.IMemoryCache cache, ILogger<PreinscribirClubModel> log) : PageModel
 {
     /// <summary>Tamaño máximo del PDF (el mismo que en FEP.Api).</summary>
     public const int MaximoPdf = 5 * 1024 * 1024;
@@ -35,9 +40,39 @@ public sealed class PreinscribirClubModel(
     [BindProperty] public bool AceptaPrivacidad { get; set; }
     [BindProperty] public IFormFile? Autorizacion { get; set; }
 
+    /// <summary>Cómo paga: <c>P</c> con tarjeta, <c>T</c> por transferencia.</summary>
+    [BindProperty] public string? FormaPago { get; set; }
+
+    [BindProperty] public IFormFile? Justificante { get; set; }
+
+    /// <summary>
+    /// Identificador de este formulario, nuevo cada vez que se abre: si el mismo se manda dos veces (recargar la página o
+    /// pulsar dos veces), no se guarda otra solicitud. Volver a abrir el formulario sí permite hacer otra.
+    /// </summary>
+    [BindProperty] public string? Envio { get; set; }
+
+    private static readonly object ClaveInicio = new();
+
+    /// <summary>
+    /// Apunta cuándo empieza a llegar cada envío: si fue antes de la hora de cierre, FEP.Api lo admite aunque los ficheros
+    /// terminen de subir unos minutos después.
+    /// </summary>
+    internal static Task ApuntarInicio(HttpContext http, RequestDelegate siguiente)
+    {
+        if (HttpMethods.IsPost(http.Request.Method))
+        {
+            http.Items[ClaveInicio] = DateTimeOffset.UtcNow;
+        }
+
+        return siguiente(http);
+    }
+
     public PreinscripcionTorneoWeb? Datos { get; private set; }
 
     public PreinscripcionHechaWeb? Hecha { get; private set; }
+
+    /// <summary>El pago con tarjeta listo para Redsys, si se ha podido preparar ya.</summary>
+    public PagoEquiposWeb? Pago { get; private set; }
 
     public string? Error { get; private set; }
 
@@ -84,6 +119,17 @@ public sealed class PreinscribirClubModel(
         {
             Error = $"La autorización no puede pasar de {MaximoPdf / 1024 / 1024} MB.";
         }
+        else if (FormaPago == "T" && Justificante is { Length: > MaximoPdf })
+        {
+            Error = $"El justificante no puede pasar de {MaximoPdf / 1024 / 1024} MB.";
+        }
+        else if (ClaveEnvio is { } ya && cache.Get<PreinscripcionHechaWeb>(ya) is { } anterior)
+        {
+            Hecha = anterior;   // el mismo formulario otra vez: ya está guardada
+            await PrepararPagoAsync(ct);
+            await CargarAsync(ct);
+            return Page();
+        }
         else if (!limite.Permitir(HttpContext))
         {
             Error = "Has hecho muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.";
@@ -92,22 +138,39 @@ public sealed class PreinscribirClubModel(
         {
             try
             {
-                using var memoria = new MemoryStream();
-                await Autorizacion.CopyToAsync(memoria, ct);
+                var transferencia = FormaPago == "T";
                 var datos = new PreinscribirClubWeb(IdClub, null, Nombre, Apellidos, Dni, Telefono, Email,
-                    Equipos.Where(e => e.Value > 0).ToDictionary(e => e.Key, e => e.Value), AceptaPrivacidad);
-                var (hecha, fallo) = await api.PreinscribirAsync(Torneo.Value, datos, memoria.ToArray(), Path.GetFileName(Autorizacion.FileName),
+                    Equipos.Where(e => e.Value > 0).ToDictionary(e => e.Key, e => e.Value), AceptaPrivacidad, transferencia ? "T" : "P",
+                    HttpContext.Items[ClaveInicio] as DateTimeOffset?);
+                var (hecha, fallo) = await api.PreinscribirAsync(Torneo.Value, datos,
+                    await LeerAsync(Autorizacion, ct), Path.GetFileName(Autorizacion.FileName),
+                    transferencia && Justificante is { Length: > 0 } ? await LeerAsync(Justificante, ct) : null,
+                    Justificante is null ? null : Path.GetFileName(Justificante.FileName),
                     BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
                 if (hecha is not null)
                 {
                     Hecha = hecha;
+                    if (ClaveEnvio is { } clave)
+                    {
+                        cache.Set(clave, hecha, TimeSpan.FromHours(2));
+                    }
+
+                    cache.Remove(ClubesPreinscritosModel.ClaveCache(Torneo.Value));   // que el club salga ya en la lista
+                    await PrepararPagoAsync(ct);
                     await CargarAsync(ct);
                     return Page();
                 }
 
                 Error = fallo?.Mensaje;
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+            {
+                // Se acabó la espera: puede que la API la haya guardado. Que no la repita a ciegas.
+                log.LogWarning(ex, "FEP.Api ha tardado demasiado en una preinscripción de club.");
+                cache.Remove(ClubesPreinscritosModel.ClaveCache(Torneo.Value));
+                Error = "Está tardando más de lo normal y no sabemos si se ha guardado. Antes de volver a enviarla, mira si tu club ya sale en la lista de clubes preinscritos o si el responsable ha recibido el email.";
+            }
+            catch (HttpRequestException ex)
             {
                 log.LogWarning(ex, "FEP.Api no ha respondido a una preinscripción de club.");
                 Error = "Ahora mismo no se puede hacer la preinscripción. Prueba en unos minutos.";
@@ -116,6 +179,36 @@ public sealed class PreinscribirClubModel(
 
         await CargarAsync(ct);
         return Page();
+    }
+
+    private string? ClaveEnvio => Guid.TryParse(Envio, out var g) ? $"preinscripcion-envio:{Torneo}:{g:N}" : null;
+
+    internal static async Task<byte[]> LeerAsync(IFormFile fichero, CancellationToken ct)
+    {
+        using var memoria = new MemoryStream();
+        await fichero.CopyToAsync(memoria, ct);
+        return memoria.ToArray();
+    }
+
+    /// <summary>
+    /// Con tarjeta, el pago va seguido: deja preparado el formulario de Redsys. Si no se puede, la página ofrece el botón de
+    /// pago-equipos, que lo vuelve a intentar.
+    /// </summary>
+    private async Task PrepararPagoAsync(CancellationToken ct)
+    {
+        if (Hecha is not { Importe: > 0, FormaPago: not "T" } h)
+        {
+            return;
+        }
+
+        try
+        {
+            (Pago, _) = await api.PagarEquiposAsync(PagoEquiposModel.Preinscripcion, h.Id, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(ex, "FEP.Api no ha preparado el pago de la preinscripción recién hecha.");
+        }
     }
 
     /// <summary>Equipos elegidos en esa categoría (para volver a pintar el formulario).</summary>

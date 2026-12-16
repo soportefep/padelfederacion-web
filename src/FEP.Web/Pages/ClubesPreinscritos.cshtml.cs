@@ -14,6 +14,9 @@ public sealed class ClubesPreinscritosModel(ClienteCertificados api, IMemoryCach
 {
     private static readonly TimeSpan Duracion = TimeSpan.FromMinutes(5);
 
+    /// <summary>Clave en la caché de la lista de un torneo (al preinscribirse un club se borra, para que salga ya).</summary>
+    internal static string ClaveCache(int torneo) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"comp-preinsc-{torneo}");
+
     /// <summary>El torneo (<c>IdPrueba</c>).</summary>
     [BindProperty(SupportsGet = true)] public int? Torneo { get; set; }
 
@@ -36,7 +39,7 @@ public sealed class ClubesPreinscritosModel(ClienteCertificados api, IMemoryCach
             return Page();
         }
 
-        var clave = $"comp-preinsc-{Torneo}";
+        var clave = ClaveCache(Torneo.Value);
         if (cache.TryGetValue(clave, out ClubesPreinscritosWeb? guardado))
         {
             Datos = guardado;

@@ -1,5 +1,6 @@
 // Pago de varios equipos de una federación en la Copa (pago-copa): al elegir la federación se cargan sus equipos, se
-// suma lo marcado y no se manda el pago sin ningún equipo marcado. Sin JavaScript funciona igual con los botones.
+// suma lo marcado, se enseña lo de la transferencia solo si se paga así y no se manda el pago sin ningún equipo marcado.
+// Sin JavaScript funciona igual con los botones.
 (() => {
   const sel = document.querySelector('[data-copa-federacion]');
   sel?.addEventListener('change', () => { if (sel.value) sel.form.submit(); });
@@ -17,7 +18,17 @@
       total.hidden = false;
     }
   };
-  form.addEventListener('change', pintar);
+  const transferencia = form.querySelector('[data-copa-transferencia]');
+  const enviar = form.querySelector('[data-copa-enviar]');
+  const formas = [...form.querySelectorAll('[data-copa-forma]')];
+  const pagar = () => {
+    if (!transferencia) return;
+    const t = formas.length === 0 || formas.some((f) => f.checked && f.value === 'T');
+    transferencia.hidden = !t;
+    transferencia.querySelectorAll('input').forEach((i) => { i.required = t; });
+    if (enviar) enviar.textContent = t ? 'Mandar el justificante' : 'Pagar los equipos marcados con tarjeta';
+  };
+  form.addEventListener('change', () => { pintar(); pagar(); });
   form.addEventListener('submit', (e) => {
     if (marcados().length === 0) {
       e.preventDefault();
@@ -25,4 +36,5 @@
     }
   });
   pintar();
+  pagar();
 })();

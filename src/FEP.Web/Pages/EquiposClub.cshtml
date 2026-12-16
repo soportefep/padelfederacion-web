@@ -25,7 +25,7 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Equipos de mi club</span></nav>
     <span class="kicker">Competición · Equipos</span>
     <h1 class="tt" id="h-club"><span>Equipos</span><b>de mi club</b></h1>
-    <p class="cp-lead">Mientras la inscripción está abierta, el listado de equipos no es público: cada club ve los suyos con la clave que le mandamos al preinscribirse.</p>
+    <p class="cp-lead">Con la clave que mandamos al preinscribirse, cada club ve juntos sus equipos, con sus jugadores/as y sus pagos, y puede crear más.</p>
   </div>
 </section>
 </div>
@@ -78,11 +78,10 @@ else
       }
       else if (pre.SePuedePagar)
       {
-        <form class="meq-msg meq-msg--aviso eqc-pago" method="post" action="pago-equipos">
+        <div class="meq-msg meq-msg--aviso eqc-pago">
           <span>La preinscripción del club (@Euros(pre.Importe.Value)) aún no consta como pagada.</span>
-          <input type="hidden" name="Tipo" value="preinscripcion"><input type="hidden" name="Id" value="@pre.Id.ToString(inv)">
-          <button class="btn btn-red btn-sm" type="submit">Pagar con tarjeta</button>
-        </form>
+          <a class="btn btn-red btn-sm" href="pago-equipos?preinscripcion=@pre.Id.ToString(inv)">Pagar la preinscripción</a>
+        </div>
       }
     }
 
@@ -112,18 +111,19 @@ else
               }
               else if (e.SePuedePagar && e.Cuota is { } cuota)
               {
-                <button class="btn btn-gold btn-sm" type="submit" form="pagar-@e.Id">Pagar cuota (@Euros(cuota))</button>
+                <a class="btn btn-gold btn-sm" href="pago-equipos?equipo=@e.Id.ToString(inv)">Pagar cuota (@Euros(cuota))</a>
               }
             </p>
-            @if (e.SePuedePagar)
-            {
-              <form id="pagar-@e.Id" method="post" action="pago-equipos" hidden>
-                <input type="hidden" name="Tipo" value="equipo"><input type="hidden" name="Id" value="@e.Id.ToString(inv)">
-              </form>
-            }
           }
         </div>
       }
+    }
+    @if (d.Abierta)
+    {
+      <form class="eqc-nuevo" method="post" action="crear-equipo?torneo=@d.IdTorneo&amp;handler=acceder">@Html.AntiForgeryToken()
+        <input type="hidden" name="Clave" value="@Model.Clave">
+        <button class="btn btn-red" type="submit">Crear un equipo nuevo</button>
+      </form>
     }
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
   </section>

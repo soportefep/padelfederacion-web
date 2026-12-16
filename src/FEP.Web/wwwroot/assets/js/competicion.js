@@ -109,6 +109,8 @@
         acceso.insertAdjacentHTML('afterend', `<a href="#coach">Coach <span class="n">${coach.dataset.coachN}</span></a>`);
       }
       if (coach && location.hash === '#coach') coach.scrollIntoView();
+      // «Inscribirme» en un torneo por equipos: a «¿Qué deseas hacer?», que llega con esta sección
+      if (location.hash === '#que-hacer') nueva.querySelector('#que-hacer')?.scrollIntoView();
       nueva.closest('[data-filtrable]')?.dispatchEvent(new Event('fep:contenido'));
     } catch { fallo(); }
   });
