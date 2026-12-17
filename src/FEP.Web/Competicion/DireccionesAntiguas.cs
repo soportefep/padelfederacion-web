@@ -18,6 +18,11 @@ public static class DireccionesAntiguas
         ["Calendario_Menores_FFAA"] = "calendario-menores-ffaa",
         ["Calendario_Veteranos_FFAA"] = "calendario-veteranos-ffaa",
         ["Campeonatos"] = "campeonatos",
+        ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
+        ["Consulta_Tu_Licencia"] = "consultar-licencia",
+        ["Licencias_TuLicencia"] = "consultar-licencia",
+        ["Licencias_TuLicenciaOk"] = "consultar-licencia",
+        ["Licencias_TuLicenciaError"] = "consultar-licencia",
     };
 
     /// <summary>
@@ -31,6 +36,13 @@ public static class DireccionesAntiguas
         ["Camp_Silla"] = "",
         ["Camp_Equipos"] = "",
         ["PrevioEquipos"] = "#datos",
+        ["Camp_Equipos_Modificar"] = "#que-hacer",   // la lista de equipos para entrar en uno con su código
+    };
+
+    /// <summary>Alineaciones de los equipos de un torneo, una por modalidad en la web actual: con el torneo, a la página nueva.</summary>
+    private static readonly HashSet<string> Alineaciones = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "EquiposAlineaciones", "Equipos-Alineaciones-Absoluto", "Equipos-Alineaciones-Menores", "Equipos-Alineaciones-Veteranos",
     };
 
     /// <summary>Adónde lleva una dirección antigua; <c>null</c> si no es una de ellas.</summary>
@@ -44,6 +56,12 @@ public static class DireccionesAntiguas
         if (Fijas.TryGetValue(nombre, out var fija) && !string.Equals(ruta.Value?.Trim('/'), fija, StringComparison.OrdinalIgnoreCase))
         {
             return "/" + fija;
+        }
+        if (Alineaciones.Contains(nombre))
+        {
+            return int.TryParse(consulta["idtorneo"].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var t) && t > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"/alineaciones?torneo={t}")
+                : "/campeonatos";
         }
         if (Fichas.TryGetValue(nombre, out var ancla))
         {

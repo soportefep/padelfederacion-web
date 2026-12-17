@@ -1,0 +1,13 @@
+@* Organismo: «¿Qué deseas hacer?» (como el menú de Camp_Equipos.asp). Son opciones, no pasos: con icono y sin numerar. *@
+@model FEP.Web.Competicion.MenuEquipos
+<h3 class="eqh-tit" id="que-hacer">¿Qué deseas hacer?</h3>
+@if (Model.FinPreinscripcion is { } terminada)
+{
+  <p class="cp-nota">La preinscripción de clubes terminó el @terminada.ToString("d 'de' MMMM 'a las' HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-ES")).</p>
+}
+<ul class="eqh">
+  @foreach (var opcion in Model.Opciones)
+  {
+    @await Html.PartialAsync("_OpcionEquipos", opcion)
+  }
+</ul>

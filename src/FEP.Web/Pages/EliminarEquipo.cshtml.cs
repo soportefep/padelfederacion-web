@@ -38,6 +38,9 @@ public sealed class EliminarEquipoModel(
     /// <summary>El torneo, para volver a él (de la API, o el que traía la petición al eliminar).</summary>
     [BindProperty] public int? Torneo { get; set; }
 
+    /// <summary>De quién son los equipos del torneo (clubes o federaciones), para los textos.</summary>
+    public Competicion.AltaClub Alta { get; private set; } = Competicion.AltaClub.ConPreinscripcion;
+
     public string EnlacePagina => $"eliminar-equipo?equipo={Equipo}";
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
@@ -74,6 +77,7 @@ public sealed class EliminarEquipoModel(
                 if (fallo is null)
                 {
                     Eliminado = true;
+                    Alta = await contenido.AltaClubAsync(Torneo, ct);
                     if (Torneo is > 0)
                     {
                         contenido.OlvidarEquipos(Torneo.Value);   // que la ficha deje de enseñarlo ya
@@ -106,6 +110,7 @@ public sealed class EliminarEquipoModel(
             else
             {
                 Torneo = Datos.IdTorneo;
+                Alta = await contenido.AltaClubAsync(Torneo, ct);
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)

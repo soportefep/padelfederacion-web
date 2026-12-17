@@ -1,0 +1,261 @@
+@page "/consultar-licencia"
+@model FEP.Web.Pages.ConsultarLicenciaModel
+@inject FEP.Web.Licencias.TramiteLicencias Tramite
+@using FEP.Web.Formularios
+@using FEP.Web.Licencias
+@{
+    ViewData["Title"] = "Consultar tu licencia · FEP";
+    ViewData["Descripcion"] = "Consulta los datos de tu licencia de pádel con tu número de licencia y tu clave personal, y descarga tu carné.";
+    ViewData["ClaseBody"] = "page-cp";
+    var f = Model.Ficha;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Dia(DateOnly? d) => d?.ToString("dd/MM/yyyy", inv) ?? "—";
+    string TipoLicencia(LicenciaFichaWeb l) => l.Tipo switch { "J" => "Jugador/a", "T" => l.TipoTecnico ?? "Técnico", "A" => "Juez-árbitro", _ => "Pádel en silla" };
+    string Estado(string e) => e switch { "abierta" => "Inscripción abierta", "en-juego" => "En juego", _ => "Próximamente" };
+    void Dato(string nombre, string? valor)
+    {
+        <div><dt>@nombre</dt><dd>@(string.IsNullOrWhiteSpace(valor) ? "—" : valor)</dd></div>
+    }
+    void Acceso()
+    {
+        <input type="hidden" name="Licencia" value="@Model.Licencia?.ToString(inv)">
+        <input type="hidden" name="Clave" value="@Model.Clave">
+    }
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/consultar-licencia.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+@if (f?.ClubNacional?.SePuedeCambiar == true) {<script src="assets/js/preinscripcion.js" asp-append-version="true" defer></script>}
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-lic">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="buscar-licencia">Licencias</a><span aria-hidden="true">›</span><span aria-current="page">Consultar tu licencia</span></nav>
+    <span class="kicker">Licencias</span>
+    <h1 class="tt" id="h-lic"><span>Consultar</span><b>tu licencia</b></h1>
+    <p class="cp-lead">Tus datos, tus torneos y tu carné, con tu número de licencia y tu clave personal.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm @(f is null ? null : "fm--ancho")">
+@if (f is null)
+{
+  @await Html.PartialAsync("_PanelFormulario", ConsultaLicenciaExtensions.Panel with { Actual = 1 })
+  <div class="fm-carta">
+    <section class="cp-sec feq-pag meq" aria-labelledby="h-lic-acc">
+      <h2 class="feq-que" id="h-lic-acc">Entra con tu licencia</h2>
+      @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+      <form class="meq-form" method="post" action="consultar-licencia">@Html.AntiForgeryToken()
+        <div class="meq-campos meq-campos--2">
+          <label><span>Número de licencia</span><input name="Licencia" value="@Model.Licencia?.ToString(inv)" inputmode="numeric" pattern="[0-9]+" maxlength="7" required autocomplete="username"></label>
+          <label><span>Clave personal</span><input name="Clave" type="password" maxlength="100" required autocomplete="current-password"></label>
+        </div>
+        <p class="meq-nota">Vale tu licencia de jugador, de técnico, de juez-árbitro o de silla. ¿No tienes clave o no la recuerdas? <a href="solicitar-clave">Solicita tu clave</a>.</p>
+        <div class="meq-barra"><span class="meq-barra__acc"><button class="btn btn-red" type="submit">Entrar</button></span></div>
+      </form>
+    </section>
+    <div class="fm-atajos">
+      <a class="fm-atajo" href="buscar-licencia">@IconoFormulario.Svg("lupa")<span>¿No sabes tu número?<b>Buscar mi licencia</b></span></a>
+      <a class="fm-atajo" href="renovar-licencia">@IconoFormulario.Svg("licencia")<span>¿Todavía no la tienes?<b>Altas y renovaciones</b></span></a>
+    </div>
+  </div>
+}
+else
+{
+  var d = f.Datos;
+  <div class="fm-carta mlic">
+    <header class="mlic-cab">
+      @if (f.FotoUrl is { } foto) {<img class="mlic-foto" src="@foto" alt="Foto de @f.Nombre" width="96" height="102" referrerpolicy="no-referrer">}
+      <div>
+        <h2 class="eqc-cab__club">@f.Nombre</h2>
+        <p class="eqc-cab__resumen">Temporada <b>@f.Anio.ToString(inv)</b></p>
+      </div>
+      <a class="btn btn-sm mlic-salir" href="consultar-licencia">Salir</a>
+    </header>
+    @if (Model.Hecho is { } hecho) {<p class="bp-ok" role="status">@hecho</p>}
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+
+    <section class="cp-sec" aria-labelledby="h-lic-lic">
+      <h2 class="feq-que" id="h-lic-lic">Tus licencias</h2>
+      <ul class="mlic-lista">
+        @foreach (var l in f.Licencias)
+        {
+          <li class="mlic-una">
+            <p class="mlic-una__t"><b>@TipoLicencia(l)</b><span class="mlic-est @(l.Tramitada ? "mlic-est--si" : null)">@(l.Tramitada ? $"Tramitada en {f.Anio.ToString(inv)}" : $"Sin tramitar en {f.Anio.ToString(inv)}")</span></p>
+            <p class="mlic-una__n">@(l.Tipo == "S" ? "PS" : null)@l.Numero.ToString(inv)</p>
+            <dl class="mlic-datos">
+              @{ Dato("Federación", l.Federacion); }
+              @if (l.Tipo == "J") { Dato("Categoría", l.Categoria); Dato("Club", l.ClubAutonomico); Dato("Club de competición nacional", f.ClubNacional?.Nombre); }
+              @if (l.Prelicencia == true) { Dato("Prelicencia", "Sí"); }
+              @if (!l.Tramitada) { Dato("Última temporada", l.UltimoAnio?.ToString(inv)); }
+            </dl>
+          </li>
+        }
+      </ul>
+      @if (f.Jugador is not null)
+      {
+        if (f.Carne.Disponible)
+        {
+          <form class="mlic-carne" method="post" action="consultar-licencia?handler=Carne">@Html.AntiForgeryToken()@{ Acceso(); }
+            <button class="btn btn-red" type="submit">Descargar el carné de @f.Anio.ToString(inv) (PDF)</button>
+          </form>
+        }
+        else {<p class="meq-nota mlic-carne">Carné: @f.Carne.Motivo</p>}
+      }
+      @if (f.Licencias.Any(l => !l.Tramitada)) {<p class="meq-nota">Las altas y renovaciones las hace la federación de tu comunidad autónoma. <a href="renovar-licencia">Cómo renovar</a>.</p>}
+    </section>
+
+    <section class="cp-sec" aria-labelledby="h-lic-dat">
+      <h2 class="feq-que" id="h-lic-dat">Tus datos</h2>
+      <dl class="mlic-datos mlic-datos--4">
+        @{
+          Dato("Nombre", f.Nombre); Dato("DNI", d.Dni); Dato("Fecha de nacimiento", Dia(d.FechaNacimiento));
+          Dato("Género", d.Genero switch { "M" => "Masculino", "F" => "Femenino", _ => d.Genero });
+          Dato("Domicilio", d.Domicilio); Dato("Localidad", string.Join(' ', new[] { d.CodigoPostal, d.Localidad }.Where(x => !string.IsNullOrEmpty(x))));
+          Dato("Provincia", d.Provincia); Dato("Comunidad", d.Comunidad);
+          Dato("Teléfono", d.Telefono); Dato("Móvil", d.Movil); Dato("Email", d.Email);
+          Dato("Forma de pago", d.Cuenta is null ? d.FormaPago : $"{d.FormaPago} {d.Cuenta}");
+        }
+      </dl>
+      <p class="meq-nota mlic-nota">¿Hay algún dato mal? Lo corrige la federación que tramita tu licencia. <a href="renovar-licencia">Federaciones autonómicas</a>.@(Tramite.RiojaAbierta ? " Si tu licencia es de La Rioja, escribe a info@padelfederacion.es." : null)</p>
+    </section>
+
+    <section class="cp-sec" aria-labelledby="h-lic-cam">
+      <h2 class="feq-que" id="h-lic-cam">Lo que puedes cambiar</h2>
+      <div class="mlic-cambios">
+        <form class="mlic-cambio" method="post" action="consultar-licencia?handler=Comunicaciones">@Html.AntiForgeryToken()@{ Acceso(); }
+          <h3>Comunicaciones de la FEP</h3>
+          <label class="firma-check"><input type="checkbox" name="Comunicaciones" value="true" checked="@f.RecibeComunicaciones"><span>Quiero recibir las comunicaciones de la FEP en mi email</span></label>
+          <button class="btn btn-sm btn-red" type="submit">Guardar</button>
+        </form>
+
+        @if (f.ClubNacional is { } club)
+        {
+          if (club.SePuedeCambiar)
+          {
+            <form class="mlic-cambio" method="post" action="consultar-licencia?handler=Club" data-pre>@Html.AntiForgeryToken()@{ Acceso(); }
+              <h3>Club de competición nacional</h3>
+              <p class="meq-nota">Ahora: <b>@(club.Nombre ?? "ninguno")</b>.</p>
+              <ul class="meq-nota mlic-reglas">
+                @if (club.Nombre is not null) {<li>Solo puedes cambiar de club <b>una vez al año</b>.</li>}
+                <li>Cuando juegues o aportes puntos con un equipo en un campeonato de España, quedarás ligado/a a ese club hasta el 31 de diciembre.</li>
+              </ul>
+              <div class="meq-campos" data-pre-abierto>
+                <div class="pre-combo" data-pre-buscador hidden>
+                  <label for="lic-club"><span>Club nuevo</span></label>
+                  <input id="lic-club" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lic-club-opciones"
+                         data-pre-buscar placeholder="Escribe el nombre del club" autocomplete="off" spellcheck="false">
+                  <ul class="pre-combo__lista" id="lic-club-opciones" role="listbox" aria-label="Clubes" data-pre-opciones hidden></ul>
+                </div>
+                <label data-pre-lista><span>Club nuevo</span>
+                  <select name="IdClub" required data-pre-club>
+                    <option value="">Elige un club…</option>
+                    @foreach (var c in club.Clubes) {<option value="@c.IdClub">@c.Nombre@(c.Localidad is null ? null : $" ({c.Localidad})")</option>}
+                  </select>
+                </label>
+              </div>
+              @if (club.Nombre is not null)
+              {
+                <label class="firma-check"><input type="checkbox" required><span>Entiendo que este año no podré volver a cambiarlo</span></label>
+              }
+              <button class="btn btn-sm btn-red" type="submit">@(club.Nombre is null ? "Elegir el club" : "Cambiar el club")</button>
+            </form>
+          }
+          else
+          {
+            <div class="mlic-cambio">
+              <h3>Club de competición nacional</h3>
+              <p class="meq-nota">@(club.Nombre ?? "No tienes ninguno")</p>
+              <p class="meq-nota">@club.Motivo</p>
+              <p class="meq-nota">¿Crees que hay un error? <a href="https://www.padelfederacion.es/Contacto">Escríbenos</a>.</p>
+            </div>
+          }
+        }
+
+        <form class="mlic-cambio" method="post" action="consultar-licencia?handler=Clave">@Html.AntiForgeryToken()
+          <input type="text" name="Licencia" value="@Model.Licencia?.ToString(inv)" autocomplete="username" hidden>
+          <input type="hidden" name="Clave" value="@Model.Clave">
+          <h3>Clave personal</h3>
+          <div class="meq-campos">
+            <label><span>Clave nueva</span><input type="password" name="ClaveNueva" required minlength="8" maxlength="10" pattern="[A-Za-z0-9]{8,10}" title="De 8 a 10 letras (sin tildes ni eñes) o números" autocomplete="new-password" aria-describedby="lic-clave-ayuda"></label>
+            <label><span>Repite la clave nueva</span><input type="password" name="ClaveRepetida" required minlength="8" maxlength="10" autocomplete="new-password"></label>
+          </div>
+          <p class="meq-nota" id="lic-clave-ayuda">De 8 a 10 letras (sin tildes ni eñes) o números.</p>
+          <button class="btn btn-sm btn-red" type="submit">Cambiar la clave</button>
+        </form>
+      </div>
+    </section>
+
+    @if (f.Jugador is { } jugador)
+    {
+      <section class="cp-sec" aria-labelledby="h-lic-ins">
+        <h2 class="feq-que" id="h-lic-ins">Tus inscripciones</h2>
+        @if (f.Inscripciones.Count == 0) {<p class="meq-nota">No estás en ningún torneo por parejas pendiente de jugar.</p>}
+        else
+        {
+          <div class="cp-tabla-w" tabindex="0" role="region" aria-labelledby="h-lic-ins"><table class="cp-tabla mlic-tabla">
+            <thead><tr><th scope="col">Torneo</th><th scope="col">Categoría</th><th scope="col">Fechas</th><th scope="col">Estado</th></tr></thead>
+            <tbody>
+              @foreach (var i in f.Inscripciones)
+              {
+                <tr><th scope="row"><a href="torneo?id=@i.IdTorneo.ToString(inv)">@i.Torneo</a></th><td data-l="Categoría">@(i.Categoria ?? "—")</td><td data-l="Fechas">@Dia(i.FechaInicio) – @Dia(i.FechaFin)</td><td data-l="Estado">@Estado(i.Estado)</td></tr>
+              }
+            </tbody>
+          </table></div>
+        }
+      </section>
+
+      <section class="cp-sec" aria-labelledby="h-lic-his">
+        <h2 class="feq-que" id="h-lic-his">Torneos jugados</h2>
+        @if (f.Historico.Count == 0) {<p class="meq-nota">Todavía no hay torneos con resultados.</p>}
+        else
+        {
+          <div class="cp-tabla-w mlic-hist" tabindex="0" role="region" aria-labelledby="h-lic-his"><table class="cp-tabla mlic-tabla">
+            <thead><tr><th scope="col">Torneo</th><th scope="col">Categoría</th><th scope="col">Nivel</th><th scope="col">Resultado</th><th scope="col">Fecha</th></tr></thead>
+            <tbody>
+              @foreach (var t in f.Historico)
+              {
+                <tr><th scope="row"><a href="torneo?id=@t.IdTorneo.ToString(inv)">@t.Torneo</a></th><td data-l="Categoría">@(t.Categoria ?? "—")</td><td data-l="Nivel">@(t.Nivel ?? "—")</td><td data-l="Resultado">@(t.Ronda ?? "—")</td><td data-l="Fecha">@Dia(t.FechaFin)</td></tr>
+              }
+            </tbody>
+          </table></div>
+        }
+        <div class="fm-atajos">
+          <a class="fm-atajo" href="estadisticas?id=@jugador.Numero.ToString(inv)">@IconoFormulario.Svg("ranking")<span>Tu posición y tus puntos<b>Ver tus rankings y estadísticas</b></span></a>
+        </div>
+      </section>
+    }
+
+    <section class="cp-sec" aria-labelledby="h-lic-san">
+      <h2 class="feq-que" id="h-lic-san">Sanciones</h2>
+      @if (f.Sanciones.Count == 0) {<p class="meq-nota">No tienes ninguna sanción.</p>}
+      else
+      {
+        <div class="cp-tabla-w" tabindex="0" role="region" aria-labelledby="h-lic-san"><table class="cp-tabla mlic-tabla">
+          <thead><tr><th scope="col">Sanción</th><th scope="col">Torneo</th><th scope="col">Fecha</th><th scope="col">Inhabilita nacional</th><th scope="col">Inhabilita provincial</th></tr></thead>
+          <tbody>
+            @foreach (var s in f.Sanciones)
+            {
+              <tr><th scope="row">@(s.Sancion ?? "Sanción")</th><td data-l="Torneo">@(s.Torneo ?? "—")</td><td data-l="Fecha">@Dia(s.Fecha)</td><td data-l="Inhabilita nacional">@(s.InhabilitaNacional ? "Sí" : "No")</td><td data-l="Inhabilita provincial">@(s.InhabilitaProvincial ? "Sí" : "No")</td></tr>
+            }
+          </tbody>
+        </table></div>
+      }
+    </section>
+
+    <p class="meq-nota mlic-nota">Si el dispositivo no es tuyo, pulsa <a href="consultar-licencia">Salir</a> y cierra la pestaña cuando termines.</p>
+  </div>
+}
+</div>
+</div>
+</main>

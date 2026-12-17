@@ -1,3 +1,4 @@
+using System.Globalization;
 using FEP.Web.Api;
 
 namespace FEP.Web.Competicion;
@@ -46,14 +47,13 @@ public sealed record MesCalendario(
 public sealed record CalendarioPagina(
     int Anio, IReadOnlyList<int> Anios, IReadOnlyList<MesCalendario> Meses, IReadOnlyList<PruebaFila> PorConfirmar,
     DocumentosCalendarioDto? Documentos, bool SolicitudAbierta, PruebaFila? Proxima, int Pendientes,
-    IReadOnlyDictionary<string, int> PorCategoria, bool Tentativo = false)
+    IReadOnlyDictionary<string, int> PorCategoria)
 {
     public int Total => Meses.Sum(m => m.Pruebas.Count) + PorConfirmar.Count;
 
     /// <summary>
-    /// Los PDF que tocan a esta temporada: la API da siempre los actuales (el calendario oficial del año en curso y la
-    /// licitación del siguiente). En la temporada actual, todos; en la tentativa, solo la licitación y sus bases; en las
-    /// pasadas, ninguno (el PDF oficial sería el de otro año).
+    /// Los PDF que tocan a esta temporada: el calendario, en la del año que lleva en el nombre (la gestión solo guarda uno);
+    /// la licitación y sus bases, en la actual y en las futuras.
     /// </summary>
     public DocumentosCalendarioDto? DocumentosDeLaTemporada { get; init; }
 
@@ -61,26 +61,18 @@ public sealed record CalendarioPagina(
     public IReadOnlyList<(string Fed, string Territorio, int Pruebas)> PorFederacion { get; init; } = [];
 
     /// <summary>
-    /// Una temporada futura es tentativa mientras la mitad o más de sus pruebas tengan la sede «En licitación» o «Por
-    /// designar»: fechas y sedes pueden cambiar. Al adjudicarse las sedes, deja de serlo sola.
+    /// La temporada ha terminado: todas sus pruebas con fecha se han jugado. Las de todo el año (sin fecha todavía) no
+    /// cuentan. Un calendario vacío no está terminado.
     /// </summary>
-    internal static bool EsTentativo(CalendarioDto cal, DateOnly hoy)
-    {
-        if (cal.Anio <= hoy.Year || cal.Pruebas.Count == 0)
-        {
-            return false;
-        }
-        var sinSede = cal.Pruebas.Count(p => SedeSinAdjudicar(p.Sede));
-        return sinSede * 2 >= cal.Pruebas.Count;
-    }
+    internal static bool Terminada(IReadOnlyList<PruebaCalendarioDto> pruebas, DateOnly hoy) =>
+        pruebas.Count > 0 && pruebas.All(p =>
+            (p.FechaFin ?? p.FechaInicio) < hoy || p.FechaFin is { } fin && fin.DayNumber - p.FechaInicio.DayNumber >= DiasPorConfirmar);
 
-    /// <summary>Sede vacía, «En licitación», «Por designar», «Sin designar», «Por confirmar»…</summary>
-    internal static bool SedeSinAdjudicar(string? sede)
-    {
-        var s = Formato.Texto(sede).ToLowerInvariant();
-        return s.Length == 0 || s.Contains("licitaci", StringComparison.Ordinal) || s.Contains("designar", StringComparison.Ordinal)
-            || s.Contains("por confirmar", StringComparison.Ordinal);
-    }
+    /// <summary>Año del PDF del calendario: el que lleva en el nombre («Calendario 2027.pdf»); sin él, el actual.</summary>
+    internal static int AnioDelPdf(string? url, int actual) =>
+        System.Text.RegularExpressions.Regex.Match(Uri.UnescapeDataString(url?.Split('/')[^1] ?? ""), @"(?<!\d)20\d\d(?!\d)") is { Success: true } m
+            ? int.Parse(m.Value, CultureInfo.InvariantCulture)
+            : actual;
 
     /// <summary>Una prueba que dura casi todo el año (1 ene – 31 dic) es una prueba sin fecha todavía («En licitación»).</summary>
     internal const int DiasPorConfirmar = 300;
@@ -88,7 +80,7 @@ public sealed record CalendarioPagina(
     /// <param name="torneos">Torneos de la temporada, para el cartel oficial y el plazo de inscripción de cada prueba (opcional).
     /// Sin cartel oficial, la tarjeta lleva el logo de la FEP.</param>
     /// <param name="federacionDe">Calendario que junta varias federaciones (menores o veteranos FFAA): la federación de cada
-    /// prueba. Con él, la página no es nunca tentativa (eso es del calendario de la FEP).</param>
+    /// prueba.</param>
     internal static CalendarioPagina Construir(
         CalendarioDto cal, IReadOnlyList<int> anios, DateOnly hoy, IEnumerable<TorneoResumenDto>? torneos = null, DateTime? ahoraMadrid = null,
         IReadOnlyDictionary<int, FederacionDto>? federacionDe = null)
@@ -98,7 +90,6 @@ public sealed record CalendarioPagina(
         var ahora = ahoraMadrid ?? hoy.ToDateTime(TimeOnly.MinValue);
         var (deducidos, cartelesDeEmpate) = Emparejar(cal.Pruebas, listaTorneos);
         var territorial = cal.Federacion != 0 || federacionDe is not null;
-        var tentativo = !territorial && EsTentativo(cal, hoy);
 
         var filas = cal.Pruebas
             .OrderBy(p => p.FechaInicio).ThenBy(p => p.Id)
@@ -121,7 +112,7 @@ public sealed record CalendarioPagina(
                     estado,
                     idTorneo is { } idt ? Formato.EnlaceFicha(idt) : null,
                     !string.IsNullOrWhiteSpace(torneo?.CartelUrl) ? torneo.CartelUrl : cartelesDeEmpate.GetValueOrDefault(p.Id),
-                    porConfirmar ? "Fecha por confirmar" : tentativo ? "Tentativa" : Cuando(estado, p.FechaInicio, hoy),
+                    porConfirmar ? "Fecha por confirmar" : Cuando(estado, p.FechaInicio, hoy),
                     abierta ? Formato.ConZona(torneo!.FinInscripcion!.Value) : null,
                     porConfirmar ? null : DiaSemana(p.FechaInicio, fin))
                 {
@@ -161,13 +152,12 @@ public sealed record CalendarioPagina(
             territorial ? null : cal.Documentos, !territorial && cal.SolicitudOrganizacionAbierta,
             conFecha.Select(f => f.Fila).FirstOrDefault(f => f.Estado is not ("finalizada" or "cancelado")),
             conFecha.Count(f => f.Fila.Estado is not ("finalizada" or "cancelado")),
-            Formato.OrdenCategorias.ToDictionary(c => c, c => todas.Count(f => f.Cat == c)),
-            tentativo)
+            Formato.OrdenCategorias.ToDictionary(c => c, c => todas.Count(f => f.Cat == c)))
         {
             DocumentosDeLaTemporada = territorial || cal.Documentos is not { } d ? null
-                : tentativo ? d with { CalendarioUrl = null, Actualizado = null }
-                : cal.Anio == hoy.Year ? d
-                : null,
+                : cal.Anio < hoy.Year ? null
+                : AnioDelPdf(d.CalendarioUrl, hoy.Year) == cal.Anio ? d
+                : d with { CalendarioUrl = null, Actualizado = null },
             PorFederacion = federacionDe is null ? []
                 : [.. todas.Where(f => f.Fed is not null).GroupBy(f => (f.Fed!, f.Federacion!))
                     .Select(g => (g.Key.Item1, g.Key.Item2, g.Count()))

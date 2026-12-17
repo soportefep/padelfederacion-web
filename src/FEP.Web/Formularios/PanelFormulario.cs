@@ -17,29 +17,48 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
 {
     private static readonly PasoFormulario PagoTarjeta = new("Paga con tarjeta", "En la pasarela segura de pago (Redsys).");
 
+    private static PasoFormulario ClaveDe(Competicion.TitularEquipos titular) =>
+        new($"Escribe la clave {titular.Del}", $"La mandamos al email del responsable {titular.Del}.");
+
     /// <summary>Renovación de la licencia de jugador.</summary>
     public static PanelFormulario Renovar { get; } = new(
     [
         new("Entra", "Con tu número de licencia y tu clave personal."),
-        new("Elige cómo pagar", "Con tarjeta o por transferencia."),
+        PagoTarjeta,
         new("Termina el pago", "Tu licencia queda pendiente hasta que se complete."),
         new("La tramitamos", "En cuanto esté tramitada podrás descargarla."),
     ], Licencia: true);
 
-    /// <summary>Licencia de pádel en silla.</summary>
-    public static PanelFormulario Silla { get; } = new(
+    /// <summary>Alta de la licencia de jugador de La Rioja.</summary>
+    public static PanelFormulario Alta { get; } = new(
     [
-        new("Tus datos", "Tal como están en tu DNI o NIE."),
+        new("Rellena tus datos", "Tal como están en tu DNI o NIE, y elige tu club."),
         PagoTarjeta,
         new("La tramitamos", "En cuanto esté tramitada podrás descargarla."),
+    ], Licencia: true);
+
+    /// <summary>Alta o renovación de un club de La Rioja.</summary>
+    public static PanelFormulario ClubRioja { get; } = new(
+    [
+        new("Rellena los datos", "Elige tu club o da de alta uno nuevo."),
+        PagoTarjeta,
+        new("La FEP activa el club", "Desde entonces sale en las licencias de jugador."),
     ]);
+
+    /// <summary>Altas y renovaciones que hace cada federación autonómica.</summary>
+    public static PanelFormulario Territorial { get; } = new(
+    [
+        new("Busca tu federación", "La de la comunidad autónoma de tu licencia."),
+        new("Pídela en su web", "Ella hace las altas y las renovaciones."),
+        new("Consúltala aquí", "Cuando esté tramitada, la encontrarás en «Buscar mi licencia»."),
+    ], Licencia: true);
 
     /// <summary>Solicitud de la clave personal.</summary>
     public static PanelFormulario Clave { get; } = new(
     [
         new("Identifícate", "Con tu licencia, tu DNI y tu fecha de nacimiento."),
         new("Mira tu correo", "Mandamos la clave al email de tu licencia."),
-        new("Úsala", "Para firmar, descargar certificados y renovar la licencia."),
+        new("Úsala", "Para firmar autorizaciones y descargar certificados."),
     ]);
 
     /// <summary>Solicitud de certificados.</summary>
@@ -90,11 +109,27 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Guarda", "Mandamos el resguardo por email."),
     ]);
 
-    /// <summary>Equipos de mi club.</summary>
-    public static PanelFormulario Club { get; } = new(
+    /// <summary>Crear un equipo con la clave del club o de la federación.</summary>
+    public static PanelFormulario EquipoNuevo(Competicion.TitularEquipos titular) => new(
     [
-        new("Escribe la clave del club", "La mandamos al responsable tras la preinscripción."),
-        new("Mira tus equipos", "Solo los ve tu club."),
+        ClaveDe(titular),
+        new("Rellena el equipo", "Capitán/a, técnicos/as y jugadores/as. Comprobamos cada licencia."),
+        new("Guarda su código", "Lo mandamos por email: sirve para cambiar el equipo y para las alineaciones."),
+    ]);
+
+    /// <summary>Alineaciones de un equipo.</summary>
+    public static PanelFormulario Alineaciones { get; } = new(
+    [
+        new("Pulsa tu equipo en el cuadro", "En el partido que vas a jugar."),
+        new("Escribe el código", "El que mandamos por email al inscribir el equipo."),
+        new("Pon las parejas y guarda", "Hasta 30 minutos antes. Comprobamos las normas."),
+    ]);
+
+    /// <summary>Equipos de mi club o de mi federación.</summary>
+    public static PanelFormulario MisEquipos(Competicion.TitularEquipos titular) => new(
+    [
+        ClaveDe(titular),
+        new("Mira tus equipos", $"Solo los ve tu {titular.Nombre}."),
         new("Modifica o paga", "Hasta el cierre de la inscripción."),
     ]);
 
@@ -102,9 +137,25 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     public static PanelFormulario Preinscripcion { get; } = new(
     [
         new("Rellena los datos", "Club, equipos, responsable y autorización firmada."),
-        PagoTarjeta,
+        new("Paga", "Con tarjeta o por transferencia. Sin pagar, queda sin finalizar."),
         new("Recibe la clave", "La mandamos al email del responsable."),
         new("Crea los equipos", "Con la clave del club."),
+    ]);
+
+    /// <summary>Pagar la preinscripción de un club.</summary>
+    public static PanelFormulario PagoPreinscripcion { get; } = new(
+    [
+        new("Elige cómo pagar", "Con tarjeta o por transferencia."),
+        new("Paga", "En la pasarela segura (Redsys) o mandando el justificante."),
+        new("Recibe la clave", "La mandamos al email del responsable."),
+    ]);
+
+    /// <summary>Pagar la cuota de un equipo.</summary>
+    public static PanelFormulario PagoEquipo { get; } = new(
+    [
+        new("Elige cómo pagar", "Con tarjeta o por transferencia."),
+        new("Paga", "En la pasarela segura (Redsys) o mandando el justificante."),
+        new("Listo", "El equipo queda como pagado."),
     ]);
 
     /// <summary>Inscripción de una empresa.</summary>
@@ -120,10 +171,10 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     [
         new("Elige la federación", "Verás sus equipos aceptados."),
         new("Marca los equipos", "El total se calcula solo."),
-        PagoTarjeta,
+        new("Paga", "Con tarjeta o por transferencia."),
     ]);
 
-    /// <summary>Pago con tarjeta de un equipo, una preinscripción o una empresa.</summary>
+    /// <summary>Pago con tarjeta de una empresa y vuelta de la pasarela.</summary>
     public static PanelFormulario Pago { get; } = new(
     [
         new("Comprueba el importe", "Antes de ir a la pasarela."),
@@ -172,6 +223,8 @@ public static class IconoFormulario
         ["telefono"] = "<path d=\"M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z\"/>",
         ["lapiz"] = "<path d=\"m4 20 1-4L16 5l3 3L8 19zM14 7l3 3\"/>",
         ["papelera"] = "<path d=\"M4 7h16M9 7V4h6v3M6.5 7l1 14h9l1-14M10 11v6m4-6v6\"/>",
+        ["lista"] = "<path d=\"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01\"/>",
+        ["mas"] = "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v8M8 12h8\"/>",
     };
 
     /// <summary>El icono con ese nombre, o el de documento si no existe.</summary>

@@ -137,14 +137,17 @@ internal static class PdfCertificado
         s.Append(Inv($"q {ancho * K:0.###} 0 0 {alto * K:0.###} {x * K:0.###} {(AltoPagina - y - alto) * K:0.###} cm /{nombre} Do Q\n"));
 
     /// <summary>Ancho en mm de un texto en Helvetica de <see cref="Tamano"/> puntos.</summary>
-    internal static double Ancho(string texto)
+    internal static double Ancho(string texto) => Milesimas(texto) * Tamano / 1000 / K;
+
+    /// <summary>Ancho de un texto en Helvetica, en milésimas del cuerpo de letra.</summary>
+    internal static int Milesimas(string texto)
     {
         var milesimas = 0;
         foreach (var b in WinAnsi(texto))
         {
             milesimas += AnchosHelvetica[b];
         }
-        return milesimas * Tamano / 1000 / K;
+        return milesimas;
     }
 
     /// <summary>Sin saltos de línea, tabuladores ni espacios repetidos (todo va en párrafos).</summary>
@@ -178,7 +181,7 @@ internal static class PdfCertificado
     }
 
     /// <summary>Cadena literal de PDF: «(…)» con \, ( y ) escapados y el resto en WinAnsi (como \ooo si no es ASCII).</summary>
-    private static string Literal(string texto)
+    internal static string Literal(string texto)
     {
         var s = new StringBuilder("(");
         foreach (var b in WinAnsi(Limpio(texto)))

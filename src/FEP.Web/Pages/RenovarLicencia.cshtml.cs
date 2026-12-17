@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace FEP.Web.Pages;
 
 /// <summary>
-/// Renovación de la licencia de jugador de las federaciones que no gestionan sus licencias: sustituye a
-/// la renovación de Licencias_TuLicenciaOk.asp y Licencias_RenovarJugador.asp (el portal «Tu licencia» sigue en la web actual).
+/// Altas y renovaciones de licencias: las hacen las federaciones autonómicas y la FEP, desde enero de 2027, las de La Rioja. Sustituye a
+/// la renovación de Licencias_TuLicenciaOk.asp y Licencias_RenovarJugador.asp (la consulta de la licencia está en consultar-licencia).
 /// Se entra con el número de licencia y la clave personal; FEP.Api dice si se puede renovar y por cuánto, y se paga con
 /// tarjeta (Redsys, vuelta en licencia-pago) o por transferencia con el justificante. La clave no se guarda en la web: viaja
 /// en el formulario de la página para el segundo paso.

@@ -12,7 +12,7 @@
     <div class="cp-pc-fecha"><b>@Model.Dias</b><small>@Model.Mes</small>@if (Model.DiaSemana is { } ds) {<i>@ds</i>}</div>
     @if (Model.Cuando is { } cuando)
     {
-      <span class="cp-pc-cuando is-@Model.Estado@(cuando == "Tentativa" ? " is-tentativa" : "")">@cuando</span>
+      <span class="cp-pc-cuando is-@Model.Estado">@cuando</span>
     }
   </div>
   <div class="cp-pc-in">

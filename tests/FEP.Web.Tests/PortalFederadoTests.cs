@@ -77,8 +77,8 @@ public sealed partial class PortalFederadoTests
         var (_, html) = await GetAsync(web.CreateClient(), "/");
 
         Assert.Contains("data-soon=\"Mi Portal\"", html, StringComparison.Ordinal);
-        Assert.Contains("Consulta_Tu_Licencia\">Consultar tu licencia", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Consulta_Tu_Licencia\">Mi Portal", html, StringComparison.Ordinal);
+        Assert.Contains("\"consultar-licencia\">Consultar tu licencia", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"consultar-licencia\">Mi Portal", html, StringComparison.Ordinal);
     }
 
     [Fact]

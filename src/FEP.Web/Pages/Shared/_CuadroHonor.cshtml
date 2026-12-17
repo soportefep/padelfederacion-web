@@ -1,4 +1,4 @@
-@* Cuadro de honor de un torneo: el campeón (y el finalista) de cada cuadro ya terminado, con enlace a su cuadro. Va el
+@* Cuadro de honor de un torneo: el campeón (y el finalista) de cada cuadro ya terminado, o quien gana un puesto (sin trofeo), con enlace a su cuadro. Va el
    primero en la ficha en cuanto hay campeones. Modelo: (cuadros con campeón, Id del torneo, número de sección). *@
 @model (IReadOnlyList<FEP.Web.Competicion.CuadroTorneo> Cuadros, int IdTorneo, string Numero)
 @{
@@ -11,8 +11,8 @@
   {
     <li>
       <a class="cdr-winner" href="torneo?id=@Model.IdTorneo&amp;cuadro=@c.Id#cuadros">
-        <span class="cdr-winner__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-        <span class="cdr-honor__t"><small>@c.Titulo</small><b>@c.Campeon!.Nombres</b>@if (c.Finalista is { } fin) {<span>Final ante @fin.Nombres</span>}</span>
+        <span class="cdr-winner__icon">@if (c.Puesto is { } n) {<b class="cdr-puesto" aria-hidden="true">@(n).º</b>} else {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>}</span>
+        <span class="cdr-honor__t"><small>@c.TituloHonor</small><b>@c.Campeon!.Nombres</b>@if (c.Puesto is null && c.Finalista is { } fin) {<span>Final ante @fin.Nombres</span>}</span>
       </a>
     </li>
   }

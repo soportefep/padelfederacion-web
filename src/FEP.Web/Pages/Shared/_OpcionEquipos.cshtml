@@ -1,0 +1,5 @@
+@* Molécula: una opción de «¿Qué deseas hacer?», con su icono, su título y su ayuda. *@
+@model FEP.Web.Competicion.OpcionEquipos
+<li class="eqh__paso">
+  <a class="eqh__enl" href="@Model.Enlace"><span class="eqh__ic" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg(Model.Icono)</span><span class="eqh__txt"><b>@Model.Titulo@if (Model.Externa) {<text> <span aria-hidden="true">↗</span></text>}</b><small>@Model.Ayuda</small></span></a>
+</li>

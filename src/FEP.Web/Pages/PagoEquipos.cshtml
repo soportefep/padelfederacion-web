@@ -2,7 +2,7 @@
 @model FEP.Web.Pages.PagoEquiposModel
 @{
     ViewData["Title"] = "Pago de equipos · FEP";
-    ViewData["Descripcion"] = "Pago con tarjeta de la preinscripción de un club o de la cuota de un equipo en un torneo por equipos de la Federación Española de Pádel.";
+    ViewData["Descripcion"] = "Pago con tarjeta o por transferencia de la preinscripción de un club o de la cuota de un equipo en un torneo por equipos de la Federación Española de Pádel.";
     ViewData["ClaseBody"] = "page-cp";
     var p = Model.Pago;
     var h = Model.Hecho;
@@ -13,8 +13,13 @@
     var esEquipo = tipo == FEP.Web.Pages.PagoEquiposModel.Equipo;
     var esCopa = tipo == "copa";
     var esEmpresa = tipo == FEP.Web.Pages.PagoEquiposModel.Empresa;
-    var queEs = esEquipo ? "la cuota del equipo" : esEmpresa ? "la inscripción de la empresa" : "la preinscripción del club";
-    var idTorneo = p?.IdTorneo ?? h?.IdTorneo;
+    var queEs = esEquipo ? "la cuota del equipo" : esEmpresa ? "la inscripción de la empresa" : $"la {Model.Alta.Inscripcion} del club";
+    var pend = Model.Pendiente;
+    var t = Model.Transferencia;
+    var idTorneo = p?.IdTorneo ?? h?.IdTorneo ?? pend?.IdTorneo ?? t?.IdTorneo;
+    var esPreinscripcion = tipo == FEP.Web.Pages.PagoEquiposModel.Preinscripcion;
+    var panel = esPreinscripcion ? FEP.Web.Formularios.PanelFormulario.PagoPreinscripcion
+        : esEquipo ? FEP.Web.Formularios.PanelFormulario.PagoEquipo : FEP.Web.Formularios.PanelFormulario.Pago;
 }
 @section Scripts {
 <meta name="robots" content="noindex">
@@ -30,18 +35,41 @@
 <div class="band b-black">
 <section class="cp-hero" aria-labelledby="h-pago">
   <div class="wrap">
-    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (idTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@idTorneo.Value.ToString(inv)">@(p?.Torneo ?? h?.Torneo)</a>}<span aria-hidden="true">›</span><span aria-current="page">Pago</span></nav>
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (idTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@idTorneo.Value.ToString(inv)">@(p?.Torneo ?? h?.Torneo ?? pend?.Torneo ?? t?.Torneo)</a>}<span aria-hidden="true">›</span><span aria-current="page">Pago</span></nav>
     <span class="kicker">Competición · Equipos</span>
-    <h1 class="tt" id="h-pago"><span>Pago</span><b>con tarjeta</b></h1>
+    <h1 class="tt" id="h-pago"><span>Pago</span><b>@(esPreinscripcion ? $"de la {Model.Alta.Inscripcion}" : esEquipo ? "de la cuota" : "con tarjeta")</b></h1>
   </div>
 </section>
 </div>
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Pago with { Actual = Model.EsVuelta ? null : p is not null ? 2 : Model.Tipo is not null ? 1 : null })
+@await Html.PartialAsync("_PanelFormulario", panel with { Actual = Model.EsVuelta ? null : t is not null ? 3 : p is not null ? 2 : Model.Tipo is not null ? 1 : null })
 <div class="fm-carta">
-@if (Model.EsVuelta && h is { Pagado: true })
+@if (t is not null)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-pago-transfer">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">@t.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-pago-transfer">Justificante recibido</h2>
+        <p class="eqc-cab__resumen"><b>@t.Nombre</b> · @Euros(t.Importe)@if (!esEquipo) {<text> · @Model.Alta.Inscripcion nº <b>@t.Id.ToString(inv)</b></text>}</p>
+      </div>
+    </header>
+    @if (esEquipo)
+    {
+      <p class="bp-ok" role="status">La cuota del equipo queda como pagada; la federación comprobará la transferencia.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@t.IdTorneo.ToString(inv)">Volver al torneo</a></p>
+    }
+    else
+    {
+      <p class="bp-ok" role="status">La federación comprueba la transferencia y la autorización y manda la clave del club al email del responsable; con ella podrás crear los equipos.@(t.EmailEnviado ? " Te hemos mandado un email con el justificante." : "")</p>
+      <p><a class="btn btn-line btn-sm" href="clubes-preinscritos?torneo=@t.IdTorneo.ToString(inv)">Ver los clubes @Model.Alta.Inscritos</a></p>
+    }
+  </section>
+}
+else if (Model.EsVuelta && h is { Pagado: true })
 {
   <section class="cp-sec feq-pag" aria-labelledby="h-pago-ok">
     <header class="eqc-cab">
@@ -58,7 +86,7 @@
     }
     else if (esEquipo)
     {
-      <p class="bp-ok" role="status">La cuota del equipo consta como pagada. Puedes comprobarlo en «Equipos de mi club».</p>
+      <p class="bp-ok" role="status">La cuota del equipo consta como pagada. Puedes comprobarlo en «Equipos de mi @Model.Alta.Titular.Nombre».</p>
     }
     else if (esEmpresa)
     {
@@ -66,7 +94,7 @@
     }
     else
     {
-      <p class="bp-ok" role="status">La preinscripción consta como pagada. La federación revisa la autorización y manda la clave del club al email del responsable; con ella podrás crear los equipos.</p>
+      <p class="bp-ok" role="status">La @Model.Alta.Inscripcion consta como pagada. La federación revisa la autorización y manda la clave del club al email del responsable; con ella podrás crear los equipos.</p>
     }
     <p><a class="btn btn-line btn-sm" href="torneo?id=@h.IdTorneo.ToString(inv)">Volver al torneo</a></p>
   </section>
@@ -85,6 +113,7 @@ else if (Model.EsVuelta && h is not null)
       <form class="cp-t-cta" method="post" action="pago-equipos">
         <input type="hidden" name="Tipo" value="@h.Tipo"><input type="hidden" name="Id" value="@h.Id.ToString(inv)">
         <button class="btn btn-gold btn-sm" type="submit">Volver a intentarlo</button>
+        @if (!esEmpresa) {<a class="btn btn-line btn-sm" href="pago-equipos?@(esEquipo ? "equipo" : "preinscripcion")=@h.Id.ToString(inv)">Otras formas de pago</a>}
       </form>
     }
   </div>
@@ -117,10 +146,68 @@ else if (Model.YaPagado)
 else if (Model.Error is { } error)
 {
   <div class="cp-error" role="alert">
-    <h2>No se puede pagar con tarjeta</h2>
+    <h2>@(esPreinscripcion || esEquipo ? "No se puede pagar" : "No se puede pagar con tarjeta")</h2>
     <p>@error</p>
     <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Campeonatos</a></div>
   </div>
+}
+else if (pend is not null)
+{
+  @* Preinscripción o cuota de un equipo sin pagar: con tarjeta o por transferencia. *@
+  <section class="cp-sec feq-pag" aria-labelledby="h-pago-pre">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">€</span>
+      <div>
+        <span class="feq__torneo">@pend.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-pago-pre">@(esEquipo ? "Cuota de" : $"{Model.Alta.Titulo} de") @pend.Nombre</h2>
+        <p class="eqc-cab__resumen">Importe: <b>@Euros(pend.Importe)</b>@if (!esEquipo) {<text> · @Model.Alta.Inscripcion nº <b>@pend.Id.ToString(inv)</b></text>}</p>
+      </div>
+    </header>
+    @if (pend.Estado == "en-verificacion")
+    {
+      <p class="bp-ok" role="status">@(Model.ErrorTransferencia is null ? "" : Model.ErrorTransferencia + " ")Ya tenemos el justificante de la transferencia. @(esEquipo ? "La cuota del equipo está como pagada y la federación comprobará la transferencia." : "La federación lo está comprobando y en breve mandará la clave del club al email del responsable.")</p>
+    }
+    else if (!pend.ConTarjeta && pend.Cuenta is null)
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Este pago no se puede hacer desde la web. Ponte en contacto con la federación.</p>
+    }
+    else
+    {
+      <div class="feq-opciones">
+        @if (pend.ConTarjeta)
+        {
+          <form class="feq-opcion" method="post" action="pago-equipos">
+            <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")</span>
+            <h3>Con tarjeta</h3>
+            <p>En la pasarela segura de pago (Redsys). Al terminar volverás aquí y verás si el pago se ha completado.</p>
+            <input type="hidden" name="Tipo" value="@tipo"><input type="hidden" name="Id" value="@pend.Id.ToString(inv)">
+            <button class="btn btn-red" type="submit">Pagar @Euros(pend.Importe) con tarjeta</button>
+          </form>
+        }
+        @if (pend.Cuenta is { } cuenta)
+        {
+          <form class="feq-opcion" method="post" action="pago-equipos?handler=Transferencia" enctype="multipart/form-data">
+            <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("banco")</span>
+            <h3>Por transferencia bancaria</h3>
+            @if (Model.ErrorTransferencia is { } malT) {<p class="meq-msg meq-msg--mal" role="alert">@malT</p>}
+            <p>Haz la transferencia de <b>@Euros(pend.Importe)</b> a la cuenta de la FEP <b class="pre-cuenta">@cuenta</b>, con el nombre de tu @(esEquipo ? "equipo" : "club") y el del torneo en el concepto, y manda aquí el justificante.</p>
+            <input type="hidden" name="Tipo" value="@tipo"><input type="hidden" name="Id" value="@pend.Id.ToString(inv)">
+            @if (esEquipo)
+            {
+            <label class="feq-campo"><span>Código del equipo (lo mandamos por email al crearlo)</span><input name="Codigo" value="@Model.Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            }
+            else
+            {
+            <label class="feq-campo"><span>DNI o NIE del responsable de la @Model.Alta.Inscripcion</span><input name="Dni" value="@Model.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            }
+            <label class="feq-campo"><span>Justificante (PDF, JPG o PNG, 5 MB como mucho)</span><input type="file" name="Justificante" required accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
+            <button class="btn btn-red" type="submit">Mandar el justificante</button>
+          </form>
+        }
+      </div>
+    }
+    <p><a class="feq-volver" href="torneo?id=@pend.IdTorneo.ToString(inv)">← Volver al torneo</a></p>
+  </section>
 }
 else if (Model.Tipo is not null && Model.Id is > 0)
 {
@@ -138,7 +225,7 @@ else
 {
   <div class="cp-error" role="alert">
     <h2>Falta qué pagar</h2>
-    <p>Entra desde el enlace del email de la preinscripción o desde «Equipos de mi club» en la ficha del torneo.</p>
+    <p>La preinscripción se paga al hacerla, desde «Preinscribir el club», y la cuota de un equipo desde «Equipos de mi club», en la ficha del torneo.</p>
     <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
   </div>
 }

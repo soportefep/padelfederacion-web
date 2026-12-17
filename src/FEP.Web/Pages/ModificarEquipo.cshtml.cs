@@ -14,29 +14,12 @@ namespace FEP.Web.Pages;
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ModificarEquipoModel(
-    ClienteCertificados api, Competicion.ContenidoCompeticion contenido, LimiteCertificados limite, ILogger<ModificarEquipoModel> log) : PageModel
+    ClienteCertificados api, Competicion.ContenidoCompeticion contenido, LimiteCertificados limite, ILogger<ModificarEquipoModel> log) : FormularioEquipoModel
 {
-    /// <summary>Filas de jugador del formulario si el torneo no dice su máximo (como la web actual).</summary>
-    public const int FilasSinMaximo = 25;
-
     /// <summary>El equipo inscrito (<c>IdEquipo</c>).</summary>
     [BindProperty(SupportsGet = true)] public int? Equipo { get; set; }
 
     [BindProperty] public string? Codigo { get; set; }
-
-    [BindProperty] public string? TipoLicenciaCapitan { get; set; }
-
-    [BindProperty] public string? LicenciaCapitan { get; set; }
-
-    [BindProperty] public string? Telefono { get; set; }
-
-    [BindProperty] public string? Email { get; set; }
-
-    [BindProperty] public string? Observaciones { get; set; }
-
-    [BindProperty] public List<string?> Tecnicos { get; set; } = [];
-
-    [BindProperty] public List<string?> Jugadores { get; set; } = [];
 
     /// <summary>Lo que se ve sin código (nombre, torneo, si sigue abierta).</summary>
     public InscripcionEquipoWeb? Resumen { get; private set; }
@@ -44,20 +27,15 @@ public sealed class ModificarEquipoModel(
     /// <summary>Los datos del equipo, con el código ya comprobado.</summary>
     public EquipoEdicionWeb? Edicion { get; private set; }
 
-    /// <summary>Resultado de la última comprobación o guardado.</summary>
-    public ResultadoModificacionWeb? Resultado { get; private set; }
+    public override EquipoEdicionWeb? Inscrito => Edicion;
 
-    public string? Error { get; private set; }
+    public override bool CapitanEsTecnico => Edicion?.CapitanEsTecnico == true;
 
-    /// <summary>Licencias que no son un número (antes de llamar a la API).</summary>
-    public List<string> ErroresFormulario { get; } = [];
+    public override int? MaxJugadores => Edicion?.MaxJugadores;
 
     public bool ApiCaida { get; private set; }
 
     public string EnlacePagina => string.Create(CultureInfo.InvariantCulture, $"modificar-equipo?equipo={Equipo}");
-
-    /// <summary>Filas de jugador del formulario: el máximo del torneo (o 25), y nunca menos de las que ya hay.</summary>
-    public int FilasJugadores => Math.Max(Edicion?.MaxJugadores is > 0 and var m ? m : FilasSinMaximo, Jugadores.Count);
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
@@ -90,27 +68,6 @@ public sealed class ModificarEquipoModel(
     /// <summary>Comprueba y, si todo está bien, guarda.</summary>
     public Task<IActionResult> OnPostGuardarAsync(CancellationToken ct) => EnviarAsync(soloComprobar: false, ct);
 
-    /// <summary>El nombre que sale junto a la licencia: el de la última comprobación o el del equipo.</summary>
-    public (string? Nombre, string? Categoria, decimal? Puntos, string? Error, bool Nuevo) Jugador(string? licencia) =>
-        int.TryParse(licencia, NumberStyles.None, CultureInfo.InvariantCulture, out var l)
-            ? Resultado?.Jugadores.FirstOrDefault(j => j.Licencia == l) is { } r ? (r.Nombre, r.Categoria, r.Puntos, r.Error, r.Nuevo)
-            : Edicion?.Jugadores.FirstOrDefault(j => j.Licencia == l) is { } j ? (j.Nombre, j.Categoria, j.Puntos, null, false)
-            : (null, null, null, null, true)
-            : (null, null, null, null, false);
-
-    /// <summary>El nombre (o el error) de un técnico/a de la última comprobación o del equipo.</summary>
-    public (string? Nombre, string? Error) Tecnico(string? licencia) =>
-        int.TryParse(licencia, NumberStyles.None, CultureInfo.InvariantCulture, out var l)
-            ? Resultado?.Tecnicos.FirstOrDefault(t => t.Licencia == l) is { } r ? (r.Nombre, r.Error)
-            : (Edicion?.Tecnicos.FirstOrDefault(t => t.Licencia == l)?.Nombre, null)
-            : (null, null);
-
-    /// <summary>Las iniciales (dos) de un nombre, para el círculo de cada persona.</summary>
-#pragma warning disable CA1822 // se usa desde la vista
-    public string Iniciales(string nombre) =>
-        string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
-#pragma warning restore CA1822
-
     private async Task<IActionResult> EnviarAsync(bool soloComprobar, CancellationToken ct)
     {
         if (await EdicionAsync(contar: false, ct) is null)
@@ -118,15 +75,7 @@ public sealed class ModificarEquipoModel(
             return Page();
         }
 
-        var tecnicos = Licencias(Tecnicos, "técnico/a");
-        var jugadores = Licencias(Jugadores, "jugador/a");
-        int? capitan = null;
-        if (!string.IsNullOrWhiteSpace(LicenciaCapitan))
-        {
-            capitan = Numero(LicenciaCapitan) ?? Anotar($"La licencia del capitán/a «{LicenciaCapitan.Trim()}» no es un número.");
-        }
-
-        if (ErroresFormulario.Count > 0)
+        if (LeerLicencias() is not { } l)
         {
             return Page();
         }
@@ -134,7 +83,7 @@ public sealed class ModificarEquipoModel(
         try
         {
             var (r, fallo) = await api.ModificarEquipoAsync(Equipo!.Value,
-                new(Codigo, TipoLicenciaCapitan, capitan, Telefono, Email, Observaciones, tecnicos, jugadores, soloComprobar),
+                new(Codigo, TipoLicenciaCapitan, l.Capitan, Telefono, Email, Observaciones, l.Tecnicos, l.Jugadores, soloComprobar),
                 BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             Resultado = r;
             Error = fallo?.Mensaje;
@@ -191,6 +140,10 @@ public sealed class ModificarEquipoModel(
             Codigo = null;   // que lo vuelva a escribir
             await CargarResumenAsync(ct);
         }
+        else
+        {
+            Alta = await contenido.AltaClubAsync(Edicion.IdTorneo, ct);
+        }
         return Edicion;
     }
 
@@ -203,37 +156,12 @@ public sealed class ModificarEquipoModel(
             {
                 Response.StatusCode = StatusCodes.Status404NotFound;
             }
+            Alta = await contenido.AltaClubAsync(Resumen?.IdTorneo, ct);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
             log.LogWarning(ex, "FEP.Api no ha respondido a un equipo inscrito.");
             ApiCaida = true;
         }
-    }
-
-    private List<int> Licencias(List<string?> valores, string quien)
-    {
-        List<int> licencias = [];
-        foreach (var v in valores.Where(v => !string.IsNullOrWhiteSpace(v)))
-        {
-            if (Numero(v) is { } l)
-            {
-                licencias.Add(l);
-            }
-            else
-            {
-                Anotar($"La licencia de {quien} «{v!.Trim()}» no es un número.");
-            }
-        }
-        return licencias;
-    }
-
-    private static int? Numero(string? v) =>
-        int.TryParse(v?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
-
-    private int? Anotar(string error)
-    {
-        ErroresFormulario.Add(error);
-        return null;
     }
 }

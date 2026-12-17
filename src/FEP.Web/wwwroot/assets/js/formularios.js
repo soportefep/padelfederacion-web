@@ -30,4 +30,21 @@
     });
     addEventListener('pageshow', soltar);
   });
+
+  // Alineaciones: la suma de la pareja (años o puntos) al elegir a cada jugador/a. Al guardar lo comprueba el servidor.
+  zona.querySelectorAll("[data-pareja]").forEach((pareja) => {
+    const texto = pareja.querySelector(".ali-suma"), salida = texto?.querySelector("output");
+    if (!salida) return;
+    const minimo = Number(pareja.dataset.minimo);
+    const sumar = () => {
+      const valores = [...pareja.querySelectorAll("select")].map((s) => s.selectedOptions[0]?.dataset.valor);
+      const completa = valores.every((v) => v !== undefined && v !== "");
+      const suma = completa ? Math.round(valores.reduce((t, v) => t + Number(v), 0) * 100) / 100 : null;
+      const corta = completa && minimo > 0 && suma < minimo;
+      salida.textContent = completa ? suma.toLocaleString("es-ES") + (corta ? ` (mínimo ${minimo})` : "") : "—";
+      texto.classList.toggle("is-mal", corta);
+    };
+    pareja.addEventListener("change", sumar);
+    sumar();
+  });
 })();

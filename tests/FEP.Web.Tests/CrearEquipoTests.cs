@@ -1,0 +1,154 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
+namespace FEP.Web.Tests;
+
+/// <summary>
+/// Crear un equipo con la clave del club (antes Camp_Equipos_Nuevo.asp + Camp_Equipos_Equipo.asp): la web pide la clave,
+/// enseña el formulario y la API comprueba las licencias y crea el equipo.
+/// </summary>
+public sealed partial class CrearEquipoTests
+{
+    private const string Ruta = "/api/v1/competicion/inscripciones/equipos/nuevo/7401";
+    private const string Pagina = "/crear-equipo?torneo=7401";
+
+    private const string Formulario = """
+        {"idTorneo":7401,"torneo":"Campeonato de prueba por equipos","club":"CLUB EJEMPLO","finInscripcion":"2099-05-20T12:00:00","capitanEsTecnico":false,
+         "generos":[{"genero":"M","nombre":"Masculino","minJugadores":3,"maxJugadores":6},{"genero":"F","nombre":"Femenino","minJugadores":3,"maxJugadores":8}]}
+        """;
+
+    private static string Resultado(bool creado, string? error = null, string cuota = "null") => $$$"""
+        {"id":{{{(creado ? "900" : "null")}}},"nombre":{{{(creado ? "\"CLUB EJEMPLO - Equipo 2\"" : "null")}}},"codigo":{{{(creado ? "\"900-M-4321\"" : "null")}}},"cuota":{{{cuota}}},
+         "comprobacion":{"guardado":{{{(creado ? "true" : "false")}}},"valido":{{{(error is null ? "true" : "false")}}},
+           "capitan":{"licencia":500001,"nombre":"CAPITAN PRUEBA","error":null},"tecnicos":[],
+           "jugadores":[{"licencia":100001,"nombre":"ROSA PRUEBA","categoria":"SEN","puntos":0,"error":{{{(error is null ? "null" : $"\"{error}\"")}}},"nuevo":true}],
+           "errores":[],"avisos":[],"correoEnviado":{{{(creado ? "true" : "false")}}}}}
+        """;
+
+    private static ApiFalsa Api(string? resultado = null)
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Ruta + "/formulario", Formulario);
+        return resultado is null ? api : api.Responde(HttpMethod.Post, Ruta, resultado);
+    }
+
+    private static async Task<string> PostAsync(HttpClient cliente, string handler, params (string Campo, string Valor)[] campos)
+    {
+        var token = Token().Match(await cliente.GetStringAsync(new Uri(Pagina, UriKind.Relative)));
+        Assert.True(token.Success, "La página no lleva el token antifalsificación.");
+        using var cuerpo = new FormUrlEncodedContent(campos.Append(("__RequestVerificationToken", WebUtility.HtmlDecode(token.Groups[1].Value)))
+            .Select(c => new KeyValuePair<string, string>(c.Item1, c.Item2)));
+        return await (await cliente.PostAsync(new Uri($"{Pagina}&handler={handler}", UriKind.Relative), cuerpo)).Content.ReadAsStringAsync();
+    }
+
+    private static (string, string)[] Equipo(string genero = "M", string jugador = "100001") =>
+    [
+        ("Clave", "CLUB-1"), ("Genero", genero), ("TipoLicenciaCapitan", "J"), ("LicenciaCapitan", "500001"), ("Telefono", "600111222"),
+        ("Email", "equipo@ejemplo.test"), ("Tecnicos", ""), ("Jugadores", jugador), ("Jugadores", ""),
+    ];
+
+    [Theory]
+    [InlineData(Pagina)]
+    [InlineData("/Camp_Equipos_Nuevo.asp?IdTorneo=7401")]   // la dirección de la web actual
+    public async Task Primero_pide_la_clave_del_club(string ruta)
+    {
+        using var web = new FabricaWeb(Api());
+
+        var html = await web.CreateClient().GetStringAsync(new Uri(ruta, UriKind.Relative));
+
+        Assert.Contains("name=\"Clave\"", html, StringComparison.Ordinal);
+        Assert.Contains("action=\"crear-equipo?torneo=7401&amp;handler=acceder\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"preinscribir-club?torneo=7401\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Jugadores\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Con_la_clave_sale_el_formulario_del_club_con_los_generos_y_sus_filas()
+    {
+        using var web = new FabricaWeb(Api());
+
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Clave", "CLUB-1"));
+
+        Assert.Contains("Nuevo equipo de CLUB EJEMPLO", html, StringComparison.Ordinal);
+        Assert.Contains("Femenino (de 3 a 8 jugadores/as)", html, StringComparison.Ordinal);
+        Assert.Equal(8, Regex.Matches(html, "name=\"Jugadores\"").Count);   // sin elegir género, las del que más admite
+        Assert.Equal(5, Regex.Matches(html, "name=\"Tecnicos\"").Count);
+    }
+
+    [Fact]
+    public async Task Dice_cuantos_equipos_preinscritos_quedan_y_no_deja_elegir_el_genero_completo()
+    {
+        var formulario = Formulario.Replace("\"maxJugadores\":6", "\"maxJugadores\":6,\"preinscritos\":4,\"creados\":1", StringComparison.Ordinal)
+            .Replace("\"maxJugadores\":8", "\"maxJugadores\":8,\"preinscritos\":1,\"creados\":1", StringComparison.Ordinal);
+        using var web = new FabricaWeb(new ApiFalsa().Responde(HttpMethod.Post, Ruta + "/formulario", formulario));
+
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Clave", "CLUB-1"));
+
+        Assert.Contains("Masculino, 1 de 4 creados", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
+        Assert.Matches("<option value=\"M\" selected", html);   // el único que queda
+        Assert.Matches("<option value=\"F\"[^>]*disabled", html);
+    }
+
+    [Fact]
+    public async Task Al_crearlo_ensena_el_codigo_y_el_pago_de_la_cuota()
+    {
+        var api = Api(Resultado(creado: true, cuota: "60"));
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), "guardar", Equipo());
+
+        Assert.Contains("Equipo creado", html, StringComparison.Ordinal);
+        Assert.Contains("<b>900-M-4321</b>", html, StringComparison.Ordinal);
+        Assert.Contains("equipo@ejemplo.test", html, StringComparison.Ordinal);
+        Assert.Contains("\">Pagar la cuota</a>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"pago-equipos?equipo=", html, StringComparison.Ordinal);
+        Assert.Contains("60 €", html, StringComparison.Ordinal);
+        var cuerpo = Assert.Single(api.Peticiones, p => p.Ruta == Ruta).Cuerpo;
+        Assert.Contains("\"clave\":\"CLUB-1\"", cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"genero\":\"M\"", cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"jugadores\":[100001]", cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"soloComprobar\":false", cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Una_licencia_que_no_vale_sale_marcada_y_no_se_pierde_lo_escrito()
+    {
+        using var web = new FabricaWeb(Api(Resultado(creado: false, error: "Licencia No Renovada")));
+
+        var html = await PostAsync(web.CreateClient(), "guardar", Equipo());
+
+        Assert.Contains("el equipo no se ha creado", html, StringComparison.Ordinal);
+        Assert.Contains("Licencia No Renovada", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"100001\"", html, StringComparison.Ordinal);
+        Assert.Matches("<option value=\"M\" selected", html);
+    }
+
+    [Theory]
+    [InlineData("", "100001", "Elige el género del equipo.")]
+    [InlineData("M", "12a", "no es un número")]
+    public async Task Sin_genero_o_con_una_licencia_mal_escrita_no_se_llama_a_crear(string genero, string jugador, string aviso)
+    {
+        var api = Api(Resultado(creado: true));
+        using var web = new FabricaWeb(api);
+
+        Assert.Contains(aviso, await PostAsync(web.CreateClient(), "guardar", Equipo(genero, jugador)), StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Ruta == Ruta);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "", "name=\"Clave\"", "web actual <span")]
+    [InlineData(HttpStatusCode.Conflict, ",\"motivo\":\"copa\"", "Seguir en la web actual", "name=\"Clave\"")]
+    [InlineData(HttpStatusCode.Conflict, ",\"motivo\":\"inscripcion-cerrada\"", "No se puede crear el equipo", "Seguir en la web actual")]
+    public async Task Si_no_se_puede_dice_por_que(HttpStatusCode estado, string motivo, string sale, string noSale)
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde(HttpMethod.Post, Ruta + "/formulario", $$"""{"detail":"Motivo de prueba."{{motivo}}}""", estado));
+
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Clave", "CLUB-1"));
+
+        Assert.Contains("Motivo de prueba.", html, StringComparison.Ordinal);
+        Assert.Contains(sale, html, StringComparison.Ordinal);
+        Assert.DoesNotContain(noSale, html, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
+    private static partial Regex Token();
+}

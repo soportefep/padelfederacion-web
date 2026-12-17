@@ -15,6 +15,9 @@ public sealed class ApiFalsa : HttpMessageHandler
     /// <summary>Si es true, toda llamada falla como si la API estuviera apagada.</summary>
     public bool Caida { get; set; }
 
+    /// <summary>Si es true, los POST se reciben pero la respuesta no llega (se agota el tiempo de espera).</summary>
+    public bool SinRespuesta { get; set; }
+
     public int Llamadas { get; private set; }
 
     /// <summary>Cabecera Authorization de cada petición que la lleva (ruta, valor).</summary>
@@ -56,6 +59,10 @@ public sealed class ApiFalsa : HttpMessageHandler
         lock (Peticiones)
         {
             Peticiones.Add((request.Method.Method, ruta, cuerpo, ip));
+        }
+        if (SinRespuesta && request.Method == HttpMethod.Post)
+        {
+            throw new TaskCanceledException("Tiempo de espera agotado (falso).");
         }
         var (estado, json) = respuestas.TryGetValue(request.Method.Method + " " + ruta, out var m) ? m
             : respuestas.TryGetValue(ruta, out var r) ? r : (HttpStatusCode.NotFound, "{}");
@@ -168,6 +175,8 @@ public sealed class FabricaWeb(ApiFalsa api) : WebApplicationFactory<Program>
             s.AddHttpClient<FEP.Web.MiPortal.ClienteMiPortal>().ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.MiClub.ClienteMiClub>().ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.Federacion.ClientePortalFederado>().ConfigurePrimaryHttpMessageHandler(() => Api);
+            s.AddHttpClient<FEP.Web.Licencias.ClienteConsultaLicencia>().ConfigurePrimaryHttpMessageHandler(() => Api);
+            s.AddHttpClient<FEP.Web.Licencias.FotosCarne>().ConfigurePrimaryHttpMessageHandler(() => Api);
         });
     }
 }

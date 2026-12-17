@@ -37,6 +37,9 @@ internal static class Federaciones
     public static string NombreCorto(FederacionDto f) =>
         Conocidas.TryGetValue(f.Id, out var c) ? c.Territorio : Titulo(f.Abreviatura ?? f.Nombre);
 
+    /// <summary>Territorio de una federación por su id («Andalucía») o, si no se conoce, el nombre que se da.</summary>
+    public static string Territorio(int? id, string nombre) => id is { } i && Conocidas.TryGetValue(i, out var c) ? c.Territorio : nombre;
+
     /// <summary>Nombre oficial («Federación Andaluza de Pádel»).</summary>
     public static string Nombre(FederacionDto f) =>
         Conocidas.TryGetValue(f.Id, out var c) ? c.Nombre : Titulo(f.Nombre);

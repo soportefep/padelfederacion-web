@@ -45,21 +45,22 @@ public sealed class ContenidoPortada(ClienteFepApi api, IMemoryCache cache, ILog
 
     /// <summary>
     /// Calendario FEP (año actual y siguiente, en hora de Madrid) e inscripciones abiertas, o <c>null</c> si la API no
-    /// responde (la portada usa entonces <c>calendario.js</c> y el bloque de inscripciones escrito a mano). Cuatro
+    /// responde (la portada avisa entonces de que el calendario no está disponible y usa el bloque de inscripciones escrito a mano). Cuatro
     /// llamadas en paralelo: el calendario y los torneos con la inscripción abierta de cada año.
     /// </summary>
     public Task<CompeticionPortada?> CompeticionAsync(CancellationToken ct) =>
         DesdeCacheAsync("competicion", async c =>
         {
-            var anio = TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), Madrid).Year;
+            var hoy = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), Madrid).DateTime);
+            var anio = hoy.Year;
             int[] anios = [anio, anio + 1];
             var calendarios = Task.WhenAll(anios.Select(a => api.CalendarioAsync(0, a, c)));
             var torneos = Task.WhenAll(anios.Select(a => api.TorneosConInscripcionAbiertaAsync(0, a, c)));
             await Task.WhenAll(calendarios, torneos).ConfigureAwait(false);
             return CompeticionPortada.Construir(
-                (await calendarios.ConfigureAwait(false)).SelectMany(k => k.Pruebas),
+                CompeticionPortada.PruebasVigentes([.. (await calendarios.ConfigureAwait(false)).Select(k => k.Pruebas)], hoy),
                 (await torneos.ConfigureAwait(false)).SelectMany(t => t.Items),
-                Madrid);
+                Madrid, hoy);
         }, ct);
 
     /// <summary>

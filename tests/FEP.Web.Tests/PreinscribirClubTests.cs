@@ -10,12 +10,17 @@ public sealed partial class PreinscribirClubTests
 {
     private const string Ruta = "/api/v1/competicion/torneos/30153/preinscripcion";
 
+    private const string RutaPago = "/api/v1/competicion/equipos/pagos/preinscripciones/900";
+
+    private const string Hecha = """{"id":900,"club":"CLUB DE PRUEBA","equipos":2,"importe":370,"urlPago":"https://pago.test/?Id=900","emailEnviado":true,"formaPago":"P"}""";
+
     private static string Formulario(bool abierta = true, bool clubLibre = true) => $$"""
         {"idTorneo":30153,"torneo":"CTO. EQUIPOS VETERANOS","finPreinscripcion":"2099-11-30T14:00:00","abierta":{{(abierta ? "true" : "false")}},
          "motivo":{{(abierta ? "null" : "\"cerrada\"")}},"clubLibre":{{(clubLibre ? "true" : "false")}},
          "clubes":[{"id":"0012345","nombre":"CLUB DE PRUEBA"},{"id":"0011111","nombre":"OTRO CLUB"}],
          "categorias":[{"clave":"M-CAT40","genero":"M","nombre":"Masculino +40","cuota":185,"maxEquipos":3},
-                       {"clave":"F-CAT35","genero":"F","nombre":"Femenino +35","cuota":185,"maxEquipos":2}]}
+                       {"clave":"F-CAT35","genero":"F","nombre":"Femenino +35","cuota":185,"maxEquipos":2}],
+         "cuenta":"ES00 0000 0000 0000 0000 0000"}
         """;
 
     private static async Task<(HttpStatusCode Estado, string Html)> GetAsync(HttpClient cliente, string ruta)
@@ -24,7 +29,7 @@ public sealed partial class PreinscribirClubTests
         return (r.StatusCode, await r.Content.ReadAsStringAsync());
     }
 
-    private static async Task<string> PostAsync(HttpClient cliente, Dictionary<string, string> campos, byte[]? pdf)
+    private static async Task<string> PostAsync(HttpClient cliente, Dictionary<string, string> campos, byte[]? pdf, byte[]? justificante = null)
     {
         var (_, html) = await GetAsync(cliente, "/preinscribir-club?torneo=30153");
         var token = Token().Match(html);
@@ -39,6 +44,10 @@ public sealed partial class PreinscribirClubTests
             var f = new ByteArrayContent(pdf);
             f.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
             form.Add(f, "Autorizacion", "autorizacion firmada.pdf");
+        }
+        if (justificante is not null)
+        {
+            form.Add(new ByteArrayContent(justificante), "Justificante", "pago.pdf");
         }
         var r = await cliente.PostAsync(new Uri("/preinscribir-club?torneo=30153", UriKind.Relative), form);
         return await r.Content.ReadAsStringAsync();
@@ -117,15 +126,78 @@ public sealed partial class PreinscribirClubTests
 
         var html = await PostAsync(web.CreateClient(), Campos(), Encoding.ASCII.GetBytes("%PDF-1.7 prueba"));
 
-        Assert.Contains("Preinscripción hecha", html, StringComparison.Ordinal);
+        // Aquí el pago no se ha podido preparar al momento: queda el botón que lo vuelve a intentar.
+        Assert.Contains("Último paso: el pago", html, StringComparison.Ordinal);
         Assert.Contains("action=\"pago-equipos\"", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Tipo\" value=\"preinscripcion\"><input type=\"hidden\" name=\"Id\" value=\"900\"", html, StringComparison.Ordinal);
         Assert.Contains("Pagar 370 € con tarjeta", html, StringComparison.Ordinal);
-        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST" && p.Ruta == Ruta);
         Assert.Contains("\"idClub\":\"0012345\"", post.Cuerpo, StringComparison.Ordinal);
         Assert.Contains("\"equipos\":{\"M-CAT40\":2}", post.Cuerpo, StringComparison.Ordinal);   // sin las categorías a 0
         Assert.Contains("%PDF-1.7 prueba", post.Cuerpo, StringComparison.Ordinal);
         Assert.NotNull(post.Ip);
+    }
+
+    [Fact]
+    public async Task Con_tarjeta_el_pago_de_Redsys_va_seguido_en_el_mismo_proceso()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Formulario()).Responde(HttpMethod.Post, Ruta, Hecha, HttpStatusCode.Created)
+            .Responde(HttpMethod.Post, RutaPago, """
+                {"tipo":"preinscripcion","id":900,"idTorneo":30153,"torneo":"CTO.","concepto":"Preinscripción de CLUB DE PRUEBA","importe":370,
+                 "pago":{"url":"https://sis-t.redsys.es:25443/sis/realizarPago","versionFirma":"HMAC_SHA256_V1","parametros":"eyJ9","firma":"FIRMA"}}
+                """, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), Campos(), Encoding.ASCII.GetBytes("%PDF-1.7"));
+
+        Assert.Contains("Último paso: el pago", html, StringComparison.Ordinal);
+        Assert.Contains("action=\"https://sis-t.redsys.es:25443/sis/realizarPago\"", html, StringComparison.Ordinal);
+        Assert.Contains("Pagar 370 € con tarjeta", html, StringComparison.Ordinal);
+        Assert.Contains("la preinscripción no vale", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"pago-equipos?preinscripcion=900\">Pagar por transferencia", html, StringComparison.Ordinal);
+        Assert.Contains("\"formaPago\":\"P\"", api.Peticiones.Single(p => p.Metodo == "POST" && p.Ruta == Ruta).Cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Por_transferencia_manda_el_justificante_y_no_pide_mas_pago()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Formulario())
+            .Responde(HttpMethod.Post, Ruta, Hecha.Replace("\"formaPago\":\"P\"", "\"formaPago\":\"T\"", StringComparison.Ordinal), HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        var (_, formulario) = await GetAsync(cliente, "/preinscribir-club?torneo=30153");
+        Assert.Contains("ES00 0000 0000 0000 0000 0000", formulario, StringComparison.Ordinal);
+        Assert.Contains("name=\"FormaPago\" value=\"T\"", formulario, StringComparison.Ordinal);
+
+        var campos = Campos();
+        campos["FormaPago"] = "T";
+        var html = await PostAsync(cliente, campos, Encoding.ASCII.GetBytes("%PDF-1.7 autorizacion"), Encoding.ASCII.GetBytes("%PDF-1.7 justificante"));
+
+        Assert.Contains("Pago por transferencia: 370 €", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("con tarjeta</button>", html, StringComparison.Ordinal);
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Contains("\"formaPago\":\"T\"", post.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"iniciada\":\"20", post.Cuerpo, StringComparison.Ordinal);   // para lo que se esté subiendo a la hora de cierre
+        Assert.Contains("%PDF-1.7 justificante", post.Cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task El_mismo_envio_repetido_no_guarda_otra_solicitud_pero_un_formulario_nuevo_si()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Formulario()).Responde(HttpMethod.Post, Ruta, Hecha, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        var campos = Campos();
+        campos["Envio"] = "0f8fad5bd9cb469fa16570867728950e";
+
+        await PostAsync(cliente, campos, Encoding.ASCII.GetBytes("%PDF-1.7"));
+        var repetido = await PostAsync(cliente, campos, Encoding.ASCII.GetBytes("%PDF-1.7"));
+        Assert.Contains("preinscripción nº <b>900</b>", repetido, StringComparison.Ordinal);
+        Assert.Single(api.Peticiones, p => p.Metodo == "POST" && p.Ruta == Ruta);
+
+        campos["Envio"] = "7c9e6679742540de944be07fc1f90ae7";
+        await PostAsync(cliente, campos, Encoding.ASCII.GetBytes("%PDF-1.7"));
+        Assert.Equal(2, api.Peticiones.Count(p => p.Metodo == "POST" && p.Ruta == Ruta));
     }
 
     [Fact]
@@ -142,15 +214,93 @@ public sealed partial class PreinscribirClubTests
     }
 
     [Fact]
-    public async Task Si_la_api_dice_que_ya_esta_preinscrito_lo_ensena()
+    public async Task Con_importe_cero_no_pide_ningun_pago()
     {
         var api = new ApiFalsa().Responde(Ruta, Formulario())
-            .Responde(HttpMethod.Post, Ruta, """{"detail":"Tu club ya está preinscrito en este torneo.","motivo":"ya-preinscrito"}""", HttpStatusCode.Conflict);
+            .Responde(HttpMethod.Post, Ruta, """{"id":900,"club":"CLUB DE PRUEBA","equipos":2,"importe":0,"urlPago":"https://pago.test/?Id=900","emailEnviado":true}""", HttpStatusCode.Created);
         using var web = new FabricaWeb(api);
 
         var html = await PostAsync(web.CreateClient(), Campos(), Encoding.ASCII.GetBytes("%PDF-1.7"));
 
-        Assert.Contains("Tu club ya está preinscrito en este torneo.", html, StringComparison.Ordinal);
+        Assert.Contains("Preinscripción hecha", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("action=\"pago-equipos\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("y el pago", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Si_la_api_no_contesta_a_tiempo_avisa_de_que_puede_estar_guardada()
+    {
+        var api = new ApiFalsa { SinRespuesta = true }.Responde(Ruta, Formulario());
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), Campos(), Encoding.ASCII.GetBytes("%PDF-1.7"));
+
+        Assert.Contains("no sabemos si se ha guardado", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"Ana\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Al_preinscribirse_el_club_sale_ya_en_la_lista_aunque_estuviera_en_cache()
+    {
+        const string lista = "/api/v1/competicion/torneos/30153/clubes-preinscritos";
+        var api = new ApiFalsa().Responde(Ruta, Formulario())
+            .Responde(HttpMethod.Post, Ruta, """{"id":900,"club":"CLUB DE PRUEBA","equipos":2,"importe":370,"urlPago":"https://pago.test/?Id=900","emailEnviado":true}""", HttpStatusCode.Created)
+            .Responde(lista, """{"idTorneo":30153,"torneo":"CTO.","modalidad":"VETERANOS","porFederacion":false,"clubes":[]}""");
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        await GetAsync(cliente, "/clubes-preinscritos?torneo=30153");
+
+        await PostAsync(cliente, Campos(), Encoding.ASCII.GetBytes("%PDF-1.7"));
+        await GetAsync(cliente, "/clubes-preinscritos?torneo=30153");
+
+        Assert.Equal(2, api.Peticiones.Count(p => p.Ruta == lista));
+    }
+
+    [Fact]
+    public async Task Sin_categorias_abiertas_lo_dice_y_no_hay_formulario()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, """
+            {"idTorneo":30153,"torneo":"CTO.","finPreinscripcion":"2099-11-30T14:00:00","abierta":true,"motivo":null,"clubLibre":true,
+             "clubes":[{"id":"0012345","nombre":"CLUB DE PRUEBA"}],"categorias":[]}
+            """));
+
+        var (_, html) = await GetAsync(web.CreateClient(), "/preinscribir-club?torneo=30153");
+
+        Assert.Contains("todavía no tiene categorías abiertas", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Autorizacion\"", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>Tarda lo que se le diga, para probar los tiempos de espera.</summary>
+    private sealed class Lento(TimeSpan tarda) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(tarda, cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+    }
+
+    [Fact]
+    public async Task La_preinscripcion_espera_mas_que_las_demas_peticiones()
+    {
+        using var http = new HttpClient(new FEP.Web.Certificados.EsperaApi(TimeSpan.FromMilliseconds(50)) { InnerHandler = new Lento(TimeSpan.FromMilliseconds(400)) });
+        using var larga = new HttpRequestMessage(HttpMethod.Post, "http://api.test/");
+        larga.Options.Set(FEP.Web.Certificados.EsperaApi.Larga, true);
+
+        Assert.Equal(HttpStatusCode.OK, (await http.SendAsync(larga)).StatusCode);
+        await Assert.ThrowsAnyAsync<TaskCanceledException>(() => http.GetAsync(new Uri("http://api.test/")));
+    }
+
+    [Fact]
+    public async Task Si_la_api_no_la_acepta_ensena_el_motivo_y_no_pierde_lo_elegido()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Formulario())
+            .Responde(HttpMethod.Post, Ruta, """{"detail":"El plazo de preinscripción de este torneo ya ha terminado.","motivo":"cerrada"}""", HttpStatusCode.Conflict);
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), Campos(), Encoding.ASCII.GetBytes("%PDF-1.7"));
+
+        Assert.Contains("El plazo de preinscripción de este torneo ya ha terminado.", html, StringComparison.Ordinal);
         Assert.Contains("<option value=\"0012345\" selected=\"selected\">", html, StringComparison.Ordinal);
     }
 

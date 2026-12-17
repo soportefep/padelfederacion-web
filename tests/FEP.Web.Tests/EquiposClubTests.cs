@@ -56,7 +56,8 @@ public sealed partial class EquiposClubTests
         Assert.Contains("Las de Prueba", ok, StringComparison.Ordinal);
         Assert.Contains("href=\"modificar-equipo?equipo=741\"", ok, StringComparison.Ordinal);
         Assert.Contains("href=\"eliminar-equipo?equipo=742\"", ok, StringComparison.Ordinal);
-        Assert.DoesNotContain("name=\"Clave\"", ok, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ver mis equipos", ok, StringComparison.Ordinal);   // la clave ya no se pide
+        Assert.Contains("action=\"crear-equipo?torneo=30153&amp;handler=acceder\"", ok, StringComparison.Ordinal);   // crear otro, con la misma clave
         var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
         Assert.Equal(Ruta, post.Ruta);
         Assert.Contains("\"clave\":\"CLUB-1122026-123456\"", post.Cuerpo, StringComparison.Ordinal);
@@ -103,11 +104,10 @@ public sealed partial class EquiposClubTests
         var html = await PostAsync(web.CreateClient(), "/equipos-club?torneo=30153", new() { ["Clave"] = "CLUB-1122026-123456" });
 
         Assert.Contains("La preinscripción del club (120 €) aún no consta como pagada.", html, StringComparison.Ordinal);
-        Assert.Contains("name=\"Tipo\" value=\"preinscripcion\"><input type=\"hidden\" name=\"Id\" value=\"7\"", html, StringComparison.Ordinal);
-        Assert.Contains("form=\"pagar-741\">Pagar cuota (60 €)</button>", html, StringComparison.Ordinal);
-        Assert.Contains("name=\"Tipo\" value=\"equipo\"><input type=\"hidden\" name=\"Id\" value=\"741\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"pago-equipos?preinscripcion=7\">Pagar la preinscripción", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"pago-equipos?equipo=741\">Pagar cuota (60 €)</a>", html, StringComparison.Ordinal);
         Assert.Contains("✓ Cuota pagada", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("form=\"pagar-742\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("pago-equipos?equipo=742", html, StringComparison.Ordinal);
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
