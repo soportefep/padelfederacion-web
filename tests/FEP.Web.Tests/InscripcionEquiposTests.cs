@@ -119,4 +119,54 @@ public sealed class InscripcionEquiposTests
         Assert.Contains(conPreinscripcion ? "Clubes preinscritos" : "Clubes inscritos", paginas["/clubes-preinscritos?torneo=28870"], StringComparison.Ordinal);
         Assert.Contains(conPreinscripcion ? "Enviar la preinscripción" : "Enviar la inscripción", paginas["/preinscribir-club?torneo=28870"], StringComparison.Ordinal);
     }
+
+    private static ApiFalsa ApiFederaciones(string modalidad) => new ApiFalsa()
+        .Responde("/api/v1/competicion/torneos/29903", $$"""
+            {"id":29903,"federacion":0,"nombre":"Campeonato por equipos","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+             "finInscripcion":"2020-07-31T14:00:00","finInscripcionJugadores":"2099-09-30T23:45:00","tipo":"EQUIPOS","modalidad":"{{modalidad}}","ciudad":"Logroño",
+             "club":null,"cartelUrl":null,"pagoTpv":true,"wildcard":false,"entrenadores":0,"infoAdicional":null,"infoInscripcion":null,
+             "observaciones":null,"categorias":[],"jueces":[],"documentos":[],"claseEquipos":"AUTONOMICA","finPreinscripcionClub":null}
+            """)
+        .Responde("/api/v1/competicion/torneos/29903/cuadros", "[]")
+        .Responde("/api/v1/competicion/torneos/29903/equipos", """
+            {"idTorneo":29903,"grupos":[{"genero":"M","categoria":null,"nombre":"Masculino","equipos":[
+              {"id":710,"nombre":"Federación de Madrid","club":null,"comunidad":null,"puntos":null,"jugadores":[]},
+              {"id":711,"nombre":"Federación de Navarra","club":null,"comunidad":null,"puntos":null,"jugadores":[]}]}]}
+            """)
+        .Responde("/api/v1/competicion/torneos/29903/clubes-preinscritos", """{"idTorneo":29903,"torneo":"Campeonato por equipos","modalidad":"SEL_MEN","porFederacion":true,"clubes":[]}""")
+        .Responde("/api/v1/competicion/inscripciones/equipos/710", """
+            {"id":710,"idTorneo":29903,"torneo":"Campeonato por equipos","fechaInicio":"2099-11-27","finInscripcion":"2099-09-30T23:45:00","abierta":true,
+             "nombre":"Federación de Madrid","genero":"Masculino","capitan":null,"jugadores":[],"sePuedeEliminar":true}
+            """);
+
+    [Theory]
+    [InlineData("SEL_MEN", true)]     // selecciones: su formulario sigue en la web actual
+    [InlineData("ABSOLUTO", false)]   // otro torneo de federaciones: se crea aquí
+    public async Task En_un_torneo_de_federaciones_ninguna_pantalla_habla_de_clubes(string modalidad, bool enWebActual)
+    {
+        using var web = new FabricaWeb(ApiFederaciones(modalidad));
+        var paginas = new Dictionary<string, string>();
+        foreach (var ruta in new[] { "/torneo?id=29903", "/torneo?id=29903&handler=inscritos&n=2", "/clubes-preinscritos?torneo=29903", "/crear-equipo?torneo=29903", "/equipos-club?torneo=29903", "/modificar-equipo?equipo=710", "/eliminar-equipo?equipo=710" })
+        {
+            paginas[ruta] = await GetAsync(web, ruta);
+            var cuerpo = paginas[ruta][Math.Max(0, paginas[ruta].IndexOf("<main", StringComparison.Ordinal))..].Split("</main>")[0];
+            var leido = System.Text.RegularExpressions.Regex.Replace(cuerpo, "<script.*?</script>|<!--.*?-->|<[^>]+>", " ", System.Text.RegularExpressions.RegexOptions.Singleline);
+            Assert.False(System.Text.RegularExpressions.Regex.IsMatch(leido, @"\bclub(es)?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase), $"{ruta} habla de clubes");
+        }
+
+        var ficha = paginas["/torneo?id=29903&handler=inscritos&n=2"];
+        Assert.Equal(2, ficha.Split("class=\"eqh__paso\"").Length - 1);   // crear y modificar, como Camp_Equipos.asp
+        Assert.Contains("Con la clave de la federación", ficha, StringComparison.Ordinal);
+        Assert.Contains("Buscar equipo o federación", ficha, StringComparison.Ordinal);
+        Assert.Contains("Federaciones preinscritas</a>", paginas["/torneo?id=29903"], StringComparison.Ordinal);
+
+        const string crear = "https://www.padelfederacion.es/Camp_Equipos_Nuevo.asp?idtorneo=29903", modificar = "https://www.padelfederacion.es/Camp_Equipos_ModificarEquipo.asp?Idequipo=710&IdTorneo=29903";
+        Assert.Equal(enWebActual, ficha.Contains(crear, StringComparison.Ordinal));
+        Assert.Equal(!enWebActual, ficha.Contains("href=\"crear-equipo?torneo=29903\"", StringComparison.Ordinal));
+        Assert.Equal(enWebActual, paginas["/crear-equipo?torneo=29903"].Contains(crear, StringComparison.Ordinal));
+        Assert.Equal(!enWebActual, paginas["/crear-equipo?torneo=29903"].Contains("name=\"Clave\"", StringComparison.Ordinal));
+        Assert.Equal(enWebActual, paginas["/modificar-equipo?equipo=710"].Contains(modificar, StringComparison.Ordinal));
+        Assert.Equal(!enWebActual, paginas["/modificar-equipo?equipo=710"].Contains("name=\"Codigo\"", StringComparison.Ordinal));
+        Assert.Contains("name=\"Codigo\"", paginas["/eliminar-equipo?equipo=710"], StringComparison.Ordinal);   // eliminar sí se hace aquí
+    }
 }

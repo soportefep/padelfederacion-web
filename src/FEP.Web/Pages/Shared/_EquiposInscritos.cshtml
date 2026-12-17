@@ -10,11 +10,11 @@
   }
   else
   {
-    <p class="cp-nota">Los jugadores/as de cada equipo se publicarán cuando cierre la inscripción. ¿Quieres ver juntos los de tu club o pagar su cuota? Entra en <a href="equipos-club?torneo=@Model.IdTorneo">Equipos de mi club</a> con su clave.</p>
+    <p class="cp-nota">Los jugadores/as de cada equipo se publicarán cuando cierre la inscripción. ¿Quieres ver juntos los de tu @Model.Titular.Nombre o pagar su cuota? Entra en <a href="equipos-club?torneo=@Model.IdTorneo">Equipos de mi @Model.Titular.Nombre</a> con su clave.</p>
     @if (total > 1)
     {
       <div class="cdr-insc-tools" role="search" aria-label="Buscar un equipo">
-        <label class="cp-q"><span class="sr">Buscar equipo o club</span>@FEP.Web.Formularios.IconoFormulario.Svg("lupa")<input type="search" data-insc-q placeholder="Buscar equipo o club" autocomplete="off"></label>
+        <label class="cp-q"><span class="sr">Buscar equipo o @Model.Titular.Nombre</span>@FEP.Web.Formularios.IconoFormulario.Svg("lupa")<input type="search" data-insc-q placeholder="Buscar equipo o @Model.Titular.Nombre" autocomplete="off"></label>
         <p class="cdr-insc-tools__st" role="status" data-insc-status></p>
       </div>
       <p class="cp-empty" data-insc-vacio hidden>Ningún equipo con esta búsqueda.</p>

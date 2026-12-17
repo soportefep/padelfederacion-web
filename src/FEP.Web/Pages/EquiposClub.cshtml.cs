@@ -43,7 +43,7 @@ public sealed class EquiposClubModel(ClienteCertificados api, Competicion.Conten
         Alta = await contenido.AltaClubAsync(Torneo, ct);
         if (string.IsNullOrWhiteSpace(Clave))
         {
-            Error = $"Escribe la clave que te mandamos al {Alta.Inscribir} el club.";
+            Error = Alta.DeFederaciones ? "Escribe la clave de tu federación para este torneo." : $"Escribe la clave que te mandamos al {Alta.Inscribir} el club.";
             return Page();
         }
 
@@ -62,7 +62,7 @@ public sealed class EquiposClubModel(ClienteCertificados api, Competicion.Conten
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
             log.LogWarning(ex, "FEP.Api no ha respondido a la zona del club.");
-            Error = "Ahora mismo no se pueden ver los equipos del club. Prueba en unos minutos.";
+            Error = $"Ahora mismo no se pueden ver los equipos {Alta.Titular.Del}. Prueba en unos minutos.";
         }
 
         return Page();

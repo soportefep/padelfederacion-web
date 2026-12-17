@@ -140,6 +140,10 @@ public sealed class ModificarEquipoModel(
             Codigo = null;   // que lo vuelva a escribir
             await CargarResumenAsync(ct);
         }
+        else
+        {
+            Alta = await contenido.AltaClubAsync(Edicion.IdTorneo, ct);
+        }
         return Edicion;
     }
 
@@ -152,6 +156,7 @@ public sealed class ModificarEquipoModel(
             {
                 Response.StatusCode = StatusCodes.Status404NotFound;
             }
+            Alta = await contenido.AltaClubAsync(Resumen?.IdTorneo, ct);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {

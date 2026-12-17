@@ -120,6 +120,14 @@ internal static partial class Formato
     internal static string EnlaceWebActual(int id) =>
         string.Create(CultureInfo.InvariantCulture, $"{WebActual}Torneos_Previo.asp?idtorneo={id}");
 
+    /// <summary>Crear un equipo en la web actual, con la clave (los torneos con un formulario que aquí no está).</summary>
+    internal static string EnlaceCrearEquipoWebActual(int idTorneo) =>
+        string.Create(CultureInfo.InvariantCulture, $"{WebActual}Camp_Equipos_Nuevo.asp?idtorneo={idTorneo}");
+
+    /// <summary>Entrar en un equipo en la web actual, con su código, para modificarlo.</summary>
+    internal static string EnlaceModificarEquipoWebActual(int idEquipo, int idTorneo) =>
+        string.Create(CultureInfo.InvariantCulture, $"{WebActual}Camp_Equipos_ModificarEquipo.asp?Idequipo={idEquipo}&IdTorneo={idTorneo}");
+
     /// <summary>Página de licitación de pruebas en la web actual.</summary>
     internal const string OrganizarTorneo = WebActual + "Organizacion_Torneos";
 

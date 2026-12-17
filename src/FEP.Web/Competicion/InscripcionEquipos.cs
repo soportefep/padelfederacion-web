@@ -43,6 +43,23 @@ public sealed record PlazoFicha(string Nombre, string Cuenta, string Cerrado, Da
     }
 }
 
+/// <summary>De quién son los equipos de un torneo, con las palabras que cambian en los textos (átomo de texto).</summary>
+/// <param name="Nombre">«club» o «federación».</param>
+/// <param name="Plural">«clubes» o «federaciones».</param>
+/// <param name="El">«el club» o «la federación».</param>
+/// <param name="Del">«del club» o «de la federación».</param>
+/// <param name="Los">«los clubes» o «las federaciones».</param>
+public sealed record TitularEquipos(string Nombre, string Plural, string El, string Del, string Los)
+{
+    public static TitularEquipos Club { get; } = new("club", "clubes", "el club", "del club", "los clubes");
+
+    public static TitularEquipos Federacion { get; } = new("federación", "federaciones", "la federación", "de la federación", "las federaciones");
+
+    /// <summary>Por <c>ClaseEquipos</c>, como la API; si no lo dice (versión anterior), clubes.</summary>
+    internal static TitularEquipos De(string? claseEquipos) =>
+        claseEquipos?.Trim().ToUpperInvariant() is "AUTONOMICA" or "PROVINCIAL" ? Federacion : Club;
+}
+
 /// <summary>
 /// Cómo se llama dar de alta un club en un torneo por equipos. Con preinscripción (<c>Preinscripcion = S</c>), el club se
 /// preinscribe; sin ella, paga sus equipos hasta el cierre de la inscripción. El proceso es el mismo (pago y clave del club):
@@ -62,6 +79,26 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
     public static AltaClub SinPreinscripcion { get; } = new("inscripción", "inscribir", "inscritos", "Realizar el pago de los equipos del club",
         "Es lo primero: al pagarlos recibirás la clave del club para crear los equipos.", "Ver los clubes que han realizado el pago");
 
+    /// <summary>Torneo de federaciones: a ellas las da de alta la FEP y les manda la clave; en la web no se preinscriben.</summary>
+    public static AltaClub Federaciones { get; } = ConPreinscripcion with
+    {
+        Inscritos = "preinscritas", Listado = "Ver las federaciones preinscritas", Titular = TitularEquipos.Federacion,
+    };
+
+    /// <summary>Selecciones autonómicas: federaciones, con un formulario propio que aún no está en esta web.</summary>
+    public static AltaClub Selecciones { get; } = Federaciones with { EnWebActual = true };
+
+    /// <summary>De quién son los equipos: clubes o federaciones.</summary>
+    public TitularEquipos Titular { get; init; } = TitularEquipos.Club;
+
+    /// <summary>Los equipos se crean y se modifican en la web actual.</summary>
+    public bool EnWebActual { get; init; }
+
+    public bool DeFederaciones => Titular == TitularEquipos.Federacion;
+
+    /// <summary>«Clubes preinscritos», «Clubes inscritos» o «Federaciones preinscritas».</summary>
+    public string TituloListado => $"{char.ToUpperInvariant(Titular.Plural[0])}{Titular.Plural[1..]} {Inscritos}";
+
     /// <summary>«Preinscripción» o «Inscripción».</summary>
     public string Titulo => char.ToUpperInvariant(Inscripcion[0]) + Inscripcion[1..];
 
@@ -70,27 +107,41 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
     /// (versión anterior, o no es de clubes) o no se sabe el torneo, los textos de siempre.
     /// </summary>
     internal static AltaClub De(TorneoDetalleDto? t) =>
-        t?.FinPreinscripcionClub is { } fin && fin != t.FinInscripcion ? SinPreinscripcion : ConPreinscripcion;
+        t is not null && Formato.CatDeTorneo(t.Modalidad, null) == "sel" ? Selecciones
+        : TitularEquipos.De(t?.ClaseEquipos) == TitularEquipos.Federacion ? Federaciones
+        : t?.FinPreinscripcionClub is { } fin && fin != t.FinInscripcion ? SinPreinscripcion : ConPreinscripcion;
 }
 
 /// <summary>Una opción de «¿Qué deseas hacer?» (molécula <c>_OpcionEquipos</c>).</summary>
 /// <param name="Icono">Nombre en <see cref="Formularios.IconoFormulario"/>.</param>
-public sealed record OpcionEquipos(string Icono, string Titulo, string Ayuda, string Enlace);
+/// <param name="Externa">Lleva a la web actual: se avisa con la flecha.</param>
+public sealed record OpcionEquipos(string Icono, string Titulo, string Ayuda, string Enlace, bool Externa = false);
 
 /// <summary>«¿Qué deseas hacer?» de un torneo por equipos con la inscripción abierta (organismo <c>_QueDeseasHacer</c>).</summary>
 /// <param name="FinPreinscripcion">Cuándo terminó la preinscripción de clubes, si ya no se ofrece.</param>
 public sealed record MenuEquipos(IReadOnlyList<OpcionEquipos> Opciones, DateTime? FinPreinscripcion)
 {
-    /// <summary>Las opciones de la ficha actual (Camp_Equipos.asp); la primera, solo en plazo.</summary>
+    /// <summary>
+    /// Las opciones de la ficha actual (Camp_Equipos.asp): preinscribir, solo en plazo; y el listado de preinscritos, solo en
+    /// los torneos de clubes.
+    /// </summary>
     internal static MenuEquipos De(int idTorneo, bool preinscribir, DateTime? finPreinscripcion, AltaClub alta)
     {
         var id = idTorneo.ToString(CultureInfo.InvariantCulture);
-        OpcionEquipos[] siempre =
+        var ayudaCrear = $"Con la clave {alta.Titular.Del} para este campeonato podrás crear equipos nuevos.";
+        OpcionEquipos[] equipos =
         [
-            new("lista", alta.Listado, "Comprueba que tu club ya está y si le hemos mandado la clave.", $"clubes-preinscritos?torneo={id}"),
-            new("mas", "Crear un equipo nuevo", "Con la clave del club para este campeonato podrás crear equipos nuevos.", $"crear-equipo?torneo={id}"),
-            new("lapiz", "Modificar, eliminar o pagar un equipo", "Busca el equipo en la lista y entra con su código, el que mandamos al responsable del club y al capitán/a.", $"torneo?id={id}#equipos-inscritos"),
+            alta.EnWebActual
+                ? new("mas", "Crear un equipo nuevo", $"{ayudaCrear} De momento se hace en la web actual.", Formato.EnlaceCrearEquipoWebActual(idTorneo), Externa: true)
+                : new("mas", "Crear un equipo nuevo", ayudaCrear, $"crear-equipo?torneo={id}"),
+            new("lapiz", "Modificar, eliminar o pagar un equipo", $"Busca el equipo en la lista y entra con su código, el que mandamos al responsable {alta.Titular.Del} y al capitán/a.", $"torneo?id={id}#equipos-inscritos"),
         ];
+        if (alta.DeFederaciones)
+        {
+            return new(equipos, null);
+        }
+
+        OpcionEquipos[] siempre = [new("lista", alta.Listado, "Comprueba que tu club ya está y si le hemos mandado la clave.", $"clubes-preinscritos?torneo={id}"), .. equipos];
         return preinscribir
             ? new([new("club", alta.Accion, alta.Ayuda, $"preinscribir-club?torneo={id}"), .. siempre], null)
             : new(siempre, finPreinscripcion);
@@ -99,4 +150,5 @@ public sealed record MenuEquipos(IReadOnlyList<OpcionEquipos> Opciones, DateTime
 
 /// <summary>Lista de equipos con la inscripción abierta (organismo <c>_EquiposInscritos</c>): qué equipos hay, sin jugadores ni puntos.</summary>
 /// <param name="Disponible">La API ha respondido; si no, una lista vacía no quiere decir que no haya equipos.</param>
-public sealed record ListaEquipos(int IdTorneo, DatosTorneo Datos, bool Disponible);
+/// <param name="Titular">De quién son los equipos.</param>
+public sealed record ListaEquipos(int IdTorneo, DatosTorneo Datos, bool Disponible, TitularEquipos Titular);

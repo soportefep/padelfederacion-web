@@ -107,7 +107,7 @@
 @* 4. Contacto *@
 <fieldset class="meq-bloque">
   <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">4</span>Contacto del equipo</legend>
-  <p class="meq-nota">@(Model.Inscrito is null ? "Al crear el equipo mandamos el resguardo, con su código, a este email, con copia al responsable del club." : "Al guardar, mandamos el resguardo a este email, con copia al responsable del club.")</p>
+  <p class="meq-nota">@(Model.Inscrito is null ? "Al crear el equipo mandamos el resguardo, con su código, a este email, con copia al responsable " : "Al guardar, mandamos el resguardo a este email, con copia al responsable ")@(Model.Alta.Titular.Del).</p>
   <div class="meq-campos meq-campos--2">
     <label><span>Teléfono</span><input name="Telefono" value="@Model.Telefono" type="tel" maxlength="30" required autocomplete="tel"></label>
     <label><span>Email</span><input name="Email" value="@Model.Email" type="email" maxlength="200" required autocomplete="email"></label>

@@ -60,7 +60,7 @@
     var (preinscribir, finPreinscripcion, alta) = ViewData[FEP.Web.Pages.TorneoModel.ClavePreinscripcion] as (bool, DateTime?, FEP.Web.Competicion.AltaClub)? ?? (true, null, FEP.Web.Competicion.AltaClub.ConPreinscripcion);
     <div class="eqh-zona">
       @await Html.PartialAsync("_QueDeseasHacer", FEP.Web.Competicion.MenuEquipos.De(Model.IdTorneo, preinscribir, finPreinscripcion, alta))
-      @await Html.PartialAsync("_EquiposInscritos", new FEP.Web.Competicion.ListaEquipos(Model.IdTorneo, d, Model.Resultado is null or FEP.Web.Competicion.ResultadoFicha.Ok))
+      @await Html.PartialAsync("_EquiposInscritos", new FEP.Web.Competicion.ListaEquipos(Model.IdTorneo, d, Model.Resultado is null or FEP.Web.Competicion.ResultadoFicha.Ok, alta.Titular))
     </div>
   }
   else if (Model.Pendiente)

@@ -218,7 +218,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
     /// </summary>
     public bool EquiposAbiertos { get; private set; }
 
-    /// <summary>Botón «Clubes preinscritos»: torneo por equipos con la inscripción aún abierta.</summary>
+    /// <summary>Botón «Clubes preinscritos» (o «Federaciones preinscritas»): torneo por equipos con la inscripción aún abierta.</summary>
     public bool ClubesVisibles { get; private set; }
 
     /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>

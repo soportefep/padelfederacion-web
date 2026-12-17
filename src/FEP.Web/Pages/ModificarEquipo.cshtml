@@ -74,12 +74,17 @@ else if (e is null)
     {
       <p class="meq-msg meq-msg--aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede modificar desde la web. Ponte en contacto con la federación.</p>
     }
+    else if (Model.Alta.EnWebActual)
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Los equipos de las selecciones autonómicas se modifican, de momento, en la web actual. Te pedirá el código del equipo, el que mandamos por email al responsable de la federación y al capitán/a.</p>
+      <p><a class="btn btn-red" href="@FEP.Web.Competicion.Formato.EnlaceModificarEquipoWebActual(resumen.Id, resumen.IdTorneo)">Modificar el equipo en la web actual <span aria-hidden="true">↗</span></a></p>
+    }
     else
     {
       <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
         <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
         <h3>Escribe el código para entrar en el equipo</h3>
-        <p>Con él verás los jugadores/as y podrás cambiar o eliminar el equipo. Lo mandamos por email al responsable del club y al capitán/a al crearlo, y solo sirve el de este equipo.</p>
+        <p>Con él verás los jugadores/as y podrás cambiar o eliminar el equipo. Lo mandamos por email al responsable @Model.Alta.Titular.Del y al capitán/a al crearlo, y solo sirve el de este equipo.</p>
         @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
         <div class="feq-codigo__fila">
           <label class="feq-campo"><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>

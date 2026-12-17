@@ -39,9 +39,6 @@ public sealed class CrearEquipoModel(
     /// <summary>Con esa clave no se puede crear (inscripción cerrada…): no se vuelve a pedir.</summary>
     public bool NoSePuede { get; private set; }
 
-    /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>
-    public Competicion.AltaClub Alta { get; private set; } = Competicion.AltaClub.ConPreinscripcion;
-
     public override bool CapitanEsTecnico => Formulario?.CapitanEsTecnico == true;
 
     /// <summary>El género elegido o, si aún no hay ninguno, el único del torneo.</summary>
@@ -133,7 +130,7 @@ public sealed class CrearEquipoModel(
         Alta = await contenido.AltaClubAsync(Torneo, ct);
         if (string.IsNullOrWhiteSpace(Clave))
         {
-            Error = $"Escribe la clave que te mandamos al {Alta.Inscribir} el club.";
+            Error = Alta.DeFederaciones ? "Escribe la clave de tu federación para este torneo." : $"Escribe la clave que te mandamos al {Alta.Inscribir} el club.";
             return false;
         }
 

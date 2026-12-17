@@ -17,6 +17,9 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
 {
     private static readonly PasoFormulario PagoTarjeta = new("Paga con tarjeta", "En la pasarela segura de pago (Redsys).");
 
+    private static PasoFormulario ClaveDe(Competicion.TitularEquipos titular) =>
+        new($"Escribe la clave {titular.Del}", $"La mandamos al email del responsable {titular.Del}.");
+
     /// <summary>Renovación de la licencia de jugador.</summary>
     public static PanelFormulario Renovar { get; } = new(
     [
@@ -106,10 +109,10 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Guarda", "Mandamos el resguardo por email."),
     ]);
 
-    /// <summary>Crear un equipo con la clave del club.</summary>
-    public static PanelFormulario EquipoNuevo { get; } = new(
+    /// <summary>Crear un equipo con la clave del club o de la federación.</summary>
+    public static PanelFormulario EquipoNuevo(Competicion.TitularEquipos titular) => new(
     [
-        new("Escribe la clave del club", "La mandamos al email del responsable del club."),
+        ClaveDe(titular),
         new("Rellena el equipo", "Capitán/a, técnicos/as y jugadores/as. Comprobamos cada licencia."),
         new("Guarda su código", "Lo mandamos por email: sirve para cambiar el equipo y para las alineaciones."),
     ]);
@@ -122,11 +125,11 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Pon las parejas y guarda", "Hasta 30 minutos antes. Comprobamos las normas."),
     ]);
 
-    /// <summary>Equipos de mi club.</summary>
-    public static PanelFormulario Club { get; } = new(
+    /// <summary>Equipos de mi club o de mi federación.</summary>
+    public static PanelFormulario MisEquipos(Competicion.TitularEquipos titular) => new(
     [
-        new("Escribe la clave del club", "La mandamos al email del responsable del club."),
-        new("Mira tus equipos", "Solo los ve tu club."),
+        ClaveDe(titular),
+        new("Mira tus equipos", $"Solo los ve tu {titular.Nombre}."),
         new("Modifica o paga", "Hasta el cierre de la inscripción."),
     ]);
 

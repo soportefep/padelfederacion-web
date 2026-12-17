@@ -33,6 +33,9 @@ public abstract class FormularioEquipoModel : PageModel
 
     public string? Error { get; protected set; }
 
+    /// <summary>Cómo se llama dar de alta al club o a la federación en este torneo, y de quién son los equipos.</summary>
+    public Competicion.AltaClub Alta { get; protected set; } = Competicion.AltaClub.ConPreinscripcion;
+
     /// <summary>Licencias que no son un número (antes de llamar a la API).</summary>
     public List<string> ErroresFormulario { get; } = [];
 

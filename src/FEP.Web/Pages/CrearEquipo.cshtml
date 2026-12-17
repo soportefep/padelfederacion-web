@@ -5,6 +5,8 @@
     ViewData["Descripcion"] = "Crear un equipo en un torneo por equipos de la Federación Española de Pádel con la clave del club, hasta el cierre de la inscripción.";
     ViewData["ClaseBody"] = "page-cp";
     var f = Model.Formulario;
+    var alta = Model.Alta;
+    var titular = alta.Titular;
     var r = Model.Resultado;
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -27,14 +29,14 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(f?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Crear un equipo</span></nav>
     <span class="kicker">Competición · Equipos</span>
     <h1 class="tt" id="h-neq"><span>Crear</span><b>un equipo</b></h1>
-    <p class="cp-lead">Con la clave del club, hasta el cierre de la inscripción. Cada licencia se comprueba antes de crear el equipo, y después puedes cambiarlo con su código.</p>
+    <p class="cp-lead">Con la clave @titular.Del, hasta el cierre de la inscripción. Cada licencia se comprueba antes de crear el equipo, y después puedes cambiarlo con su código.</p>
   </div>
 </section>
 </div>
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm fm--ancho">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.EquipoNuevo with { Actual = Model.Creado is not null ? 3 : f is not null ? 2 : Model.Torneo is > 0 ? 1 : null })
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.EquipoNuevo(titular) with { Actual = Model.Creado is not null ? 3 : f is not null ? 2 : Model.Torneo is > 0 ? 1 : null })
 <div class="fm-carta">
 @if (Model.Torneo is not > 0)
 {
@@ -50,12 +52,12 @@ else if (Model.Creado is { } c && f is not null)
     <h2 class="cp-h" id="h-neq-ok">Equipo creado</h2>
     <p class="bp-ok" role="status">El equipo <strong>@c.Nombre</strong> ya está inscrito en @f.Torneo.</p>
     <div class="eqn-codigo"><span>Código del equipo</span><b>@c.Codigo</b></div>
-    <p class="cp-nota">Guárdalo: hace falta para modificar o eliminar el equipo y para poner las alineaciones. @(c.Comprobacion.CorreoEnviado ? $"También lo hemos mandado a {Model.Email} y al responsable del club." : "No hemos podido mandarlo por email: apúntalo ahora.")</p>
+    <p class="cp-nota">Guárdalo: hace falta para modificar o eliminar el equipo y para poner las alineaciones. @(c.Comprobacion.CorreoEnviado ? $"También lo hemos mandado a {Model.Email} y al responsable {titular.Del}." : "No hemos podido mandarlo por email: apúntalo ahora.")</p>
     @foreach (var aviso in c.Comprobacion.Avisos) {<p class="meq-msg meq-msg--aviso" role="status">@aviso</p>}
     @if (c.Cuota is > 0 and var cuota)
     {
       <div class="meq-msg meq-msg--aviso eqc-pago">
-        <span>La cuota del equipo es de @Euros(cuota). También puedes pagarla después, desde «Equipos de mi club».</span>
+        <span>La cuota del equipo es de @Euros(cuota). También puedes pagarla después, desde «Equipos de mi @titular.Nombre».</span>
         <a class="btn btn-red btn-sm" href="pago-equipos?equipo=@c.Id!.Value.ToString(inv)">Pagar la cuota</a>
       </div>
     }
@@ -63,6 +65,16 @@ else if (Model.Creado is { } c && f is not null)
       <form method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()<input type="hidden" name="Clave" value="@Model.Clave"><button class="btn btn-red btn-sm" type="submit">Crear otro equipo</button></form>
       <a class="btn btn-line btn-sm" href="torneo?id=@Model.Torneo#equipos-inscritos">Ver los equipos del torneo</a>
     </div>
+  </section>
+}
+else if (f is null && alta.EnWebActual)
+{
+  @* Selecciones: su formulario (licencia, nacimiento o residencia de cada jugador/a) aún no está aquí; no se pide la clave en balde. *@
+  <section class="cp-sec feq-pag" aria-labelledby="h-neq-actual">
+    <h2 class="cp-h" id="h-neq-actual">Este equipo se crea en la web actual</h2>
+    <p class="meq-msg meq-msg--aviso" role="status">Las selecciones autonómicas tienen su propio formulario y, de momento, está en la web actual. Ten a mano la clave de tu federación para este torneo.</p>
+    <p><a class="btn btn-red" href="@FEP.Web.Competicion.Formato.EnlaceCrearEquipoWebActual(Model.Torneo.Value)">Crear el equipo en la web actual <span aria-hidden="true">↗</span></a></p>
+    <p><a class="feq-volver" href="torneo?id=@Model.Torneo">← Volver al torneo</a></p>
   </section>
 }
 else if (f is null)
@@ -78,15 +90,15 @@ else if (f is null)
     {
       <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
         <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
-        <h3 id="h-neq-clave">Escribe la clave del club para este torneo</h3>
-        <p>Es la clave que mandamos al email del responsable del club después de la @Model.Alta.Inscripcion. El equipo se crea a nombre de ese club.</p>
+        <h3 id="h-neq-clave">Escribe la clave @titular.Del para este torneo</h3>
+        <p>Es la clave que mandamos al email del responsable @titular.Del@(alta.DeFederaciones ? "" : $" después de la {alta.Inscripcion}"). El equipo se crea a nombre @(alta.DeFederaciones ? "de esa federación" : "de ese club").</p>
         @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
         <div class="feq-codigo__fila">
-          <label class="feq-campo"><span>Clave del club</span><input name="Clave" value="@Model.Clave" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          <label class="feq-campo"><span>Clave @titular.Del</span><input name="Clave" value="@Model.Clave" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
           <button class="btn btn-red" type="submit">Continuar</button>
         </div>
       </form>
-      <p class="cp-nota">¿No tienes la clave? Mira en <a href="clubes-preinscritos?torneo=@Model.Torneo">los clubes @Model.Alta.Inscritos</a> si ya la hemos mandado. Si tu club no está, primero hay que <a href="preinscribir-club?torneo=@Model.Torneo">@(Model.Alta.Inscribir)lo</a>.</p>
+      <p class="cp-nota">¿No tienes la clave? Mira en <a href="clubes-preinscritos?torneo=@Model.Torneo">@titular.Los @alta.Inscritos</a> si ya la hemos mandado.@if (!alta.DeFederaciones) {<text> Si tu club no está, primero hay que <a href="preinscribir-club?torneo=@Model.Torneo">@(alta.Inscribir)lo</a>.</text>}</p>
     }
     <p><a class="feq-volver" href="torneo?id=@Model.Torneo">← Volver al torneo</a></p>
   </section>
@@ -133,7 +145,7 @@ else
         @if (f.Generos.Count > 1) {<p class="meq-nota">No se puede cambiar después de crear el equipo.</p>}
         @if (f.Generos.Any(x => x.Preinscritos is not null))
         {
-          <p class="meq-nota">Puedes crear los equipos que @(Model.Alta == FEP.Web.Competicion.AltaClub.SinPreinscripcion ? "inscribió" : "preinscribió") el club: @string.Join(" · ", f.Generos.Where(x => x.Preinscritos is not null).Select(x => $"{x.Nombre}, {x.Creados} de {x.Preinscritos} {(x.Preinscritos == 1 ? "creado" : "creados")}")).</p>
+          <p class="meq-nota">Puedes crear los equipos que @(Model.Alta == FEP.Web.Competicion.AltaClub.SinPreinscripcion ? "inscribió" : "preinscribió") @titular.El: @string.Join(" · ", f.Generos.Where(x => x.Preinscritos is not null).Select(x => $"{x.Nombre}, {x.Creados} de {x.Preinscritos} {(x.Preinscritos == 1 ? "creado" : "creados")}")).</p>
         }
         <div class="meq-campos meq-campos--2">
           <label><span>Género</span><select name="Genero" required>
