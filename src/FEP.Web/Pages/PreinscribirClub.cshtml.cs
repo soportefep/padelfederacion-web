@@ -31,6 +31,16 @@ public sealed class PreinscribirClubModel(
     [BindProperty(SupportsGet = true)] public int? IdTorneo { get; set; }
 
     [BindProperty] public string? IdClub { get; set; }
+
+    /// <summary>El club no sale en la lista (torneo abierto): va su nombre escrito y competición lo comprueba.</summary>
+    [BindProperty] public bool ClubNoEsta { get; set; }
+
+    /// <summary>Nombre del club que no está en la lista.</summary>
+    [BindProperty] public string? NombreClub { get; set; }
+
+    /// <summary>El «NO LO ENCUENTRO» de la web actual, como <c>IdClub</c>.</summary>
+    public const string IdClubNoEsta = "0099999";
+
     [BindProperty] public string? Nombre { get; set; }
     [BindProperty] public string? Apellidos { get; set; }
     [BindProperty] public string? Dni { get; set; }
@@ -87,13 +97,19 @@ public sealed class PreinscribirClubModel(
     public const string PlantillaAbiertos = "https://www.padelfederacion.es/refs/docs/FORMULARIO-Autorizacion-230926.pdf";
 
     /// <summary>
+    /// Plantilla de los torneos de menores: la que enlaza Camp_Equipos_AltaClubAA.asp en ellos. Es un PDF con desplegable y la
+    /// de los demás no trae sus campeonatos.
+    /// </summary>
+    public const string PlantillaMenores = "https://www.padelfederacion.es/refs/docs/FORMULARIO-Autorizacion-230926Menores.pdf";
+
+    /// <summary>
     /// Plantilla de los torneos cerrados («Alta Club AC», 1ª–3ª categoría): la que enlaza Camp_Equipos_AltaClubAC.asp.
     /// </summary>
     public const string PlantillaCerrados = "https://www.padelfederacion.es/refs/noticias/FORMULARIO-Autorizacion-veteranos40-35abs.pdf";
 
     /// <summary>
     /// Plantilla de la autorización del club: la del torneo si está entre sus documentos; si no, la general de los torneos
-    /// abiertos o la de los cerrados, como en la web actual.
+    /// abiertos, la de los de menores o la de los cerrados, como en la web actual.
     /// </summary>
     public FEP.Web.Api.DocumentoTorneoDto? Plantilla { get; private set; }
 
@@ -143,7 +159,7 @@ public sealed class PreinscribirClubModel(
             try
             {
                 var transferencia = FormaPago == "T";
-                var datos = new PreinscribirClubWeb(IdClub, null, Nombre, Apellidos, Dni, Telefono, Email,
+                var datos = new PreinscribirClubWeb(ClubNoEsta ? IdClubNoEsta : IdClub, ClubNoEsta ? NombreClub : null, Nombre, Apellidos, Dni, Telefono, Email,
                     Equipos.Where(e => e.Value > 0).ToDictionary(e => e.Key, e => e.Value), AceptaPrivacidad, transferencia ? "T" : "P",
                     HttpContext.Items[ClaveInicio] as DateTimeOffset?);
                 var (hecha, fallo) = await api.PreinscribirAsync(Torneo.Value, datos,
@@ -246,8 +262,34 @@ public sealed class PreinscribirClubModel(
             Alta = Competicion.AltaClub.De(torneo);
             var documentos = (torneo?.Documentos ?? []).Where(x => !string.IsNullOrWhiteSpace(x.Url)).ToList();
             Plantilla = PlantillaDe(documentos) ?? new(
-                "Autorización del club", Datos.ClubLibre ? PlantillaAbiertos : PlantillaCerrados);
+                "Autorización del club",
+                string.Equals(torneo?.Modalidad?.Trim(), "MENORES", StringComparison.OrdinalIgnoreCase) ? PlantillaMenores
+                : Datos.ClubLibre ? PlantillaAbiertos : PlantillaCerrados);
         }
+    }
+
+    /// <summary>
+    /// Cómo se escribe cada club en la lista, por su <c>Id</c>: su nombre y, si hay otro que se llama igual, también la
+    /// localidad y la provincia (y el código, si ni así se distinguen). El buscador elige por este texto, así que no se puede
+    /// repetir: se compara como allí, sin tildes ni signos.
+    /// </summary>
+    internal static Dictionary<string, string> Etiquetas(IReadOnlyList<ClubPreinscribibleWeb> clubes)
+    {
+        var nombres = Repetidos(clubes.Select(c => c.Nombre));
+        var conLugar = clubes.DistinctBy(c => c.Id).ToDictionary(c => c.Id, c =>
+        {
+            var lugar = string.Join(", ", new[] { c.Localidad, c.Provincia }
+                .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase));
+            return nombres.Contains(Comparable(c.Nombre)) && lugar.Length > 0 ? $"{c.Nombre} ({lugar})" : c.Nombre;
+        });
+        var repetidas = Repetidos(conLugar.Values);
+        return conLugar.ToDictionary(x => x.Key, x => repetidas.Contains(Comparable(x.Value)) ? $"{x.Value} · código {x.Key}" : x.Value);
+
+        static HashSet<string> Repetidos(IEnumerable<string> textos) =>
+            textos.GroupBy(Comparable).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+
+        static string Comparable(string texto) =>
+            string.Join(' ', System.Text.RegularExpressions.Regex.Split(SinTildes(texto), "[^a-z0-9]+").Where(p => p.Length > 0));
     }
 
     /// <summary>

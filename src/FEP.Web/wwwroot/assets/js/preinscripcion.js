@@ -19,6 +19,8 @@
     const input = abierto.querySelector('[data-pre-buscar]');
     const lista = abierto.querySelector('[data-pre-opciones]');
     const ayuda = form.querySelector('[data-pre-ayuda]');
+    const noEsta = form.querySelector('[data-pre-noesta]');
+    const manual = form.querySelector('[data-pre-manual]');
     const MAX = 8;
     const clubes = [...select.options].filter((o) => o.value).map((o) => {
       const n = normal(o.text);
@@ -26,7 +28,6 @@
     });
     const porNombre = new Map(clubes.map((c) => [c.n, c]));
     abierto.querySelector('[data-pre-lista]').hidden = true;
-    select.required = false;
     caja.hidden = false;
     input.required = true;
 
@@ -77,7 +78,7 @@
       if (!vistos.length) {
         const li = document.createElement('li');
         li.className = 'pre-combo__nada';
-        li.textContent = 'Ningún club de la FEP se llama así.';
+        li.textContent = 'Ningún club de la FEP se llama así. Si es el tuyo, marca «Mi club no está en la lista».';
         lista.append(li);
       }
       vistos.forEach((c, i) => {
@@ -96,7 +97,7 @@
       const c = porNombre.get(normal(input.value));
       select.value = c?.id ?? '';
       const escrito = input.value.trim() !== '';
-      input.setCustomValidity(c || !escrito ? '' : 'Elige tu club de la lista. Si no aparece, no está dado de alta en la FEP: ponte en contacto con tu federación autonómica.');
+      input.setCustomValidity(c || !escrito || noEsta.checked ? '' : 'Elige tu club de los que salen o, si no aparece, marca «Mi club no está en la lista».');
       ayuda?.classList.toggle('pre-club-ayuda--aviso', escrito && !c && lista.hidden);
     };
     const elegir = (c) => { input.value = c.nombre; cerrar(); comprobar(); };
@@ -129,7 +130,20 @@
       if (!select.value && vistos.length === 1 && normal(vistos[0].nombre) === normal(input.value)) input.value = vistos[0].nombre;
       cerrar(); comprobar();
     });
-    comprobar();
+
+    // «Mi club no está en la lista»: en lugar del buscador, su nombre escrito (empieza con lo que ya se había buscado).
+    const aMano = () => {
+      const si = noEsta.checked, nombre = manual.querySelector('input');
+      if (si && !nombre.value && !select.value) nombre.value = input.value.trim();
+      abierto.hidden = si;
+      if (ayuda) ayuda.hidden = si;
+      manual.hidden = !si;
+      nombre.required = si;
+      input.required = !si;
+      comprobar();
+    };
+    noEsta.addEventListener('change', () => { aMano(); if (noEsta.checked) manual.querySelector('input').focus(); });
+    aMano();
   }
 
   const sumar = () => {

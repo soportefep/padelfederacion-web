@@ -70,7 +70,6 @@ public sealed partial class PreinscribirClubTests
 
         Assert.Equal(HttpStatusCode.OK, estado);
         Assert.Contains("<option value=\"0012345\">CLUB DE PRUEBA</option>", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Mi club no está en la lista", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Equipos[M-CAT40]\"", html, StringComparison.Ordinal);
         Assert.Contains("data-pre-cuota=\"185\"", html, StringComparison.Ordinal);
         Assert.Contains("enctype=\"multipart/form-data\"", html, StringComparison.Ordinal);
@@ -79,7 +78,7 @@ public sealed partial class PreinscribirClubTests
     }
 
     [Fact]
-    public async Task Un_torneo_abierto_busca_el_club_por_su_nombre_y_manda_a_la_federacion_autonomica_si_no_esta()
+    public async Task Un_torneo_abierto_busca_el_club_por_su_nombre_y_deja_escribirlo_si_no_esta()
     {
         using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, Formulario()));
 
@@ -89,8 +88,25 @@ public sealed partial class PreinscribirClubTests
         Assert.Contains("data-pre-buscar", html, StringComparison.Ordinal);
         Assert.Contains("role=\"combobox\"", html, StringComparison.Ordinal);
         Assert.Contains("<option value=\"0012345\">CLUB DE PRUEBA</option>", html, StringComparison.Ordinal);   // de aquí salen las sugerencias
-        Assert.Contains("ponte en contacto con la federación autonómica correspondiente", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("name=\"NombreClub\"", html, StringComparison.Ordinal);
+        Assert.Contains("Mi club no está en la lista", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"NombreClub\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, "\"idClub\":\"0099999\",\"nombreClub\":\"Club Nuevo\"")]
+    [InlineData(false, "\"idClub\":\"0012345\",\"nombreClub\":null")]   // sin marcar, vale el de la lista
+    public async Task Un_club_que_no_esta_en_la_lista_se_manda_con_su_nombre(bool noEsta, string esperado)
+    {
+        var api = new ApiFalsa().Responde(Ruta, Formulario()).Responde(HttpMethod.Post, Ruta, Hecha, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var campos = Campos();
+        campos["NombreClub"] = "Club Nuevo";
+        campos["ClubNoEsta"] = noEsta ? "true" : "false";
+
+        var html = await PostAsync(web.CreateClient(), campos, Encoding.ASCII.GetBytes("%PDF-1.7 prueba"));
+
+        Assert.Contains(esperado, Assert.Single(api.Peticiones, p => p.Metodo == "POST" && p.Ruta == Ruta).Cuerpo, StringComparison.Ordinal);
+        Assert.Equal(noEsta, html.Contains("Como tu club no estaba en la lista", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -103,6 +119,7 @@ public sealed partial class PreinscribirClubTests
         Assert.Contains("Torneo cerrado", html, StringComparison.Ordinal);
         Assert.Contains("<option value=\"0011111\">OTRO CLUB</option>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-pre-buscar", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"NombreClub\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("federación autonómica", html, StringComparison.Ordinal);
     }
 
@@ -304,9 +321,9 @@ public sealed partial class PreinscribirClubTests
         Assert.Contains("<option value=\"0012345\" selected=\"selected\">", html, StringComparison.Ordinal);
     }
 
-    private static string Detalle(string documentos) => $$"""
+    private static string Detalle(string documentos, string modalidad = "VETERANOS") => $$"""
         {"id":30153,"federacion":0,"nombre":"CTO. EQUIPOS VETERANOS","fechaInicio":"2099-12-11","fechaFin":"2099-12-13",
-         "finInscripcion":"2099-11-30T14:00:00","finInscripcionJugadores":null,"tipo":"EQUIPOS","modalidad":"VETERANOS",
+         "finInscripcion":"2099-11-30T14:00:00","finInscripcionJugadores":null,"tipo":"EQUIPOS","modalidad":"{{modalidad}}",
          "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
          "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
          "categorias":[],"jueces":[],"documentos":[{{documentos}}]}
@@ -354,6 +371,39 @@ public sealed partial class PreinscribirClubTests
     {
         var docs = nombres.Split('|').Select(n => new FEP.Web.Api.DocumentoTorneoDto(n, "https://x.test/" + n));
         Assert.Equal(esperada, FEP.Web.Pages.PreinscribirClubModel.PlantillaDe(docs)?.Nombre);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Un_torneo_de_menores_enlaza_la_plantilla_de_menores(bool abierto)
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, Formulario(clubLibre: abierto))
+            .Responde("/api/v1/competicion/torneos/30153", Detalle("", "MENORES")));
+
+        var (_, html) = await GetAsync(web.CreateClient(), "/preinscribir-club?torneo=30153");
+
+        Assert.Contains($"href=\"{FEP.Web.Pages.PreinscribirClubModel.PlantillaMenores}\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Los_clubes_que_se_llaman_igual_se_distinguen_por_su_localidad_o_su_codigo()
+    {
+        var e = FEP.Web.Pages.PreinscribirClubModel.Etiquetas(
+        [
+            new("1", "Único", "Madrid", "Madrid"),
+            new("2", "C.D. Pádel Sur", "Elda", "Alicante"), new("3", "CD PADEL SUR", "Lugo", "Lugo"), new("4", "C.D PADEL SUR", "Vigo", "Pontevedra"),
+            new("5", "Anna", "Anna", "Valencia"), new("6", "ANNA", "ANNA", "VALENCIA"),
+            new("7", "Sin sitio"), new("8", "Sin sitio"),
+        ]);
+
+        Assert.Equal("Único", e["1"]);
+        Assert.Equal("C.D. Pádel Sur (Elda, Alicante)", e["2"]);
+        Assert.Equal("C.D PADEL SUR (Vigo, Pontevedra)", e["4"]);
+        Assert.Equal("Anna (Anna, Valencia) · código 5", e["5"]);
+        Assert.Equal("ANNA (ANNA, VALENCIA) · código 6", e["6"]);
+        Assert.Equal("Sin sitio · código 7", e["7"]);
+        Assert.Equal(8, e.Values.Distinct(StringComparer.Ordinal).Count());
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]

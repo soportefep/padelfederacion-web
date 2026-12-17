@@ -10,6 +10,7 @@
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
     var alta = Model.Alta;
+    var etiquetas = FEP.Web.Pages.PreinscribirClubModel.Etiquetas(d?.Clubes ?? []);
     var sinPre = alta == FEP.Web.Competicion.AltaClub.SinPreinscripcion;
 }
 @section Scripts {
@@ -94,7 +95,7 @@ else if (h is not null)
         @if (d.Cuenta is not null) {<span>¿Prefieres otra forma? <a href="pago-equipos?preinscripcion=@h.Id.ToString(inv)">Pagar por transferencia</a></span>}
       </li>
       }
-      <li class="pre-paso"><b>Recibirás la clave del club</b><span>La federación revisa la autorización@(h.Importe > 0 ? " y el pago" : "") y manda la clave al email del responsable. Con ella podrás crear los equipos y ver los equipos de tu club.</span></li>
+      <li class="pre-paso"><b>Recibirás la clave del club</b><span>@(Model.ClubNoEsta ? "Como tu club no estaba en la lista, la federación comprobará primero si está en su base de datos. " : "")La federación revisa la autorización@(h.Importe > 0 ? " y el pago" : "") y manda la clave al email del responsable. Con ella podrás crear los equipos y ver los equipos de tu club.</span></li>
     </ol>
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
   </section>
@@ -146,23 +147,33 @@ else
           @* Torneo abierto («Alta Club AA»): cualquier club dado de alta en la FEP; se busca escribiendo el nombre. Sin
              JavaScript queda el desplegable con todos. *@
           var elegido = d.Clubes.FirstOrDefault(c => c.Id == Model.IdClub);
-          <p class="meq-nota">Torneo abierto: puede @(alta.Inscribir)se cualquier club dado de alta en la FEP.</p>
+          <p class="meq-nota">Torneo abierto: puede @(alta.Inscribir)se cualquier club.</p>
           <div class="meq-campos" data-pre-abierto>
             @* Buscador: según se escribe, los clubes que más se parecen (los que empiezan así, primero). *@
             <div class="meq-campos__todo pre-combo" data-pre-buscador hidden>
               <label for="pre-club-buscar"><span>Club</span></label>
               <input id="pre-club-buscar" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pre-club-opciones"
-                     data-pre-buscar value="@elegido?.Nombre" placeholder="Escribe el nombre de tu club" autocomplete="off" spellcheck="false" aria-describedby="pre-club-ayuda">
+                     data-pre-buscar value="@(elegido is null ? null : etiquetas[elegido.Id])" placeholder="Escribe el nombre de tu club" autocomplete="off" spellcheck="false" aria-describedby="pre-club-ayuda">
               <ul class="pre-combo__lista" id="pre-club-opciones" role="listbox" aria-label="Clubes" data-pre-opciones hidden></ul>
             </div>
             <label class="meq-campos__todo" data-pre-lista><span>Club</span>
-              <select name="IdClub" required data-pre-club>
+              <select name="IdClub" data-pre-club>
                 <option value="">Elige tu club…</option>
-                @foreach (var c in d.Clubes) {<option value="@c.Id" selected="@(Model.IdClub == c.Id)">@c.Nombre</option>}
+                @foreach (var c in d.Clubes) {<option value="@c.Id" selected="@(Model.IdClub == c.Id)">@etiquetas[c.Id]</option>}
               </select>
             </label>
           </div>
-          <p class="pre-club-ayuda" id="pre-club-ayuda" data-pre-ayuda>¿No encuentras tu club? Si no está dado de alta en la FEP, ponte en contacto con la federación autonómica correspondiente.</p>
+          <p class="pre-club-ayuda" id="pre-club-ayuda" data-pre-ayuda>Escribe parte del nombre y elige tu club entre los que salen.</p>
+          @* «NO LO ENCUENTRO» de la web actual: se escribe el nombre y competición recibe un email para comprobarlo. *@
+          <label class="firma-check"><input type="checkbox" name="ClubNoEsta" value="true" checked="@Model.ClubNoEsta" data-pre-noesta> <span>Mi club no está en la lista</span></label>
+          <div class="pre-noesta" data-pre-manual>
+            <div class="meq-campos">
+              <label class="meq-campos__todo"><span>Nombre del club</span>
+                <input type="text" name="NombreClub" maxlength="150" value="@Model.NombreClub" autocomplete="organization" aria-describedby="pre-noesta-nota">
+              </label>
+            </div>
+            <p class="pre-club-ayuda" id="pre-noesta-nota">La federación comprobará si tu club está en su base de datos antes de mandarte la clave.</p>
+          </div>
         }
         else
         {
@@ -172,7 +183,7 @@ else
             <label class="meq-campos__todo"><span>Club</span>
               <select name="IdClub" required data-pre-club>
                 <option value="">Elige tu club…</option>
-                @foreach (var c in d.Clubes) {<option value="@c.Id" selected="@(Model.IdClub == c.Id)">@c.Nombre</option>}
+                @foreach (var c in d.Clubes) {<option value="@c.Id" selected="@(Model.IdClub == c.Id)">@etiquetas[c.Id]</option>}
               </select>
             </label>
           </div>

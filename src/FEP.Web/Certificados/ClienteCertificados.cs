@@ -71,8 +71,8 @@ public sealed record PreinscripcionTorneoWeb(
     int IdTorneo, string Torneo, DateTime? FinPreinscripcion, bool Abierta, string? Motivo, bool ClubLibre,
     IReadOnlyList<ClubPreinscribibleWeb> Clubes, IReadOnlyList<CategoriaPreinscripcionWeb> Categorias, string? Cuenta = null);
 
-/// <summary>Club que se puede preinscribir.</summary>
-public sealed record ClubPreinscribibleWeb(string Id, string Nombre);
+/// <summary>Club que se puede preinscribir, con su localidad y provincia para distinguir los que se llaman igual.</summary>
+public sealed record ClubPreinscribibleWeb(string Id, string Nombre, string? Localidad = null, string? Provincia = null);
 
 /// <summary>Categoría en la que el club inscribe equipos, con su cuota y el máximo de equipos.</summary>
 public sealed record CategoriaPreinscripcionWeb(string Clave, string Genero, string Nombre, decimal Cuota, int MaxEquipos);
