@@ -62,8 +62,8 @@ else
       @if (f.Cierre is { } cierre)
       {
         <div class="cp-insc">
-          <div class="cp-cd cp-cd-xl" data-cierre="@cierre">
-            <span>La inscripción cierra en</span>
+          <div class="cp-cd cp-cd-xl" data-cierre="@cierre" data-cerrado="@(f.PlazoAbierto?.Cerrado ?? "Inscripción cerrada")">
+            <span>@(f.PlazoAbierto?.Cuenta ?? "La inscripción cierra en")</span>
             <b data-u="d">–</b><small>días</small><b data-u="h">–</b><small>horas</small><b data-u="m">–</b><small>min</small><b data-u="s">–</b><small>seg</small>
           </div>
           <p>Hasta el @f.CierreTexto (hora peninsular).</p>
@@ -71,17 +71,19 @@ else
       }
       <div class="cp-t-cta">
         @if (f.Empresas && Model.EquiposAbiertos) {<a class="btn btn-gold" href="@f.EnlaceEmpresa">Inscribir mi empresa</a>}
-        else if (f.Estado == "abierta") {<a class="btn btn-gold" href="@f.EnlaceInscripcion">Inscribirme</a>}
+        else if (f.Estado != "cancelado" && (f.Estado == "abierta" || Model.EquiposAbiertos)) {<a class="btn btn-gold" href="@f.EnlaceInscripcion">Inscribirme</a>}
         @if (Model.Directo.HayAlgo) {<a class="btn btn-red" href="#directo">@if (!Model.Directo.Finalizado) {<span class="cp-live" aria-hidden="true"></span>}@Model.Directo.Titulo</a>}
         @if (Model.Datos.HayAlgo || Model.InscritosPendientes)
         {
-          <a class="btn btn-line" href="#datos">Inscritos, cuadros y resultados</a>
+          @* Con la inscripción de equipos abierta aún no hay cuadros ni resultados: solo qué equipos hay. *@
+          @if (Model.EquiposAbiertos && Model.Datos.Cuadros is not { Count: > 0 }) {<a class="btn btn-line" href="torneo?id=@f.Id#equipos-inscritos">Equipos inscritos</a>}
+          else {<a class="btn btn-line" href="#datos">Inscritos, cuadros y resultados</a>}
         }
         else if (Model.DatosNoDisponibles)
         {
           <a class="btn btn-line" href="@f.EnlaceWebActual">Inscritos, cuadros y resultados <span aria-hidden="true">↗</span></a>
         }
-        @if (Model.ClubesVisibles) {<a class="btn btn-line" href="clubes-preinscritos?torneo=@f.Id">Clubes preinscritos</a>}
+        @if (Model.ClubesVisibles) {<a class="btn btn-line" href="clubes-preinscritos?torneo=@f.Id">@Model.Alta.TituloListado</a>}
         <button type="button" class="btn btn-line" data-compartir>Compartir</button>
       </div>
     </div>
@@ -194,8 +196,8 @@ else
               {
                 <dt>Lugar</dt><dd>@lugar@if (f.Mapa is { } m) {<br><a class="cp-mapa" href="@m" target="_blank" rel="noopener">Ver en Google Maps ↗</a>}</dd>
               }
-              @if (f.CierreTexto is { } ct) {<dt>@(f.TipoClave == "equipos" ? "Inscripción de equipos" : "Fin de la inscripción")</dt><dd>@ct</dd>}
-              @if (f.CierreJugadoresTexto is { } cj) {<dt>Inscripción de jugadores</dt><dd>@cj</dd>}
+              @foreach (var plazo in f.Plazos) {<dt>@plazo.Nombre</dt><dd>@plazo.Texto</dd>}
+              @if (f.Plazos.Count == 0 && f.CierreTexto is { } ct) {<dt>@(f.TipoClave == "equipos" ? "Preinscripción" : "Fin de la inscripción")</dt><dd>@ct</dd>}
               <dt>Modalidad</dt><dd>@f.Tipo · @f.Etiqueta.Texto</dd>
               @if (f.Completa && f.Entrenadores > 0) {<dt>Entrenadores</dt><dd>Hasta @f.Entrenadores por @(f.TipoClave == "equipos" ? "equipo" : "pareja")</dd>}
               @if (f.Completa) {<dt>Pago</dt><dd>@(f.PagoTpv ? "Con tarjeta al inscribirte" : "Según las instrucciones de la inscripción")</dd>}
@@ -271,7 +273,7 @@ if (!cuadrosPrimero)
     {
       @await Html.PartialAsync("_DirectoTorneo", (Model.Directo, Num()))
     }
-    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta, Model.EquiposAbiertos))
+    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta, Model.EquiposAbiertos, Model.DeEquipos && f.Estado != "finalizada"))
   </div>
   </div>
 }
@@ -302,7 +304,7 @@ else
 
   <div class="band b-white cp-datos-band">
   <div class="wrap">
-    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta, Model.EquiposAbiertos))
+    @await Html.PartialAsync("_DatosTorneo", (Model.Datos, f.EnlaceWebActual, Model.DatosNoDisponibles, num, Model.IdPedido ?? 0, Model.Cuadro, Model.InscritosPendientes, porPuntos, Model.FirmaAbierta, Model.EquiposAbiertos, Model.DeEquipos && f.Estado != "finalizada"))
   </div>
   </div>
 

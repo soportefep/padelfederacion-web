@@ -71,14 +71,16 @@ public sealed partial class PortalFederadoTests
     }
 
     [Fact]
-    public async Task Mi_Portal_esta_pendiente_y_la_licencia_se_consulta_aparte()
+    public async Task Mi_Portal_esta_activo_y_la_licencia_se_consulta_aparte()
     {
         using var web = new FabricaWeb(ApiFalsa.ConDatos());
         var (_, html) = await GetAsync(web.CreateClient(), "/");
 
-        Assert.Contains("data-soon=\"Mi Portal\"", html, StringComparison.Ordinal);
-        Assert.Contains("Consulta_Tu_Licencia\">Consultar tu licencia", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Consulta_Tu_Licencia\">Mi Portal", html, StringComparison.Ordinal);
+        // Mi Portal (iñigo-v) ya está activo; «Consultar tu licencia» sigue siendo una página aparte.
+        Assert.Contains("href=\"mi-portal\">Mi Portal", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-soon=\"Mi Portal\"", html, StringComparison.Ordinal);
+        Assert.Contains("\"consultar-licencia\">Consultar tu licencia", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"consultar-licencia\">Mi Portal", html, StringComparison.Ordinal);
     }
 
     [Fact]

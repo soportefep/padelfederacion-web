@@ -15,7 +15,11 @@
         var real = pa is { Real: true };
         <div class="cdr-team@(gana ? " is-winner" : "")@(pierde ? " is-loser" : "")@(real ? "" : " is-empty")" data-k="@(real ? pa!.Clave : null)">
           <span class="cdr-seed" aria-label="@(pa?.CabezaDeSerie is { } s ? $"Cabeza de serie {s}" : null)">@pa?.CabezaDeSerie</span>
-          @if (real && pa!.EsEquipo)
+          @if (real && ViewData["PonerAlineacion"] is true && p.EnlaceAlineacion(pa!) is { } alineacion)
+          {
+            <a class="cdr-team__name cdr-team__name--team cdr-team__ali" href="@alineacion" rel="nofollow" title="@pa!.Nombres: poner la alineación" aria-label="@pa.Nombres: poner la alineación">@pa.Nombres</a>
+          }
+          else if (real && pa!.EsEquipo)
           {
             <span class="cdr-team__name cdr-team__name--team" title="@pa.Nombres">@pa.Nombres</span>
           }
@@ -38,7 +42,7 @@
 <article class="cdr-match@(p.Jugado ? " is-done" : "")@(p.Pendiente ? " is-pending" : "")@(p.Exento ? " is-bye" : "")" aria-label="@p.Ronda, partido @p.Posicion">
   @if (modo == "horario")
   {
-    <p class="cdr-match__ctx"><b>@p.Hora</b> · @p.Cuadro · @p.Ronda</p>
+    <p class="cdr-match__ctx"><b>@(p.Hora ?? "Hora por publicar")</b> · @p.Cuadro · @p.Ronda</p>
   }
   else if (modo == "resultado")
   {
@@ -67,7 +71,7 @@
       @if (!p.Jugado || modo is "horario" or "cuadro")
       {
         var cuando = modo == "horario" ? p.Donde
-            : string.Join(" · ", new[] { p.Horario?.ToString("ddd d MMM · HH:mm", Formato.Es).Replace(".", ""), p.Donde }.Where(x => !string.IsNullOrEmpty(x)));
+            : string.Join(" · ", new[] { p.Horario?.ToString(p.Hora is null ? "ddd d MMM" : "ddd d MMM · HH:mm", Formato.Es).Replace(".", ""), p.Donde }.Where(x => !string.IsNullOrEmpty(x)));
         if (!string.IsNullOrEmpty(cuando))
         {
           <span class="cdr-match__time"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>@cuando</span>

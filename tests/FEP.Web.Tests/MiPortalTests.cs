@@ -58,10 +58,9 @@ public sealed partial class MiPortalTests
         return c;
     }
 
+    // Las direcciones antiguas de «Consulta tu licencia» van a consultar-licencia (DireccionesAntiguasTests).
     [Theory]
     [InlineData("/mi-portal")]
-    [InlineData("/Consulta_Tu_Licencia")]
-    [InlineData("/Licencias_TuLicencia.asp")]
     public async Task Sin_sesion_pide_licencia_y_clave_sin_llamar_a_me(string ruta)
     {
         using var web = new FabricaWeb(Api());

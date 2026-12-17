@@ -131,9 +131,6 @@ a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .cp-pc-cuando.is-proxima{background:var(--gold);color:var(--ink)}
 .cp-pc-cuando.is-en-juego{background:var(--red)}
 .cp-pc-cuando.is-cancelado{background:#6b6f76;color:#fff}
-.cp-pc-cuando.is-tentativa{background:rgba(255,255,255,.94);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.06) 6px 12px)}
-.cp-tentativo{margin:6px 0 4px;border-style:dashed}
-.cp-tentativo .cp-t-cta{padding-top:0}
 .cp-pc-cuando.is-en-juego:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:cpLive 1.4s infinite}
 .cp-pc-in{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px 16px;flex:1}
 .cp-pc h3{font-size:16.5px;font-weight:700;line-height:1.28}
@@ -532,6 +529,9 @@ a.cdr-badge--tv, a.cdr-badge--live { text-decoration: none; }
   background: rgba(242, 193, 78, .18); color: var(--cdr-gold);
 }
 .cdr-winner__icon svg { width: 20px; height: 20px; }
+/* Cuadros por puestos: el número en lugar del trofeo. */
+.cdr-puesto { font-size: 14px; font-weight: 800; line-height: 1; }
+.cdr-champion__icon .cdr-puesto { font-size: 19px; }
 .cdr-winner .cdr-team { display: block; min-width: 0; min-height: 0; padding: 0; font-size: 13px; font-weight: 700; color: #fff; }
 .cdr-winner .cdr-team__name, .cdr-winner .cdr-team__name span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .cdr-winner.is-empty { background: #fff; color: var(--text-2); box-shadow: none; border: 1px dashed var(--cdr-line); }
@@ -1138,8 +1138,25 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 
 /* ---------- Torneo por equipos con la inscripción abierta: «¿Qué deseas hacer?» en lugar del listado (que no es
    público hasta el cierre) y la zona de cada club (equipos-club) ---------- */
-.eqh-aviso{display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;padding:14px 16px;border:1px solid #fde68a;border-radius:14px;background:#fffbeb;font-size:14.5px;line-height:1.5;color:#78350f;text-align:left}
 .eqh-tit{margin:0 0 12px;font-family:"Saira Condensed",sans-serif;font-size:24px;font-weight:800;text-transform:uppercase}
+.eqh-zona .cp-nota{margin:0 0 14px}
+#que-hacer,.eqi{scroll-margin-top:calc(var(--nav-h,76px) + 16px)}
+/* Equipos inscritos con la inscripción abierta: cada uno con su botón para entrar con el código */
+.eqi{margin-top:34px}
+.eqi .eqh-tit small{font-size:.75em;color:var(--text-3)}
+.eqi__g{margin:0 0 22px}
+.eqi__l{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.eqi__e{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.eqi__e+.eqi__e{border-top:1px solid var(--line)}
+.eqi__n{min-width:0;overflow-wrap:anywhere}
+.eqi__n small{display:block;font-size:13px;color:var(--text-3)}
+.eqi__e .btn{flex:none}
+.eqc-nuevo{margin:22px 0}
+/* Equipo recién creado: su código, bien visible */
+.eqn-codigo{margin:0 0 18px;padding:18px;border:2px dashed #9aa1ab;border-radius:14px;background:#f5f6f8}
+.eqn-codigo span{display:block;font-size:13.5px;color:var(--text-2)}
+.eqn-codigo b{font-size:28px;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
+@media (max-width:480px){.eqi__e{flex-direction:column;align-items:stretch}.eqi__e .btn{justify-content:center}}
 .eqh{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:0;padding:0;list-style:none;counter-reset:none}
 .eqh__paso{margin:0}
 .eqh__enl{display:flex;gap:14px;height:100%;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--text);text-decoration:none;text-align:left;box-shadow:0 1px 2px rgba(17,24,39,.04),0 8px 22px rgba(17,24,39,.05);transition:border-color .15s,box-shadow .15s,transform .15s}
@@ -1175,6 +1192,18 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .pre-paso .btn{margin-top:6px}
 .pre-paso--hecho::before{content:"✓";background:#16a34a;color:#fff}
 .pre-paso--ahora{border-color:var(--red);background:var(--red-soft)}
+.pre-paso span a{color:var(--red-dark);font-weight:700;text-decoration:underline}
+.pre-cuenta{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pre-transfer{margin:0 0 18px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--gray-bg)}
+.pre-transfer .feq-campo{margin:0}
+.pre-transfer .feq-campo + .feq-campo{margin-top:16px}
+.feq-opcion .feq-campo{width:100%;margin:0}
+.feq-opcion .feq-campo input{width:100%;max-width:100%}
+/* Estado de cada solicitud en «Clubes preinscritos» */
+
+.pre-est{display:inline-block;padding:4px 10px;border-radius:999px;background:#fff7dc;color:#6b4e00;font-size:12.5px;font-weight:700}
+.pre-est--ok{background:#e7f6ec;color:#0f5132}
+.pre-est--mal{background:#fdecee;color:#b00610}
 .pre-paso--ahora::before{background:var(--red);color:#fff}
 @media (max-width:760px){
   .pre-tabla thead{display:none}
@@ -1315,3 +1344,36 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .emp-total{font-size:1.1rem;margin:0 0 10px}
 .emp-jug .firma-check{display:flex;align-items:center;gap:8px;align-self:end;min-height:44px}
 .emp-jug .firma-check input{margin:0}
+
+/* Alineaciones de los equipos (alineaciones) y su aviso en los cuadros */
+.ali-aviso{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:0 0 18px;padding:14px 18px;border-left:4px solid var(--red);border-radius:14px;background:var(--gray-bg);font-size:14.5px;line-height:1.45;color:var(--text)}
+.ali-aviso>span{flex:1 1 300px}
+.ali-aviso--lista{display:grid;gap:8px}
+.ali-aviso--lista p{margin:0}
+.ali-aviso--lista a{color:inherit;font-weight:700;text-decoration:underline}
+.ali-lista{display:grid;gap:16px;margin:0 0 18px}
+.ali__cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ali__ronda{margin:0;font-size:12.5px;font-weight:700;color:var(--text-2)}
+.ali__rival{margin:2px 0 4px;font-family:"Saira Condensed",sans-serif;font-size:24px;font-weight:800;line-height:1.1;text-transform:uppercase}
+.ali__hora{margin:0;font-size:14px;color:var(--text-3)}
+.ali__hora b{display:inline-block}
+.ali__hora b::first-letter{text-transform:uppercase}
+.ali__parejas{display:grid;gap:8px;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--gray-bg);list-style:none;font-size:14px}
+.ali__parejas li{display:flex;align-items:center;gap:10px}
+.ali__parejas .meq-bloque__n{flex:none;width:26px;height:26px;font-family:"Saira Condensed",sans-serif;font-weight:800}
+.ali__pie{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 0;font-size:13.5px;color:var(--text-2)}
+.ali-equipo{width:100%}
+.ali-equipo select{width:100%;min-width:0}
+.ali-volver{padding:0;border:0;background:none;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--text-2);text-decoration:underline;text-underline-offset:3px}
+.fm .ali-lista .ali{padding:18px 20px;border:1px solid var(--line);border-radius:18px}
+.fm .ali-form .meq-campos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fm .ali-form{grid-template-columns:minmax(0,1fr)}
+.fm .meq-form.ali-form .meq-campos select:not([type]){padding-right:44px;text-overflow:ellipsis}
+@media (max-width:760px){.fm .ali-form .meq-campos{grid-template-columns:minmax(0,1fr)}}
+.cdr-team__ali{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.cdr-team__ali:hover,.cdr-team__ali:focus-visible{color:var(--red)}
+.ali-rival b{color:var(--text)}
+.ali-suma{margin:12px 0 0;font-size:14px;color:var(--text-2)}
+.ali-suma output{font-weight:800;color:var(--text)}
+.ali-suma.is-mal,.ali-suma.is-mal output{color:var(--red)}
+.ali-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}

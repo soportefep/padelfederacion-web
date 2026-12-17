@@ -109,6 +109,8 @@
         acceso.insertAdjacentHTML('afterend', `<a href="#coach">Coach <span class="n">${coach.dataset.coachN}</span></a>`);
       }
       if (coach && location.hash === '#coach') coach.scrollIntoView();
+      // lo que se pidió en la dirección y llega con esta sección: «¿Qué deseas hacer?» o la lista de equipos
+      if (['#que-hacer', '#equipos-inscritos'].includes(location.hash)) nueva.querySelector(location.hash)?.scrollIntoView();
       nueva.closest('[data-filtrable]')?.dispatchEvent(new Event('fep:contenido'));
     } catch { fallo(); }
   });
@@ -215,7 +217,7 @@
       const now = Date.now();
       cds.forEach(({ el, fin }) => {
         let s = Math.floor((fin - now) / 1000);
-        if (s <= 0) { el.classList.add('cerrado'); el.innerHTML = '<span>Inscripción cerrada</span>'; return; }
+        if (s <= 0) { el.classList.add('cerrado'); el.innerHTML = `<span>${el.dataset.cerrado || 'Inscripción cerrada'}</span>`; return; }
         el.classList.toggle('urgente', s < 86400);
         const v = { d: Math.floor(s / 86400), h: pad(Math.floor(s % 86400 / 3600)), m: pad(Math.floor(s % 3600 / 60)), s: pad(s % 60) };
         el.querySelectorAll('[data-u]').forEach(b => { b.textContent = v[b.dataset.u]; });

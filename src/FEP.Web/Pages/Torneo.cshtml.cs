@@ -96,6 +96,14 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
             InscritosPendientes = true;
         }
 
+        EquiposAbiertos = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
+        // Inscripción de equipos abierta y todavía sin ningún equipo ni cuadro: la sección tiene que salir igual, porque en ella
+        // está «¿Qué deseas hacer?», con lo que el club se preinscribe.
+        if (EquiposAbiertos && !DatosNoDisponibles && !Datos.HayAlgo)
+        {
+            InscritosPendientes = true;
+        }
+
         if (torneo is not null)
         {
             Ficha = FichaTorneo.DesdeDetalle(torneo, r?.Grupos, ahora);
@@ -104,6 +112,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         {
             Ficha = FichaTorneo.DesdeResumen(r, ahora);
         }
+        Ficha = Ficha is null ? null : Ficha with { EquiposAbiertos = EquiposAbiertos };
         // La ficha solo trae FotoCartel; el listado añade el cartel subido como banner de eventos. Sin ninguno: logo de la FEP.
         if (Ficha is { Cartel: null } f && !string.IsNullOrWhiteSpace(r?.CartelUrl))
         {
@@ -111,9 +120,10 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         }
 
         FirmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? r?.FechaInicio, ahora);
-        EquiposAbiertos = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
+        ViewData[ClavePreinscripcion] = PreinscripcionDe(torneo, ahora);
         // «Clubes preinscritos», solo mientras sigue abierta la inscripción (la de equipos o, si no la hay, la preinscripción).
-        ClubesVisibles = DeEquipos && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
+        Alta = AltaClub.De(torneo);
+        ClubesVisibles = DeEquipos && Alta.ConListado && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
         Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy) with { Finalizado = Ficha?.Estado == "finalizada" };
         BuscoPareja = await FEP.Web.BuscoPareja.SeccionBuscoPareja.CargarAsync(HttpContext, Ficha?.Cat, Ficha?.Estado, id, ct);
 
@@ -164,7 +174,9 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         // El certificado sale después del sorteo, que la FEP hace en SFEP tras el cierre: sorteado = ya tiene cuadros (en
         // caché: la página los acaba de pedir).
         var sorteado = porPuntos && (await contenido.CuadrosAsync(id, ct)).Valor is { Count: > 0 };
-        return Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, "", id, porPuntos, firmaAbierta, sorteado, equiposAbiertos));
+        var seccion = Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, "", id, porPuntos, firmaAbierta, sorteado, equiposAbiertos));
+        seccion.ViewData[ClavePreinscripcion] = PreinscripcionDe(torneo, contenido.Ahora.DateTime);   // Partial no hereda el de la página
+        return seccion;
     }
 
     /// <summary>
@@ -180,7 +192,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
         var (torneo, _) = await contenido.TorneoAsync(id, ct);
         var resumen = torneo is null ? await contenido.BuscarResumenAsync(id, ct) : null;
-        // Los equipos no son públicos hasta el cierre de su inscripción (cada club ve los suyos en equipos-club).
+        // Hasta el cierre de su inscripción, de los equipos solo se ve cuáles hay (en la ficha): sin Excel.
         if (EsDeEquipos(torneo?.Tipo ?? resumen?.Tipo) && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores, torneo?.FechaInicio ?? resumen?.FechaInicio, contenido.Ahora.DateTime))
         {
             return NotFound();
@@ -202,12 +214,27 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
     /// <summary>
     /// Torneo por equipos con el plazo de inscripción de los equipos abierto (<c>FechaInscripcion</c>, después de la
-    /// preinscripción): el listado de equipos no es público (sale «¿Qué deseas hacer?» y cada club ve los suyos en equipos-club).
+    /// preinscripción): sale «¿Qué deseas hacer?» y la lista de equipos, cada uno con su botón para entrar con el código.
     /// </summary>
     public bool EquiposAbiertos { get; private set; }
 
-    /// <summary>Botón «Clubes preinscritos»: torneo por equipos con la inscripción aún abierta.</summary>
+    /// <summary>Botón «Clubes preinscritos» (o «Federaciones preinscritas»): torneo por equipos con la inscripción aún abierta, menos en la Copa y en las ligas de federaciones.</summary>
     public bool ClubesVisibles { get; private set; }
+
+    /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>
+    public AltaClub Alta { get; private set; } = AltaClub.ConPreinscripcion;
+
+    /// <summary>Dónde va en <c>ViewData</c> lo que «¿Qué deseas hacer?» sabe de la preinscripción (<see cref="PreinscripcionDe"/>).</summary>
+    internal const string ClavePreinscripcion = "PreinscripcionClub";
+
+    /// <summary>
+    /// Si «¿Qué deseas hacer?» ofrece preinscribir el club: como Camp_Equipos.asp, solo en los torneos por clubes y dentro de
+    /// su plazo. Cerrado, <c>Fin</c> dice cuándo terminó. Si la API no dice la clase de equipos (versión anterior), se
+    /// ofrece: la página de la preinscripción lo comprueba igual.
+    /// </summary>
+    private static (bool Ofrecer, DateTime? Fin, AltaClub Alta) PreinscripcionDe(FEP.Web.Api.TorneoDetalleDto? torneo, DateTime ahora) =>
+        string.IsNullOrWhiteSpace(torneo?.ClaseEquipos) ? (true, null, AltaClub.De(torneo))
+        : (torneo.FinPreinscripcionClub is { } fin && fin > ahora, torneo.FinPreinscripcionClub, AltaClub.De(torneo));
 
     private static bool EquiposAbiertosHasta(DateTime? cierre, DateOnly? inicio, DateTime ahora) => Formato.InscripcionAbierta(cierre, inicio, ahora);
 

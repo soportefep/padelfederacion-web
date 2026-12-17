@@ -35,6 +35,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcion.asp");
     o.Conventions.AddPageRoute("/EliminarInscripcion", "Camp_Parejas_ModInscripcionOK.asp");
     o.Conventions.AddPageRoute("/EliminarEquipo", "Camp_Equipos_ModificarEquipo.asp");
+    o.Conventions.AddPageRoute("/CrearEquipo", "Camp_Equipos_Nuevo.asp");
     o.Conventions.AddPageRoute("/PreinscribirClub", "Camp_Equipos_InscPrevia.asp");
     o.Conventions.AddPageRoute("/ClubesPreinscritos", "Camp_Equipos_Clubes.asp");
     o.Conventions.AddPageRoute("/PagoCopa", "Copa_AbonoFed.asp");
@@ -45,11 +46,6 @@ builder.Services.AddRazorPages(o =>
         o.Conventions.AddPageRoute("/Rankings", ruta.TrimStart('/'));
     }
     o.Conventions.AddPageRoute("/Rankings", "Rankings.asp");
-    // Mi Portal: las direcciones de la web actual (Consulta_Tu_Licencia y sus páginas) llevan a la nueva.
-    foreach (var ruta in new[] { "Consulta_Tu_Licencia", "Licencias_TuLicencia.asp", "Licencias_TuLicenciaOK.asp", "Licencias_TuLicenciaError.asp" })
-    {
-        o.Conventions.AddPageRoute("/MiPortal", ruta);
-    }
     o.Conventions.AddPageRoute("/Estadisticas", "Estadisticas.asp");
     o.Conventions.AddPageRoute("/Estadisticas", "Silla-Ruedas-Est");
     o.Conventions.AddPageRoute("/Estadisticas", "Silla-Ruedas-Est.asp");
@@ -89,6 +85,7 @@ builder.Services.AddScoped<FEP.Web.Rankings.ContenidoRankings>();
 builder.Services.AddSingleton<FEP.Web.Buscadores.LimiteBusquedas>();
 // Reloj del sistema (los tests lo sustituyen por uno fijo).
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<FEP.Web.Licencias.TramiteLicencias>();
 // FEPi: la web reenvía las preguntas del chat a FEP.Api (el navegador sigue sin llamar a la API).
 builder.Services.AddProxyAsistente();
 // «Busco pareja» de los torneos de menores: la web llama a FEP.Api desde el servidor, con su límite por visitante.
@@ -100,6 +97,8 @@ FEP.Web.MiPortal.MiPortalExtensions.AddMiPortal(builder.Services, builder.Enviro
 FEP.Web.MiClub.MiClubExtensions.AddMiClub(builder.Services, builder.Environment);
 // Formularios viejos: aviso en vez de 400; claves de sesión y formularios guardadas en disco fuera de desarrollo.
 FEP.Web.Formularios.FormulariosExtensions.AddFormularios(builder.Services, builder.Configuration, builder.Environment);
+// «Consultar tu licencia», con la licencia y la clave personal.
+FEP.Web.Licencias.ConsultaLicenciaExtensions.AddConsultaLicencia(builder.Services);
 // Portal de atención al federado/a: la consulta va a FEP.Api, que la manda por correo a la FEP.
 FEP.Web.Federacion.PortalFederadoExtensions.AddPortalFederado(builder.Services);
 
@@ -112,6 +111,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.Use(FEP.Web.Pages.PreinscribirClubModel.ApuntarInicio);   // antes de leer los ficheros que se suben
 app.UseStaticFiles();
 FEP.Web.Competicion.DireccionesAntiguas.UseDireccionesAntiguas(app);   // CalendarioFEP, Torneos_Previo.asp… → páginas nuevas (301)
 app.UseRouting();

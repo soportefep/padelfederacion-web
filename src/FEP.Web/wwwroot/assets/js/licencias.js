@@ -1,5 +1,5 @@
-// Licencias (renovar-licencia y licencia-silla): el justificante solo con transferencia; las provincias de la comunidad
-// elegida; «Resido en España» solo para quien no es español. Sin JavaScript el formulario funciona igual.
+// Licencias (renovar-licencia y alta-licencia): el justificante solo con transferencia y, en el alta, los datos del tutor solo
+// para menores, los de residencia solo para quien no es español y el precio según la edad. Sin JavaScript funciona igual.
 (() => {
   const pagos = [...document.querySelectorAll('[data-lic-pago]')];
   const justificante = document.querySelector('[data-lic-justificante]');
@@ -13,25 +13,33 @@
   pagos.forEach((r) => r.addEventListener('change', pintarPago));
   pintarPago();
 
-  const comunidad = document.querySelector('[data-lic-comunidad]');
-  const provincia = document.querySelector('[data-lic-provincia]');
-  const pintarProvincias = () => {
-    if (!comunidad || !provincia) return;
-    const c = comunidad.value;
-    for (const o of provincia.options) {
-      if (!o.value) continue;
-      const visible = !c || !o.dataset.comunidad || o.dataset.comunidad === c;
-      o.hidden = !visible;
-      o.disabled = !visible;
-      if (!visible && o.selected) provincia.value = '';
-    }
-  };
-  comunidad?.addEventListener('change', pintarProvincias);
-  pintarProvincias();
+  const alta = document.querySelector('[data-licencia-alta]');
+  if (!alta) return;
+  const nacimiento = alta.querySelector('[data-alta-nacimiento]');
+  const dni = alta.querySelector('[data-alta-dni]');
+  const menor = alta.querySelector('[data-alta-menor]');
+  const precio = alta.querySelector('[data-alta-precio]');
+  const nacionalidad = alta.querySelector('[data-alta-nacionalidad]');
+  const tarifas = JSON.parse(alta.dataset.tarifas || '[]');
 
-  const nacionalidad = document.querySelector('[data-lic-nacionalidad]');
-  const residente = document.querySelector('[data-lic-residente]');
-  const pintarResidente = () => { if (nacionalidad && residente) residente.hidden = nacionalidad.value === '71'; };
-  nacionalidad?.addEventListener('change', pintarResidente);
-  pintarResidente();
+  const pintarEdad = () => {
+    const [a, m, d] = nacimiento.value.split('-').map(Number);
+    const valida = a > 1900;
+    const hoy = new Date();
+    const edad = valida ? hoy.getFullYear() - a - (hoy.getMonth() + 1 < m || (hoy.getMonth() + 1 === m && hoy.getDate() < d) ? 1 : 0) : 99;
+    menor.hidden = edad >= 18;
+    menor.querySelectorAll('input').forEach((c) => { c.required = edad < 18; });
+    dni.required = edad >= 14;
+    const tarifa = valida && tarifas.find((t) => (t.de ?? 0) <= a && (t.a ?? 9999) >= a);
+    precio.textContent = tarifa ? tarifa.precio : '';
+  };
+  nacimiento.addEventListener('input', pintarEdad);
+  pintarEdad();
+
+  const pintarNacionalidad = () => {
+    const espanol = nacionalidad.value === '71';
+    alta.querySelectorAll('[data-alta-extranjero]').forEach((c) => { c.hidden = espanol; });
+  };
+  nacionalidad.addEventListener('change', pintarNacionalidad);
+  pintarNacionalidad();
 })();

@@ -20,6 +20,10 @@
     <None Remove="Certificados\*.jpg" />
     <EmbeddedResource Include="Certificados\cabecera-certificado.jpg" LogicalName="FEP.Web.cabecera-certificado.jpg" />
     <EmbeddedResource Include="Certificados\firma-certificado.jpg" LogicalName="FEP.Web.firma-certificado.jpg" />
+    <!-- Logo (el mismo de la app móvil) e imagen de «Foto no disponible», para el carné de jugador. -->
+    <None Remove="Licencias\*.jpg" />
+    <EmbeddedResource Include="wwwroot\assets\img\logo-app-negativo.png" LogicalName="FEP.Web.logo-carne.png" />
+    <EmbeddedResource Include="Licencias\sin-foto.jpg" LogicalName="FEP.Web.sin-foto.jpg" />
   </ItemGroup>
 
 </Project>

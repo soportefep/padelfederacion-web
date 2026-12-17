@@ -34,7 +34,7 @@ public sealed record InscripcionParejaWeb(
 /// <summary>Equipo inscrito, para eliminarlo (<c>InscripcionEquipoDto</c> de FEP.Api; sin el código ni el contacto).</summary>
 public sealed record InscripcionEquipoWeb(
     int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, string Nombre,
-    string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeEliminar);
+    string? Genero, string? Capitan, IReadOnlyList<string> Jugadores, bool SePuedeEliminar, bool JugadoresOcultos = false);
 
 /// <summary>Los equipos de un club en un torneo, con la clave de su preinscripción (<c>EquiposClubDto</c> de FEP.Api).</summary>
 public sealed record EquiposClubWeb(
@@ -50,7 +50,7 @@ public sealed record PagoEquiposWeb(string Tipo, int Id, int IdTorneo, string To
 /// <summary>Pago de varios equipos de una federación en la Copa (<c>PagoCopaDto</c>).</summary>
 public sealed record PagoCopaWeb(
     int IdTorneo, string Torneo, IReadOnlyList<FederacionCopaWeb> Federaciones, FederacionCopaWeb? Federacion,
-    IReadOnlyList<EquipoCopaWeb> Equipos, bool Disponible);
+    IReadOnlyList<EquipoCopaWeb> Equipos, bool Disponible, bool ConTarjeta = true, string? Cuenta = null);
 
 /// <summary>Federación autonómica en la Copa (<c>FederacionCopaDto</c>).</summary>
 public sealed record FederacionCopaWeb(int Id, string Nombre);
@@ -69,7 +69,7 @@ public sealed record EquipoClubWeb(
 /// <summary>Formulario de preinscripción de un club (<c>PreinscripcionTorneoDto</c> de FEP.Api).</summary>
 public sealed record PreinscripcionTorneoWeb(
     int IdTorneo, string Torneo, DateTime? FinPreinscripcion, bool Abierta, string? Motivo, bool ClubLibre,
-    IReadOnlyList<ClubPreinscribibleWeb> Clubes, IReadOnlyList<CategoriaPreinscripcionWeb> Categorias);
+    IReadOnlyList<ClubPreinscribibleWeb> Clubes, IReadOnlyList<CategoriaPreinscripcionWeb> Categorias, string? Cuenta = null);
 
 /// <summary>Club que se puede preinscribir.</summary>
 public sealed record ClubPreinscribibleWeb(string Id, string Nombre);
@@ -77,13 +77,24 @@ public sealed record ClubPreinscribibleWeb(string Id, string Nombre);
 /// <summary>Categoría en la que el club inscribe equipos, con su cuota y el máximo de equipos.</summary>
 public sealed record CategoriaPreinscripcionWeb(string Clave, string Genero, string Nombre, decimal Cuota, int MaxEquipos);
 
-/// <summary>Preinscripción que se manda a FEP.Api (<c>PreinscribirClubDto</c>), sin el PDF.</summary>
+/// <summary>Preinscripción que se manda a FEP.Api (<c>PreinscribirClubDto</c>), sin los ficheros.</summary>
 public sealed record PreinscribirClubWeb(
     string? IdClub, string? NombreClub, string? Nombre, string? Apellidos, string? Dni, string? Telefono, string? Email,
-    IReadOnlyDictionary<string, int> Equipos, bool AceptaPrivacidad);
+    IReadOnlyDictionary<string, int> Equipos, bool AceptaPrivacidad, string FormaPago = "P", DateTimeOffset? Iniciada = null);
 
-/// <summary>Preinscripción hecha (<c>PreinscripcionHechaDto</c>).</summary>
-public sealed record PreinscripcionHechaWeb(int Id, string Club, int Equipos, decimal Importe, string UrlPago, bool EmailEnviado);
+/// <summary>Preinscripción hecha (<c>PreinscripcionHechaDto</c>): con tarjeta (<c>P</c>), falta pagarla; por transferencia (<c>T</c>), ya está el justificante.</summary>
+public sealed record PreinscripcionHechaWeb(
+    int Id, string Club, int Equipos, decimal Importe, string UrlPago, bool EmailEnviado, string FormaPago = "P");
+
+/// <summary>
+/// Cómo está el pago de una preinscripción o de la cuota de un equipo (<c>PagoPendienteDto</c>): <c>pendiente</c>,
+/// <c>en-verificacion</c> o <c>pagada</c>, y con qué se puede pagar. <c>Nombre</c> es el del club o el del equipo.
+/// </summary>
+public sealed record PagoPendienteWeb(
+    int Id, int IdTorneo, string Torneo, string Nombre, decimal Importe, string Estado, string? Cuenta, bool ConTarjeta);
+
+/// <summary>Justificante de transferencia recibido (<c>TransferenciaHechaDto</c>).</summary>
+public sealed record TransferenciaHechaWeb(int Id, int IdTorneo, string Torneo, string Nombre, decimal Importe, bool EmailEnviado);
 
 /// <summary>
 /// Equipo con sus datos para modificarlo (<c>EquipoEdicionDto</c> de FEP.Api). Solo llega con el código del equipo: lleva el
@@ -113,18 +124,78 @@ public sealed record ResultadoModificacionWeb(
     bool Guardado, bool Valido, ComprobacionPersonaWeb Capitan, IReadOnlyList<ComprobacionPersonaWeb> Tecnicos,
     IReadOnlyList<ComprobacionJugadorWeb> Jugadores, IReadOnlyList<string> Errores, IReadOnlyList<string> Avisos, bool CorreoEnviado);
 
+/// <summary>Lo que necesita el formulario de crear un equipo (<c>FormularioEquipoNuevoDto</c> de FEP.Api).</summary>
+public sealed record FormularioEquipoNuevoWeb(
+    int IdTorneo, string Torneo, string Club, DateTime? FinInscripcion, bool CapitanEsTecnico, IReadOnlyList<GeneroEquipoWeb> Generos);
+
+/// <summary>
+/// Un género del torneo (M, F o X) con su mínimo y su máximo de jugadores, cuántos equipos preinscribió el club y cuántos ha
+/// creado ya (<c>null</c> si no hay límite).
+/// </summary>
+public sealed record GeneroEquipoWeb(
+    string Genero, string Nombre, int? MinJugadores, int? MaxJugadores, int? Preinscritos = null, int? Creados = null)
+{
+    /// <summary>El club ya ha creado todos los que preinscribió.</summary>
+    public bool Completo => Preinscritos is { } p && Creados >= p;
+}
+
+/// <summary>Equipo nuevo (<c>CrearEquipoDto</c> de FEP.Api), con la clave del club.</summary>
+public sealed record CrearEquipoWeb(
+    string? Clave, string? Genero, string? TipoLicenciaCapitan, int? LicenciaCapitan, string? Telefono, string? Email,
+    string? Observaciones, IReadOnlyList<int> Tecnicos, IReadOnlyList<int> Jugadores, bool SoloComprobar);
+
+/// <summary>Resultado de comprobar o crear un equipo: si se ha creado, su número, su nombre y su código.</summary>
+public sealed record ResultadoCreacionWeb(int? Id, string? Nombre, string? Codigo, ResultadoModificacionWeb Comprobacion, decimal? Cuota = null);
+
 /// <summary>Una licencia comprobada (capitán/a o técnico/a): su nombre o por qué no vale.</summary>
 public sealed record ComprobacionPersonaWeb(int? Licencia, string? Nombre, string? Error);
 
 /// <summary>Un jugador/a comprobado: nombre, categoría, puntos o por qué no puede jugar en el equipo.</summary>
 public sealed record ComprobacionJugadorWeb(int Licencia, string? Nombre, string? Categoria, decimal? Puntos, string? Error, bool Nuevo);
 
+/// <summary>Partidos de un equipo con su alineación (<c>AlineacionesEquipoDto</c> de FEP.Api). Solo llega con el código del equipo.</summary>
+public sealed record AlineacionesEquipoWeb(
+    int Id, int IdTorneo, string Torneo, string Nombre, string? Capitan, int MinutosAntes,
+    IReadOnlyList<JugadorAlineacionWeb> Jugadores, IReadOnlyList<EliminatoriaEquipoWeb> Eliminatorias);
+
+/// <summary>Jugador/a que se puede alinear (si ha firmado sus autorizaciones). La edad solo llega en veteranos.</summary>
+public sealed record JugadorAlineacionWeb(int Licencia, string Nombre, string? Categoria, decimal Puntos, int? Edad, bool Firmado, string? Genero = null);
+
+/// <summary>Eliminatoria del equipo: rival, hora, hora tope y estado (abierta, cerrada, ronda-anterior, jugada o no-disponible).</summary>
+public sealed record EliminatoriaEquipoWeb(
+    string Clave, string Cuadro, string Ronda, string? Rival, DateTimeOffset? Horario, string? Lugar, string? Pista,
+    DateTimeOffset? Tope, string Estado, IReadOnlyList<ParejaAlineacionWeb> Parejas, string? CapitanRival = null)
+{
+    public bool Abierta => Estado == "abierta";
+}
+
+/// <summary>Pareja de un partido de la eliminatoria y lo que pide ese partido (edades o categoría).</summary>
+public sealed record ParejaAlineacionWeb(int Partido, int? Licencia1, int? Licencia2, string? Requisito, int? EdadMinima = null, string? Genero = null);
+
+/// <summary>Alineación que se manda a FEP.Api (<c>GuardarAlineacionDto</c>).</summary>
+public sealed record GuardarAlineacionWeb(string? Codigo, string? Clave, IReadOnlyList<ParejaElegidaWeb> Parejas, bool SoloComprobar);
+
+/// <summary>Los dos jugadores/as de un partido.</summary>
+public sealed record ParejaElegidaWeb(int? Licencia1, int? Licencia2);
+
+/// <summary>Resultado de comprobar o guardar una alineación (<c>ResultadoAlineacionDto</c>).</summary>
+public sealed record ResultadoAlineacionWeb(
+    bool Guardado, bool Valido, IReadOnlyList<string> Errores, IReadOnlyList<string> Avisos, bool CorreoEnviado = false);
+
 /// <summary>Clubes preinscritos en un torneo por equipos (<c>ClubesPreinscritosDto</c> de FEP.Api).</summary>
 public sealed record ClubesPreinscritosWeb(int IdTorneo, string Torneo, string? Modalidad, bool PorFederacion, IReadOnlyList<ClubPreinscritoWeb> Clubes);
 
-/// <summary>Un club preinscrito: nombre, comunidad, fecha, equipos y si ya tiene el código para crearlos.</summary>
+/// <summary>
+/// Una solicitud de un club (puede tener varias): nombre, comunidad, fecha, equipos, si ya tiene el código para crearlos y su
+/// estado (<c>codigo-enviado</c>, <c>en-verificacion</c> o <c>sin-finalizar</c>).
+/// </summary>
 public sealed record ClubPreinscritoWeb(
-    string Nombre, string? Comunidad, DateOnly? Fecha, int EquiposMasculinos, int EquiposFemeninos, int EquiposMixtos, bool CodigoEnviado);
+    string Nombre, string? Comunidad, DateOnly? Fecha, int EquiposMasculinos, int EquiposFemeninos, int EquiposMixtos, bool CodigoEnviado,
+    string? Estado = null)
+{
+    /// <summary>El club no llegó a pagar: solo se enseña; para participar tiene que hacer otra.</summary>
+    public bool SinFinalizar => Estado == "sin-finalizar";
+}
 
 /// <summary>Firma de las autorizaciones (<c>FirmaAutorizacionesDto</c> de FEP.Api).</summary>
 public sealed record FirmaWeb(int? Licencia, string? Clave, bool AceptaLopd, bool? AceptaImagenes, string? Tutor, string? DniTutor);
@@ -333,11 +404,35 @@ public sealed class ClienteCertificados(HttpClient http)
         PedirAsync<EquipoEdicionWeb>(RutaEquipo(id) + "/edicion", JsonContent.Create(new { codigo }, options: Json), ip, ct,
             "Ahora mismo no se puede modificar el equipo.");
 
+    /// <summary>Con la clave del club, lo que necesita el formulario de crear un equipo, o por qué no. Lanza si la API no responde o falla.</summary>
+    public Task<(FormularioEquipoNuevoWeb? Datos, FalloCertificado? Fallo)> FormularioEquipoNuevoAsync(int idTorneo, string? clave, string ip, CancellationToken ct) =>
+        PedirAsync<FormularioEquipoNuevoWeb>(RutaEquipoNuevo(idTorneo) + "/formulario", JsonContent.Create(new { clave }, options: Json), ip, ct,
+            "Ahora mismo no se puede crear el equipo.");
+
+    /// <summary>Comprueba (y, si no es solo comprobar y todo vale, crea) un equipo nuevo, o por qué no.</summary>
+    public Task<(ResultadoCreacionWeb? Datos, FalloCertificado? Fallo)> CrearEquipoAsync(int idTorneo, CrearEquipoWeb equipo, string ip, CancellationToken ct) =>
+        PedirAsync<ResultadoCreacionWeb>(RutaEquipoNuevo(idTorneo), JsonContent.Create(equipo, options: Json), ip, ct,
+            "Ahora mismo no se puede crear el equipo.");
+
+    private static string RutaEquipoNuevo(int idTorneo) =>
+        string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/inscripciones/equipos/nuevo/{idTorneo}");
+
     /// <summary>Comprueba (y, si no es solo comprobar y todo vale, guarda) los cambios del equipo, o por qué no.</summary>
     public Task<(ResultadoModificacionWeb? Datos, FalloCertificado? Fallo)> ModificarEquipoAsync(
         int id, ModificarEquipoWeb cambios, string ip, CancellationToken ct) =>
         PedirAsync<ResultadoModificacionWeb>(RutaEquipo(id) + "/modificar", JsonContent.Create(cambios, options: Json), ip, ct,
             "Ahora mismo no se puede modificar el equipo.");
+
+    /// <summary>Los partidos del equipo con su alineación, con su código, o por qué no. Lanza si la API no responde o falla.</summary>
+    public Task<(AlineacionesEquipoWeb? Datos, FalloCertificado? Fallo)> AlineacionesAsync(int id, string? codigo, string ip, CancellationToken ct) =>
+        PedirAsync<AlineacionesEquipoWeb>(RutaEquipo(id) + "/alineaciones", JsonContent.Create(new { codigo }, options: Json), ip, ct,
+            "Ahora mismo no se pueden ver las alineaciones.");
+
+    /// <summary>Comprueba (y, si no es solo comprobar y todo vale, guarda) la alineación de una eliminatoria, o por qué no.</summary>
+    public Task<(ResultadoAlineacionWeb? Datos, FalloCertificado? Fallo)> GuardarAlineacionAsync(
+        int id, GuardarAlineacionWeb alineacion, string ip, CancellationToken ct) =>
+        PedirAsync<ResultadoAlineacionWeb>(RutaEquipo(id) + "/alineaciones/guardar", JsonContent.Create(alineacion, options: Json), ip, ct,
+            "Ahora mismo no se puede guardar la alineación.");
 
     /// <summary>El formulario de preinscripción de un club; <c>null</c> si el torneo no existe o no es por clubes. Lanza si la API falla.</summary>
     public async Task<PreinscripcionTorneoWeb?> PreinscripcionAsync(int idTorneo, CancellationToken ct)
@@ -352,16 +447,83 @@ public sealed class ClienteCertificados(HttpClient http)
         return await respuesta.Content.ReadFromJsonAsync<PreinscripcionTorneoWeb>(Json, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Preinscribe el club con la autorización en PDF, o por qué no. Lanza si la API no responde.</summary>
+    /// <summary>
+    /// Cómo está el pago de una preinscripción; <c>null</c> si no existe o no tiene importe. Lanza si la API falla.
+    /// </summary>
+    public Task<PagoPendienteWeb?> PreinscripcionPendienteAsync(int id, CancellationToken ct) => PendienteAsync("preinscripciones", id, ct);
+
+    /// <summary>Cómo está el pago de la cuota de un equipo; <c>null</c> si no existe o no tiene cuota. Lanza si la API falla.</summary>
+    public Task<PagoPendienteWeb?> EquipoPendienteAsync(int id, CancellationToken ct) => PendienteAsync("equipos", id, ct);
+
+    private async Task<PagoPendienteWeb?> PendienteAsync(string que, int id, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(
+            new Uri(string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/{que}/{id}"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<PagoPendienteWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Termina por transferencia una preinscripción sin pagar, con el DNI del responsable y el justificante, o por qué no.
+    /// Lanza si la API no responde.
+    /// </summary>
+    public Task<(TransferenciaHechaWeb? Datos, FalloCertificado? Fallo)> TransferenciaPreinscripcionAsync(
+        int id, string? dni, byte[] justificante, string? nombreArchivo, string ip, CancellationToken ct) =>
+        MandarJustificanteAsync($"preinscripciones/{id.ToString(CultureInfo.InvariantCulture)}", [("dni", dni)], justificante, nombreArchivo, ip, ct);
+
+    /// <summary>Paga por transferencia la cuota de un equipo, con su código y el justificante, o por qué no. Lanza si la API no responde.</summary>
+    public Task<(TransferenciaHechaWeb? Datos, FalloCertificado? Fallo)> TransferenciaEquipoAsync(
+        int id, string? codigo, byte[] justificante, string? nombreArchivo, string ip, CancellationToken ct) =>
+        MandarJustificanteAsync($"equipos/{id.ToString(CultureInfo.InvariantCulture)}", [("codigo", codigo)], justificante, nombreArchivo, ip, ct);
+
+    /// <summary>
+    /// Paga por transferencia los equipos marcados de una federación en la Copa, con la clave de la federación y un
+    /// justificante, o por qué no. Lanza si la API no responde.
+    /// </summary>
+    public Task<(TransferenciaHechaWeb? Datos, FalloCertificado? Fallo)> TransferenciaCopaAsync(
+        int idTorneo, int federacion, IReadOnlyList<int> equipos, string? clave, byte[] justificante, string? nombreArchivo, string ip, CancellationToken ct) =>
+        MandarJustificanteAsync($"copa/{idTorneo.ToString(CultureInfo.InvariantCulture)}",
+            [("federacion", federacion.ToString(CultureInfo.InvariantCulture)), ("clave", clave), .. equipos.Select(e => ("equipos", (string?)e.ToString(CultureInfo.InvariantCulture)))],
+            justificante, nombreArchivo, ip, ct);
+
+    private Task<(TransferenciaHechaWeb? Datos, FalloCertificado? Fallo)> MandarJustificanteAsync(
+        string que, IEnumerable<(string Campo, string? Valor)> campos, byte[] justificante, string? nombreArchivo, string ip, CancellationToken ct)
+    {
+        var form = new MultipartFormDataContent();
+        foreach (var (campo, valor) in campos)
+        {
+            form.Add(new StringContent(valor ?? "", System.Text.Encoding.UTF8), campo);
+        }
+
+        form.Add(new ByteArrayContent(justificante), "justificante", string.IsNullOrWhiteSpace(nombreArchivo) ? "justificante" : nombreArchivo);
+        return PedirAsync<TransferenciaHechaWeb>($"{RutaPagosEquipos}/{que}/transferencia",
+            form, ip, ct, "Ahora mismo no se puede mandar el justificante.", esperaLarga: true);
+    }
+
+    /// <summary>
+    /// Preinscribe el club con la autorización en PDF y, si paga por transferencia, el justificante, o por qué no. Lanza si la
+    /// API no responde.
+    /// </summary>
     public Task<(PreinscripcionHechaWeb? Datos, FalloCertificado? Fallo)> PreinscribirAsync(
-        int idTorneo, PreinscribirClubWeb datos, byte[] autorizacion, string nombreArchivo, string ip, CancellationToken ct)
+        int idTorneo, PreinscribirClubWeb datos, byte[] autorizacion, string nombreArchivo, byte[]? justificante, string? nombreJustificante,
+        string ip, CancellationToken ct)
     {
         var form = new MultipartFormDataContent { { new StringContent(JsonSerializer.Serialize(datos, Json), System.Text.Encoding.UTF8), "datos" } };
         var pdf = new ByteArrayContent(autorizacion);
         pdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
         form.Add(pdf, "autorizacion", string.IsNullOrWhiteSpace(nombreArchivo) ? "autorizacion.pdf" : nombreArchivo);
+        if (justificante is { Length: > 0 })
+        {
+            form.Add(new ByteArrayContent(justificante), "justificante", string.IsNullOrWhiteSpace(nombreJustificante) ? "justificante" : nombreJustificante);
+        }
+
         return PedirAsync<PreinscripcionHechaWeb>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{idTorneo}/preinscripcion"),
-            form, ip, ct, "Ahora mismo no se puede hacer la preinscripción.");
+            form, ip, ct, "Ahora mismo no se puede hacer la preinscripción.", esperaLarga: true);
     }
 
     /// <summary>Formulario de inscripción de empresas; <c>null</c> si no es un torneo de empresas. Lanza si la API falla.</summary>
@@ -409,29 +571,46 @@ public sealed class ClienteCertificados(HttpClient http)
         return PedirAsync<LicenciaPedidaWeb>("api/v1/licencias/renovacion", form, ip, ct, "Ahora mismo no se puede renovar la licencia.");
     }
 
-    /// <summary>Formulario de la licencia de silla. Lanza si la API falla.</summary>
-    public async Task<FormularioSillaWeb> FormularioSillaAsync(CancellationToken ct) =>
-        await http.GetFromJsonAsync<FormularioSillaWeb>(new Uri("api/v1/licencias/silla/formulario", UriKind.Relative), Json, ct).ConfigureAwait(false)
+    /// <summary>Formulario de alta de la licencia de La Rioja. Lanza si la API falla.</summary>
+    public async Task<FormularioAltaWeb> FormularioAltaAsync(CancellationToken ct) =>
+        await http.GetFromJsonAsync<FormularioAltaWeb>(new Uri("api/v1/licencias/alta/formulario", UriKind.Relative), Json, ct).ConfigureAwait(false)
             ?? throw new HttpRequestException("Respuesta vacía.");
 
-    /// <summary>Pide la licencia de silla, o por qué no. Lanza si la API no responde.</summary>
-    public Task<(LicenciaPedidaWeb? Datos, FalloCertificado? Fallo)> PedirSillaAsync(LicenciaSillaWeb datos, string ip, CancellationToken ct) =>
-        PedirAsync<LicenciaPedidaWeb>("api/v1/licencias/silla", JsonContent.Create(datos, options: Json), ip, ct, "Ahora mismo no se puede pedir la licencia.");
+    /// <summary>Países (para los desplegables). Lanza si la API falla.</summary>
+    public async Task<IReadOnlyList<PaisWeb>> PaisesAsync(CancellationToken ct) =>
+        await http.GetFromJsonAsync<List<PaisWeb>>(new Uri("api/v1/territorios/paises", UriKind.Relative), Json, ct).ConfigureAwait(false) ?? [];
+
+    /// <summary>Da de alta la licencia (con el justificante si es por transferencia), o por qué no. Lanza si la API no responde.</summary>
+    public Task<(LicenciaPedidaWeb? Datos, FalloCertificado? Fallo)> AltaLicenciaAsync(
+        AltaLicenciaWeb datos, byte[]? justificante, string? nombreArchivo, string ip, CancellationToken ct)
+    {
+        var form = new MultipartFormDataContent { { new StringContent(JsonSerializer.Serialize(datos, Json), System.Text.Encoding.UTF8), "datos" } };
+        if (justificante is { Length: > 0 })
+        {
+            form.Add(new ByteArrayContent(justificante), "justificante", string.IsNullOrWhiteSpace(nombreArchivo) ? "justificante" : nombreArchivo);
+        }
+
+        return PedirAsync<LicenciaPedidaWeb>("api/v1/licencias/alta", form, ip, ct, "Ahora mismo no se puede dar de alta la licencia.");
+    }
+
+    /// <summary>Precio y clubes de La Rioja para el alta y la renovación. Lanza si la API falla.</summary>
+    public async Task<FormularioClubWeb> FormularioClubAsync(CancellationToken ct) =>
+        await http.GetFromJsonAsync<FormularioClubWeb>(new Uri("api/v1/licencias/clubes/formulario", UriKind.Relative), Json, ct).ConfigureAwait(false)
+            ?? throw new HttpRequestException("Respuesta vacía.");
+
+    /// <summary>Renueva un club de La Rioja, o por qué no. Lanza si la API no responde.</summary>
+    public Task<(ClubPedidoWeb? Datos, FalloCertificado? Fallo)> RenovarClubAsync(RenovarClubWeb datos, string ip, CancellationToken ct) =>
+        PedirAsync<ClubPedidoWeb>("api/v1/licencias/clubes/renovacion", JsonContent.Create(datos, options: Json), ip, ct, "Ahora mismo no se puede renovar el club.");
+
+    /// <summary>Da de alta un club de La Rioja, o por qué no. Lanza si la API no responde.</summary>
+    public Task<(ClubPedidoWeb? Datos, FalloCertificado? Fallo)> AltaClubAsync(AltaClubWeb datos, string ip, CancellationToken ct) =>
+        PedirAsync<ClubPedidoWeb>("api/v1/licencias/clubes/alta", JsonContent.Create(datos, options: Json), ip, ct, "Ahora mismo no se puede dar de alta el club.");
 
     /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de una licencia, o por qué no vale.</summary>
     public Task<(PagoLicenciaWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoLicenciaAsync(
         string? versionFirma, string? parametros, string? firma, string ip, CancellationToken ct) =>
         PedirAsync<PagoLicenciaWeb>("api/v1/licencias/pagos/confirmacion", JsonContent.Create(new { versionFirma, parametros, firma }, options: Json), ip, ct,
             "Ahora mismo no se puede comprobar el pago.");
-
-    /// <summary>Países, comunidades y provincias (para los desplegables). Lanza si la API falla.</summary>
-    public async Task<(IReadOnlyList<TerritorioWeb> Paises, IReadOnlyList<TerritorioWeb> Comunidades, IReadOnlyList<TerritorioWeb> Provincias)> TerritoriosAsync(CancellationToken ct)
-    {
-        var paises = http.GetFromJsonAsync<List<TerritorioWeb>>(new Uri("api/v1/territorios/paises", UriKind.Relative), Json, ct);
-        var comunidades = http.GetFromJsonAsync<List<TerritorioWeb>>(new Uri("api/v1/territorios/comunidades", UriKind.Relative), Json, ct);
-        var provincias = http.GetFromJsonAsync<List<TerritorioWeb>>(new Uri("api/v1/territorios/provincias", UriKind.Relative), Json, ct);
-        return ((await paises.ConfigureAwait(false)) ?? [], (await comunidades.ConfigureAwait(false)) ?? [], (await provincias.ConfigureAwait(false)) ?? []);
-    }
 
     /// <summary>Con la clave de la preinscripción, los equipos de ese club en el torneo, o por qué no. Lanza si la API no responde.</summary>
     public Task<(EquiposClubWeb? Datos, FalloCertificado? Fallo)> EquiposClubAsync(int idTorneo, string? clave, string ip, CancellationToken ct) =>
@@ -490,9 +669,14 @@ public sealed class ClienteCertificados(HttpClient http)
             "Ahora mismo no se puede comprobar el pago.");
 
     private async Task<(T? Datos, FalloCertificado? Fallo)> PedirAsync<T>(string ruta, HttpContent cuerpo, string ip, CancellationToken ct,
-        string generico = "Ahora mismo no se puede descargar el certificado.")
+        string generico = "Ahora mismo no se puede descargar el certificado.", bool esperaLarga = false)
     {
         using var peticion = new HttpRequestMessage(HttpMethod.Post, new Uri(ruta, UriKind.Relative)) { Content = cuerpo };
+        if (esperaLarga)
+        {
+            peticion.Options.Set(EsperaApi.Larga, true);
+        }
+
         peticion.Headers.Accept.ParseAdd("application/json");
         peticion.Headers.TryAddWithoutValidation("X-Forwarded-For", ip);
         using var respuesta = await http.SendAsync(peticion, ct).ConfigureAwait(false);
@@ -569,6 +753,31 @@ public sealed class LimiteCertificados : IDisposable
     public void Dispose() => limitador.Dispose();
 }
 
+/// <summary>
+/// Tiempo de espera de cada petición a la API. Las que suben un fichero y mandan un email con él (la preinscripción de un
+/// club) esperan más que las demás: si la web cortara antes que la API, el club vería un error con todo ya guardado.
+/// </summary>
+internal sealed class EsperaApi(TimeSpan normal) : DelegatingHandler
+{
+    /// <summary>Marca de las peticiones que esperan <see cref="MaximoSegundos"/>.</summary>
+    public static readonly HttpRequestOptionsKey<bool> Larga = new("FEP.EsperaLarga");
+
+    /// <summary>Más que los 20 segundos que la API da al servidor de correo.</summary>
+    public const int MaximoSegundos = 45;
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.Options.TryGetValue(Larga, out var larga) && larga)
+        {
+            return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);   // el límite es el del HttpClient
+        }
+
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limite.CancelAfter(normal);
+        return await base.SendAsync(request, limite.Token).ConfigureAwait(false);
+    }
+}
+
 /// <summary>Registro de los certificados en la web.</summary>
 public static class CertificadosExtensions
 {
@@ -578,8 +787,9 @@ public static class CertificadosExtensions
         {
             var o = sp.GetRequiredService<IOptions<OpcionesFepApi>>().Value;
             http.BaseAddress = o.Base;
-            http.Timeout = TimeSpan.FromSeconds(Math.Max(o.TiempoMaximoSegundos, 10));
-        });
+            http.Timeout = TimeSpan.FromSeconds(EsperaApi.MaximoSegundos);
+        }).AddHttpMessageHandler(sp => new EsperaApi(
+            TimeSpan.FromSeconds(Math.Max(sp.GetRequiredService<IOptions<OpcionesFepApi>>().Value.TiempoMaximoSegundos, 10))));
         services.AddSingleton<LimiteCertificados>();
         return services;
     }
@@ -611,26 +821,49 @@ public sealed record InscripcionEmpresaHechaWeb(
 /// <summary>Licencia de jugador renovable (<c>LicenciaRenovableDto</c>).</summary>
 public sealed record LicenciaRenovableWeb(
     int Licencia, string Nombre, int Anio, int? UltimoAnio, string? Federacion, string? Categoria, decimal? Precio, string Estado,
-    bool PagoConTarjeta, string? Cuenta);
+    bool PagoConTarjeta, string? Cuenta, string? Mensaje = null);
 
 /// <summary>Licencia pedida (<c>LicenciaPedidaDto</c>).</summary>
 public sealed record LicenciaPedidaWeb(
     string Tipo, int Licencia, int Anio, string Nombre, string Concepto, decimal Importe, string FormaPago, PagoRedsysWeb? Pago, bool Nueva = false);
 
-/// <summary>Formulario de la licencia de silla (<c>FormularioSillaDto</c>).</summary>
-public sealed record FormularioSillaWeb(int Anio, bool Disponible, IReadOnlyList<TarifaSillaWeb> Tarifas);
+/// <summary>Formulario de alta de la licencia (<c>FormularioAltaLicenciaDto</c>).</summary>
+public sealed record FormularioAltaWeb(
+    int Anio, bool Disponible, bool PagoConTarjeta, string? Cuenta, IReadOnlyList<TarifaAltaWeb> Tarifas, IReadOnlyList<ClubAltaWeb> Clubes,
+    bool PrecioPendiente = false);
 
-/// <summary>Tarifa de silla (<c>TarifaSillaDto</c>).</summary>
-public sealed record TarifaSillaWeb(string Texto, int? AnoInicial, int? AnoFinal, decimal Precio);
+/// <summary>Tarifa por año de nacimiento (<c>TarifaAltaDto</c>).</summary>
+public sealed record TarifaAltaWeb(string Texto, int? AnoInicial, int? AnoFinal, decimal Precio);
 
-/// <summary>Licencia de silla (<c>LicenciaSillaDto</c>).</summary>
-public sealed record LicenciaSillaWeb(
-    string? Dni, string? Nombre, string? Apellido1, string? Apellido2, string? Genero, DateOnly? FechaNacimiento,
-    int? Nacionalidad, int? Comunidad, int? Provincia, string? Domicilio, string? Localidad, string? Cp, string? Telefono,
-    string? Email, int? Funcionalidad, bool Residente, bool AceptaCondiciones);
+/// <summary>Club del alta (<c>ClubAltaDto</c>).</summary>
+public sealed record ClubAltaWeb(string IdClub, string Nombre, string? Localidad);
+
+/// <summary>Alta de la licencia (<c>AltaLicenciaJugadorDto</c>).</summary>
+public sealed record AltaLicenciaWeb(
+    string? Dni, string? Nombre, string? Apellido1, string? Apellido2, string? Genero, DateOnly? FechaNacimiento, int? Nacionalidad,
+    int? SegundaNacionalidad, bool Residente, bool ResidenciaPermanente, string? IdClub, string? Domicilio, string? Localidad, string? Cp,
+    string? Telefono, string? Email, string? Tutor, string? DniTutor, bool AutorizaTutor, string? FormaPago, bool AceptaCondiciones);
+
+/// <summary>Alta y renovación de clubes (<c>FormularioClubDto</c>).</summary>
+public sealed record FormularioClubWeb(int Anio, bool Disponible, decimal Precio, IReadOnlyList<ClubAfiliadoWeb> Clubes);
+
+/// <summary>Club que ya consta (<c>ClubAfiliadoDto</c>).</summary>
+public sealed record ClubAfiliadoWeb(string IdClub, string Nombre, string? Localidad, bool AlDia);
+
+/// <summary>Renovación de un club (<c>RenovarClubDto</c>).</summary>
+public sealed record RenovarClubWeb(string? IdClub, string? Contacto, string? Telefono, string? Email, bool AceptaCondiciones);
+
+/// <summary>Alta de un club (<c>AltaClubDto</c>).</summary>
+public sealed record AltaClubWeb(
+    string? Nombre, string? Cif, string? Presidente, string? Contacto, string? Direccion, string? Localidad, string? Cp, string? Telefono,
+    string? Email, string? Web, int? CristalCubiertas, int? CristalDescubiertas, int? MuroCubiertas, int? MuroDescubiertas, int? Individuales,
+    bool AceptaCondiciones);
+
+/// <summary>Club pendiente de pago (<c>ClubPedidoDto</c>).</summary>
+public sealed record ClubPedidoWeb(string IdClub, int Anio, string Nombre, decimal Importe, bool Nuevo, PagoRedsysWeb Pago);
+
+/// <summary>País (<c>PaisDto</c>).</summary>
+public sealed record PaisWeb(int Id, string Nombre);
 
 /// <summary>Pago de la licencia tras volver de Redsys (<c>PagoLicenciaHechoDto</c>).</summary>
 public sealed record PagoLicenciaWeb(string Tipo, int Licencia, int Anio, string Concepto, decimal Importe, bool Pagado);
-
-/// <summary>País, comunidad o provincia (<c>PaisDto</c>, <c>ComunidadDto</c>, <c>ProvinciaDto</c>).</summary>
-public sealed record TerritorioWeb(int Id, string Nombre, int? IdComunidad = null);

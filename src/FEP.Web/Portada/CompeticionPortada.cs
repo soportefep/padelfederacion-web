@@ -5,7 +5,7 @@ using FEP.Web.Api;
 
 namespace FEP.Web.Portada;
 
-/// <summary>Prueba con la forma que espera <c>assets/js/main.js</c> (la de <c>window.FEP_CALENDARIO</c> en <c>calendario.js</c>).</summary>
+/// <summary>Prueba con la forma que espera <c>assets/js/main.js</c> (<c>window.FEP_CALENDARIO_API</c>).</summary>
 /// <param name="Cat">abs, men, vet o sil.</param>
 /// <param name="Inicio">AAAA-MM-DD.</param>
 /// <param name="Fin">AAAA-MM-DD (el inicio si no se sabe).</param>
@@ -46,15 +46,23 @@ public sealed record CompeticionPortada(IReadOnlyList<PruebaWeb> Calendario, IRe
     private static readonly string[] Meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
     /// <summary>
+    /// Pruebas de la temporada actual y la siguiente (en ese orden). Cuando la actual ya se ha jugado y la siguiente está
+    /// publicada, solo la siguiente: no queda en la portada una prueba de todo el año que no llegó a tener fecha.
+    /// </summary>
+    internal static IEnumerable<PruebaCalendarioDto> PruebasVigentes(IReadOnlyList<IReadOnlyList<PruebaCalendarioDto>> temporadas, DateOnly hoy) =>
+        temporadas is [var actual, { Count: > 0 } siguiente] && FEP.Web.Competicion.CalendarioPagina.Terminada(actual, hoy)
+            ? siguiente
+            : temporadas.SelectMany(t => t);
+
+    /// <summary>
     /// Une calendario y torneos. Las pruebas sin grupo (Sub 23, Autonómico) no se pintan: la portada solo tiene las
     /// pestañas absoluto, menores, veteranos y silla. Una prueba de varios grupos sale con el primero.
     /// </summary>
     internal static CompeticionPortada Construir(
-        IEnumerable<PruebaCalendarioDto> pruebas, IEnumerable<TorneoResumenDto> abiertos, TimeZoneInfo madrid)
+        IEnumerable<PruebaCalendarioDto> pruebas, IEnumerable<TorneoResumenDto> abiertos, TimeZoneInfo madrid, DateOnly hoy)
     {
         var listaPruebas = pruebas.ToList();
         // Un torneo ya empezado no tiene la inscripción abierta, aunque en SFEP su cierre esté mal (p. ej. un año de más).
-        var hoy = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, madrid));
         var cierres = abiertos
             .Where(t => t.FinInscripcion is not null && (t.FechaInicio is not { } inicio || inicio > hoy))
             .GroupBy(t => t.Id)
@@ -85,7 +93,8 @@ public sealed record CompeticionPortada(IReadOnlyList<PruebaWeb> Calendario, IRe
                 string.IsNullOrWhiteSpace(t.Ciudad) ? null : t.Ciudad,
                 CatDeGrupos(t.Grupos) ?? catDeTorneo.GetValueOrDefault(t.Id),
                 ConZona(t.FinInscripcion!.Value, madrid),
-                EnlaceTorneo(t.Id)))
+                // En los torneos por equipos, a «¿Qué deseas hacer?» de la ficha.
+                EnlaceTorneo(t.Id) + (string.Equals(t.Tipo?.Trim(), "EQUIPOS", StringComparison.OrdinalIgnoreCase) ? FEP.Web.Competicion.Formato.AnclaEquipos : "")))
             .ToList();
 
         return new(calendario, inscripciones);

@@ -29,7 +29,7 @@
       <dt>Capitán/a</dt>
       <dd>@if (Model.Capitan is { } cap) {<span class="cdr-jug__av" aria-hidden="true">@Iniciales(cap)</span><b>@cap</b>} else {<span class="feq__nada">Sin capitán/a</span>}</dd>
     </div>
-    <div class="feq__dato"><dt>Jugadores/as</dt><dd><b class="feq__num">@Model.Jugadores.Count</b></dd></div>
+    @if (!Model.JugadoresOcultos) {<div class="feq__dato"><dt>Jugadores/as</dt><dd><b class="feq__num">@Model.Jugadores.Count</b></dd></div>}
     @if (cierre is not null) {<div class="feq__dato"><dt>@(Model.Abierta ? "Se puede cambiar hasta el" : "La inscripción cerró el")</dt><dd><b>@cierre</b></dd></div>}
     @if (inicio is not null) {<div class="feq__dato"><dt>Empieza el torneo</dt><dd><b>@inicio</b></dd></div>}
   </dl>
@@ -50,6 +50,10 @@
         }
       </tbody>
     </table>
+  }
+  else if (Model.JugadoresOcultos)
+  {
+    <p class="feq__vacio">Para ver los jugadores/as hace falta el código del equipo.</p>
   }
   else
   {

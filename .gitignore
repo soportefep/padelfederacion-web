@@ -496,5 +496,9 @@ publicar/
 # Documento interno de requisitos: no se sube
 Requisitos-web.xlsx
 
+# Estado del proyecto por módulos: interno, no se sube
+/ESTADO.md
+/ESTADO-*.md
+
 # Configuración de IIS del servidor: privada, no se sube
 [Ww]eb.config

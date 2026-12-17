@@ -65,9 +65,9 @@ botón FEPi de la cabecera (donde estaba la lupa del buscador). El navegador pre
   Diseño oscuro, continuo con la portada y los reels; todos los eventos con la misma tarjeta en el carrusel.
   Carteles en `assets/img/eventos/` (JPG de 900 px de ancho, como los de la Home de padelfederacion.es,
   `refs/images/Banners/`).
-- **Calendario FEP** (donde estaba la Agenda): el calendario por meses, de `assets/js/calendario.js`. Los años posteriores
-  a `FEP_CALENDARIO_OFICIAL_HASTA` (ahora 2026) salen como **calendario tentativo**: aviso encima, meses con borde
-  discontinuo y etiqueta «Tentativo» en cada prueba. Cuando se apruebe el calendario de 2027, basta con poner 2027.
+- **Calendario FEP** (donde estaba la Agenda): el calendario por meses, de `SFEP_Calendario`
+  por la API (año actual y siguiente; solo las pruebas con `Visible = 'S'`). No hay datos a mano: una temporada nueva
+  sale sola cuando la gestión la hace visible. Si la API no responde, el bloque lo avisa.
 - **Idiomas** (ES, EN, FR, DE, IT, JA, ZH): la elección se guarda en el navegador (`fep.idioma`), pero la web aún no está
   traducida.
 

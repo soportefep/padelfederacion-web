@@ -105,12 +105,12 @@
   }).observe(navBar);
   if (inscBar) new ResizeObserver(() => root.style.setProperty('--insc-h', inscBar.offsetHeight + 'px')).observe(inscBar);
 
-  // ---------- Próximas citas (assets/js/calendario.js): utilidades compartidas ----------
+  // ---------- Próximas citas (calendario de la BD): utilidades compartidas ----------
   const CAT = { abs: ['Absoluto', 'c-abs'], men: ['Menores', 'c-men'], vet: ['Veteranos', 'c-vet'], sil: ['En silla', 'c-sil'] };
   const rango = (a, b) => fDia.formatRange(dia(a), dia(b));
   const hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
-  // FEP_CALENDARIO_API: el que pone el servidor con los datos de FEP.Api; si la API no respondió, el de calendario.js.
-  const proximas = (window.FEP_CALENDARIO_API || window.FEP_CALENDARIO || []).filter(c => dia(c.fin) >= hoy0).sort((a, b) => dia(a.inicio) - dia(b.inicio));
+  // FEP_CALENDARIO_API: lo pone el servidor con las pruebas visibles de la BD (FEP.Api); sin él, la API no ha respondido.
+  const proximas = (window.FEP_CALENDARIO_API || []).filter(c => dia(c.fin) >= hoy0).sort((a, b) => dia(a.inicio) - dia(b.inicio));
   const abierta = c => !!c.cierre && new Date(c.cierre) > Date.now() && (!c.inscInicio || new Date(c.inscInicio) <= Date.now());
   const escH = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -125,27 +125,17 @@
     // Cada prueba va al mes en que empieza; las que ya han empezado y no han terminado (p. ej. «1 ene – 31 dic», en
     // licitación), al mes actual: así el calendario nunca abre con un mes pasado.
     proximas.forEach(c => { const d = dia(c.inicio) < hoy0 ? hoy0 : dia(c.inicio), k = d.getFullYear() * 12 + d.getMonth(); if (!meses.has(k)) meses.set(k, []); meses.get(k).push(c); });
-    // Años sin calendario oficial todavía (calendario.js: FEP_CALENDARIO_OFICIAL_HASTA): se marcan como «tentativo»
-    const oficialHasta = window.FEP_CALENDARIO_OFICIAL_HASTA ?? Infinity;
-    const tentativo = anio => anio > oficialHasta;
     calMonths.innerHTML = [...meses.entries()].map(([k, cs]) => {
-      const anio = Math.floor(k / 12), tent = tentativo(anio);
+      const anio = Math.floor(k / 12);
       return `
-      <div class="cal-month${tent ? ' tent' : ''}"><h3>${nombreMes(anio, k % 12)} <small>${anio} · ${cs.length} ${cs.length === 1 ? 'prueba' : 'pruebas'}</small></h3>
-        ${tent ? '<span class="cal-tent-b" title="Fechas y sedes provisionales, pendientes de aprobación oficial">Calendario tentativo</span>' : ''}
+      <div class="cal-month"><h3>${nombreMes(anio, k % 12)} <small>${anio} · ${cs.length} ${cs.length === 1 ? 'prueba' : 'pruebas'}</small></h3>
         ${cs.map(c => `<a class="cal-card ${CAT[c.cat][1]}" data-c="${c.cat}" data-ini="${c.inicio}" data-fin="${c.fin}" href="${escH(c.enlace)}"><img src="${IMG[c.cat]}" alt="" loading="lazy">
-          <span class="top"><span class="tag">${CAT[c.cat][0]}</span>${abierta(c) ? '<span class="open">Inscripción abierta</span>' : tent ? '<span class="tent">Tentativo</span>' : ''}</span>
+          <span class="top"><span class="tag">${CAT[c.cat][0]}</span>${abierta(c) ? '<span class="open">Inscripción abierta</span>' : ''}</span>
           <span class="dd">${rango(c.inicio, c.fin)}</span><b>${escH(c.titulo)}</b><small>${escH(c.sede)}</small></a>`).join('')}
         <p class="cal-none" hidden>Sin pruebas de esta categoría este mes.</p></div>`;
     }).join('')
-      || '<p class="cal-none">No hay torneos programados. Consulta el calendario completo.</p>';
-    // Aviso encima del calendario con los años tentativos (p. ej. «2027»)
-    const aniosTent = [...new Set(proximas.map(c => dia(c.inicio).getFullYear()).filter(tentativo))];
-    if (aniosTent.length) {
-      calMonths.insertAdjacentHTML('beforebegin', `<p class="cal-tent-note"><b>Calendario ${aniosTent.join(' y ')} tentativo</b>
-        <span>Las fechas y sedes de ${aniosTent.join(' y ')} son provisionales y pueden cambiar hasta que se apruebe el calendario oficial.</span></p>`);
-    }
-    // Sin cuenta atrás: es el calendario tentativo (las cuentas atrás están en Agenda FEP · Eventos).
+      || `<p class="cal-none">${window.FEP_CALENDARIO_API ? 'No hay torneos programados. Consulta el calendario completo.' : 'El calendario no está disponible ahora mismo: vuelve a intentarlo en unos minutos.'}</p>`;
+    // Sin cuenta atrás: las cuentas atrás están en Agenda FEP · Eventos.
 
     // Contador de torneos por categoría (requisito 11): nº de pruebas en cada filtro
     $$('#calChips button').forEach(b => {
@@ -575,7 +565,7 @@
     ['Inscripciones abiertas', '#insc', 'Portada', 'inscribirme inscripcion plazo abierto campeonato'],
     ['Buscar licencia', 'buscar-licencia', 'Licencias', 'numero licencia buscar consultar federado'],
     ['Buscar jugador en el ranking', 'buscar-ranking', 'Rankings', 'jugador jugadora puesto puntos clasificacion buscar'],
-    ['Consultar tu licencia', FEP + 'Consulta_Tu_Licencia', 'Licencias', 'login entrar clave codigo acceso cambiar modificar datos carnet licencia'],
+    ['Consultar tu licencia', 'consultar-licencia', 'Licencias', 'login entrar clave codigo acceso cambiar modificar datos carnet licencia'],
     ['Tu licencia', '#acceso', 'Portada', 'licencia tramitar renovar alta certificados carnet'],
     ['Agenda FEP · Eventos', '#h-evs', 'Portada', 'carteles torneos eventos agenda pruebas proximos inscripcion cuenta atras'],
     ['Calendario FEP', '#h-tor', 'Portada', 'calendario pruebas campeonatos fechas'],

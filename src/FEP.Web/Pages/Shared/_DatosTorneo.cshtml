@@ -5,7 +5,7 @@
    Todo llega pintado del servidor: sin JS se ve el cuadro y el resto completo.
    Modelo: (Datos, EnlaceWebActual, NoDisponibles, numeración de secciones, Id del torneo, ?cuadro= pedido, inscritos
    pendientes, inscritos ordenados por puntos —plazo de inscripción cerrado— o por fecha de inscripción). *@
-@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, FEP.Web.Competicion.NumeroSeccion Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes, bool PorPuntos, bool FirmaAbierta, bool EquiposAbiertos)
+@model (FEP.Web.Competicion.DatosTorneo Datos, string WebActual, bool NoDisponibles, FEP.Web.Competicion.NumeroSeccion Numero, int IdTorneo, string? Cuadro, bool InscritosPendientes, bool PorPuntos, bool FirmaAbierta, bool EquiposAbiertos, bool PorEquipos)
 @using FEP.Web.Competicion
 @{
     var d = Model.Datos;
@@ -49,8 +49,14 @@ else
     var cats = cs.Where(c => c.GeneroClave == sel.GeneroClave).Select(c => (c.CategoriaClave, c.Categoria)).Distinct().ToList();
     var tipos = cs.Where(c => c.GeneroClave == sel.GeneroClave && c.CategoriaClave == sel.CategoriaClave).ToList();
     var campeon = sel.Campeon?.Clave;
+    ViewData["PonerAlineacion"] = Model.PorEquipos;   // en las tarjetas (_PartidoCuadro), el equipo enlaza a su alineación
     <section class="cp-sec cdr-sec" id="cuadros" aria-labelledby="h-cuadros">
       <h2 class="cp-h" id="h-cuadros"><span>@(Num())</span>Cuadros</h2>
+      @* Torneo por equipos sin terminar: el capitán/a pulsa su equipo en el cuadro y pone la alineación con su código (antes EquiposAlineaciones.asp). *@
+      @if (Model.PorEquipos && d.PorAlinear)
+      {
+        @await Html.PartialAsync("_AvisoAlineaciones", !Model.EquiposAbiertos && (Model.InscritosPendientes || d.Equipos is { Count: > 0 }))
+      }
 
       @if (cs.Count > 1)
       {
@@ -87,19 +93,19 @@ else
         </nav>
       }
 
-      <h3 class="cdr-titulo">@sel.Titulo <small>@sel.Parejas @(sel.DeEquipos ? "equipos" : "parejas") · @sel.Rondas.Count @(sel.EsGrupo ? "jornadas" : "rondas")</small></h3>
+      <h3 class="cdr-titulo">@sel.Titulo <small>@sel.Parejas @(sel.DeEquipos ? "equipos" : "parejas") · @sel.Rondas.Count @(sel.Triangulo ? "partido" : sel.EsGrupo ? "jornada" : "ronda")@(sel.Rondas.Count == 1 ? "" : "s")</small></h3>
 
-      @if (sel.Campeon is { } cam)
+      @if (!sel.Descenso && sel.Campeon is { } cam)
       {
         <div class="cdr-champion">
-          <span class="cdr-champion__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="cdr-champion__icon" aria-hidden="true">@if (sel.Puesto is { } puesto) {<b class="cdr-puesto">@(puesto).º</b>} else {<svg viewBox="0 0 24 24" width="30" height="30"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>}</span>
           <div class="cdr-champion__text">
-            <p class="cdr-champion__label">@(cam.EsEquipo ? "Campeón" : "Campeones")</p>
+            <p class="cdr-champion__label">@sel.Premio</p>
             <p class="cdr-champion__name">@cam.Nombres</p>
           </div>
           @if (sel.Finalista is { } fin)
           {
-            <p class="cdr-champion__final">Final ante @fin.Nombres@if (sel.ResultadoFinal is { } rf) {<text> · @rf</text>}</p>
+            <p class="cdr-champion__final">@(sel.Puesto is null ? "Final ante" : "Ante") @fin.Nombres@if (sel.ResultadoFinal is { } rf) {<text> · @rf</text>}</p>
           }
         </div>
       }
@@ -138,7 +144,7 @@ else
 
       @if (sel.EsGrupo)
       {
-        @* Liguilla o grupo: los partidos por jornada y, debajo, la clasificación (la API no la da: sale de los resultados). *@
+        @* Liguilla, grupo o descenso a tres: los partidos por jornada y, debajo, la clasificación (la API no la da: sale de los resultados). *@
         <div class="cdr-days" data-cdr-zona>
         @foreach (var r in sel.Rondas)
         {
@@ -210,12 +216,13 @@ else
           @if (sel.ConFinal)
           {
             var g = sel.Campeon;
-            <section class="cdr-col cdr-col--final" aria-label="Campeones" style="--i:@sel.Rondas.Count">
-              <h4 class="cdr-col__head"><span>@(sel.DeEquipos ? "Campeón" : "Campeones")</span></h4>
+            var final = sel.Premio;
+            <section class="cdr-col cdr-col--final" aria-label="@final" style="--i:@sel.Rondas.Count">
+              <h4 class="cdr-col__head"><span>@final</span></h4>
               <div class="cdr-col__body">
                 <div class="cdr-slot@(g is not null ? " is-champ-in" : "")">
-                  <article class="cdr-winner@(g is null ? " is-empty" : "")" aria-label="Campeón">
-                    <span class="cdr-winner__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+                  <article class="cdr-winner@(g is null ? " is-empty" : "")" aria-label="@final">
+                    @if (!sel.Descenso) {<span class="cdr-winner__icon">@if (sel.Puesto is { } n) {<b class="cdr-puesto" aria-hidden="true">@(n).º</b>} else {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>}</span>}
                     <div class="cdr-team" data-k="@g?.Clave">@if (g is null) {<span class="cdr-team__tbd">Por decidir</span>} else if (g.EsEquipo) {<span class="cdr-team__name">@g.Nombres</span>} else {<span class="cdr-team__name cdr-team__name--pair">@foreach (var j in g.Jugadores) {<span>@j</span>}</span>}</div>
                   </article>
                 </div>
@@ -275,14 +282,15 @@ else
 
       <p class="cdr-legend">
         <span><span class="cdr-seed">1</span> cabeza de serie</span>
-        <span><span class="cdr-legend__win"></span> pasa de ronda</span>
-        <span><span class="cdr-legend__champ"></span> camino del campeón</span>
+        <span><span class="cdr-legend__win"></span> @(sel.EsGrupo ? "gana el partido" : "pasa de ronda")</span>
+        @if (!sel.EsGrupo) {<span><span class="cdr-legend__champ"></span> camino del campeón</span>}
         <span><span class="cdr-badge cdr-badge--tv">TV</span> partido retransmitido</span>
       </p>
     </section>
   }
 
-  @if (d.Horarios.Count > 0 || d.TieneInscritos || Model.InscritosPendientes)
+  @* Con la inscripción de equipos abierta no hay jugadores que buscar: la lista de equipos lleva su propio buscador. *@
+  @if (d.Horarios.Count > 0 || (!Model.EquiposAbiertos && (d.TieneInscritos || Model.InscritosPendientes)))
   {
     <div class="cp-tools cp-tools-c cdr-filtro" role="search">
       <p class="cdr-filtro__t">@(d.Horarios.Count > 0 ? "Horarios e inscritos" : "Inscritos")</p>

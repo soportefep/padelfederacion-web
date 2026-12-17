@@ -63,6 +63,9 @@ public sealed record ParejaPartido(IReadOnlyList<string> Jugadores, int? CabezaD
     /// <summary>«Ana Prueba / Bea Prueba», el equipo o el hueco.</summary>
     public string Nombres => Real ? string.Join(" / ", Jugadores) : Hueco!;
 
+    /// <summary>Número de la pareja o del equipo inscrito.</summary>
+    public int? Id { get; init; }
+
     /// <summary>Clave para buscar y para seguir su recorrido por el cuadro (<c>data-k</c>).</summary>
     public string Clave => Real ? DatosTorneo.SinTildes(Nombres) : "";
 
@@ -86,7 +89,7 @@ public sealed record ParejaPartido(IReadOnlyList<string> Jugadores, int? CabezaD
                 return new([], null, ("Previa " + m.Groups[1].Value.Trim().ToUpperInvariant()).Trim());
             }
         }
-        return new([.. nombres.Select(Formato.Nombre)], p.CabezaDeSerie is > 0 ? p.CabezaDeSerie : null);
+        return new([.. nombres.Select(Formato.Nombre)], p.CabezaDeSerie is > 0 ? p.CabezaDeSerie : null) { Id = p.IdPareja is > 0 ? p.IdPareja : null };
     }
 }
 
@@ -95,7 +98,7 @@ public sealed record Juego(int Valor, bool Gana);
 
 /// <summary>Partido listo para pintar (en el cuadro, en los horarios y en los resultados).</summary>
 /// <param name="Ganador">1, 2 o <c>null</c>.</param>
-/// <param name="Hora">«10:30».</param>
+/// <param name="Hora">«10:30»; <c>null</c> si está por publicar.</param>
 /// <param name="Dia">Clave del día (AAAA-MM-DD), para agrupar los horarios.</param>
 public sealed record PartidoFila(
     string Clave, string Cuadro, string Ronda, int Avance, ParejaPartido? Pareja1, ParejaPartido? Pareja2, int? Ganador,
@@ -141,6 +144,21 @@ public sealed record PartidoFila(
 
     /// <summary>Partido de equipos (eliminatoria «3/0»: el marcador es arriba/abajo).</summary>
     public bool DeEquipos { get; init; }
+
+    /// <summary>Por equipos: este partido para FEP.Api y el cuadro al que se vuelve, para poner su alineación.</summary>
+    internal (string Partido, string Cuadro)? Alineacion { get; init; }
+
+    /// <summary>Equipos que no ponen alineación aquí: les falta jugar una ronda anterior o ya han pasado sin jugar este partido.</summary>
+    internal IReadOnlySet<int>? SinAlineacion { get; init; }
+
+    /// <summary>
+    /// Donde el capitán/a de ese equipo pone la alineación de este partido. Se entra pulsando el equipo en el cuadro, como en
+    /// la web anterior; <c>null</c> si no es de equipos, ya se ha jugado o el equipo aún no ha jugado la ronda anterior.
+    /// </summary>
+    public string? EnlaceAlineacion(ParejaPartido equipo) => DeEquipos && !Jugado && !Exento && Alineacion is { } a && equipo is { EsEquipo: true, Id: { } id }
+        && SinAlineacion?.Contains(id) != true
+        ? string.Create(CultureInfo.InvariantCulture, $"alineaciones?equipo={id}&partido={Uri.EscapeDataString(a.Partido)}&cuadro={Uri.EscapeDataString(a.Cuadro)}")
+        : null;
 
     /// <summary>Por equipos: los partidos de la eliminatoria (antes EquiposEnfrentamientos.asp); <c>null</c> si no hay.</summary>
     public IReadOnlyList<PartidoEliminatoria>? Eliminatoria { get; init; }
@@ -216,8 +234,25 @@ public sealed record CuadroTorneo(
     /// <summary>Texto del chip del cuadro («1.ª categoría · Cuadro final», «Consolación»).</summary>
     public string Tipo { get; init; } = "";
 
-    /// <summary>Liguilla o grupo: se pinta por jornadas, no como eliminatoria.</summary>
+    /// <summary>Liguilla, grupo o descenso a tres: se pinta por jornadas y con clasificación, no como eliminatoria.</summary>
     public bool EsGrupo { get; init; }
+
+    /// <summary>Descenso a tres equipos: partidos sueltos, sin final ni campeón.</summary>
+    public bool Triangulo { get; init; }
+
+    /// <summary>Descenso (de los equipos que sean): quien lo gana no es campeón, así que no va al cuadro de honor.</summary>
+    public bool Descenso { get; init; }
+
+    /// <summary>Puesto que se lleva quien gana un cuadro por puestos (3 en el «3y4»); <c>null</c> en los demás, donde es el campeón.</summary>
+    public int? Puesto { get; init; }
+
+    /// <summary>Lo que consigue quien gana el cuadro: «Campeón», «Campeones», «3.º puesto» o «Ganador» (descensos).</summary>
+    public string Premio => Descenso ? "Ganador" : Puesto is { } p ? NombrePuesto(p) : DeEquipos ? "Campeón" : "Campeones";
+
+    /// <summary>El cuadro en el cuadro de honor: en los de puestos, el puesto en lugar de los que están en juego.</summary>
+    public string TituloHonor { get; init; } = Titulo;
+
+    internal static string NombrePuesto(int puesto) => string.Create(CultureInfo.InvariantCulture, $"{puesto}.º puesto");
 
     public bool DeEquipos { get; init; }
 
@@ -225,11 +260,11 @@ public sealed record CuadroTorneo(
     public string? ResultadoFinal { get; init; }
 
     /// <summary>Si la última ronda es la final; si no (una previa), la última columna son los clasificados.</summary>
-    public bool ConFinal => Rondas.Count > 0 && Rondas[^1].Avance == 1;
+    public bool ConFinal => !Triangulo && Rondas.Count > 0 && Rondas[^1].Avance == 1;
 
     /// <summary>Ganadores de la última ronda de una previa (los que pasan al cuadro final).</summary>
     public IReadOnlyList<ParejaPartido?> Clasificados =>
-        ConFinal || Rondas.Count == 0 ? [] : [.. Rondas[^1].Partidos.Select(p => p.Ganador == 1 ? p.Pareja1 : p.Ganador == 2 ? p.Pareja2 : null)];
+        ConFinal || Triangulo || Rondas.Count == 0 ? [] : [.. Rondas[^1].Partidos.Select(p => p.Ganador == 1 ? p.Pareja1 : p.Ganador == 2 ? p.Pareja2 : null)];
 
     /// <summary>Cabezas de serie del cuadro, por número.</summary>
     public IReadOnlyList<ParejaPartido> CabezasDeSerie =>
@@ -261,15 +296,20 @@ public sealed record CuadroTorneo(
                 {
                     continue;
                 }
+                if (Triangulo && (PorSaber(a) || PorSaber(b)))
+                {
+                    continue;
+                }
                 var (fa, fb) = (Fila(a), Fila(b));
-                if (p.Ganador is not (1 or 2))
+                var ganador = p.Ganador ?? PorMarcador(p);
+                if (ganador is not (1 or 2))
                 {
                     continue;
                 }
                 fa.Jugados++;
                 fb.Jugados++;
-                (p.Ganador == 1 ? fa : fb).Ganados++;
-                (p.Ganador == 1 ? fb : fa).Perdidos++;
+                (ganador == 1 ? fa : fb).Ganados++;
+                (ganador == 1 ? fb : fa).Perdidos++;
                 if (p.Juegos1 is { } j1 && p.Juegos2 is { } j2)
                 {
                     for (var i = 0; i < Math.Min(j1.Count, j2.Count); i++)
@@ -309,6 +349,13 @@ public sealed record CuadroTorneo(
             return orden;
         }
     }
+
+    /// <summary>En equipos, quién gana según el marcador («5/0») cuando la gestión no ha marcado el ganador.</summary>
+    private int? PorMarcador(PartidoFila p) =>
+        !DeEquipos || p.Juegos1 is not [var a] || p.Juegos2 is not [var b] || a.Valor == b.Valor ? null : a.Valor > b.Valor ? 1 : 2;
+
+    /// <summary>No es un equipo, sino un aviso en su casilla («Equipo que solo haya jugado una eliminatoria (si es necesario)»).</summary>
+    private static bool PorSaber(ParejaPartido p) => p.Nombres.Contains("necesario", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Fila de la clasificación de una liguilla o grupo.</summary>
@@ -343,7 +390,7 @@ public sealed record DiaHorario(string Clave, string Nombre, IReadOnlyList<Parti
 /// </summary>
 /// <param name="Inscritos">Por categoría; <c>null</c> si la API no los da (aún no publicados o API sin el endpoint).</param>
 /// <param name="Cuadros"><c>null</c> si la API no los da.</param>
-public sealed record DatosTorneo(
+public sealed partial record DatosTorneo(
     IReadOnlyList<CategoriaTorneo> Categorias, IReadOnlyList<InscritosCategoria>? Inscritos, IReadOnlyList<CuadroTorneo>? Cuadros,
     IReadOnlyList<DiaHorario> Horarios, IReadOnlyList<CuadroTorneo> ConCampeon, IReadOnlyList<PartidoFila> Resultados)
 {
@@ -367,6 +414,12 @@ public sealed record DatosTorneo(
     public int TotalInscritos => TotalParejas + TotalEquipos;
 
     public bool HayAlgo => Inscritos is { Count: > 0 } || Equipos is { Count: > 0 } || Cuadros is { Count: > 0 };
+
+    /// <summary>
+    /// Por equipos: quedan partidos por jugar, así que aún se ponen alineaciones. Se mira por partidos y no por campeones: los
+    /// grupos, las liguillas y los descensos no tienen campeón aunque hayan terminado.
+    /// </summary>
+    public bool PorAlinear => Cuadros?.Any(c => c.Rondas.Any(r => r.Partidos.Any(p => !p.Jugado && !p.Exento))) == true;
 
     /// <summary>El cuadro pedido (<c>?cuadro=</c>) o el primero.</summary>
     public CuadroTorneo? Elegido(string? id) =>
@@ -456,18 +509,36 @@ public sealed record DatosTorneo(
                 Anotar(clave, NombreCategoria(c.Categoria, c.Genero));
                 var titulo = string.IsNullOrWhiteSpace(c.Titulo) ? nombres[clave] : TituloCuadro(c.Titulo);
                 var fase = Formato.Texto(c.Fase);
+                var puesto = PuestoEnJuego(fase, titulo);
+                var prefijo = titulo.LastIndexOf(" · ", StringComparison.Ordinal) is > 0 and var corte ? titulo[..(corte + 3)] : "";
+                if (EsTercerPuesto(fase))
+                {
+                    prefijo += c.Nivel is > 0 and < 20 ? $"{c.Nivel}.ª categoría · " : "";   // el título de la API («3y4») no dice de cuál
+                    titulo = prefijo + "3.º y 4.º puesto";
+                }
                 var grupo = fase.StartsWith("LIG", StringComparison.OrdinalIgnoreCase) || fase.StartsWith("GRU", StringComparison.OrdinalIgnoreCase);
+                var id = Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null);
+                for (var n = 2; !ids.Add(id); n++)
+                {
+                    id = $"{Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null)}-{n}";
+                }
                 // La API da las rondas en el orden del cuadro (de la primera a la final; en grupos, por jornada).
                 var rondas = (c.Rondas ?? [])
                     .Select(r =>
                     {
-                        var nombreRonda = string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : Formato.Texto(r.Nombre);
+                        var nombreRonda = puesto is { } enJuego && r.Avance == 1 ? CuadroTorneo.NombrePuesto(enJuego) : string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : Formato.Texto(r.Nombre);
                         var ps = (r.Partidos ?? []).OrderBy(p => p.Posicion)
-                            .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, conMarcador, videos, retransmitidos)).ToList();
+                            .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, conMarcador, videos, retransmitidos) with
+                            {
+                                // La misma clave que da FEP.Api a la eliminatoria (AlineacionesEquipo.Clave).
+                                Alineacion = (string.Create(CultureInfo.InvariantCulture,
+                                    $"{c.Genero?.Trim()}|{c.Categoria?.Trim()}|{c.Fase?.Trim()}|{c.Nivel}|{r.Avance}|{p.Posicion}").ToUpperInvariant(), id),
+                            }).ToList();
                         return new RondaCuadro(nombreRonda, ps) { Avance = r.Avance };
                     })
                     .Where(r => r.Partidos.Count > 0)
                     .ToList();
+                var triangulo = EsTriangulo(fase, rondas);
                 if (grupo)
                 {
                     // En grupos la API da cada partido como una ronda aparte («Jornada 1», «Jornada 1»…): una jornada, una línea.
@@ -475,24 +546,27 @@ public sealed record DatosTorneo(
                         .Select(g => new RondaCuadro(g.First().Nombre, g.Count() == 1 ? g.First().Partidos
                             : [.. g.SelectMany(r => r.Partidos).Select((p, i) => p with { Posicion = i + 1 })]) { Avance = g.First().Avance })];
                 }
+                else if (!triangulo)
+                {
+                    rondas = PorRondas(rondas);
+                }
                 partidos.AddRange(rondas.SelectMany(r => r.Partidos));
 
-                var id = Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null);
-                for (var n = 2; !ids.Add(id); n++)
-                {
-                    id = $"{Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null)}-{n}";
-                }
-                var final = rondas.Count > 0 && rondas[^1].Avance == 1 ? rondas[^1].Partidos.FirstOrDefault() : null;
+                var final = !triangulo && rondas.Count > 0 && rondas[^1].Avance == 1 ? rondas[^1].Partidos.FirstOrDefault() : null;
                 listaCuadros.Add(new CuadroTorneo(
                     id, clave, titulo, Formato.Parrafos(c.Observaciones),
-                    rondas, ParejaPartido.De(c.Campeon), ParejaPartido.De(c.Finalista))
+                    rondas, triangulo ? null : ParejaPartido.De(c.Campeon), triangulo ? null : ParejaPartido.De(c.Finalista))
                 {
                     Genero = Formato.Texto(c.Genero).ToUpperInvariant() switch { "M" => "Masculino", "F" => "Femenino", "X" => "Mixto", var g => g },
                     GeneroClave = Formato.Texto(c.Genero).ToLowerInvariant(),
                     Categoria = NombreCategoria(c.Categoria, null),
                     CategoriaClave = Clave(c.Categoria, null),
                     Tipo = TipoCuadro(c.Nivel, fase),
-                    EsGrupo = grupo,
+                    EsGrupo = grupo || triangulo,
+                    Triangulo = triangulo,
+                    Descenso = EsDescenso(fase),
+                    Puesto = puesto,
+                    TituloHonor = puesto is { } ganado ? prefijo + CuadroTorneo.NombrePuesto(ganado) : titulo,
                     DeEquipos = rondas.SelectMany(r => r.Partidos).Any(p => p.DeEquipos),
                     ResultadoFinal = final?.Resultado,
                 });
@@ -512,7 +586,7 @@ public sealed record DatosTorneo(
         return new(
             [.. orden.Select(k => new CategoriaTorneo(k, nombres[k], cuentas.GetValueOrDefault(k)))],
             listaInscritos, listaCuadros, horarios,
-            [.. (listaCuadros ?? []).Where(c => c.Campeon is not null)],
+            [.. (listaCuadros ?? []).Where(c => c.Campeon is not null && !c.Descenso)],
             // Resultados: los partidos jugados (sin los exentos), del último (la final) al primero.
             [.. partidos.Where(p => p.Jugado && !p.Exento).OrderByDescending(p => p.Horario ?? DateTimeOffset.MinValue).ThenBy(p => p.Avance)])
         {
@@ -524,6 +598,62 @@ public sealed record DatosTorneo(
                 : [.. (inscritos?.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
                     .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas))],
         };
+    }
+
+    private static bool EsDescenso(string fase) => fase.StartsWith("DESC", StringComparison.OrdinalIgnoreCase);
+
+    private static bool EsTercerPuesto(string fase) => fase.Equals("3y4", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Primer puesto en juego de un cuadro por puestos: por la fase («3y4») o, si es «Final», por el título que pone la gestión
+    /// («3er Y 4º PUESTO», «Tercer y cuarto puesto», «5º al 8º Puesto», «Del 5º al 8º»).
+    /// </summary>
+    internal static int? PuestoEnJuego(string fase, string titulo)
+    {
+        if (EsTercerPuesto(fase))
+        {
+            return 3;
+        }
+        var final = titulo.Split(" · ")[^1];
+        if (final.StartsWith("Tercer", StringComparison.OrdinalIgnoreCase) && final.Contains("cuarto", StringComparison.OrdinalIgnoreCase))
+        {
+            return 3;
+        }
+        var m = PorPuestos().Match(final);
+        return m.Success ? int.Parse(m.Groups[1].ValueSpan, CultureInfo.InvariantCulture) : null;
+    }
+
+    [GeneratedRegex(@"^(?:del\s+)?(\d{1,2})\s*(?:º|ª|er|o)\s*(?:y|al|-)\s*\d{1,2}\s*(?:º|ª|o)(?:\s+puestos?)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PorPuestos();
+
+    /// <summary>
+    /// Descenso a tres equipos (la misma regla de FEP.Api): todos contra todos en las casillas de un cuadro. Se juegan en
+    /// cualquier orden, así que ninguno espera a otro para poner su alineación.
+    /// </summary>
+    internal static bool EsTriangulo(string fase, IReadOnlyList<RondaCuadro> rondas) =>
+        EsDescenso(fase) && rondas.Any(r => r.Avance >= 3)
+        && rondas.SelectMany(r => r.Partidos).Where(p => p.Pareja1?.Id is not null || p.Pareja2?.Id is not null).All(p => p.Posicion == 1);
+
+    /// <summary>
+    /// Eliminatorias, de la primera ronda a la final, con las reglas de FEP.Api: la alineación se abre en cuanto el equipo está en
+    /// la ronda, aunque no tenga rival; no, si le falta jugar una anterior o si ya pasó esta sin rival (un BYE).
+    /// </summary>
+    internal static List<RondaCuadro> PorRondas(IReadOnlyList<RondaCuadro> rondas)
+    {
+        HashSet<int> porJugar = [];
+        List<RondaCuadro> lista = [];
+        static IEnumerable<int> Equipos(PartidoFila p) => new[] { p.Pareja1?.Id, p.Pareja2?.Id }.OfType<int>();
+        for (var i = 0; i < rondas.Count; i++)
+        {
+            var antes = porJugar.ToHashSet();
+            var despues = rondas.Skip(i + 1).SelectMany(r => r.Partidos).SelectMany(Equipos).ToHashSet();
+            lista.Add(rondas[i] with
+            {
+                Partidos = [.. rondas[i].Partidos.Select(p => p with { SinAlineacion = p.Pendiente ? antes : antes.Union(despues).ToHashSet() })],
+            });
+            porJugar.UnionWith(rondas[i].Partidos.Where(p => p.Pendiente && p.Incidencia is null).SelectMany(Equipos));
+        }
+        return lista;
     }
 
     private static readonly Regex Set = new(@"(\d{1,2})\s*/\s*(\d{1,2})", RegexOptions.CultureInvariant);
@@ -559,7 +689,8 @@ public sealed record DatosTorneo(
 
         return new PartidoFila(
             clave, cuadro, ronda, avance, p1, p2, ganador, resultado,
-            horario, horario?.ToString("HH:mm", CultureInfo.InvariantCulture), horario?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            // Por equipos, a las 00:00 es que solo tiene puesto el día.
+            horario, equipos && horario?.TimeOfDay == TimeSpan.Zero ? null : horario?.ToString("HH:mm", CultureInfo.InvariantCulture), horario?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             string.IsNullOrWhiteSpace(p.Pista) ? null : Formato.Texto(p.Pista),
             Uri.TryCreate(p.StreamingUrl, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" ? u.ToString() : null,
             string.IsNullOrWhiteSpace(p.Incidencia) ? null : Formato.Texto(p.Incidencia))
@@ -616,7 +747,7 @@ public sealed record DatosTorneo(
         {
             _ when fase.Equals("Final", StringComparison.OrdinalIgnoreCase) => "Cuadro final",
             _ when fase.StartsWith("Consola", StringComparison.OrdinalIgnoreCase) => "Consolación",
-            _ when fase.Equals("3y4", StringComparison.OrdinalIgnoreCase) => "3.º y 4.º puesto",
+            _ when EsTercerPuesto(fase) => "3.º y 4.º puesto",
             "" => "Cuadro",
             _ => char.ToUpper(fase[0], Formato.Es) + fase[1..].ToLower(Formato.Es),
         };

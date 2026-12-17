@@ -1,0 +1,117 @@
+@model FEP.Web.Pages.FormularioEquipoModel
+@* Campos de un equipo (capitán/a, técnicos/as, jugadores/as y contacto). Los usan «Crear un equipo» y «Modificar un equipo». *@
+@{
+    var r = Model.Resultado;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var maxJug = Model.FilasJugadores;
+}
+@* 1. Capitán/a *@
+<fieldset class="meq-bloque">
+  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">1</span>Capitán/a</legend>
+  @if (Model.CapitanEsTecnico) {<p class="meq-nota">En este torneo el capitán/a tiene que ser técnico/a con licencia en vigor e inscrito en el Registro Nacional de Técnicos.</p>}
+  @{ var cap = r?.Capitan; var capNombre = cap?.Nombre ?? (r is null ? Model.Inscrito?.Capitan.Nombre : null); }
+  <div class="meq-cap">
+    <div class="meq-persona@(cap?.Error is not null ? " meq-persona--mal" : "")">
+      @if (cap?.Error is { } ce)
+      {
+        <span class="cdr-jug__av" aria-hidden="true">!</span><span><b>Revisa la licencia</b><small role="alert">@ce</small></span>
+      }
+      else if (capNombre is not null)
+      {
+        <span class="cdr-jug__av" aria-hidden="true">@Model.Iniciales(capNombre)</span><span><b>@capNombre</b><small>Capitán/a del equipo</small></span>
+      }
+      else
+      {
+        <span class="cdr-jug__av" aria-hidden="true">?</span><span><b>Sin capitán/a</b><small>Escribe su licencia</small></span>
+      }
+    </div>
+    <div class="meq-campos meq-campos--2">
+      @if (Model.CapitanEsTecnico)
+      {
+        <input type="hidden" name="TipoLicenciaCapitan" value="T">
+      }
+      else
+      {
+        <label><span>Tipo de licencia</span><select name="TipoLicenciaCapitan" required>
+          <option value="">Elige…</option>
+          @foreach (var (v, t) in new[] { ("J", "Jugador/a"), ("T", "Técnico/a"), ("A", "Árbitro/a") }) {<option value="@v" selected="@(Model.TipoLicenciaCapitan == v)">@t</option>}
+        </select></label>
+      }
+      <label><span>Licencia del capitán/a</span><input name="LicenciaCapitan" value="@Model.LicenciaCapitan" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off"></label>
+    </div>
+  </div>
+</fieldset>
+
+@* 2. Técnicos/as *@
+<fieldset class="meq-bloque">
+  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">2</span>Técnicos/as <small>@Model.TecnicosEscritos de 5</small></legend>
+  <p class="meq-nota">Con licencia de técnico/a en vigor e inscritos en el Registro Nacional de Técnicos. Deja en blanco los que no haya.</p>
+  <table class="meq-tabla">
+    <thead><tr><th scope="col" class="meq-tabla__n">Nº</th><th scope="col" class="meq-tabla__lic">Licencia</th><th scope="col">Técnico/a</th></tr></thead>
+    <tbody>
+      @for (var i = 0; i < 5; i++)
+      {
+        var lic = i < Model.Tecnicos.Count ? Model.Tecnicos[i] : null;
+        var (tn, te) = Model.Tecnico(lic);
+        var est = te is not null ? "mal" : tn is not null ? "ok" : string.IsNullOrWhiteSpace(lic) ? "vacio" : "pend";
+        <tr class="meq-fila meq-fila--@est">
+          <td class="meq-tabla__n">@(i + 1)</td>
+          <td class="meq-tabla__lic"><label><span class="sr">Licencia del técnico/a @(i + 1)</span><input name="Tecnicos" value="@lic" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" placeholder="Licencia"></label></td>
+          <td>
+            @if (te is not null) {<span class="meq-mal">@te</span>}
+            else if (tn is not null) {<span class="meq-quien"><span class="cdr-jug__av" aria-hidden="true">@Model.Iniciales(tn)</span><b>@tn</b></span>}
+            else if (est == "pend") {<span class="meq-vacio">Pulsa «Comprobar» para verlo</span>}
+            else {<span class="meq-vacio">Hueco libre</span>}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</fieldset>
+
+@* 3. Jugadores/as: uno debajo de otro *@
+<fieldset class="meq-bloque">
+  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Jugadores/as <small>@Model.JugadoresEscritos de @maxJug</small></legend>
+  @if (Model.Inscrito is null) {<p class="meq-nota">Escribe la licencia de cada jugador/a y pulsa «Comprobar» para ver su nombre y si puede jugar en el equipo. Podrás añadir y quitar hasta el cierre de la inscripción.</p>}
+  else {<p class="meq-nota">Para dar de baja a un jugador/a, borra su licencia. Para darlo de alta, escríbela en un hueco libre y pulsa «Comprobar». Los que siguen conservan sus puntos y sus autorizaciones firmadas.</p>}
+  <table class="meq-tabla meq-tabla--jug">
+    <thead><tr><th scope="col" class="meq-tabla__n">Nº</th><th scope="col" class="meq-tabla__lic">Licencia</th><th scope="col">Jugador/a</th><th scope="col">Categoría</th><th scope="col">Puntos</th><th scope="col">Estado</th></tr></thead>
+    <tbody>
+      @for (var i = 0; i < maxJug; i++)
+      {
+        var lic = i < Model.Jugadores.Count ? Model.Jugadores[i] : null;
+        var (jn, jc, jp, je, nuevo) = Model.Jugador(lic);
+        var est = je is not null ? "mal" : jn is not null ? (nuevo ? "nuevo" : "ok") : string.IsNullOrWhiteSpace(lic) ? "vacio" : "pend";
+        <tr class="meq-fila meq-fila--@est">
+          <td class="meq-tabla__n">@(i + 1)</td>
+          <td class="meq-tabla__lic"><label><span class="sr">Licencia del jugador/a @(i + 1)</span><input name="Jugadores" value="@lic" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" placeholder="Licencia"></label></td>
+          <td class="meq-tabla__jug">
+            @if (jn is not null) {<span class="meq-quien"><span class="cdr-jug__av" aria-hidden="true">@Model.Iniciales(jn)</span><b class="meq-jug__nom">@jn</b></span>}
+            else if (est == "pend") {<span class="meq-vacio">Pulsa «Comprobar» para verlo</span>}
+            else if (est == "vacio") {<span class="meq-vacio">Hueco libre</span>}
+            @if (je is not null) {<span class="meq-mal">@je</span>}
+          </td>
+          <td data-l="Categoría">@if (jc is not null) {<span class="meq-chip">@jc</span>}</td>
+          <td data-l="Puntos">@if (jp is { } pts) {<span class="meq-chip meq-chip--pts">@pts.ToString("0.##", es)</span>}</td>
+          <td data-l="Estado">
+            @if (je is not null) {<span class="meq-estado meq-estado--mal">No vale</span>}
+            else if (nuevo && jn is not null) {<span class="meq-estado meq-estado--nuevo">Nuevo</span>}
+            else if (jn is not null) {<span class="meq-estado">En el equipo</span>}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</fieldset>
+
+@* 4. Contacto *@
+<fieldset class="meq-bloque">
+  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">4</span>Contacto del equipo</legend>
+  <p class="meq-nota">@(Model.Inscrito is null ? "Al crear el equipo mandamos el resguardo, con su código, a este email, con copia al responsable " : "Al guardar, mandamos el resguardo a este email, con copia al responsable ")@(Model.Alta.Titular.Del).</p>
+  <div class="meq-campos meq-campos--2">
+    <label><span>Teléfono</span><input name="Telefono" value="@Model.Telefono" type="tel" maxlength="30" required autocomplete="tel"></label>
+    <label><span>Email</span><input name="Email" value="@Model.Email" type="email" maxlength="200" required autocomplete="email"></label>
+    <label class="meq-campos__todo"><span>Observaciones</span><textarea name="Observaciones" maxlength="1000" rows="3">@Model.Observaciones</textarea></label>
+  </div>
+</fieldset>
+

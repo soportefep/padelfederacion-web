@@ -105,6 +105,10 @@ public sealed class ContenidoCompeticion(
         return r;
     }
 
+    /// <summary>Cómo se llama dar de alta un club en ese torneo (con o sin preinscripción).</summary>
+    public async Task<AltaClub> AltaClubAsync(int? id, CancellationToken ct) =>
+        AltaClub.De(id is > 0 ? (await TorneoAsync(id.Value, ct).ConfigureAwait(false)).Torneo : null);
+
     /// <summary>Inscritos de un torneo, por categoría (sin datos personales).</summary>
     /// <remarks>Con el cliente de espera larga: la ficha no lo espera, lo pide el navegador aparte (ver <see cref="InscritosEnCache"/>).</remarks>
     public Task<(InscritosTorneoDto? Valor, ResultadoFicha Resultado)> InscritosAsync(int id, CancellationToken ct) =>

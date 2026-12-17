@@ -69,11 +69,11 @@ else
         <ul class="cp-docs">
         @if (d.CalendarioUrl is { } cu)
         {
-          <li><a href="@cu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Calendario oficial</b>@if (d.Actualizado is { } act) {<small>Actualizado el @act.ToString("d 'de' MMMM 'de' yyyy", Formato.Es)</small>}</span></a></li>
+          <li><a href="@cu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Calendario @p.Anio</b>@if (d.Actualizado is { } act) {<small>Actualizado el @act.ToString("d 'de' MMMM 'de' yyyy", Formato.Es)</small>}</span></a></li>
         }
         @if (d.LicitacionUrl is { } lu)
         {
-          <li><a href="@lu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>@(p.Tentativo ? $"Calendario tentativo {p.Anio}" : "Calendario en licitación")</b><small>@(p.Tentativo ? "PDF de las pruebas en licitación" : "Pruebas de la próxima temporada")</small></span></a></li>
+          <li><a href="@lu"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Calendario en licitación</b><small>@(p.Anio > DateTime.Today.Year ? $"Pruebas de {p.Anio}" : "Pruebas de la próxima temporada")</small></span></a></li>
         }
         @if (d.CalendarioLicitacionUrl is { } bu)
         {
@@ -174,7 +174,7 @@ else
         <label class="cp-q"><span class="sr">Buscar prueba o sede</span>
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
           <input type="search" data-f-q placeholder="Prueba o sede" autocomplete="off"></label>
-        @if (!p.Tentativo && p.Pendientes > 0 && p.Pendientes < p.Total)
+        @if (p.Pendientes > 0 && p.Pendientes < p.Total)
         {
           <label class="cp-check"><input type="checkbox" data-f-pend> Solo por celebrar</label>
         }
@@ -194,18 +194,6 @@ else
           <p>@parrafo</p>
         }
       </details>
-    }
-    @if (p.Tentativo)
-    {
-      <div class="cp-aviso cp-tentativo" role="note">
-        <b>Calendario tentativo @p.Anio</b>
-        <p>Estas pruebas están en licitación: las fechas son las previstas y las sedes se conocerán cuando se adjudiquen. El calendario oficial se publicará entonces.</p>
-        <div class="cp-t-cta">
-          @if (p.DocumentosDeLaTemporada?.LicitacionUrl is { } lic) {<a class="btn btn-red btn-sm" href="@lic">Calendario tentativo (PDF)</a>}
-          @if (p.DocumentosDeLaTemporada?.CalendarioLicitacionUrl is { } bases) {<a class="btn btn-line btn-sm" href="@bases">Bases de licitación</a>}
-          @if (p.SolicitudAbierta) {<a class="btn btn-line btn-sm" href="@Formato.OrganizarTorneo">Solicitar la organización</a>}
-        </div>
-      </div>
     }
 
     @if (p.Total == 0)

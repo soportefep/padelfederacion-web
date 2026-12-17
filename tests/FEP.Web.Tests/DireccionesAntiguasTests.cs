@@ -25,8 +25,15 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Torneos_Previo.asp?idtorneo=31320", "/torneo?id=31320")]
     [InlineData("/Torneos_Previo.asp?IdTorneo=31320", "/torneo?id=31320")]
     [InlineData("/Camp_Equipos.asp?IdTorneo=28212", "/torneo?id=28212")]
+    [InlineData("/Camp_Equipos_Modificar.asp?idtorneo=28212", "/torneo?id=28212#que-hacer")]
     [InlineData("/Camp_Parejas.asp?IdTorneo=28127", "/torneo?id=28127")]
     [InlineData("/PrevioEquipos.asp?IdTorneo=28212&Genero=X&Nivel=1&Cat=CADETE&Cuadro=Final", "/torneo?id=28212#datos")]
+    [InlineData("/EquiposAlineaciones?idtorneo=28212&genero=M&cat=1", "/alineaciones?torneo=28212")]
+    [InlineData("/Equipos-Alineaciones-Veteranos.asp?idtorneo=28212", "/alineaciones?torneo=28212")]
+    [InlineData("/Consulta_Tu_Licencia", "/consultar-licencia")]
+    [InlineData("/Licencias_TuLicencia.asp", "/consultar-licencia")]
+    [InlineData("/Licencias_TuLicenciaOk.asp", "/consultar-licencia")]
+    [InlineData("/EquiposAlineaciones.asp", "/campeonatos")]
     [InlineData("/Torneos_Previo.asp", "/campeonatos")]   // sin número, o con uno que no lo es
     [InlineData("/Torneos_Previo.asp?idtorneo=abc", "/campeonatos")]
     public async Task Llevan_a_la_pagina_nueva_con_redireccion_permanente(string antigua, string nueva)
