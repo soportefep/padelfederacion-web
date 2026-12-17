@@ -29,10 +29,11 @@ public sealed record PlazoFicha(string Nombre, string Cuenta, string Cerrado, Da
             return plazos;
         }
 
-        var sinPreinscripcion = AltaClub.De(t) == AltaClub.SinPreinscripcion;
+        var alta = AltaClub.De(t);
+        var sinPreinscripcion = alta == AltaClub.SinPreinscripcion;
         if (!sinPreinscripcion && t.FinInscripcion is { } pre)
         {
-            var que = t.FinPreinscripcionClub is null ? "Preinscripción" : "Preinscripción de clubes";
+            var que = t.FinPreinscripcionClub is null || alta.DeFederaciones ? "Preinscripción" : "Preinscripción de clubes";
             plazos.Add(new(que, $"La {char.ToLowerInvariant(que[0])}{que[1..]} cierra en", $"{que} cerrada", pre));
         }
         if (t.FinInscripcionJugadores is { } equipos)
@@ -86,13 +87,25 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
     };
 
     /// <summary>Selecciones autonómicas: federaciones, con un formulario propio que aún no está en esta web.</summary>
-    public static AltaClub Selecciones { get; } = Federaciones with { EnWebActual = true };
+    public static AltaClub Selecciones { get; } = Federaciones with { EnWebActual = true, Equipos = "Las selecciones autonómicas" };
+
+    /// <summary>
+    /// Copa de España de Ligas Autonómicas: los equipos son de clubes, pero los crea y los paga su federación. Su formulario
+    /// (Camp_Equipos_Copa_*.asp) aún no está en esta web, y los equipos no se eliminan desde ninguna de las dos.
+    /// </summary>
+    public static AltaClub Copa { get; } = Federaciones with { EnWebActual = true, EsCopa = true, Equipos = "Los equipos de la Copa" };
 
     /// <summary>De quién son los equipos: clubes o federaciones.</summary>
     public TitularEquipos Titular { get; init; } = TitularEquipos.Club;
 
     /// <summary>Los equipos se crean y se modifican en la web actual.</summary>
     public bool EnWebActual { get; init; }
+
+    /// <summary>Con <see cref="EnWebActual"/>, qué equipos son, para decirlo en el aviso («Las selecciones autonómicas»).</summary>
+    public string Equipos { get; init; } = "Los equipos de este torneo";
+
+    /// <summary>Cada federación paga sus equipos juntos (pago-copa) y no se eliminan desde la web.</summary>
+    public bool EsCopa { get; init; }
 
     public bool DeFederaciones => Titular == TitularEquipos.Federacion;
 
@@ -107,7 +120,8 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
     /// (versión anterior, o no es de clubes) o no se sabe el torneo, los textos de siempre.
     /// </summary>
     internal static AltaClub De(TorneoDetalleDto? t) =>
-        t is not null && Formato.CatDeTorneo(t.Modalidad, null) == "sel" ? Selecciones
+        t?.Copa == true ? Copa
+        : t is not null && Formato.CatDeTorneo(t.Modalidad, null) == "sel" ? Selecciones
         : TitularEquipos.De(t?.ClaseEquipos) == TitularEquipos.Federacion ? Federaciones
         : t?.FinPreinscripcionClub is { } fin && fin != t.FinInscripcion ? SinPreinscripcion : ConPreinscripcion;
 }
@@ -134,8 +148,14 @@ public sealed record MenuEquipos(IReadOnlyList<OpcionEquipos> Opciones, DateTime
             alta.EnWebActual
                 ? new("mas", "Crear un equipo nuevo", $"{ayudaCrear} De momento se hace en la web actual.", Formato.EnlaceCrearEquipoWebActual(idTorneo), Externa: true)
                 : new("mas", "Crear un equipo nuevo", ayudaCrear, $"crear-equipo?torneo={id}"),
-            new("lapiz", "Modificar, eliminar o pagar un equipo", $"Busca el equipo en la lista y entra con su código, el que mandamos al responsable {alta.Titular.Del} y al capitán/a.", $"torneo?id={id}#equipos-inscritos"),
+            new("lapiz", alta.EsCopa ? "Modificar un equipo" : "Modificar, eliminar o pagar un equipo", $"Busca el equipo en la lista y entra con su código, el que mandamos al responsable {alta.Titular.Del} y al capitán/a.", $"torneo?id={id}#equipos-inscritos"),
         ];
+        if (alta.EsCopa)
+        {
+            return new([.. equipos, new("tarjeta", "Pagar los equipos de una federación",
+                "Elige la federación, marca sus equipos y págalos juntos, con tarjeta o por transferencia.", $"pago-copa?torneo={id}")], null);
+        }
+
         if (alta.DeFederaciones)
         {
             return new(equipos, null);
@@ -150,5 +170,8 @@ public sealed record MenuEquipos(IReadOnlyList<OpcionEquipos> Opciones, DateTime
 
 /// <summary>Lista de equipos con la inscripción abierta (organismo <c>_EquiposInscritos</c>): qué equipos hay, sin jugadores ni puntos.</summary>
 /// <param name="Disponible">La API ha respondido; si no, una lista vacía no quiere decir que no haya equipos.</param>
-/// <param name="Titular">De quién son los equipos.</param>
-public sealed record ListaEquipos(int IdTorneo, DatosTorneo Datos, bool Disponible, TitularEquipos Titular);
+/// <param name="Alta">De quién son los equipos y cómo se pagan.</param>
+public sealed record ListaEquipos(int IdTorneo, DatosTorneo Datos, bool Disponible, AltaClub Alta)
+{
+    public TitularEquipos Titular => Alta.Titular;
+}

@@ -27,14 +27,14 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Equipos de mi @titular.Nombre</span></nav>
     <span class="kicker">Competición · Equipos</span>
     <h1 class="tt" id="h-club"><span>Equipos</span><b>de mi @titular.Nombre</b></h1>
-    <p class="cp-lead">Con la clave que mandamos a su responsable, cada @titular.Nombre ve juntos sus equipos, con sus jugadores/as y sus pagos, y puede crear más.</p>
+    <p class="cp-lead">@(alta.EsCopa ? "Cada federación autonómica ve juntos los equipos de la Copa que tiene aceptados y los paga de una vez." : $"Con la clave que mandamos a su responsable, cada {titular.Nombre} ve juntos sus equipos, con sus jugadores/as y sus pagos, y puede crear más.")</p>
   </div>
 </section>
 </div>
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm fm--ancho">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.MisEquipos(titular) with { Actual = d is not null ? 2 : Model.Torneo is > 0 ? 1 : null })
+@await Html.PartialAsync("_PanelFormulario", alta.EsCopa ? FEP.Web.Formularios.PanelFormulario.Copa : FEP.Web.Formularios.PanelFormulario.MisEquipos(titular) with { Actual = d is not null ? 2 : Model.Torneo is > 0 ? 1 : null })
 <div class="fm-carta">
 @if (Model.Torneo is not > 0)
 {
@@ -43,6 +43,16 @@
     <p>Entra desde «Equipos de mi club» en la ficha del torneo.</p>
     <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
   </div>
+}
+else if (d is null && alta.EsCopa)
+{
+  @* En la Copa, la clave de la federación no da sus equipos: son de clubes. Se pagan juntos y se modifican uno a uno. *@
+  <section class="cp-sec feq-pag" aria-labelledby="h-club-copa">
+    <h2 class="cp-h" id="h-club-copa">En la Copa, los equipos se ven y se pagan por federación</h2>
+    <p class="cp-texto">Elige tu federación para ver sus equipos aceptados y pagarlos juntos, con tarjeta o por transferencia.</p>
+    <p><a class="btn btn-red" href="pago-copa?torneo=@Model.Torneo">Pagar los equipos de una federación</a></p>
+    <p><a class="feq-volver" href="torneo?id=@Model.Torneo">← Volver al torneo</a></p>
+  </section>
 }
 else if (d is null)
 {

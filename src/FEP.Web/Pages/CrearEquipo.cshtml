@@ -69,10 +69,10 @@ else if (Model.Creado is { } c && f is not null)
 }
 else if (f is null && alta.EnWebActual)
 {
-  @* Selecciones: su formulario (licencia, nacimiento o residencia de cada jugador/a) aún no está aquí; no se pide la clave en balde. *@
+  @* Selecciones y Copa: su formulario aún no está aquí; no se pide la clave en balde. *@
   <section class="cp-sec feq-pag" aria-labelledby="h-neq-actual">
     <h2 class="cp-h" id="h-neq-actual">Este equipo se crea en la web actual</h2>
-    <p class="meq-msg meq-msg--aviso" role="status">Las selecciones autonómicas tienen su propio formulario y, de momento, está en la web actual. Ten a mano la clave de tu federación para este torneo.</p>
+    <p class="meq-msg meq-msg--aviso" role="status">@alta.Equipos tienen su propio formulario y, de momento, está en la web actual. Ten a mano la clave de tu federación para este torneo.</p>
     <p><a class="btn btn-red" href="@FEP.Web.Competicion.Formato.EnlaceCrearEquipoWebActual(Model.Torneo.Value)">Crear el equipo en la web actual <span aria-hidden="true">↗</span></a></p>
     <p><a class="feq-volver" href="torneo?id=@Model.Torneo">← Volver al torneo</a></p>
   </section>

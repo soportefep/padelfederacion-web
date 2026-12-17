@@ -10,7 +10,7 @@
   }
   else
   {
-    <p class="cp-nota">Los jugadores/as de cada equipo se publicarán cuando cierre la inscripción. ¿Quieres ver juntos los de tu @Model.Titular.Nombre o pagar su cuota? Entra en <a href="equipos-club?torneo=@Model.IdTorneo">Equipos de mi @Model.Titular.Nombre</a> con su clave.</p>
+    <p class="cp-nota">Los jugadores/as de cada equipo se publicarán cuando cierre la inscripción. @if (Model.Alta.EsCopa) {<text>Cada federación paga juntos los suyos en <a href="pago-copa?torneo=@Model.IdTorneo">Pagar los equipos de una federación</a>.</text>} else {<text>¿Quieres ver juntos los de tu @Model.Titular.Nombre o pagar su cuota? Entra en <a href="equipos-club?torneo=@Model.IdTorneo">Equipos de mi @Model.Titular.Nombre</a> con su clave.</text>}</p>
     @if (total > 1)
     {
       <div class="cdr-insc-tools" role="search" aria-label="Buscar un equipo">

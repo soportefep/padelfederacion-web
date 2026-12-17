@@ -66,7 +66,7 @@ else if (e is null)
 {
   <section class="cp-sec feq-pag" aria-label="Equipo inscrito">
     @await Html.PartialAsync("_FichaEquipo", resumen!)
-    @if (!resumen!.SePuedeEliminar)
+    @if (!resumen!.SePuedeEliminar && !(Model.Alta.EsCopa && resumen.Abierta))
     {
       <p class="meq-msg meq-msg--aviso" role="status">Los equipos de la Copa no se modifican desde la web. Ponte en contacto con la federación.</p>
     }
@@ -76,7 +76,7 @@ else if (e is null)
     }
     else if (Model.Alta.EnWebActual)
     {
-      <p class="meq-msg meq-msg--aviso" role="status">Los equipos de las selecciones autonómicas se modifican, de momento, en la web actual. Te pedirá el código del equipo, el que mandamos por email al responsable de la federación y al capitán/a.</p>
+      <p class="meq-msg meq-msg--aviso" role="status">@Model.Alta.Equipos se modifican, de momento, en la web actual. Te pedirá el código del equipo, el que mandamos por email al responsable de la federación y al capitán/a.</p>
       <p><a class="btn btn-red" href="@FEP.Web.Competicion.Formato.EnlaceModificarEquipoWebActual(resumen.Id, resumen.IdTorneo)">Modificar el equipo en la web actual <span aria-hidden="true">↗</span></a></p>
     }
     else
@@ -92,7 +92,7 @@ else if (e is null)
         </div>
       </form>
     }
-    <p class="feq-pie"><a class="feq-volver" href="torneo?id=@resumen.IdTorneo">← Volver al torneo</a><a class="feq-volver" href="eliminar-equipo?equipo=@resumen.Id">Eliminar el equipo</a></p>
+    <p class="feq-pie"><a class="feq-volver" href="torneo?id=@resumen.IdTorneo">← Volver al torneo</a>@if (resumen.SePuedeEliminar) {<a class="feq-volver" href="eliminar-equipo?equipo=@resumen.Id">Eliminar el equipo</a>}</p>
   </section>
 }
 else

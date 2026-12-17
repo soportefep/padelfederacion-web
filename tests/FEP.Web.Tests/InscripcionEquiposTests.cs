@@ -169,4 +169,63 @@ public sealed class InscripcionEquiposTests
         Assert.Equal(!enWebActual, paginas["/modificar-equipo?equipo=710"].Contains("name=\"Codigo\"", StringComparison.Ordinal));
         Assert.Contains("name=\"Codigo\"", paginas["/eliminar-equipo?equipo=710"], StringComparison.Ordinal);   // eliminar sí se hace aquí
     }
+
+    private static ApiFalsa ApiCopa(bool abierta = true) => new ApiFalsa()
+        .Responde("/api/v1/competicion/torneos/29904", $$"""
+            {"id":29904,"federacion":0,"nombre":"Copa de España","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+             "finInscripcion":"2099-07-31T14:00:00","finInscripcionJugadores":"2099-09-30T23:45:00","tipo":"EQUIPOS","modalidad":"ABSOLUTO","ciudad":"Sevilla",
+             "club":null,"cartelUrl":null,"pagoTpv":true,"wildcard":false,"entrenadores":0,"infoAdicional":null,"infoInscripcion":null,
+             "observaciones":null,"categorias":[],"jueces":[],"documentos":[],"claseEquipos":"CLUBES","finPreinscripcionClub":"2099-07-31T14:00:00","copa":true}
+            """)
+        .Responde("/api/v1/competicion/torneos/29904/cuadros", "[]")
+        .Responde("/api/v1/competicion/torneos/29904/equipos", """
+            {"idTorneo":29904,"grupos":[
+              {"genero":"M","categoria":"Primera categoría","nombre":"Masculino · Primera categoría","equipos":[{"id":711,"nombre":"EL ENCINAR","club":"El Encinar","comunidad":"MADRID","puntos":null,"jugadores":[]}]},
+              {"genero":"F","categoria":"Segunda categoría","nombre":"Femenino · Segunda categoría","equipos":[{"id":712,"nombre":"LOS OLIVOS","club":"Los Olivos","comunidad":"MADRID","puntos":null,"jugadores":[]}]}]}
+            """)
+        .Responde("/api/v1/competicion/inscripciones/equipos/711", $$"""
+            {"id":711,"idTorneo":29904,"torneo":"Copa de España","fechaInicio":"2099-11-27","finInscripcion":"2099-09-30T23:45:00","abierta":{{(abierta ? "true" : "false")}},
+             "nombre":"EL ENCINAR","genero":"Masculino","capitan":null,"jugadores":[],"sePuedeEliminar":false}
+            """);
+
+    [Fact]
+    public async Task En_la_Copa_paga_la_federacion_y_los_equipos_se_crean_y_se_modifican_en_la_web_actual()
+    {
+        using var web = new FabricaWeb(ApiCopa());
+        var ficha = await GetAsync(web, "/torneo?id=29904");
+        var inscritos = await GetAsync(web, "/torneo?id=29904&handler=inscritos&n=2");
+
+        Assert.Equal(3, inscritos.Split("class=\"eqh__paso\"").Length - 1);   // crear, modificar y pagar; sin preinscribir ni clubes
+        Assert.Contains("Con la clave de la federación", inscritos, StringComparison.Ordinal);
+        Assert.Contains("href=\"pago-copa?torneo=29904\"", inscritos, StringComparison.Ordinal);
+        Assert.Contains("Masculino · Primera categoría", inscritos, StringComparison.Ordinal);
+        Assert.Contains("Femenino · Segunda categoría", inscritos, StringComparison.Ordinal);
+        foreach (var html in new[] { ficha, inscritos })
+        {
+            Assert.DoesNotContain("href=\"preinscribir-club", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("href=\"clubes-preinscritos", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("href=\"equipos-club", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("Preinscripción de clubes", html, StringComparison.Ordinal);
+        }
+
+        const string crear = "https://www.padelfederacion.es/Camp_Equipos_Nuevo.asp?idtorneo=29904", modificar = "https://www.padelfederacion.es/Camp_Equipos_ModificarEquipo.asp?Idequipo=711&IdTorneo=29904";
+        Assert.Contains(crear, inscritos, StringComparison.Ordinal);
+        Assert.Contains(crear, await GetAsync(web, "/crear-equipo?torneo=29904"), StringComparison.Ordinal);
+
+        var equipo = await GetAsync(web, "/modificar-equipo?equipo=711");
+        Assert.Contains("Los equipos de la Copa se modifican, de momento, en la web actual", equipo, StringComparison.Ordinal);
+        Assert.Contains(modificar, equipo, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"eliminar-equipo", equipo, StringComparison.Ordinal);
+
+        var zona = await GetAsync(web, "/equipos-club?torneo=29904");
+        Assert.Contains("href=\"pago-copa?torneo=29904\"", zona, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Clave\"", zona, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Un_equipo_de_la_Copa_no_se_modifica_con_la_inscripcion_cerrada()
+    {
+        using var web = new FabricaWeb(ApiCopa(abierta: false));
+        Assert.DoesNotContain("Camp_Equipos_ModificarEquipo.asp", await GetAsync(web, "/modificar-equipo?equipo=711"), StringComparison.Ordinal);
+    }
 }
