@@ -39,6 +39,9 @@ public sealed class CrearEquipoModel(
     /// <summary>Con esa clave no se puede crear (inscripción cerrada…): no se vuelve a pedir.</summary>
     public bool NoSePuede { get; private set; }
 
+    /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>
+    public Competicion.AltaClub Alta { get; private set; } = Competicion.AltaClub.ConPreinscripcion;
+
     public override bool CapitanEsTecnico => Formulario?.CapitanEsTecnico == true;
 
     /// <summary>El género elegido o, si aún no hay ninguno, el único del torneo.</summary>
@@ -54,7 +57,11 @@ public sealed class CrearEquipoModel(
 
     public override void OnPageHandlerExecuting(Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext context) => Torneo ??= IdTorneo;
 
-    public IActionResult OnGet() => Page();
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
+    {
+        Alta = await contenido.AltaClubAsync(Torneo, ct);
+        return Page();
+    }
 
     /// <summary>Con la clave del club: el formulario del equipo.</summary>
     public async Task<IActionResult> OnPostAccederAsync(CancellationToken ct)
@@ -123,9 +130,10 @@ public sealed class CrearEquipoModel(
             return false;
         }
 
+        Alta = await contenido.AltaClubAsync(Torneo, ct);
         if (string.IsNullOrWhiteSpace(Clave))
         {
-            Error = "Escribe la clave que te mandamos al preinscribir el club.";
+            Error = $"Escribe la clave que te mandamos al {Alta.Inscribir} el club.";
             return false;
         }
 

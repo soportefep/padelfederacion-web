@@ -109,7 +109,7 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     /// <summary>Crear un equipo con la clave del club.</summary>
     public static PanelFormulario EquipoNuevo { get; } = new(
     [
-        new("Escribe la clave del club", "La mandamos al responsable tras la preinscripción."),
+        new("Escribe la clave del club", "La mandamos al email del responsable del club."),
         new("Rellena el equipo", "Capitán/a, técnicos/as y jugadores/as. Comprobamos cada licencia."),
         new("Guarda su código", "Lo mandamos por email: sirve para cambiar el equipo y para las alineaciones."),
     ]);
@@ -125,7 +125,7 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     /// <summary>Equipos de mi club.</summary>
     public static PanelFormulario Club { get; } = new(
     [
-        new("Escribe la clave del club", "La mandamos al responsable tras la preinscripción."),
+        new("Escribe la clave del club", "La mandamos al email del responsable del club."),
         new("Mira tus equipos", "Solo los ve tu club."),
         new("Modifica o paga", "Hasta el cierre de la inscripción."),
     ]);

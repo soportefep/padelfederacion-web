@@ -77,13 +77,46 @@ public sealed class InscripcionEquiposTests
     public void Las_cuatro_opciones_llevan_a_su_pantalla_y_la_primera_solo_sale_en_plazo()
     {
         var fin = new DateTime(2026, 12, 4, 23, 59, 0);
-        var abierta = MenuEquipos.De(7, true, fin);
+        var abierta = MenuEquipos.De(7, true, fin, AltaClub.ConPreinscripcion);
         Assert.Equal(["preinscribir-club?torneo=7", "clubes-preinscritos?torneo=7", "crear-equipo?torneo=7", "torneo?id=7#equipos-inscritos"], abierta.Opciones.Select(o => o.Enlace));
         Assert.Null(abierta.FinPreinscripcion);
         Assert.Contains("pagar", abierta.Opciones[^1].Titulo, StringComparison.Ordinal);
 
-        var cerrada = MenuEquipos.De(7, false, fin);
+        var cerrada = MenuEquipos.De(7, false, fin, AltaClub.ConPreinscripcion);
         Assert.Equal(abierta.Opciones.Skip(1), cerrada.Opciones);
         Assert.Equal(fin, cerrada.FinPreinscripcion);
+    }
+
+    [Theory]
+    [InlineData("2020-07-31T14:00:00", "2099-09-30T23:45:00", false)]   // Preinscripcion = N: el alta acaba con los equipos
+    [InlineData("2099-07-31T14:00:00", "2099-07-31T14:00:00", true)]
+    public async Task Sin_preinscripcion_se_habla_de_pagar_y_de_clubes_inscritos_en_todas_las_pantallas(string pre, string alta, bool conPreinscripcion)
+    {
+        using var web = new FabricaWeb(Api(pre, "2099-09-30T23:45:00", alta)
+            .Responde("/api/v1/competicion/torneos/28870/clubes-preinscritos", """{"idTorneo":28870,"torneo":"Campeonato por equipos","modalidad":"ABSOLUTO","porFederacion":false,"clubes":[]}""")
+            .Responde("/api/v1/competicion/torneos/28870/preinscripcion", $$"""
+                {"idTorneo":28870,"torneo":"Campeonato por equipos","finPreinscripcion":"{{alta}}","abierta":true,"motivo":null,"clubLibre":true,
+                 "clubes":[{"id":"0012345","nombre":"CLUB DE PRUEBA"}],"categorias":[{"clave":"M-ABSOLUTO","genero":"M","nombre":"Absoluta masculina","cuota":120,"maxEquipos":3}],"cuenta":null}
+                """)
+            .Responde("/api/v1/competicion/equipos/pagos/preinscripciones/7", """{"id":7,"idTorneo":28870,"torneo":"Campeonato por equipos","nombre":"CLUB DE PRUEBA","importe":120,"estado":"pendiente","conTarjeta":true,"cuenta":"ES00"}"""));
+
+        var paginas = new Dictionary<string, string>();
+        foreach (var ruta in new[] { "/torneo?id=28870", "/torneo?id=28870&handler=inscritos&n=2", "/clubes-preinscritos?torneo=28870", "/preinscribir-club?torneo=28870", "/crear-equipo?torneo=28870", "/equipos-club?torneo=28870", "/pago-equipos?preinscripcion=7" })
+        {
+            paginas[ruta] = await GetAsync(web, ruta);
+            if (!conPreinscripcion)
+            {
+                // Las direcciones y las clases siguen siendo las mismas; lo que se lee, no.
+                var leido = System.Text.RegularExpressions.Regex.Replace(paginas[ruta], "<main|<script.*?</script>|<!--.*?-->|<[^>]+>", " ", System.Text.RegularExpressions.RegexOptions.Singleline);
+                Assert.DoesNotContain("preinscri", leido, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        var opciones = paginas["/torneo?id=28870&handler=inscritos&n=2"];
+        Assert.Contains(conPreinscripcion ? "Preinscribir el club" : "Realizar el pago de los equipos del club", opciones, StringComparison.Ordinal);
+        Assert.Contains(conPreinscripcion ? "Ver los clubes preinscritos" : "Ver los clubes que han realizado el pago", opciones, StringComparison.Ordinal);
+        Assert.Contains("href=\"preinscribir-club?torneo=28870\"", opciones, StringComparison.Ordinal);
+        Assert.Contains(conPreinscripcion ? "Clubes preinscritos" : "Clubes inscritos", paginas["/clubes-preinscritos?torneo=28870"], StringComparison.Ordinal);
+        Assert.Contains(conPreinscripcion ? "Enviar la preinscripción" : "Enviar la inscripción", paginas["/preinscribir-club?torneo=28870"], StringComparison.Ordinal);
     }
 }

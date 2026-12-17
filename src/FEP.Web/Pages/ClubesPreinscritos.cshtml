@@ -2,11 +2,13 @@
 @model FEP.Web.Pages.ClubesPreinscritosModel
 @{
     var d = Model.Datos;
-    ViewData["Title"] = d is null ? "Clubes preinscritos · FEP" : $"Clubes preinscritos · {d.Torneo} · FEP";
+    ViewData["Title"] = d is null ? "Clubes preinscritos · FEP" : $"Clubes {Model.Alta.Inscritos} · {d.Torneo} · FEP";
     ViewData["Descripcion"] = "Clubes preinscritos en un torneo por equipos de la Federación Española de Pádel y en qué estado está cada solicitud.";
     ViewData["ClaseBody"] = "page-cp";
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     var quien = d?.PorFederacion == true ? "Federación" : "Club";
+    var alta = Model.Alta;
+    var titulo = d?.PorFederacion == true ? "Federaciones preinscritas" : $"Clubes {alta.Inscritos}";
     var sinFinalizar = d?.Clubes.Any(c => c.SinFinalizar) == true;
 
     var grupos = (d?.Clubes ?? []).GroupBy(c => d!.PorFederacion ? null : c.Comunidad).ToList();
@@ -20,9 +22,9 @@
 <div class="band b-black">
 <section class="cp-hero" aria-labelledby="h-preinsc">
   <div class="wrap">
-    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">@(d?.PorFederacion == true ? "Federaciones preinscritas" : "Clubes preinscritos")</span></nav>
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">@titulo</span></nav>
     <span class="kicker">Competición · Equipos</span>
-    <h1 class="tt" id="h-preinsc"><span>@(d?.PorFederacion == true ? "Federaciones" : "Clubes")</span><b>@(d?.PorFederacion == true ? "preinscritas" : "preinscritos")</b></h1>
+    <h1 class="tt" id="h-preinsc"><span>@(d?.PorFederacion == true ? "Federaciones" : "Clubes")</span><b>@(d?.PorFederacion == true ? "preinscritas" : alta.Inscritos)</b></h1>
     @if (d is not null) {<p class="cp-lead">@d.Torneo</p>}
   </div>
 </section>
@@ -41,11 +43,11 @@
 else
 {
   <section class="cp-sec" aria-labelledby="h-preinsc-l">
-    <h2 class="cp-h" id="h-preinsc-l">@(d.PorFederacion ? "Federaciones preinscritas" : "Clubes preinscritos") <small>@d.Clubes.Count</small></h2>
-    <p class="cp-nota"><b>Código enviado</b>: la FEP ya ha mandado al email del responsable el código para crear los equipos. <b>En verificación</b>: se están comprobando el pago y la autorización del club, y en breve se enviará el código.@if (sinFinalizar) {<text> <b>Proceso no finalizado</b>: no se completó el pago, así que la preinscripción no vale; para participar hay que hacer otra.</text>}</p>
+    <h2 class="cp-h" id="h-preinsc-l">@titulo <small>@d.Clubes.Count</small></h2>
+    <p class="cp-nota"><b>Código enviado</b>: la FEP ya ha mandado al email del responsable el código para crear los equipos. <b>En verificación</b>: se están comprobando el pago y la autorización del club, y en breve se enviará el código.@if (sinFinalizar) {<text> <b>Proceso no finalizado</b>: no se completó el pago, así que la @alta.Inscripcion no vale; para participar hay que hacer otra.</text>}</p>
     @if (d.Clubes.Count == 0)
     {
-      <p class="cp-texto">Aún no hay @(d.PorFederacion ? "ninguna federación preinscrita" : "ningún club preinscrito").</p>
+      <p class="cp-texto">Aún no hay @(d.PorFederacion ? "ninguna federación preinscrita" : alta == FEP.Web.Competicion.AltaClub.SinPreinscripcion ? "ningún club que haya realizado el pago" : "ningún club preinscrito").</p>
     }
     @foreach (var g in grupos)
     {

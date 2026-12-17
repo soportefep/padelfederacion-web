@@ -21,7 +21,7 @@ namespace FEP.Web.Pages;
 [RequestFormLimits(MultipartBodyLengthLimit = PreinscribirClubModel.MaximoPdf + (512 * 1024))]
 [RequestSizeLimit(PreinscribirClubModel.MaximoPdf + (512 * 1024))]
 public sealed class PagoEquiposModel(
-    ClienteCertificados api, LimiteCertificados limite, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, ILogger<PagoEquiposModel> log) : PageModel
+    ClienteCertificados api, Competicion.ContenidoCompeticion contenido, LimiteCertificados limite, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, ILogger<PagoEquiposModel> log) : PageModel
 {
     public const string Preinscripcion = "preinscripcion";
     public const string Equipo = "equipo";
@@ -82,6 +82,9 @@ public sealed class PagoEquiposModel(
 
     public bool ApiCaida { get; private set; }
 
+    /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>
+    public Competicion.AltaClub Alta { get; private set; } = Competicion.AltaClub.ConPreinscripcion;
+
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         if (HayRespuestaRedsys)
@@ -126,6 +129,7 @@ public sealed class PagoEquiposModel(
                     ? await api.TransferenciaEquipoAsync(Id.Value, Codigo, archivo, nombre, ip, ct)
                     : await api.TransferenciaPreinscripcionAsync(Id.Value, Dni, archivo, nombre, ip, ct);
                 Transferencia = hecha;
+                Alta = await contenido.AltaClubAsync(hecha?.IdTorneo, ct);
                 ErrorTransferencia = fallo?.Mensaje;
                 if (hecha is not null)
                 {
@@ -156,6 +160,7 @@ public sealed class PagoEquiposModel(
         {
             var equipo = Tipo == Equipo;
             Pendiente = equipo ? await api.EquipoPendienteAsync(Id.Value, ct) : await api.PreinscripcionPendienteAsync(Id.Value, ct);
+            Alta = await contenido.AltaClubAsync(Pendiente?.IdTorneo, ct);
             if (Pendiente is null)
             {
                 Response.StatusCode = StatusCodes.Status404NotFound;
@@ -164,12 +169,12 @@ public sealed class PagoEquiposModel(
             else if (Pendiente.Estado == "pagada")
             {
                 YaPagado = true;
-                Error = equipo ? "La cuota de este equipo ya está pagada." : "Esta preinscripción ya está pagada.";
+                Error = equipo ? "La cuota de este equipo ya está pagada." : $"Esta {Alta.Inscripcion} ya está pagada.";
             }
             else if (Pendiente.Estado == "fuera-de-plazo")
             {
                 Error = ErrorTransferencia
-                    ?? "El plazo de preinscripción ya ha terminado y han pasado más de 5 minutos sin completar el pago: la preinscripción no es válida.";
+                    ?? $"El plazo de {Alta.Inscripcion} ya ha terminado y han pasado más de 5 minutos sin completar el pago: la {Alta.Inscripcion} no es válida.";
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
@@ -196,6 +201,7 @@ public sealed class PagoEquiposModel(
         {
             var (pago, fallo) = await api.PagarEquiposAsync(Tipo, Id.Value, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             Pago = pago;
+            Alta = await contenido.AltaClubAsync(pago?.IdTorneo, ct);
             YaPagado = fallo?.Motivo == "ya-pagado";
             Error = fallo?.Mensaje;
         }
@@ -217,6 +223,7 @@ public sealed class PagoEquiposModel(
         {
             var (hecho, fallo) = await api.ConfirmarPagoEquiposAsync(VersionFirma, Parametros, Firma, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             Hecho = hecho;
+            Alta = await contenido.AltaClubAsync(hecho?.IdTorneo, ct);
             if (hecho is { Pagado: true, Tipo: Preinscripcion })
             {
                 cache.Remove(ClubesPreinscritosModel.ClaveCache(hecho.IdTorneo));   // que la lista deje ya de enseñarla sin finalizar

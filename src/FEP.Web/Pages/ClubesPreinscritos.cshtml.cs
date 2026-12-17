@@ -10,7 +10,7 @@ namespace FEP.Web.Pages;
 /// Camp_Equipos_Clubes.asp?IdTorneo=… (que sigue funcionando como dirección). Solo nombre, fecha, número de equipos y si la
 /// FEP ya les ha mandado el código para crear los equipos. Cinco minutos en caché.
 /// </summary>
-public sealed class ClubesPreinscritosModel(ClienteCertificados api, IMemoryCache cache, ILogger<ClubesPreinscritosModel> log) : PageModel
+public sealed class ClubesPreinscritosModel(ClienteCertificados api, Competicion.ContenidoCompeticion contenido, IMemoryCache cache, ILogger<ClubesPreinscritosModel> log) : PageModel
 {
     private static readonly TimeSpan Duracion = TimeSpan.FromMinutes(5);
 
@@ -26,6 +26,9 @@ public sealed class ClubesPreinscritosModel(ClienteCertificados api, IMemoryCach
     public ClubesPreinscritosWeb? Datos { get; private set; }
 
     public bool ApiCaida { get; private set; }
+
+    /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>
+    public Competicion.AltaClub Alta { get; private set; } = Competicion.AltaClub.ConPreinscripcion;
 
     /// <summary>Torneo de menores: tercera columna con los equipos mixtos, como el ASP.</summary>
     public bool ConMixtos => string.Equals(Datos?.Modalidad, "MENORES", StringComparison.OrdinalIgnoreCase);
@@ -58,6 +61,10 @@ public sealed class ClubesPreinscritosModel(ClienteCertificados api, IMemoryCach
             }
         }
 
+        if (Datos is not null)
+        {
+            Alta = await contenido.AltaClubAsync(Torneo, ct);
+        }
         if (Datos is null && !ApiCaida)
         {
             Response.StatusCode = StatusCodes.Status404NotFound;

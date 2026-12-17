@@ -151,7 +151,7 @@
       transferencia.hidden = !t;
       transferencia.querySelector('input[type=file]').required = t;
     }
-    if (enviar) enviar.textContent = t ? 'Enviar la preinscripción' : 'Continuar al pago';
+    if (enviar) enviar.textContent = t ? enviar.dataset.preEnviar : 'Continuar al pago';
   };
   form.addEventListener('change', (e) => {
     if (e.target.matches('[data-pre-cuota]')) sumar();

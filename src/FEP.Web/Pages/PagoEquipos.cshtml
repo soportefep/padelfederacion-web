@@ -13,7 +13,7 @@
     var esEquipo = tipo == FEP.Web.Pages.PagoEquiposModel.Equipo;
     var esCopa = tipo == "copa";
     var esEmpresa = tipo == FEP.Web.Pages.PagoEquiposModel.Empresa;
-    var queEs = esEquipo ? "la cuota del equipo" : esEmpresa ? "la inscripción de la empresa" : "la preinscripción del club";
+    var queEs = esEquipo ? "la cuota del equipo" : esEmpresa ? "la inscripción de la empresa" : $"la {Model.Alta.Inscripcion} del club";
     var pend = Model.Pendiente;
     var t = Model.Transferencia;
     var idTorneo = p?.IdTorneo ?? h?.IdTorneo ?? pend?.IdTorneo ?? t?.IdTorneo;
@@ -37,7 +37,7 @@
   <div class="wrap">
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (idTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@idTorneo.Value.ToString(inv)">@(p?.Torneo ?? h?.Torneo ?? pend?.Torneo ?? t?.Torneo)</a>}<span aria-hidden="true">›</span><span aria-current="page">Pago</span></nav>
     <span class="kicker">Competición · Equipos</span>
-    <h1 class="tt" id="h-pago"><span>Pago</span><b>@(esPreinscripcion ? "de la preinscripción" : esEquipo ? "de la cuota" : "con tarjeta")</b></h1>
+    <h1 class="tt" id="h-pago"><span>Pago</span><b>@(esPreinscripcion ? $"de la {Model.Alta.Inscripcion}" : esEquipo ? "de la cuota" : "con tarjeta")</b></h1>
   </div>
 </section>
 </div>
@@ -54,7 +54,7 @@
       <div>
         <span class="feq__torneo">@t.Torneo</span>
         <h2 class="eqc-cab__club" id="h-pago-transfer">Justificante recibido</h2>
-        <p class="eqc-cab__resumen"><b>@t.Nombre</b> · @Euros(t.Importe)@if (!esEquipo) {<text> · preinscripción nº <b>@t.Id.ToString(inv)</b></text>}</p>
+        <p class="eqc-cab__resumen"><b>@t.Nombre</b> · @Euros(t.Importe)@if (!esEquipo) {<text> · @Model.Alta.Inscripcion nº <b>@t.Id.ToString(inv)</b></text>}</p>
       </div>
     </header>
     @if (esEquipo)
@@ -65,7 +65,7 @@
     else
     {
       <p class="bp-ok" role="status">La federación comprueba la transferencia y la autorización y manda la clave del club al email del responsable; con ella podrás crear los equipos.@(t.EmailEnviado ? " Te hemos mandado un email con el justificante." : "")</p>
-      <p><a class="btn btn-line btn-sm" href="clubes-preinscritos?torneo=@t.IdTorneo.ToString(inv)">Ver los clubes preinscritos</a></p>
+      <p><a class="btn btn-line btn-sm" href="clubes-preinscritos?torneo=@t.IdTorneo.ToString(inv)">Ver los clubes @Model.Alta.Inscritos</a></p>
     }
   </section>
 }
@@ -94,7 +94,7 @@ else if (Model.EsVuelta && h is { Pagado: true })
     }
     else
     {
-      <p class="bp-ok" role="status">La preinscripción consta como pagada. La federación revisa la autorización y manda la clave del club al email del responsable; con ella podrás crear los equipos.</p>
+      <p class="bp-ok" role="status">La @Model.Alta.Inscripcion consta como pagada. La federación revisa la autorización y manda la clave del club al email del responsable; con ella podrás crear los equipos.</p>
     }
     <p><a class="btn btn-line btn-sm" href="torneo?id=@h.IdTorneo.ToString(inv)">Volver al torneo</a></p>
   </section>
@@ -159,8 +159,8 @@ else if (pend is not null)
       <span class="feq__escudo" aria-hidden="true">€</span>
       <div>
         <span class="feq__torneo">@pend.Torneo</span>
-        <h2 class="eqc-cab__club" id="h-pago-pre">@(esEquipo ? "Cuota de" : "Preinscripción de") @pend.Nombre</h2>
-        <p class="eqc-cab__resumen">Importe: <b>@Euros(pend.Importe)</b>@if (!esEquipo) {<text> · preinscripción nº <b>@pend.Id.ToString(inv)</b></text>}</p>
+        <h2 class="eqc-cab__club" id="h-pago-pre">@(esEquipo ? "Cuota de" : $"{Model.Alta.Titulo} de") @pend.Nombre</h2>
+        <p class="eqc-cab__resumen">Importe: <b>@Euros(pend.Importe)</b>@if (!esEquipo) {<text> · @Model.Alta.Inscripcion nº <b>@pend.Id.ToString(inv)</b></text>}</p>
       </div>
     </header>
     @if (pend.Estado == "en-verificacion")
@@ -198,7 +198,7 @@ else if (pend is not null)
             }
             else
             {
-            <label class="feq-campo"><span>DNI o NIE del responsable de la preinscripción</span><input name="Dni" value="@Model.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <label class="feq-campo"><span>DNI o NIE del responsable de la @Model.Alta.Inscripcion</span><input name="Dni" value="@Model.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
             }
             <label class="feq-campo"><span>Justificante (PDF, JPG o PNG, 5 MB como mucho)</span><input type="file" name="Justificante" required accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
             <button class="btn btn-red" type="submit">Mandar el justificante</button>

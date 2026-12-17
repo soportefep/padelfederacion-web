@@ -79,14 +79,14 @@ else if (f is null)
       <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
         <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
         <h3 id="h-neq-clave">Escribe la clave del club para este torneo</h3>
-        <p>Es la clave que mandamos al responsable del club después de la preinscripción. El equipo se crea a nombre de ese club.</p>
+        <p>Es la clave que mandamos al email del responsable del club después de la @Model.Alta.Inscripcion. El equipo se crea a nombre de ese club.</p>
         @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
         <div class="feq-codigo__fila">
           <label class="feq-campo"><span>Clave del club</span><input name="Clave" value="@Model.Clave" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
           <button class="btn btn-red" type="submit">Continuar</button>
         </div>
       </form>
-      <p class="cp-nota">¿No tienes la clave? Mira en <a href="clubes-preinscritos?torneo=@Model.Torneo">los clubes preinscritos</a> si ya la hemos mandado. Si tu club no está, primero hay que <a href="preinscribir-club?torneo=@Model.Torneo">preinscribirlo</a>.</p>
+      <p class="cp-nota">¿No tienes la clave? Mira en <a href="clubes-preinscritos?torneo=@Model.Torneo">los clubes @Model.Alta.Inscritos</a> si ya la hemos mandado. Si tu club no está, primero hay que <a href="preinscribir-club?torneo=@Model.Torneo">@(Model.Alta.Inscribir)lo</a>.</p>
     }
     <p><a class="feq-volver" href="torneo?id=@Model.Torneo">← Volver al torneo</a></p>
   </section>
@@ -133,7 +133,7 @@ else
         @if (f.Generos.Count > 1) {<p class="meq-nota">No se puede cambiar después de crear el equipo.</p>}
         @if (f.Generos.Any(x => x.Preinscritos is not null))
         {
-          <p class="meq-nota">Puedes crear los equipos que preinscribió el club: @string.Join(" · ", f.Generos.Where(x => x.Preinscritos is not null).Select(x => $"{x.Nombre}, {x.Creados} de {x.Preinscritos} {(x.Preinscritos == 1 ? "creado" : "creados")}")).</p>
+          <p class="meq-nota">Puedes crear los equipos que @(Model.Alta == FEP.Web.Competicion.AltaClub.SinPreinscripcion ? "inscribió" : "preinscribió") el club: @string.Join(" · ", f.Generos.Where(x => x.Preinscritos is not null).Select(x => $"{x.Nombre}, {x.Creados} de {x.Preinscritos} {(x.Preinscritos == 1 ? "creado" : "creados")}")).</p>
         }
         <div class="meq-campos meq-campos--2">
           <label><span>Género</span><select name="Genero" required>

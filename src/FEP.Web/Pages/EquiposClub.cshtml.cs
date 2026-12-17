@@ -11,7 +11,7 @@ namespace FEP.Web.Pages;
 /// FEP.Api comprueba la clave y pone el límite de claves equivocadas; aquí, además, el límite de peticiones por IP.
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class EquiposClubModel(ClienteCertificados api, LimiteCertificados limite, ILogger<EquiposClubModel> log) : PageModel
+public sealed class EquiposClubModel(ClienteCertificados api, Competicion.ContenidoCompeticion contenido, LimiteCertificados limite, ILogger<EquiposClubModel> log) : PageModel
 {
     /// <summary>El torneo (<c>IdPrueba</c>).</summary>
     [BindProperty(SupportsGet = true)] public int? Torneo { get; set; }
@@ -22,9 +22,16 @@ public sealed class EquiposClubModel(ClienteCertificados api, LimiteCertificados
 
     public string? Error { get; private set; }
 
+    /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>
+    public Competicion.AltaClub Alta { get; private set; } = Competicion.AltaClub.ConPreinscripcion;
+
     public string EnlacePagina => $"equipos-club?torneo={Torneo}";
 
-    public IActionResult OnGet() => Page();
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
+    {
+        Alta = await contenido.AltaClubAsync(Torneo, ct);
+        return Page();
+    }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
@@ -33,9 +40,10 @@ public sealed class EquiposClubModel(ClienteCertificados api, LimiteCertificados
             return Page();
         }
 
+        Alta = await contenido.AltaClubAsync(Torneo, ct);
         if (string.IsNullOrWhiteSpace(Clave))
         {
-            Error = "Escribe la clave que te mandamos al preinscribir el club.";
+            Error = $"Escribe la clave que te mandamos al {Alta.Inscribir} el club.";
             return Page();
         }
 

@@ -2,7 +2,7 @@
 @model FEP.Web.Pages.EquiposClubModel
 @{
     ViewData["Title"] = "Equipos de mi club · FEP";
-    ViewData["Descripcion"] = "Zona del club en un torneo por equipos de la Federación Española de Pádel: con la clave de la preinscripción, los equipos inscritos del club.";
+    ViewData["Descripcion"] = "Zona del club en un torneo por equipos de la Federación Española de Pádel: con la clave del club, los equipos inscritos del club.";
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
@@ -25,7 +25,7 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Equipos de mi club</span></nav>
     <span class="kicker">Competición · Equipos</span>
     <h1 class="tt" id="h-club"><span>Equipos</span><b>de mi club</b></h1>
-    <p class="cp-lead">Con la clave que mandamos al preinscribirse, cada club ve juntos sus equipos, con sus jugadores/as y sus pagos, y puede crear más.</p>
+    <p class="cp-lead">Con la clave que mandamos a su responsable, cada club ve juntos sus equipos, con sus jugadores/as y sus pagos, y puede crear más.</p>
   </div>
 </section>
 </div>
@@ -48,7 +48,7 @@ else if (d is null)
     <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
       <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
       <h3 id="h-club-clave">Escribe la clave del club para este torneo</h3>
-      <p>Es la clave que mandamos al responsable del club al hacer la preinscripción. Con ella verás solo los equipos de tu club.</p>
+      <p>Es la clave que mandamos al responsable del club al hacer la @Model.Alta.Inscripcion. Con ella verás solo los equipos de tu club.</p>
       @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
       <div class="feq-codigo__fila">
         <label class="feq-campo"><span>Clave del club</span><input name="Clave" value="@Model.Clave" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
@@ -74,13 +74,13 @@ else
     {
       if (pre.Pagada)
       {
-        <p class="meq-msg meq-msg--ok" role="status">Preinscripción pagada (@Euros(pre.Importe.Value)).</p>
+        <p class="meq-msg meq-msg--ok" role="status">@Model.Alta.Titulo pagada (@Euros(pre.Importe.Value)).</p>
       }
       else if (pre.SePuedePagar)
       {
         <div class="meq-msg meq-msg--aviso eqc-pago">
-          <span>La preinscripción del club (@Euros(pre.Importe.Value)) aún no consta como pagada.</span>
-          <a class="btn btn-red btn-sm" href="pago-equipos?preinscripcion=@pre.Id.ToString(inv)">Pagar la preinscripción</a>
+          <span>La @Model.Alta.Inscripcion del club (@Euros(pre.Importe.Value)) aún no consta como pagada.</span>
+          <a class="btn btn-red btn-sm" href="pago-equipos?preinscripcion=@pre.Id.ToString(inv)">Pagar la @Model.Alta.Inscripcion</a>
         </div>
       }
     }

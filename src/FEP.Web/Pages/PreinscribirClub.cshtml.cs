@@ -78,6 +78,9 @@ public sealed class PreinscribirClubModel(
 
     public bool ApiCaida { get; private set; }
 
+    /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>
+    public Competicion.AltaClub Alta { get; private set; } = Competicion.AltaClub.ConPreinscripcion;
+
     /// <summary>
     /// Plantilla de los torneos abiertos («Alta Club AA»): la que enlaza Camp_Equipos_AltaClubAA.asp en la web actual.
     /// </summary>
@@ -111,6 +114,7 @@ public sealed class PreinscribirClubModel(
             return Page();
         }
 
+        Alta = await contenido.AltaClubAsync(Torneo, ct);
         if (Autorizacion is not { Length: > 0 })
         {
             Error = "Adjunta la autorización del club firmada y sellada, en PDF.";
@@ -168,12 +172,12 @@ public sealed class PreinscribirClubModel(
                 // Se acabó la espera: puede que la API la haya guardado. Que no la repita a ciegas.
                 log.LogWarning(ex, "FEP.Api ha tardado demasiado en una preinscripción de club.");
                 cache.Remove(ClubesPreinscritosModel.ClaveCache(Torneo.Value));
-                Error = "Está tardando más de lo normal y no sabemos si se ha guardado. Antes de volver a enviarla, mira si tu club ya sale en la lista de clubes preinscritos o si el responsable ha recibido el email.";
+                Error = $"Está tardando más de lo normal y no sabemos si se ha guardado. Antes de volver a enviarla, mira si tu club ya sale en la lista de clubes {Alta.Inscritos} o si el responsable ha recibido el email.";
             }
             catch (HttpRequestException ex)
             {
                 log.LogWarning(ex, "FEP.Api no ha respondido a una preinscripción de club.");
-                Error = "Ahora mismo no se puede hacer la preinscripción. Prueba en unos minutos.";
+                Error = $"Ahora mismo no se puede hacer la {Alta.Inscripcion}. Prueba en unos minutos.";
             }
         }
 
@@ -239,6 +243,7 @@ public sealed class PreinscribirClubModel(
         {
             // La plantilla de la autorización es uno de los documentos del torneo (la ficha la tiene en caché).
             var (torneo, _) = await contenido.TorneoAsync(Torneo.Value, ct);
+            Alta = Competicion.AltaClub.De(torneo);
             var documentos = (torneo?.Documentos ?? []).Where(x => !string.IsNullOrWhiteSpace(x.Url)).ToList();
             Plantilla = PlantillaDe(documentos) ?? new(
                 "Autorización del club", Datos.ClubLibre ? PlantillaAbiertos : PlantillaCerrados);
