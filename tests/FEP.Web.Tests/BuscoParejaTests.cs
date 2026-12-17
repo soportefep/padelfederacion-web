@@ -170,9 +170,12 @@ public sealed partial class BuscoParejaTests
         var api = ConBuscoPareja();
         using var web = new FabricaWeb(api);
         using var cuerpo = new FormUrlEncodedContent(new Dictionary<string, string> { ["Alta.Licencia"] = "347009" });
-        var r = await web.CreateClient().PostAsync(new Uri("/busco-pareja?handler=alta&id=40001", UriKind.Relative), cuerpo);
+        var r = await web.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false })
+            .PostAsync(new Uri("/busco-pareja?handler=alta&id=40001", UriKind.Relative), cuerpo);
 
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        // Vuelve a la misma página del torneo con el aviso de formulario caducado, sin enviar nada.
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Equal("/busco-pareja?id=40001&formulario=caducado", r.Headers.Location!.OriginalString);
         Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
     }
 

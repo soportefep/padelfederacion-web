@@ -98,6 +98,8 @@ FEP.Web.Certificados.CertificadosExtensions.AddCertificados(builder.Services);
 // Mi Portal: sesión con licencia y clave (la web guarda el token de FEP.Api en una cookie cifrada).
 FEP.Web.MiPortal.MiPortalExtensions.AddMiPortal(builder.Services, builder.Environment);
 FEP.Web.MiClub.MiClubExtensions.AddMiClub(builder.Services, builder.Environment);
+// Formularios viejos: aviso en vez de 400; claves de sesión y formularios guardadas en disco fuera de desarrollo.
+FEP.Web.Formularios.FormulariosExtensions.AddFormularios(builder.Services, builder.Configuration, builder.Environment);
 // Portal de atención al federado/a: la consulta va a FEP.Api, que la manda por correo a la FEP.
 FEP.Web.Federacion.PortalFederadoExtensions.AddPortalFederado(builder.Services);
 

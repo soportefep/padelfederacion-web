@@ -192,6 +192,10 @@
   </nav>
 </dialog>
 
+@if (Context.Request.Query[FEP.Web.Formularios.FormularioCaducado.Parametro] == "caducado")
+{
+  <div class="band b-white"><div class="wrap"><p class="bus-aviso" role="alert" style="margin:16px 0">La página había caducado y el formulario no se ha enviado. Vuelve a intentarlo.</p></div></div>
+}
 @RenderBody()
 
 <footer class="topo">
