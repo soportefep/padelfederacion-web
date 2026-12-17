@@ -53,7 +53,7 @@ else
     <section class="cp-sec cdr-sec" id="cuadros" aria-labelledby="h-cuadros">
       <h2 class="cp-h" id="h-cuadros"><span>@(Num())</span>Cuadros</h2>
       @* Torneo por equipos sin terminar: el capitán/a pulsa su equipo en el cuadro y pone la alineación con su código (antes EquiposAlineaciones.asp). *@
-      @if (Model.PorEquipos && cs.Any(c => c.Campeon is null))
+      @if (Model.PorEquipos && cs.Any(c => c.Campeon is null && !c.Triangulo))
       {
         <p class="ali-aviso"><span><b>¿Eres capitán/a?</b> Pulsa el nombre de tu equipo en el partido que vas a jugar y pon la alineación con el código del equipo, hasta 30 minutos antes de la hora.</span></p>
       }
@@ -93,7 +93,7 @@ else
         </nav>
       }
 
-      <h3 class="cdr-titulo">@sel.Titulo <small>@sel.Parejas @(sel.DeEquipos ? "equipos" : "parejas") · @sel.Rondas.Count @(sel.EsGrupo ? "jornadas" : "rondas")</small></h3>
+      <h3 class="cdr-titulo">@sel.Titulo <small>@sel.Parejas @(sel.DeEquipos ? "equipos" : "parejas") · @sel.Rondas.Count @(sel.Triangulo ? "partidos" : sel.EsGrupo ? "jornadas" : "rondas")</small></h3>
 
       @if (sel.Campeon is { } cam)
       {
@@ -144,7 +144,7 @@ else
 
       @if (sel.EsGrupo)
       {
-        @* Liguilla o grupo: los partidos por jornada y, debajo, la clasificación (la API no la da: sale de los resultados). *@
+        @* Liguilla, grupo o descenso a tres: los partidos por jornada y, debajo, la clasificación (la API no la da: sale de los resultados). *@
         <div class="cdr-days" data-cdr-zona>
         @foreach (var r in sel.Rondas)
         {
@@ -281,8 +281,8 @@ else
 
       <p class="cdr-legend">
         <span><span class="cdr-seed">1</span> cabeza de serie</span>
-        <span><span class="cdr-legend__win"></span> pasa de ronda</span>
-        <span><span class="cdr-legend__champ"></span> camino del campeón</span>
+        <span><span class="cdr-legend__win"></span> @(sel.EsGrupo ? "gana el partido" : "pasa de ronda")</span>
+        @if (!sel.EsGrupo) {<span><span class="cdr-legend__champ"></span> camino del campeón</span>}
         <span><span class="cdr-badge cdr-badge--tv">TV</span> partido retransmitido</span>
       </p>
     </section>

@@ -234,8 +234,11 @@ public sealed record CuadroTorneo(
     /// <summary>Texto del chip del cuadro («1.ª categoría · Cuadro final», «Consolación»).</summary>
     public string Tipo { get; init; } = "";
 
-    /// <summary>Liguilla o grupo: se pinta por jornadas, no como eliminatoria.</summary>
+    /// <summary>Liguilla, grupo o descenso a tres: se pinta por jornadas y con clasificación, no como eliminatoria.</summary>
     public bool EsGrupo { get; init; }
+
+    /// <summary>Descenso a tres equipos: partidos sueltos, sin final ni campeón.</summary>
+    public bool Triangulo { get; init; }
 
     public bool DeEquipos { get; init; }
 
@@ -243,11 +246,11 @@ public sealed record CuadroTorneo(
     public string? ResultadoFinal { get; init; }
 
     /// <summary>Si la última ronda es la final; si no (una previa), la última columna son los clasificados.</summary>
-    public bool ConFinal => Rondas.Count > 0 && Rondas[^1].Avance == 1;
+    public bool ConFinal => !Triangulo && Rondas.Count > 0 && Rondas[^1].Avance == 1;
 
     /// <summary>Ganadores de la última ronda de una previa (los que pasan al cuadro final).</summary>
     public IReadOnlyList<ParejaPartido?> Clasificados =>
-        ConFinal || Rondas.Count == 0 ? [] : [.. Rondas[^1].Partidos.Select(p => p.Ganador == 1 ? p.Pareja1 : p.Ganador == 2 ? p.Pareja2 : null)];
+        ConFinal || Triangulo || Rondas.Count == 0 ? [] : [.. Rondas[^1].Partidos.Select(p => p.Ganador == 1 ? p.Pareja1 : p.Ganador == 2 ? p.Pareja2 : null)];
 
     /// <summary>Cabezas de serie del cuadro, por número.</summary>
     public IReadOnlyList<ParejaPartido> CabezasDeSerie =>
@@ -279,15 +282,20 @@ public sealed record CuadroTorneo(
                 {
                     continue;
                 }
+                if (Triangulo && (PorSaber(a) || PorSaber(b)))
+                {
+                    continue;
+                }
                 var (fa, fb) = (Fila(a), Fila(b));
-                if (p.Ganador is not (1 or 2))
+                var ganador = p.Ganador ?? PorMarcador(p);
+                if (ganador is not (1 or 2))
                 {
                     continue;
                 }
                 fa.Jugados++;
                 fb.Jugados++;
-                (p.Ganador == 1 ? fa : fb).Ganados++;
-                (p.Ganador == 1 ? fb : fa).Perdidos++;
+                (ganador == 1 ? fa : fb).Ganados++;
+                (ganador == 1 ? fb : fa).Perdidos++;
                 if (p.Juegos1 is { } j1 && p.Juegos2 is { } j2)
                 {
                     for (var i = 0; i < Math.Min(j1.Count, j2.Count); i++)
@@ -327,6 +335,13 @@ public sealed record CuadroTorneo(
             return orden;
         }
     }
+
+    /// <summary>En equipos, quién gana según el marcador («5/0») cuando la gestión no ha marcado el ganador.</summary>
+    private int? PorMarcador(PartidoFila p) =>
+        !DeEquipos || p.Juegos1 is not [var a] || p.Juegos2 is not [var b] || a.Valor == b.Valor ? null : a.Valor > b.Valor ? 1 : 2;
+
+    /// <summary>No es un equipo, sino un aviso en su casilla («Equipo que solo haya jugado una eliminatoria (si es necesario)»).</summary>
+    private static bool PorSaber(ParejaPartido p) => p.Nombres.Contains("necesario", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Fila de la clasificación de una liguilla o grupo.</summary>
@@ -496,6 +511,7 @@ public sealed record DatosTorneo(
                     })
                     .Where(r => r.Partidos.Count > 0)
                     .ToList();
+                var triangulo = EsTriangulo(fase, rondas);
                 if (grupo)
                 {
                     // En grupos la API da cada partido como una ronda aparte («Jornada 1», «Jornada 1»…): una jornada, una línea.
@@ -503,23 +519,24 @@ public sealed record DatosTorneo(
                         .Select(g => new RondaCuadro(g.First().Nombre, g.Count() == 1 ? g.First().Partidos
                             : [.. g.SelectMany(r => r.Partidos).Select((p, i) => p with { Posicion = i + 1 })]) { Avance = g.First().Avance })];
                 }
-                else if (!EsTriangulo(fase, rondas))
+                else if (!triangulo)
                 {
                     rondas = PorRondas(rondas);
                 }
                 partidos.AddRange(rondas.SelectMany(r => r.Partidos));
 
-                var final = rondas.Count > 0 && rondas[^1].Avance == 1 ? rondas[^1].Partidos.FirstOrDefault() : null;
+                var final = !triangulo && rondas.Count > 0 && rondas[^1].Avance == 1 ? rondas[^1].Partidos.FirstOrDefault() : null;
                 listaCuadros.Add(new CuadroTorneo(
                     id, clave, titulo, Formato.Parrafos(c.Observaciones),
-                    rondas, ParejaPartido.De(c.Campeon), ParejaPartido.De(c.Finalista))
+                    rondas, triangulo ? null : ParejaPartido.De(c.Campeon), triangulo ? null : ParejaPartido.De(c.Finalista))
                 {
                     Genero = Formato.Texto(c.Genero).ToUpperInvariant() switch { "M" => "Masculino", "F" => "Femenino", "X" => "Mixto", var g => g },
                     GeneroClave = Formato.Texto(c.Genero).ToLowerInvariant(),
                     Categoria = NombreCategoria(c.Categoria, null),
                     CategoriaClave = Clave(c.Categoria, null),
                     Tipo = TipoCuadro(c.Nivel, fase),
-                    EsGrupo = grupo,
+                    EsGrupo = grupo || triangulo,
+                    Triangulo = triangulo,
                     DeEquipos = rondas.SelectMany(r => r.Partidos).Any(p => p.DeEquipos),
                     ResultadoFinal = final?.Resultado,
                 });

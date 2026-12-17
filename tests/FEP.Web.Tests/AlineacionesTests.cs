@@ -173,6 +173,35 @@ public sealed partial class AlineacionesTests
     }
 
     [Fact]
+    public void El_descenso_a_tres_no_tiene_campeon()
+    {
+        static Api.ParejaCuadroDto E(int id) => new(id, ["CLUB " + id], null);
+        static Api.RondaDto R(int avance, int a, int b) => new(avance, "Partido " + (4 - avance), [new(null, 1, E(a), E(b), 1, "3/2", null, null, null, null, null)]);
+        Competicion.CuadroTorneo Cuadro(string fase) => Assert.Single(Competicion.DatosTorneo.Construir(null,
+            [new("ABSOLUTO", "F", 1, fase, "T", null, [R(3, 1, 2), R(2, 2, 3), R(1, 3, 1)], E(3), E(1))]).Cuadros!);
+
+        var c = Cuadro("Descenso");
+        Assert.Equal((null, null, false), (c.Campeon, c.ResultadoFinal, c.ConFinal));
+        Assert.Empty(c.Clasificados);
+        // Como una liguilla: los tres partidos y su clasificación (aquí, una victoria cada uno y la misma diferencia).
+        Assert.True(c.EsGrupo);
+        Assert.Equal(["Partido 1", "Partido 2", "Partido 3"], c.Rondas.Select(r => r.Nombre));
+        Assert.Equal([("Club 1", 2, 1), ("Club 2", 2, 1), ("Club 3", 2, 1)], c.Clasificacion.Select(f => (f.Pareja.Nombres, f.Jugados, f.Ganados)));
+        Assert.Equal(("Club 3", true), (Cuadro("Final").Campeon!.Nombres, Cuadro("Final").ConFinal));
+    }
+
+    // 1ª absoluta masculina de 2025: un resultado sin ganador marcado y una casilla con un aviso en vez de equipo.
+    [Fact]
+    public void La_clasificacion_del_descenso_cuenta_el_marcador_y_no_los_avisos()
+    {
+        static Api.PartidoDto P(string a, string b, int? ganador, string? resultado) => new(null, 1, new(a.Length, [a], null), new(b.Length, [b], null), ganador, resultado, null, null, null, null, null);
+        var c = Assert.Single(Competicion.DatosTorneo.Construir(null, [new("ABSOLUTO", "M", 1, "Descenso", "T", null,
+            [new(3, "Partido 1", [P("EQUIPO 3 (SI ES NECESARIO)", "UNO", null, null)]), new(2, "Partido 2", [P("UNO", "CLUB DOS", null, "5/0")]),
+            new(1, "Partido 3", [P("CLUB DOS", "CLUB TRES", 2, "0/5")])], null, null)]).Cuadros!);
+        Assert.Equal([("Club Tres", 1), ("Uno", 1), ("Club Dos", 0)], c.Clasificacion.Select(f => (f.Pareja.Nombres, f.Ganados)));
+    }
+
+    [Fact]
     public void La_ronda_siguiente_no_enlaza_hasta_que_el_equipo_juega_la_anterior()
     {
         Competicion.ParejaPartido uno = new(["Club Uno"], null) { Id = 1 }, dos = new(["Club Dos"], null) { Id = 2 }, tres = new(["Club Tres"], null) { Id = 3 };
