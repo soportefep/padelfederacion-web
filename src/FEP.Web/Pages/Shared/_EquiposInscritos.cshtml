@@ -1,0 +1,35 @@
+@* Organismo: los equipos que ya hay, por género y categoría. Es público, como en la web actual (Camp_Equipos_Modificar.asp);
+   para entrar en cada uno hace falta su código. El buscador lo mueve competicion.js (data-insc-*). *@
+@model FEP.Web.Competicion.ListaEquipos
+@{ var total = Model.Datos.TotalEquipos; }
+<section class="eqi" id="equipos-inscritos" aria-labelledby="h-eqi">
+  <h3 class="eqh-tit" id="h-eqi">Equipos inscritos @if (total > 0) {<small>@total</small>}</h3>
+  @if (total == 0)
+  {
+    <p class="cp-texto">@(Model.Disponible ? "Todavía no hay ningún equipo inscrito." : "La lista de equipos no se puede cargar ahora mismo. Prueba en unos minutos.")</p>
+  }
+  else
+  {
+    <p class="cp-nota">Los jugadores/as de cada equipo se publicarán cuando cierre la inscripción. ¿Quieres ver juntos los de tu club o pagar su cuota? Entra en <a href="equipos-club?torneo=@Model.IdTorneo">Equipos de mi club</a> con su clave.</p>
+    @if (total > 1)
+    {
+      <div class="cdr-insc-tools" role="search" aria-label="Buscar un equipo">
+        <label class="cp-q"><span class="sr">Buscar equipo o club</span>@FEP.Web.Formularios.IconoFormulario.Svg("lupa")<input type="search" data-insc-q placeholder="Buscar equipo o club" autocomplete="off"></label>
+        <p class="cdr-insc-tools__st" role="status" data-insc-status></p>
+      </div>
+      <p class="cp-empty" data-insc-vacio hidden>Ningún equipo con esta búsqueda.</p>
+    }
+    foreach (var c in Model.Datos.Equipos!.Where(c => c.Equipos.Count > 0))
+    {
+      <div class="eqi__g" data-grupo data-insc-g="@c.Clave">
+        <h4 class="cdr-section__title">@c.Nombre <small data-grupo-n>@c.Equipos.Count</small></h4>
+        <ul class="eqi__l">
+          @foreach (var e in c.Equipos.OrderBy(e => e.Orden))
+          {
+            @await Html.PartialAsync("_EquipoInscrito", (e, c.Nombre))
+          }
+        </ul>
+      </div>
+    }
+  }
+</section>

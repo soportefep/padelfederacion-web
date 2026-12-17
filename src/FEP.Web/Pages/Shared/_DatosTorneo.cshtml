@@ -288,7 +288,8 @@ else
     </section>
   }
 
-  @if (d.Horarios.Count > 0 || d.TieneInscritos || Model.InscritosPendientes)
+  @* Con la inscripción de equipos abierta no hay jugadores que buscar: la lista de equipos lleva su propio buscador. *@
+  @if (d.Horarios.Count > 0 || (!Model.EquiposAbiertos && (d.TieneInscritos || Model.InscritosPendientes)))
   {
     <div class="cp-tools cp-tools-c cdr-filtro" role="search">
       <p class="cdr-filtro__t">@(d.Horarios.Count > 0 ? "Horarios e inscritos" : "Inscritos")</p>

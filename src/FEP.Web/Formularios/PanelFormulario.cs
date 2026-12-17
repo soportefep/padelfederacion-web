@@ -220,6 +220,8 @@ public static class IconoFormulario
         ["telefono"] = "<path d=\"M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z\"/>",
         ["lapiz"] = "<path d=\"m4 20 1-4L16 5l3 3L8 19zM14 7l3 3\"/>",
         ["papelera"] = "<path d=\"M4 7h16M9 7V4h6v3M6.5 7l1 14h9l1-14M10 11v6m4-6v6\"/>",
+        ["lista"] = "<path d=\"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01\"/>",
+        ["mas"] = "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v8M8 12h8\"/>",
     };
 
     /// <summary>El icono con ese nombre, o el de documento si no existe.</summary>

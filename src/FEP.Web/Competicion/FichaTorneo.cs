@@ -15,7 +15,7 @@ public sealed record CategoriaFila(string Nombre, string? Genero, string? Cuota,
 /// <param name="Estado">abierta, proxima, en-juego, finalizada o cancelado.</param>
 public sealed record FichaTorneo(
     int Id, string Nombre, string Tipo, string TipoClave, string Cat, string Fechas, string? Dias, string? Mes, string? Lugar,
-    string? Cartel, string Estado, string? Cierre, string? CierreTexto, string? CierreJugadoresTexto, ClubTorneoDto? Club,
+    string? Cartel, string Estado, string? Cierre, string? CierreTexto, ClubTorneoDto? Club,
     IReadOnlyList<CategoriaFila> Categorias, IReadOnlyList<DocumentoTorneoDto> Documentos, IReadOnlyList<JuezTorneoDto> Jueces,
     IReadOnlyList<string> InfoAdicional, IReadOnlyList<string> InfoInscripcion, IReadOnlyList<string> Observaciones,
     bool PagoTpv, bool Wildcard, int Entrenadores, bool Completa)
@@ -26,6 +26,12 @@ public sealed record FichaTorneo(
 
     /// <summary>La pareja se inscribe (y paga) en esta web; si no, «Inscribirme» lleva a la web actual.</summary>
     public bool InscripcionWeb { get; init; }
+
+    /// <summary>Plazos del torneo para «Datos clave»: uno en parejas; en equipos, la preinscripción y la inscripción.</summary>
+    public IReadOnlyList<PlazoFicha> Plazos { get; init; } = [];
+
+    /// <summary>El plazo que corre ahora (el de la cuenta atrás); <c>null</c> si la inscripción está cerrada.</summary>
+    public PlazoFicha? PlazoAbierto { get; init; }
 
     /// <summary>Torneo de empresas: las empresas se inscriben en «inscribir-empresa» (antes Empr_Equipos.asp).</summary>
     public bool Empresas { get; init; }
@@ -77,16 +83,18 @@ public sealed record FichaTorneo(
     internal static FichaTorneo DesdeDetalle(TorneoDetalleDto t, IReadOnlyList<string>? grupos, DateTime ahoraMadrid)
     {
         var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
-        var abierta = Formato.InscripcionAbierta(t.FinInscripcion, inicio, ahoraMadrid) && !Formato.SinCancelado(t.Nombre).Cancelado;
+        // En equipos, la inscripción sigue abierta después de la preinscripción: hasta que cierra la de los equipos.
+        var plazos = PlazoFicha.De(t);
+        var plazo = Formato.SinCancelado(t.Nombre).Cancelado ? null : plazos.FirstOrDefault(p => Formato.InscripcionAbierta(p.Fin, inicio, ahoraMadrid));
+        var abierta = plazo is not null;
         var tipo = t.Tipo?.Trim().ToUpperInvariant();
         return new FichaTorneo(
             t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(tipo), Formato.CatDeTorneo(t.Modalidad, grupos),
             Formato.FechasLargas(inicio, fin), Bloque(inicio, fin).Dias, Bloque(inicio, fin).Mes,
             LugarDe(t.Ciudad, t.Club?.Nombre), string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
             EstadoDe(abierta, inicio, fin, ahoraMadrid, Formato.SinCancelado(t.Nombre).Cancelado),
-            abierta ? Formato.ConZona(t.FinInscripcion!.Value) : null,
-            t.FinInscripcion is { } fi ? Formato.Plazo(fi) : null,
-            t.FinInscripcionJugadores is { } fj ? Formato.Plazo(fj) : null,
+            plazo is null ? null : Formato.ConZona(plazo.Fin),
+            (plazo ?? plazos.LastOrDefault())?.Texto,
             t.Club,
             [.. (t.Categorias ?? []).Select(Categoria)],
             [.. (t.Documentos ?? []).Where(d => !string.IsNullOrWhiteSpace(d.Url))],
@@ -98,6 +106,8 @@ public sealed record FichaTorneo(
             Notificaciones = NotificacionesDe(t.Notificaciones),
             InscripcionWeb = t.InscripcionWeb,
             Empresas = t.Empresas,
+            Plazos = plazos,
+            PlazoAbierto = plazo,
         };
     }
 
@@ -111,7 +121,7 @@ public sealed record FichaTorneo(
             LugarDe(t.Ciudad, t.Club), string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
             EstadoDe(abierta, inicio, fin, ahoraMadrid, Formato.SinCancelado(t.Nombre).Cancelado),
             abierta ? Formato.ConZona(t.FinInscripcion!.Value) : null,
-            t.FinInscripcion is { } fi ? Formato.Plazo(fi) : null, null, null,
+            t.FinInscripcion is { } fi ? Formato.Plazo(fi) : null, null,
             [], [], [], [], [], [], false, false, 0, Completa: false)
         {
             Mapa = MapaDe(null, string.Join(", ", new[] { t.Club, t.Ciudad }.Where(p => !string.IsNullOrWhiteSpace(p)))),

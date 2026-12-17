@@ -1,0 +1,7 @@
+@* Molécula: un equipo de la lista, con su botón para entrar con el código. Sin capitán/a, jugadores ni puntos. *@
+@model (FEP.Web.Competicion.EquipoFila Equipo, string Grupo)
+@{ var e = Model.Equipo; }
+<li class="eqi__e" data-item data-q="@string.Join(' ', new[] { e.Nombre, e.Club, e.Comunidad }.Where(x => x is not null))">
+  <span class="eqi__n"><b>@e.Nombre</b>@if (e.Comunidad is { } com) {<small>@com</small>}</span>
+  @if (e.Id is { } id) {<a class="btn btn-line btn-sm" href="modificar-equipo?equipo=@id.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="Entrar con el código en @e.Nombre (@Model.Grupo)">Entrar con el código</a>}
+</li>

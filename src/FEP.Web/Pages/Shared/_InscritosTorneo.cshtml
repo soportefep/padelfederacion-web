@@ -19,7 +19,7 @@
         Model.PorPuntos ? filas.OrderByDescending(x => puntos(x) ?? 0).ThenBy(orden) : filas;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
-<section class="cp-sec" id="inscritos" data-grupo aria-labelledby="h-inscritos" @* los data-* salen aunque sean null: sin cargar pendiente, ni se escribe *@@(Model.Pendiente ? Html.Raw($"data-cargar=\"{System.Text.Encodings.Web.HtmlEncoder.Default.Encode(Model.Url)}\"") : null) aria-busy="@(Model.Pendiente ? "true" : null)" data-insc="@(conListado ? (porEquipos ? "equipos" : "parejas") : null)">
+<section class="cp-sec" id="inscritos" data-grupo aria-labelledby="h-inscritos" @* los data-* salen aunque sean null: sin cargar pendiente, ni se escribe *@@(Model.Pendiente ? Html.Raw($"data-cargar=\"{System.Text.Encodings.Web.HtmlEncoder.Default.Encode(Model.Url)}\"") : null) aria-busy="@(Model.Pendiente ? "true" : null)" data-insc="@(conListado || equiposOcultos ? (porEquipos || equiposOcultos ? "equipos" : "parejas") : null)">
   <h2 class="cp-h" id="h-inscritos"><span>@Model.Numero</span>Inscritos</h2>
   @if (conListado)
   {
@@ -59,57 +59,8 @@
     // Lo pone la ficha (TorneoModel.PreinscripcionDe): si se ofrece preinscribir el club y, si ya no, cuándo terminó.
     var (preinscribir, finPreinscripcion) = ViewData[FEP.Web.Pages.TorneoModel.ClavePreinscripcion] as (bool, DateTime?)? ?? (true, null);
     <div class="eqh-zona">
-    <h3 class="eqh-tit" id="que-hacer">¿Qué deseas hacer?</h3>
-    @* Opciones, no pasos: cada una con su icono (como el menú «¿Qué deseas hacer?» de la web actual), sin numerar. *@
-    @if (!preinscribir && finPreinscripcion is { } terminada)
-    {
-      <p class="cp-nota">La preinscripción de clubes terminó el @terminada.ToString("d 'de' MMMM 'a las' HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-ES")).</p>
-    }
-    <ul class="eqh">
-      @if (preinscribir)
-      {
-      <li class="eqh__paso">
-        <a class="eqh__enl" href="preinscribir-club?torneo=@Model.IdTorneo"><span class="eqh__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg></span><span class="eqh__txt"><b>Preinscribir el club</b><small>Lo primero: el pago de la inscripción. Recibirás la clave del club para crear los equipos.</small></span></a>
-      </li>
-      }
-      <li class="eqh__paso">
-        <a class="eqh__enl" href="clubes-preinscritos?torneo=@Model.IdTorneo"><span class="eqh__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="eqh__txt"><b>Ver los clubes preinscritos</b><small>Comprueba que tu club ya está y si le hemos mandado la clave.</small></span></a>
-      </li>
-      <li class="eqh__paso">
-        <a class="eqh__enl" href="crear-equipo?torneo=@Model.IdTorneo"><span class="eqh__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span><span class="eqh__txt"><b>Crear un equipo nuevo</b><small>Con la clave del club para este campeonato podrás crear equipos nuevos.</small></span></a>
-      </li>
-      <li class="eqh__paso">
-        <a class="eqh__enl" href="torneo?id=@Model.IdTorneo#equipos-inscritos"><span class="eqh__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></span><span class="eqh__txt"><b>Ver, modificar o eliminar un equipo</b><small>Busca el equipo en la lista y entra con su código, el que mandamos al responsable del club y al capitán/a.</small></span></a>
-      </li>
-    </ul>
-
-    @* Los equipos que ya hay: público, como en la web actual. Para entrar en cada uno hace falta su código. *@
-    <section class="eqi" id="equipos-inscritos" aria-labelledby="h-eqi">
-      <h3 class="eqh-tit" id="h-eqi">Equipos inscritos @if (d.TotalEquipos > 0) {<small>@d.TotalEquipos</small>}</h3>
-      @if (d.TotalEquipos == 0)
-      {
-        <p class="cp-texto">@(Model.Resultado is null or FEP.Web.Competicion.ResultadoFicha.Ok ? "Todavía no hay ningún equipo inscrito." : "La lista de equipos no se puede cargar ahora mismo. Prueba en unos minutos.")</p>
-      }
-      else
-      {
-        <p class="cp-nota">Los jugadores/as de cada equipo se publicarán cuando cierre la inscripción. ¿Quieres ver juntos los de tu club? Entra en <a href="equipos-club?torneo=@Model.IdTorneo">Equipos de mi club</a> con su clave.</p>
-        @foreach (var c in d.Equipos!.Where(c => c.Equipos.Count > 0))
-        {
-          <div class="eqi__g" data-grupo>
-            <h4 class="cdr-section__title">@c.Nombre <small data-grupo-n>@c.Equipos.Count</small></h4>
-            <ul class="eqi__l">
-              @foreach (var e in c.Equipos.OrderBy(e => e.Orden))
-              {
-                <li class="eqi__e" data-item data-q="@string.Join(' ', new[] { e.Nombre, e.Club, e.Comunidad }.Where(x => x is not null))">
-                  <span class="eqi__n"><b>@e.Nombre</b>@if (e.Comunidad is { } com) {<small>@com</small>}</span>
-                  @if (e.Id is { } idEquipo) {<a class="btn btn-line btn-sm" href="modificar-equipo?equipo=@idEquipo.ToString(inv)" aria-label="Entrar en @e.Nombre (@c.Nombre) con su código">Entrar con el código</a>}
-                </li>
-              }
-            </ul>
-          </div>
-        }
-      }
-    </section>
+      @await Html.PartialAsync("_QueDeseasHacer", FEP.Web.Competicion.MenuEquipos.De(Model.IdTorneo, preinscribir, finPreinscripcion))
+      @await Html.PartialAsync("_EquiposInscritos", new FEP.Web.Competicion.ListaEquipos(Model.IdTorneo, d, Model.Resultado is null or FEP.Web.Competicion.ResultadoFicha.Ok))
     </div>
   }
   else if (Model.Pendiente)
