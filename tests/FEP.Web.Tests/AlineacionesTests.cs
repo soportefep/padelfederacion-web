@@ -277,6 +277,46 @@ public sealed partial class AlineacionesTests
         Assert.Equal([("Club Tres", 1), ("Uno", 1), ("Club Dos", 0)], c.Clasificacion.Select(f => (f.Pareja.Nombres, f.Ganados)));
     }
 
+    private static Competicion.CuadroTorneo GrupoDeEquipos(params (string A, string B, int? Ganador, string? Resultado, string[] Partidos)[] eliminatorias)
+    {
+        static Api.PartidoEliminatoriaDto E(string sets, int i) =>
+            new(i + 1, ["J1"], ["J2"], int.Parse(sets[..1], System.Globalization.CultureInfo.InvariantCulture) > int.Parse(sets[2..3], System.Globalization.CultureInfo.InvariantCulture) ? 1 : 2, sets, null);
+        return Assert.Single(Competicion.DatosTorneo.Construir(null, [new("Cat40", "M", 1, "GrupoA", "Cat40 - MASCULINO - GrupoA", null,
+            [.. eliminatorias.Select((e, i) => new Api.RondaDto(i + 1, $"Jornada {i + 1}", [new(null, 1, new(e.A[^1], [e.A], null), new(e.B[^1], [e.B], null), e.Ganador, e.Resultado,
+                null, null, null, null, null, Enfrentamiento: [.. e.Partidos.Select(E)])]))], null, null)]).Cuadros!);
+    }
+
+    // 27761, +40 masculino, Grupo A: la web actual cuenta cada W.O. como 5-0.
+    [Fact]
+    public void Una_eliminatoria_ganada_por_WO_suma_sus_partidos()
+    {
+        var c = GrupoDeEquipos(("CLUB A", "CLUB B", 1, "W.O.", ["6/0-6/0", "6/0-6/0", "6/0-6/0"]), ("CLUB C", "CLUB A", 2, "1/2", ["6/1-6/1", "3/6-3/6", "3/6-3/6"]));
+
+        Assert.Equal([("Club A", 2, 5, 1), ("Club C", 0, 1, 2), ("Club B", 0, 0, 3)], c.Clasificacion.Select(f => (f.Pareja.Nombres, f.Ganados, f.SetsAFavor, f.SetsEnContra)));
+    }
+
+    // 27761, +40 masculino, Grupo B: con una victoria cada uno, va delante quien ganó al otro aunque tenga peor diferencia.
+    [Fact]
+    public void En_un_empate_a_dos_va_delante_quien_gano_al_otro()
+    {
+        string[] gana = ["6/0-6/0", "6/0-6/0", "6/0-6/0"], justo = ["6/4-6/4", "6/4-6/4", "4/6-4/6"], pierde = ["0/6-0/6", "0/6-0/6", "0/6-0/6"];
+        var c = GrupoDeEquipos(("CLUB A", "CLUB B", 1, "2/1", justo), ("CLUB B", "CLUB C", 1, "3/0", gana), ("CLUB C", "CLUB D", 1, "3/0", gana),
+            ("CLUB A", "CLUB C", 2, "0/3", pierde), ("CLUB D", "CLUB A", 2, "0/3", pierde), ("CLUB D", "CLUB B", 1, "3/0", gana));
+
+        // A y C ganan dos (C ganó a A); B y D, una (D ganó a B).
+        Assert.Equal(["Club C", "Club A", "Club D", "Club B"], c.Clasificacion.Select(f => f.Pareja.Nombres));
+    }
+
+    // 28134, femenino, Grupo B: los tres con una victoria y los mismos partidos; deciden los sets y los juegos de dentro.
+    [Fact]
+    public void En_un_empate_a_tres_deciden_los_sets_y_los_juegos()
+    {
+        var c = GrupoDeEquipos(("CLUB A", "CLUB B", 1, "2/1", ["6/4-6/4", "6/4-6/4", "4/6-4/6"]), ("CLUB B", "CLUB C", 1, "2/1", ["6/4-4/6-6/4", "6/4-6/4", "4/6-4/6"]),
+            ("CLUB C", "CLUB A", 1, "2/1", ["6/0-6/0", "6/4-6/4", "4/6-4/6"]));
+
+        Assert.Equal(["Club C", "Club A", "Club B"], c.Clasificacion.Select(f => f.Pareja.Nombres));
+    }
+
     [Fact]
     public void La_ronda_siguiente_no_enlaza_hasta_que_el_equipo_juega_la_anterior()
     {

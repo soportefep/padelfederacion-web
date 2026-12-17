@@ -278,7 +278,8 @@ public sealed record CuadroTorneo(
     /// <summary>
     /// Clasificación de una liguilla o grupo (vacía en las eliminatorias), calculada con los partidos jugados porque la API
     /// no la da: por partidos ganados y, a igualdad, por diferencia de sets y de juegos. En equipos, los «sets» son los
-    /// partidos ganados y perdidos dentro de cada eliminatoria («2/1»).
+    /// partidos ganados y perdidos dentro de cada eliminatoria («2/1»), también en las ganadas por W.O.
+    /// Sus empates, como en la web actual: entre dos, quien ganó al otro; entre más, diferencia de partidos, sets y juegos.
     /// </summary>
     public IReadOnlyList<FilaClasificacion> Clasificacion
     {
@@ -296,12 +297,21 @@ public sealed record CuadroTorneo(
                 {
                     continue;
                 }
-                if (Triangulo && (PorSaber(a) || PorSaber(b)))
+                if (DeEquipos && (PorSaber(a) || PorSaber(b)))
                 {
                     continue;
                 }
                 var (fa, fb) = (Fila(a), Fila(b));
                 var ganador = p.Ganador ?? PorMarcador(p);
+                if (DeEquipos && p.Eliminatoria is { } jugados && (ganador is not null || p.Resultado is not null))
+                {
+                    // Sets y juegos de dentro, para los empates; en un doble W.O. no gana nadie pero la gestión también los cuenta.
+                    foreach (var (x, y) in jugados.SelectMany(j => j.Juegos1.Zip(j.Juegos2)))
+                    {
+                        (fa.DiferenciaParciales, fb.DiferenciaParciales) = (fa.DiferenciaParciales + Math.Sign(x.Valor - y.Valor), fb.DiferenciaParciales + Math.Sign(y.Valor - x.Valor));
+                        (fa.DiferenciaJuegos, fb.DiferenciaJuegos) = (fa.DiferenciaJuegos + x.Valor - y.Valor, fb.DiferenciaJuegos + y.Valor - x.Valor);
+                    }
+                }
                 if (ganador is not (1 or 2))
                 {
                     continue;
@@ -310,6 +320,7 @@ public sealed record CuadroTorneo(
                 fb.Jugados++;
                 (ganador == 1 ? fa : fb).Ganados++;
                 (ganador == 1 ? fb : fa).Perdidos++;
+                (ganador == 1 ? fa : fb).HaGanadoA.Add((ganador == 1 ? b : a).Clave);
                 if (p.Juegos1 is { } j1 && p.Juegos2 is { } j2)
                 {
                     for (var i = 0; i < Math.Min(j1.Count, j2.Count); i++)
@@ -336,10 +347,22 @@ public sealed record CuadroTorneo(
                         }
                     }
                 }
+                else if (DeEquipos && p.Eliminatoria is { } partidos)
+                {
+                    // Ganada por W.O.: no trae marcador («5/0»), pero sí sus partidos, que también cuentan.
+                    var (pa, pb) = (partidos.Count(x => x.Ganador == 1), partidos.Count(x => x.Ganador == 2));
+                    (fa.SetsAFavor, fa.SetsEnContra) = (fa.SetsAFavor + pa, fa.SetsEnContra + pb);
+                    (fb.SetsAFavor, fb.SetsEnContra) = (fb.SetsAFavor + pb, fb.SetsEnContra + pa);
+                }
             }
+            var empatados = filas.Values.GroupBy(f => f.Ganados).ToDictionary(g => g.Key, g => g.ToList());
+            // Equipos, empate a dos: primero quien ganó el enfrentamiento entre los dos.
+            bool GanoAlEmpatado(FilaClasificacion f) =>
+                DeEquipos && empatados[f.Ganados] is { Count: 2 } dos && f.HaGanadoA.Contains(dos.First(o => o != f).Pareja.Clave);
             var orden = filas.Values
-                .OrderByDescending(f => f.Ganados).ThenBy(f => f.Perdidos)
-                .ThenByDescending(f => f.SetsAFavor - f.SetsEnContra).ThenByDescending(f => f.JuegosAFavor - f.JuegosEnContra)
+                .OrderByDescending(f => f.Ganados).ThenByDescending(GanoAlEmpatado).ThenBy(f => f.Perdidos)
+                .ThenByDescending(f => f.SetsAFavor - f.SetsEnContra).ThenByDescending(f => f.DiferenciaParciales)
+                .ThenByDescending(f => DeEquipos ? f.DiferenciaJuegos : f.JuegosAFavor - f.JuegosEnContra)
                 .ThenBy(f => f.Pareja.Nombres, StringComparer.Create(Formato.Es, ignoreCase: true))
                 .ToList();
             for (var i = 0; i < orden.Count; i++)
@@ -378,6 +401,15 @@ public sealed class FilaClasificacion(ParejaPartido pareja)
     public int JuegosAFavor { get; internal set; }
 
     public int JuegosEnContra { get; internal set; }
+
+    /// <summary>Equipos: sets ganados menos perdidos dentro de los partidos de sus eliminatorias.</summary>
+    internal int DiferenciaParciales { get; set; }
+
+    /// <summary>Equipos: juegos ganados menos perdidos dentro de los partidos de sus eliminatorias.</summary>
+    internal int DiferenciaJuegos { get; set; }
+
+    /// <summary>Claves de los rivales a los que ha ganado.</summary>
+    internal HashSet<string> HaGanadoA { get; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>Partidos de un día.</summary>
