@@ -854,15 +854,22 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .dz-marc>.dz-h{margin-bottom:12px}
 /* El marcador de la web actual (ArbitrajeCtoFep.asp) es una tabla fija de 350 x 120 px: la card mide justo eso. */
 .dz-marcadores{display:grid;grid-template-columns:repeat(auto-fill,352px);justify-content:start;gap:16px}
-.dz-marcador{position:relative;margin:0;max-width:100%;border:1px solid var(--line,#e3e5e8);border-radius:14px;overflow:hidden;background:#262626;scroll-margin-top:90px;transition:box-shadow .2s}
+.dz-marcador{position:relative;margin:0;max-width:100%;border:1px solid var(--line,#e3e5e8);border-radius:14px;overflow:hidden;background:#fff;scroll-margin-top:90px;transition:box-shadow .2s}
 .dz-marcador:target{box-shadow:0 0 0 3px var(--red)}
 .dz-marcador figcaption{display:grid;justify-items:start;gap:4px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--line,#eef0f2)}
 .dz-marcador-ver{position:absolute;top:12px;right:12px}
 .dz-marcador figcaption:has(.dz-marcador-ver){padding-right:74px}
-.dz-marcador-tv{width:350px;max-width:100%;height:120px;overflow:hidden}
+/* El marcador es una página de la web actual: 350 px de ancho fijos y un alto que no se puede saber desde aquí (174 px con dos
+   sets y 229 con tres). Con 232 caben las dos parejas también en el tercer set, aunque con dos quede algo de hueco; la fila de
+   «BREAK POINT» puede cortarse en el tercero. Si no cabe a lo ancho, se reduce entero. */
+.dz-marcador-tv{container-type:inline-size;width:350px;max-width:100%;overflow:hidden}
 .dz-marcador figcaption b{font-size:14px}
 .dz-marcador figcaption small{font-size:12px;color:var(--muted)}
-.dz-marcador iframe{display:block;width:350px;height:120px;border:0}
+.dz-marcador iframe{display:block;width:350px;height:232px;border:0;transform-origin:0 0}
+@container (max-width:349px){.dz-marcador iframe{transform:scale(.97);margin-bottom:-7px}}
+@container (max-width:339px){.dz-marcador iframe{transform:scale(.92);margin-bottom:-18px}}
+@container (max-width:321px){.dz-marcador iframe{transform:scale(.82);margin-bottom:-41px}}
+@container (max-width:286px){.dz-marcador iframe{transform:scale(.7);margin-bottom:-69px}}
 .dz-vacio{padding:16px 18px;border:1px dashed var(--line,#d9dce0);border-radius:12px;color:var(--muted);font-size:14px}
 @media (max-width:900px){
   .dz-stage{grid-template-columns:minmax(0,1fr)}

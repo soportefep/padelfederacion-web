@@ -145,7 +145,7 @@
             @if (m.Partido is { } pp) {<small>@pp.Cuadro · @pp.Ronda@if (pp.Donde is { } dd) {<text> · @dd</text>}</small>}
             @if (m.Partido?.VideoId is { } mv) {<button type="button" class="dz-pill is-ver dz-marcador-ver" data-yt-play="@DirectoTorneo.Embed(mv)" data-yt-titulo="@m.Titulo" aria-label="Ver la retransmisión: @m.Titulo">▶ Ver</button>}
           </figcaption>
-          <div class="dz-marcador-tv"><iframe src="@m.Url" title="Marcador en directo: @m.Titulo" width="350" height="120" loading="lazy" scrolling="no" referrerpolicy="no-referrer"></iframe></div>
+          <div class="dz-marcador-tv"><iframe src="@m.Url" title="Marcador en directo: @m.Titulo" width="350" height="232" loading="lazy" scrolling="no" referrerpolicy="no-referrer"></iframe></div>
         </figure>
       }
       </div>

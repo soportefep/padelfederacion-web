@@ -468,7 +468,7 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("data-yt-play=\"https://www.youtube-nocookie.com/embed/ZyXwVuTsRq2?autoplay=1&amp;rel=0\"", directo, StringComparison.Ordinal);
         Assert.Contains("▶ Grabación", directo, StringComparison.Ordinal);
         // La card del marcador mide lo que el marcador (350 x 120) y lleva a la retransmisión de su partido.
-        Assert.Contains("width=\"350\" height=\"120\"", directo, StringComparison.Ordinal);
+        Assert.Contains("width=\"350\" height=\"232\"", directo, StringComparison.Ordinal);
         Assert.Contains("class=\"dz-pill is-ver dz-marcador-ver\" data-yt-play=\"https://www.youtube-nocookie.com/embed/AbCdEfGhIj1?autoplay=1&amp;rel=0\"", directo, StringComparison.Ordinal);
         // En los cuadros, el 📺 abre el vídeo exacto de cada partido.
         var datos = html[html.IndexOf("id=\"datos\"", StringComparison.Ordinal)..];
