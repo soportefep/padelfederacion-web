@@ -600,7 +600,7 @@ public sealed partial record DatosTorneo(
 
     /// <summary>
     /// Primer puesto en juego de un cuadro por puestos: por la fase («3y4») o, si es «Final», por el título que pone la gestión
-    /// («3er Y 4º PUESTO», «5º al 8º Puesto», «Del 5º al 8º»).
+    /// («3er Y 4º PUESTO», «Tercer y cuarto puesto», «5º al 8º Puesto», «Del 5º al 8º»).
     /// </summary>
     internal static int? PuestoEnJuego(string fase, string titulo)
     {
@@ -608,7 +608,12 @@ public sealed partial record DatosTorneo(
         {
             return 3;
         }
-        var m = PorPuestos().Match(titulo.Split(" · ")[^1]);
+        var final = titulo.Split(" · ")[^1];
+        if (final.StartsWith("Tercer", StringComparison.OrdinalIgnoreCase) && final.Contains("cuarto", StringComparison.OrdinalIgnoreCase))
+        {
+            return 3;
+        }
+        var m = PorPuestos().Match(final);
         return m.Success ? int.Parse(m.Groups[1].ValueSpan, CultureInfo.InvariantCulture) : null;
     }
 

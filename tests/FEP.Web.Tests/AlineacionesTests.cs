@@ -192,6 +192,7 @@ public sealed partial class AlineacionesTests
     [InlineData("3y4", "Cadete - MIXTO - 3y4", 3)]
     [InlineData("Final", "Cat55 - MASCULINO - 3er Y 4º PUESTO", 3)]
     [InlineData("Final", "ABSOLUTO - MASCULINO - 3º-4º PUESTO", 3)]
+    [InlineData("Final", "ABSOLUTO - FEMENINO - Tercer y cuarto puesto", 3)]
     [InlineData("Final", "ABSOLUTO - MASCULINO - 5º AL 8º Puesto", 5)]
     [InlineData("Final", "ALEVIN - FEMENINO - Del 5º al 8º", 5)]
     [InlineData("Final", "ABSOLUTO - MASCULINO - 15º al 18ª Puesto", 15)]
