@@ -173,6 +173,7 @@ public sealed record FichaTorneo(
             (null, { } h) => $"Hasta el puesto {h}",
             _ => null,
         };
-        return new CategoriaFila(Formato.Texto(c.Nombre), Formato.Genero(c.Genero), Formato.Euros(c.Cuota), nacidos, ranking, c.ExigeLicenciaRenovada);
+        var nombre = Formato.Texto(c.Nombre);
+        return new CategoriaFila(DatosTorneo.NombreEdad(nombre) ?? nombre, Formato.Genero(c.Genero), Formato.Euros(c.Cuota), nacidos, ranking, c.ExigeLicenciaRenovada);
     }
 }

@@ -726,10 +726,7 @@ public sealed partial record DatosTorneo(
     internal static string NombreCategoria(string? categoria, string? genero)
     {
         var c = Formato.Texto(categoria);
-        if (Regex.Match(c, @"^cat\s*(\d{2})$", RegexOptions.IgnoreCase) is { Success: true } m)
-        {
-            c = "+" + m.Groups[1].Value;
-        }
+        c = NombreEdad(c) ?? c;
         c = c.Length == 0 ? "Categoría única" : char.ToUpper(c[0], Formato.Es) + c[1..].ToLower(Formato.Es);
         return Formato.Texto(genero).ToUpperInvariant() switch
         {
@@ -749,22 +746,27 @@ public sealed partial record DatosTorneo(
             _ when fase.StartsWith("Consola", StringComparison.OrdinalIgnoreCase) => "Consolación",
             _ when EsTercerPuesto(fase) => "3.º y 4.º puesto",
             "" => "Cuadro",
-            _ when NombreGrupo(fase) is { } grupo => grupo,
+            _ when NombreFase(fase) is { } nombre => nombre,
             _ => char.ToUpper(fase[0], Formato.Es) + fase[1..].ToLower(Formato.Es),
         };
         var n = nivel switch { 21 => "Previa", 31 => "Pre-previa", > 0 => $"{nivel}.ª categoría", _ => null };
         return n is null ? f : $"{n} · {f}";
     }
 
-    /// <summary>«GrupoA», como lo guarda la gestión, escrito «Grupo A»; nulo si no es un grupo con su letra.</summary>
-    private static string? NombreGrupo(string texto) =>
-        Regex.Match(texto, @"^grupo\s*([a-z])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) is { Success: true } m ? "Grupo " + m.Groups[1].Value.ToUpperInvariant() : null;
+    /// <summary>Fases que la gestión guarda pegadas: «GrupoA» se escribe «Grupo A» y «DescensoC», «Consolación del descenso»; si no, nulo.</summary>
+    private static string? NombreFase(string texto) =>
+        texto.Equals("DescensoC", StringComparison.OrdinalIgnoreCase) ? "Consolación del descenso"
+        : Regex.Match(texto, @"^grupo\s*([a-z])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) is { Success: true } m ? "Grupo " + m.Groups[1].Value.ToUpperInvariant() : null;
+
+    /// <summary>Categoría de veteranos: «Cat35», como la guarda la gestión, se escribe «+35»; si no es de veteranos, nulo.</summary>
+    internal static string? NombreEdad(string texto) =>
+        Regex.Match(texto, @"^cat\s*(\d{2})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) is { Success: true } m ? "+" + m.Groups[1].Value : null;
 
     /// <summary>«BENJAMIN - MASCULINO - Cuadro Final» → «Benjamin · Masculino · Cuadro final».</summary>
     private static string TituloCuadro(string titulo)
     {
         var partes = Formato.Texto(titulo).Split(" - ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return string.Join(" · ", partes.Select(p => NombreGrupo(p) ?? (p.Any(char.IsLower) ? p : char.ToUpper(p[0], Formato.Es) + p[1..].ToLower(Formato.Es))));
+        return string.Join(" · ", partes.Select(p => NombreEdad(p) ?? NombreFase(p) ?? (p.Any(char.IsLower) ? p : char.ToUpper(p[0], Formato.Es) + p[1..].ToLower(Formato.Es))));
     }
 
     private static string NombreDia(DateTimeOffset d)

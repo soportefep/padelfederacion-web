@@ -236,13 +236,16 @@ public sealed partial class AlineacionesTests
         Assert.Equal(avisa, d.PorAlinear);
     }
 
-    [Fact]
-    public void Un_grupo_se_escribe_con_su_letra_aparte()
+    [Theory]
+    [InlineData("ABSOLUTO", "GrupoA", "Absoluto · Femenino · Grupo A", "1.ª categoría · Grupo A")]
+    [InlineData("Cat35", "GrupoA", "+35 · Femenino · Grupo A", "1.ª categoría · Grupo A")]
+    [InlineData("Cat45", "DescensoC", "+45 · Femenino · Consolación del descenso", "1.ª categoría · Consolación del descenso")]
+    [InlineData("Cat45", "3y4", "+45 · Femenino · 1.ª categoría · 3.º y 4.º puesto", "1.ª categoría · 3.º y 4.º puesto")]
+    public void Los_nombres_internos_de_la_gestion_se_escriben_claros(string categoria, string fase, string titulo, string tipo)
     {
-        var d = Competicion.DatosTorneo.Construir(null, [new("ABSOLUTO", "F", 1, "GrupoA", "ABSOLUTO - FEMENINO - GrupoA", null, [], null, null)]);
+        var d = Competicion.DatosTorneo.Construir(null, [new(categoria, "F", 1, fase, $"{categoria} - FEMENINO - {fase}", null, [], null, null)]);
 
-        Assert.Equal("Absoluto · Femenino · Grupo A", d.Cuadros![0].Titulo);
-        Assert.Equal("1.ª categoría · Grupo A", d.Cuadros[0].Tipo);
+        Assert.Equal((titulo, tipo), (d.Cuadros![0].Titulo, d.Cuadros[0].Tipo));
     }
 
     [Fact]
