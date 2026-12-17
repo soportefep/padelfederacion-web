@@ -222,6 +222,20 @@ public sealed partial class AlineacionesTests
         }
     }
 
+    [Theory]
+    [InlineData("Final", true, false)]
+    [InlineData("Final", false, true)]
+    [InlineData("GrupoA", true, false)]   // un grupo terminado no tiene campeón: tampoco se alinea
+    [InlineData("GrupoA", false, true)]
+    public void Solo_se_avisa_de_alinear_si_quedan_partidos(string fase, bool jugado, bool avisa)
+    {
+        static Api.ParejaCuadroDto E(int id) => new(id, ["CLUB " + id], null);
+        var d = Competicion.DatosTorneo.Construir(null, [new("ABSOLUTO", "M", 1, fase, "ABSOLUTO - MASCULINO - " + fase, null,
+            [new(1, "Final", [new(null, 1, E(1), E(2), jugado ? 1 : null, jugado ? "3/2" : null, null, null, null, null, null)])], null, null)]);
+
+        Assert.Equal(avisa, d.PorAlinear);
+    }
+
     [Fact]
     public void El_descenso_a_tres_no_tiene_campeon()
     {

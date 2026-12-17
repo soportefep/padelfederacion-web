@@ -53,9 +53,9 @@ else
     <section class="cp-sec cdr-sec" id="cuadros" aria-labelledby="h-cuadros">
       <h2 class="cp-h" id="h-cuadros"><span>@(Num())</span>Cuadros</h2>
       @* Torneo por equipos sin terminar: el capitán/a pulsa su equipo en el cuadro y pone la alineación con su código (antes EquiposAlineaciones.asp). *@
-      @if (Model.PorEquipos && cs.Any(c => c.Campeon is null && !c.Triangulo))
+      @if (Model.PorEquipos && d.PorAlinear)
       {
-        <p class="ali-aviso"><span><b>¿Eres capitán/a?</b> Pulsa el nombre de tu equipo en el partido que vas a jugar y pon la alineación con el código del equipo, hasta 30 minutos antes de la hora.</span></p>
+        @await Html.PartialAsync("_AvisoAlineaciones", !Model.EquiposAbiertos && (Model.InscritosPendientes || d.Equipos is { Count: > 0 }))
       }
 
       @if (cs.Count > 1)
@@ -93,7 +93,7 @@ else
         </nav>
       }
 
-      <h3 class="cdr-titulo">@sel.Titulo <small>@sel.Parejas @(sel.DeEquipos ? "equipos" : "parejas") · @sel.Rondas.Count @(sel.Triangulo ? "partidos" : sel.EsGrupo ? "jornadas" : "rondas")</small></h3>
+      <h3 class="cdr-titulo">@sel.Titulo <small>@sel.Parejas @(sel.DeEquipos ? "equipos" : "parejas") · @sel.Rondas.Count @(sel.Triangulo ? "partido" : sel.EsGrupo ? "jornada" : "ronda")@(sel.Rondas.Count == 1 ? "" : "s")</small></h3>
 
       @if (!sel.Descenso && sel.Campeon is { } cam)
       {

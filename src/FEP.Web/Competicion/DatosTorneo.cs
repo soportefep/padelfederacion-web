@@ -415,6 +415,12 @@ public sealed partial record DatosTorneo(
 
     public bool HayAlgo => Inscritos is { Count: > 0 } || Equipos is { Count: > 0 } || Cuadros is { Count: > 0 };
 
+    /// <summary>
+    /// Por equipos: quedan partidos por jugar, así que aún se ponen alineaciones. Se mira por partidos y no por campeones: los
+    /// grupos, las liguillas y los descensos no tienen campeón aunque hayan terminado.
+    /// </summary>
+    public bool PorAlinear => Cuadros?.Any(c => c.Rondas.Any(r => r.Partidos.Any(p => !p.Jugado && !p.Exento))) == true;
+
     /// <summary>El cuadro pedido (<c>?cuadro=</c>) o el primero.</summary>
     public CuadroTorneo? Elegido(string? id) =>
         Cuadros is not { Count: > 0 } c ? null : c.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase)) ?? c[0];
