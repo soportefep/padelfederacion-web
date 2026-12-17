@@ -98,14 +98,14 @@ else
       @if (!sel.Descenso && sel.Campeon is { } cam)
       {
         <div class="cdr-champion">
-          <span class="cdr-champion__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="cdr-champion__icon" aria-hidden="true">@if (sel.Puesto is { } puesto) {<b class="cdr-puesto">@(puesto).º</b>} else {<svg viewBox="0 0 24 24" width="30" height="30"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>}</span>
           <div class="cdr-champion__text">
-            <p class="cdr-champion__label">@(cam.EsEquipo ? "Campeón" : "Campeones")</p>
+            <p class="cdr-champion__label">@sel.Premio</p>
             <p class="cdr-champion__name">@cam.Nombres</p>
           </div>
           @if (sel.Finalista is { } fin)
           {
-            <p class="cdr-champion__final">Final ante @fin.Nombres@if (sel.ResultadoFinal is { } rf) {<text> · @rf</text>}</p>
+            <p class="cdr-champion__final">@(sel.Puesto is null ? "Final ante" : "Ante") @fin.Nombres@if (sel.ResultadoFinal is { } rf) {<text> · @rf</text>}</p>
           }
         </div>
       }
@@ -216,13 +216,13 @@ else
           @if (sel.ConFinal)
           {
             var g = sel.Campeon;
-            var final = sel.Descenso ? "Ganador" : sel.DeEquipos ? "Campeón" : "Campeones";
+            var final = sel.Premio;
             <section class="cdr-col cdr-col--final" aria-label="@final" style="--i:@sel.Rondas.Count">
               <h4 class="cdr-col__head"><span>@final</span></h4>
               <div class="cdr-col__body">
                 <div class="cdr-slot@(g is not null ? " is-champ-in" : "")">
                   <article class="cdr-winner@(g is null ? " is-empty" : "")" aria-label="@final">
-                    @if (!sel.Descenso) {<span class="cdr-winner__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>}
+                    @if (!sel.Descenso) {<span class="cdr-winner__icon">@if (sel.Puesto is { } n) {<b class="cdr-puesto" aria-hidden="true">@(n).º</b>} else {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>}</span>}
                     <div class="cdr-team" data-k="@g?.Clave">@if (g is null) {<span class="cdr-team__tbd">Por decidir</span>} else if (g.EsEquipo) {<span class="cdr-team__name">@g.Nombres</span>} else {<span class="cdr-team__name cdr-team__name--pair">@foreach (var j in g.Jugadores) {<span>@j</span>}</span>}</div>
                   </article>
                 </div>

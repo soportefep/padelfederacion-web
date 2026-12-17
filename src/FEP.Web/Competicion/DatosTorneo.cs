@@ -243,6 +243,17 @@ public sealed record CuadroTorneo(
     /// <summary>Descenso (de los equipos que sean): quien lo gana no es campeón, así que no va al cuadro de honor.</summary>
     public bool Descenso { get; init; }
 
+    /// <summary>Puesto que se lleva quien gana un cuadro por puestos (3 en el «3y4»); <c>null</c> en los demás, donde es el campeón.</summary>
+    public int? Puesto { get; init; }
+
+    /// <summary>Lo que consigue quien gana el cuadro: «Campeón», «Campeones», «3.º puesto» o «Ganador» (descensos).</summary>
+    public string Premio => Descenso ? "Ganador" : Puesto is { } p ? NombrePuesto(p) : DeEquipos ? "Campeón" : "Campeones";
+
+    /// <summary>El cuadro en el cuadro de honor: en los de puestos, el puesto en lugar de los que están en juego.</summary>
+    public string TituloHonor { get; init; } = Titulo;
+
+    internal static string NombrePuesto(int puesto) => string.Create(CultureInfo.InvariantCulture, $"{puesto}.º puesto");
+
     public bool DeEquipos { get; init; }
 
     /// <summary>Resultado de la final (para «Final ante … · 6/3-6/4»).</summary>
@@ -379,7 +390,7 @@ public sealed record DiaHorario(string Clave, string Nombre, IReadOnlyList<Parti
 /// </summary>
 /// <param name="Inscritos">Por categoría; <c>null</c> si la API no los da (aún no publicados o API sin el endpoint).</param>
 /// <param name="Cuadros"><c>null</c> si la API no los da.</param>
-public sealed record DatosTorneo(
+public sealed partial record DatosTorneo(
     IReadOnlyList<CategoriaTorneo> Categorias, IReadOnlyList<InscritosCategoria>? Inscritos, IReadOnlyList<CuadroTorneo>? Cuadros,
     IReadOnlyList<DiaHorario> Horarios, IReadOnlyList<CuadroTorneo> ConCampeon, IReadOnlyList<PartidoFila> Resultados)
 {
@@ -492,6 +503,13 @@ public sealed record DatosTorneo(
                 Anotar(clave, NombreCategoria(c.Categoria, c.Genero));
                 var titulo = string.IsNullOrWhiteSpace(c.Titulo) ? nombres[clave] : TituloCuadro(c.Titulo);
                 var fase = Formato.Texto(c.Fase);
+                var puesto = PuestoEnJuego(fase, titulo);
+                var prefijo = titulo.LastIndexOf(" · ", StringComparison.Ordinal) is > 0 and var corte ? titulo[..(corte + 3)] : "";
+                if (EsTercerPuesto(fase))
+                {
+                    prefijo += c.Nivel is > 0 and < 20 ? $"{c.Nivel}.ª categoría · " : "";   // el título de la API («3y4») no dice de cuál
+                    titulo = prefijo + "3.º y 4.º puesto";
+                }
                 var grupo = fase.StartsWith("LIG", StringComparison.OrdinalIgnoreCase) || fase.StartsWith("GRU", StringComparison.OrdinalIgnoreCase);
                 var id = Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null);
                 for (var n = 2; !ids.Add(id); n++)
@@ -502,7 +520,7 @@ public sealed record DatosTorneo(
                 var rondas = (c.Rondas ?? [])
                     .Select(r =>
                     {
-                        var nombreRonda = string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : Formato.Texto(r.Nombre);
+                        var nombreRonda = puesto is { } enJuego && r.Avance == 1 ? CuadroTorneo.NombrePuesto(enJuego) : string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : Formato.Texto(r.Nombre);
                         var ps = (r.Partidos ?? []).OrderBy(p => p.Posicion)
                             .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, conMarcador, videos, retransmitidos) with
                             {
@@ -541,6 +559,8 @@ public sealed record DatosTorneo(
                     EsGrupo = grupo || triangulo,
                     Triangulo = triangulo,
                     Descenso = EsDescenso(fase),
+                    Puesto = puesto,
+                    TituloHonor = puesto is { } ganado ? prefijo + CuadroTorneo.NombrePuesto(ganado) : titulo,
                     DeEquipos = rondas.SelectMany(r => r.Partidos).Any(p => p.DeEquipos),
                     ResultadoFinal = final?.Resultado,
                 });
@@ -575,6 +595,25 @@ public sealed record DatosTorneo(
     }
 
     private static bool EsDescenso(string fase) => fase.StartsWith("DESC", StringComparison.OrdinalIgnoreCase);
+
+    private static bool EsTercerPuesto(string fase) => fase.Equals("3y4", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Primer puesto en juego de un cuadro por puestos: por la fase («3y4») o, si es «Final», por el título que pone la gestión
+    /// («3er Y 4º PUESTO», «5º al 8º Puesto», «Del 5º al 8º»).
+    /// </summary>
+    internal static int? PuestoEnJuego(string fase, string titulo)
+    {
+        if (EsTercerPuesto(fase))
+        {
+            return 3;
+        }
+        var m = PorPuestos().Match(titulo.Split(" · ")[^1]);
+        return m.Success ? int.Parse(m.Groups[1].ValueSpan, CultureInfo.InvariantCulture) : null;
+    }
+
+    [GeneratedRegex(@"^(?:del\s+)?(\d{1,2})\s*(?:º|ª|er|o)\s*(?:y|al|-)\s*\d{1,2}\s*(?:º|ª|o)(?:\s+puestos?)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PorPuestos();
 
     /// <summary>
     /// Descenso a tres equipos (la misma regla de FEP.Api): todos contra todos en las casillas de un cuadro. Se juegan en
@@ -697,7 +736,7 @@ public sealed record DatosTorneo(
         {
             _ when fase.Equals("Final", StringComparison.OrdinalIgnoreCase) => "Cuadro final",
             _ when fase.StartsWith("Consola", StringComparison.OrdinalIgnoreCase) => "Consolación",
-            _ when fase.Equals("3y4", StringComparison.OrdinalIgnoreCase) => "3.º y 4.º puesto",
+            _ when EsTercerPuesto(fase) => "3.º y 4.º puesto",
             "" => "Cuadro",
             _ => char.ToUpper(fase[0], Formato.Es) + fase[1..].ToLower(Formato.Es),
         };

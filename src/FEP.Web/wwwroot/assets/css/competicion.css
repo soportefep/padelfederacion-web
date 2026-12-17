@@ -529,6 +529,9 @@ a.cdr-badge--tv, a.cdr-badge--live { text-decoration: none; }
   background: rgba(242, 193, 78, .18); color: var(--cdr-gold);
 }
 .cdr-winner__icon svg { width: 20px; height: 20px; }
+/* Cuadros por puestos: el número en lugar del trofeo. */
+.cdr-puesto { font-size: 14px; font-weight: 800; line-height: 1; }
+.cdr-champion__icon .cdr-puesto { font-size: 19px; }
 .cdr-winner .cdr-team { display: block; min-width: 0; min-height: 0; padding: 0; font-size: 13px; font-weight: 700; color: #fff; }
 .cdr-winner .cdr-team__name, .cdr-winner .cdr-team__name span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .cdr-winner.is-empty { background: #fff; color: var(--text-2); box-shadow: none; border: 1px dashed var(--cdr-line); }

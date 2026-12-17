@@ -188,6 +188,39 @@ public sealed partial class AlineacionesTests
         Assert.Equal((!alHonor, "Club 1", true), (c.Descenso, c.Campeon!.Nombres, c.ConFinal));   // el cuadro sigue diciendo quién ganó
     }
 
+    [Theory]
+    [InlineData("3y4", "Cadete - MIXTO - 3y4", 3)]
+    [InlineData("Final", "Cat55 - MASCULINO - 3er Y 4º PUESTO", 3)]
+    [InlineData("Final", "ABSOLUTO - MASCULINO - 3º-4º PUESTO", 3)]
+    [InlineData("Final", "ABSOLUTO - MASCULINO - 5º AL 8º Puesto", 5)]
+    [InlineData("Final", "ALEVIN - FEMENINO - Del 5º al 8º", 5)]
+    [InlineData("Final", "ABSOLUTO - MASCULINO - 15º al 18ª Puesto", 15)]
+    [InlineData("Final", "ABSOLUTO - MASCULINO - 2ª Categoría", null)]
+    [InlineData("Final", "ABSOLUTO - MASCULINO - Cuadro Final", null)]
+    public void Un_cuadro_por_puestos_da_el_puesto_y_no_un_campeon(string fase, string tituloApi, int? puesto)
+    {
+        static Api.ParejaCuadroDto E(int id) => new(id, ["CLUB " + id], null);
+        var d = Competicion.DatosTorneo.Construir(null, [new("Cadete", "X", 2, fase, tituloApi, null,
+            [new(1, "Final", [new(null, 1, E(1), E(2), 1, "3/2", null, null, null, null, null)])], E(1), E(2))]);
+
+        var c = Assert.Single(d.ConCampeon);   // sigue en el cuadro de honor
+        Assert.Equal(puesto, c.Puesto);
+        if (puesto is { } p)
+        {
+            Assert.Equal(($"{p}.º puesto", $"{p}.º puesto"), (c.Premio, c.Rondas[^1].Nombre));
+            Assert.EndsWith($" · {p}.º puesto", c.TituloHonor, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.StartsWith("Campe", c.Premio, StringComparison.Ordinal);
+            Assert.Equal((c.Titulo, "Final"), (c.TituloHonor, c.Rondas[^1].Nombre));
+        }
+        if (fase == "3y4")
+        {
+            Assert.Equal(("Cadete · Mixto · 2.ª categoría · 3.º y 4.º puesto", "Cadete · Mixto · 2.ª categoría · 3.º puesto"), (c.Titulo, c.TituloHonor));
+        }
+    }
+
     [Fact]
     public void El_descenso_a_tres_no_tiene_campeon()
     {
