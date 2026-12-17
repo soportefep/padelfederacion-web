@@ -20,6 +20,9 @@ public sealed class ApiFalsa : HttpMessageHandler
 
     public int Llamadas { get; private set; }
 
+    /// <summary>Cabecera Authorization de cada petición que la lleva (ruta, valor).</summary>
+    public List<(string Ruta, string Valor)> Autorizaciones { get; } = [];
+
     /// <summary>Peticiones recibidas: método, ruta con consulta, cuerpo y cabecera X-Forwarded-For.</summary>
     public List<(string Metodo, string Ruta, string? Cuerpo, string? Ip)> Peticiones { get; } = [];
 
@@ -44,6 +47,13 @@ public sealed class ApiFalsa : HttpMessageHandler
             throw new HttpRequestException("No se puede conectar con la API (falsa).");
         }
         var ruta = request.RequestUri!.PathAndQuery;
+        if (request.Headers.Authorization is { } auth)
+        {
+            lock (Autorizaciones)
+            {
+                Autorizaciones.Add((ruta, auth.ToString()));
+            }
+        }
         var cuerpo = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
         var ip = request.Headers.TryGetValues("X-Forwarded-For", out var ips) ? string.Join(",", ips) : null;
         lock (Peticiones)
@@ -162,6 +172,8 @@ public sealed class FabricaWeb(ApiFalsa api) : WebApplicationFactory<Program>
             s.AddHttpClient(nameof(FEP.Web.Asistente.ProxyAsistente)).ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.BuscoPareja.ClienteBuscoPareja>().ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.Certificados.ClienteCertificados>().ConfigurePrimaryHttpMessageHandler(() => Api);
+            s.AddHttpClient<FEP.Web.MiPortal.ClienteMiPortal>().ConfigurePrimaryHttpMessageHandler(() => Api);
+            s.AddHttpClient<FEP.Web.MiClub.ClienteMiClub>().ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.Federacion.ClientePortalFederado>().ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.Licencias.ClienteConsultaLicencia>().ConfigurePrimaryHttpMessageHandler(() => Api);
             s.AddHttpClient<FEP.Web.Licencias.FotosCarne>().ConfigurePrimaryHttpMessageHandler(() => Api);

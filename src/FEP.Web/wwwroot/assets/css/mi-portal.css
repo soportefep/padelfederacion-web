@@ -1,0 +1,87 @@
+/* Mi Portal: acceso y zona privada del federado. Usa los tokens de styles.css y los bloques de competicion.css. */
+.mp-cab{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.mp-cab>div{flex:1 1 280px}
+.mp-foto{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);flex:none;background:#222}
+.mp-ini{display:grid;place-items:center;font-family:"Saira Condensed",sans-serif;font-size:30px;font-weight:800;color:#fff}
+.mp-salir .btn-line{color:#fff}
+.mp .cp-sec{margin-bottom:34px}
+.mp-acceso{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:start}
+.mp-form-acceso{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));max-width:620px;margin:18px 0 12px}
+.mp-ayuda{margin-top:10px;font-size:14px}
+.mp-incluye{list-style:none;display:grid;gap:12px;padding:22px;border-radius:18px;background:var(--surf);border:1px solid var(--bd)}
+.mp-incluye li{display:grid;gap:2px;font-size:14px;color:var(--muted)}
+.mp-incluye b{color:var(--fg);font-family:"Saira Condensed",sans-serif;font-size:18px;text-transform:uppercase;letter-spacing:.4px}
+.mp-lics{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.mp-lic{display:grid;gap:10px;align-content:start;padding:20px;border-radius:18px;background:var(--surf);border:1px solid var(--bd)}
+.mp-lic.is-vigente{background:linear-gradient(135deg,#0d0d0d,#2a2a2a);color:#fff;border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.mp-lic-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.mp-lic-tipo{font-family:"Saira Condensed",sans-serif;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.mp-estado{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--surf-2)}
+.is-vigente .mp-estado{background:var(--gold);color:var(--ink)}
+.mp-lic-num{font-family:"Saira Condensed",sans-serif;font-size:34px;font-weight:800;line-height:1}
+.mp-lic-dl{display:grid;gap:6px;margin:0;font-size:13.5px}
+.mp-lic-dl div{display:flex;justify-content:space-between;gap:12px}
+.mp-lic-dl dt{color:var(--muted)}
+.is-vigente .mp-lic-dl dt{color:#a3a3a3}
+.mp-lic-dl dd{margin:0;font-weight:600;text-align:right}
+.mp-lic .btn{justify-self:start}
+.mp-mini{font-size:13px;color:var(--muted)}
+.mp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px 40px}
+.mp-lista{list-style:none;display:grid;gap:8px;margin-bottom:12px}
+.mp-lista li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surf);border:1px solid var(--bd)}
+.mp-lista a,.mp-lista li>div{display:grid;gap:2px;min-width:0}
+.mp-lista b{font-weight:700}
+.mp-lista span{font-size:13px;color:var(--muted)}
+.mp-lista a:hover b{color:var(--red)}
+.mp-tag{display:inline-block;font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:3px 8px;border-radius:99px;background:var(--surf-2);margin-left:8px;white-space:nowrap}
+.mp-tag.is-live{background:var(--red);color:#fff}
+.mp-rks{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.mp-rks li{display:grid;gap:2px;padding:14px;border-radius:14px;background:var(--surf);border:1px solid var(--bd)}
+.mp-rks span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.mp-rks b{font-family:"Saira Condensed",sans-serif;font-size:30px;font-weight:800;line-height:1.1}
+.mp-rks em{font-style:normal;font-size:13px;font-weight:600}
+.mp-dl2{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px}
+.mp-form{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:none;margin-top:6px}
+.mp-form .mp-ancho{grid-column:1/-1}
+.mp-form .btn{justify-self:start}
+.mp-clubes fieldset{border:0;display:grid;gap:6px;margin:14px 0}
+.mp-club{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--surf);cursor:pointer}
+.mp-club input{accent-color:var(--red);width:18px;height:18px}
+.mp-sub{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.mp-cod{font-family:ui-monospace,monospace;font-size:13px;padding:3px 8px;border-radius:6px;background:var(--surf-2)}
+.mp-campeon th,.mp-campeon td:last-child{color:var(--red-d);font-weight:700}
+.mp .cp-tabla-w{margin-bottom:12px}
+@media (max-width:760px){
+  .mp-acceso{grid-template-columns:1fr}
+  .mp-salir{width:100%}
+}
+
+/* ---------- Mi Club ---------- */
+.mc-buscar{grid-template-columns:minmax(200px,1fr) auto;max-width:620px;margin:14px 0 12px;align-items:end}
+.mc-clubes{max-width:620px;margin-bottom:28px}
+.mc-torneo{border:1px solid var(--bd);border-radius:16px;background:var(--surf);padding:18px 18px 8px;margin-bottom:18px}
+.mc-torneo-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.mc-torneo-cab h3{font-size:18px;line-height:1.25;margin:0 0 4px}
+.mc-torneo-cab h3 a:hover{color:var(--red)}
+.mc-torneo-cab p{font-size:13px;color:var(--muted);margin:0}
+.mc-equipos{display:grid;gap:10px;margin-bottom:10px}
+.mc-equipo{border:1px solid var(--bd);border-radius:12px;background:#fff}
+.mc-equipo summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;cursor:pointer;list-style:none}
+.mc-equipo summary::-webkit-details-marker{display:none}
+.mc-equipo summary::before{content:"▸";color:var(--muted);margin-right:-4px;transition:transform .15s}
+.mc-equipo[open] summary::before{transform:rotate(90deg)}
+.mc-eq-nombre{display:grid;gap:2px;flex:1;min-width:0}
+.mc-eq-nombre span{font-size:13px;color:var(--muted)}
+.mc-clave{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);white-space:nowrap}
+.mc-clave code{font-family:ui-monospace,Consolas,monospace;font-size:15px;letter-spacing:.5px;text-transform:none;color:var(--ink,#111);background:var(--surf-2);border:1px dashed var(--gold);border-radius:8px;padding:3px 8px;margin-left:6px;user-select:all}
+.mc-eq-cuerpo{padding:0 14px 14px;display:grid;gap:12px}
+.mc-jugadores td:nth-child(2),.mc-jugadores th:nth-child(2){white-space:nowrap}
+.mc-grupo{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;border:0;padding:0;margin:0 0 8px}
+.mc-grupo legend{font-weight:800;text-transform:uppercase;letter-spacing:.8px;font-size:13px;margin-bottom:10px;padding:0}
+.mc-grupo .mp-ancho{grid-column:1/-1}
+.mc-pistas{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+@media (max-width:640px){
+  .mc-buscar{grid-template-columns:1fr}
+  .mc-torneo{padding:14px 12px 4px}
+  .mc-clave{width:100%}
+}

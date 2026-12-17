@@ -46,6 +46,11 @@ builder.Services.AddRazorPages(o =>
         o.Conventions.AddPageRoute("/Rankings", ruta.TrimStart('/'));
     }
     o.Conventions.AddPageRoute("/Rankings", "Rankings.asp");
+    // Mi Portal: las direcciones de la web actual (Consulta_Tu_Licencia y sus páginas) llevan a la nueva.
+    foreach (var ruta in new[] { "Consulta_Tu_Licencia", "Licencias_TuLicencia.asp", "Licencias_TuLicenciaOK.asp", "Licencias_TuLicenciaError.asp" })
+    {
+        o.Conventions.AddPageRoute("/MiPortal", ruta);
+    }
     o.Conventions.AddPageRoute("/Estadisticas", "Estadisticas.asp");
     o.Conventions.AddPageRoute("/Estadisticas", "Silla-Ruedas-Est");
     o.Conventions.AddPageRoute("/Estadisticas", "Silla-Ruedas-Est.asp");
@@ -94,6 +99,9 @@ FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
 FEP.Web.Certificados.CertificadosExtensions.AddCertificados(builder.Services);
 // «Consultar tu licencia», con la licencia y la clave personal.
 FEP.Web.Licencias.ConsultaLicenciaExtensions.AddConsultaLicencia(builder.Services);
+// Mi Portal: sesión con licencia y clave (la web guarda el token de FEP.Api en una cookie cifrada).
+FEP.Web.MiPortal.MiPortalExtensions.AddMiPortal(builder.Services, builder.Environment);
+FEP.Web.MiClub.MiClubExtensions.AddMiClub(builder.Services, builder.Environment);
 // Portal de atención al federado/a: la consulta va a FEP.Api, que la manda por correo a la FEP.
 FEP.Web.Federacion.PortalFederadoExtensions.AddPortalFederado(builder.Services);
 
@@ -111,6 +119,8 @@ app.UseStaticFiles();
 FEP.Web.Competicion.DireccionesAntiguas.UseDireccionesAntiguas(app);   // CalendarioFEP, Torneos_Previo.asp… → páginas nuevas (301)
 app.UseRouting();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapRazorPages();
 app.MapProxyAsistente();
 
