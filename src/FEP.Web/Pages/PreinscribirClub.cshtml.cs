@@ -109,7 +109,8 @@ public sealed class PreinscribirClubModel(
 
     /// <summary>
     /// Plantilla de la autorización del club: la del torneo si está entre sus documentos; si no, la general de los torneos
-    /// abiertos, la de los de menores o la de los cerrados, como en la web actual.
+    /// abiertos, la de los de menores o la de los cerrados, como en la web actual (que trata los de
+    /// clubes renovados como abiertos).
     /// </summary>
     public FEP.Web.Api.DocumentoTorneoDto? Plantilla { get; private set; }
 
@@ -303,7 +304,7 @@ public sealed class PreinscribirClubModel(
             Plantilla = PlantillaDe(documentos) ?? new(
                 "Autorización del club",
                 string.Equals(torneo?.Modalidad?.Trim(), "MENORES", StringComparison.OrdinalIgnoreCase) ? PlantillaMenores
-                : Datos.ClubLibre ? PlantillaAbiertos : PlantillaCerrados);
+                : Datos.ClubLibre || Datos.SoloRenovados ? PlantillaAbiertos : PlantillaCerrados);
         }
     }
 

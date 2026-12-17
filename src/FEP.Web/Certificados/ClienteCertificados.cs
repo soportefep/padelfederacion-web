@@ -69,7 +69,8 @@ public sealed record EquipoClubWeb(
 /// <summary>Formulario de preinscripción de un club (<c>PreinscripcionTorneoDto</c> de FEP.Api).</summary>
 public sealed record PreinscripcionTorneoWeb(
     int IdTorneo, string Torneo, DateTime? FinPreinscripcion, bool Abierta, string? Motivo, bool ClubLibre,
-    IReadOnlyList<ClubPreinscribibleWeb> Clubes, IReadOnlyList<CategoriaPreinscripcionWeb> Categorias, string? Cuenta = null);
+    IReadOnlyList<ClubPreinscribibleWeb> Clubes, IReadOnlyList<CategoriaPreinscripcionWeb> Categorias, string? Cuenta = null,
+    bool SoloRenovados = false);
 
 /// <summary>Club que se puede preinscribir, con su localidad y provincia para distinguir los que se llaman igual.</summary>
 public sealed record ClubPreinscribibleWeb(string Id, string Nombre, string? Localidad = null, string? Provincia = null);

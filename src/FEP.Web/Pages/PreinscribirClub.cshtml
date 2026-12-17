@@ -178,8 +178,9 @@ else
         }
         else
         {
-          @* Torneo cerrado («Alta Club AC»): solo los clubes que la FEP ha puesto en la lista del torneo. *@
-          <p class="meq-nota">Torneo cerrado: solo pueden @(alta.Inscribir)se los clubes invitados.</p>
+          @* Torneo cerrado («Alta Club AC»): solo los clubes que la FEP ha puesto en la lista del torneo o los que han
+             renovado su licencia de club este año. *@
+          <p class="meq-nota">Torneo cerrado: solo pueden @(alta.Inscribir)se los clubes @(d.SoloRenovados ? "que han renovado su licencia de club este año" : "invitados").</p>
           <div class="meq-campos">
             <label class="meq-campos__todo"><span>Club</span>
               <select name="IdClub" required data-pre-club>

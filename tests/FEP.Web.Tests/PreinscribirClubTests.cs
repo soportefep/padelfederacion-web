@@ -14,13 +14,13 @@ public sealed partial class PreinscribirClubTests
 
     private const string Hecha = """{"id":900,"club":"CLUB DE PRUEBA","equipos":2,"importe":370,"urlPago":"https://pago.test/?Id=900","emailEnviado":true,"formaPago":"P"}""";
 
-    private static string Formulario(bool abierta = true, bool clubLibre = true) => $$"""
+    private static string Formulario(bool abierta = true, bool clubLibre = true, bool soloRenovados = false) => $$"""
         {"idTorneo":30153,"torneo":"CTO. EQUIPOS VETERANOS","finPreinscripcion":"2099-11-30T14:00:00","abierta":{{(abierta ? "true" : "false")}},
          "motivo":{{(abierta ? "null" : "\"cerrada\"")}},"clubLibre":{{(clubLibre ? "true" : "false")}},
          "clubes":[{"id":"0012345","nombre":"CLUB DE PRUEBA"},{"id":"0011111","nombre":"OTRO CLUB"}],
          "categorias":[{"clave":"M-CAT40","genero":"M","nombre":"Masculino +40","cuota":185,"maxEquipos":3},
                        {"clave":"F-CAT35","genero":"F","nombre":"Femenino +35","cuota":185,"maxEquipos":2}],
-         "cuenta":"ES00 0000 0000 0000 0000 0000"}
+         "cuenta":"ES00 0000 0000 0000 0000 0000","soloRenovados":{{(soloRenovados ? "true" : "false")}}}
         """;
 
     private static async Task<(HttpStatusCode Estado, string Html)> GetAsync(HttpClient cliente, string ruta)
@@ -121,6 +121,19 @@ public sealed partial class PreinscribirClubTests
         Assert.DoesNotContain("data-pre-buscar", html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"NombreClub\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("federación autonómica", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Un_torneo_para_clubes_renovados_lo_dice_y_no_deja_escribir_otro()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, Formulario(clubLibre: false, soloRenovados: true)));
+
+        var (_, html) = await GetAsync(web.CreateClient(), "/preinscribir-club?torneo=30153");
+
+        Assert.Contains("los clubes que han renovado su licencia de club este año", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("invitados", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"ClubNoEsta\"", html, StringComparison.Ordinal);
+        Assert.Contains(FEP.Web.Pages.PreinscribirClubModel.PlantillaAbiertos, html, StringComparison.Ordinal);
     }
 
     [Fact]
