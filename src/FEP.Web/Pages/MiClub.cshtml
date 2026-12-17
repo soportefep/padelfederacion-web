@@ -10,7 +10,14 @@
     ViewData["Descripcion"] = "Mi Club de la Federación Española de Pádel: los datos del club y sus equipos en los torneos por equipos.";
     ViewData["ClaseBody"] = "page-cp page-mp";
     string F(DateTime? x) => MiClubModel.Fecha(x);
+    string FH(DateTime? x) => MiClubModel.FechaHora(x);
     string N(int? n) => n?.ToString() ?? "";
+    var resp = Model.Responsable;
+    // Botón que entra en «Crear equipo» del torneo con el código de la preinscripción: el club no lo escribe.
+    void CrearEquipo(int torneo, string codigo, string texto = "Crear equipo")
+    {
+        <form class="mc-crear" method="post" action="crear-equipo?torneo=@torneo&amp;handler=acceder">@Html.AntiForgeryToken()<input type="hidden" name="Clave" value="@codigo"><button class="btn btn-red btn-sm" type="submit">@texto</button></form>
+    }
 }
 @section Scripts {
 <meta name="robots" content="noindex">
@@ -118,6 +125,66 @@ else
   @* ───────────── Torneos y equipos ───────────── *@
   @if (sec == "torneos")
   {
+    <div class="mp-grid">
+      <section class="cp-sec mc-llave" id="claves" aria-labelledby="h-claves">
+        <h2 class="cp-h" id="h-claves">Clave para crear equipos</h2>
+        <p class="cp-nota">Dentro de Mi Club, la clave del club vale para <b>todos los torneos por equipos</b>: no tienes que escribir ningún código. Pulsa «Crear equipo» en el torneo.</p>
+        @if (Model.Validadas.ToList() is { Count: > 0 } validadas)
+        {
+          <ul class="mc-claves">
+            @foreach (var (p, pre) in validadas)
+            {
+              <li>
+                <span><b>@p.Torneo</b><span>Código <code>@pre.Codigo</code> · @pre.EquiposCreados de @pre.EquiposPedidos @(pre.EquiposPedidos == 1 ? "equipo creado" : "equipos creados") · hasta el @FH(p.FinInscripcion)</span></span>
+                @{ CrearEquipo(p.IdPrueba, pre.Codigo!); }
+              </li>
+            }
+          </ul>
+        }
+        else
+        {
+          <p class="cp-nota">Ahora no hay ningún torneo en el que el club pueda crear equipos. Para apuntarse a uno, el club se preinscribe en <a class="cp-link" href="mi-club?s=pruebas">Inscribir equipos</a>; cuando la federación revisa la preinscripción, aquí sale el botón para crear los equipos.</p>
+        }
+      </section>
+
+      <section class="cp-sec" id="responsable" aria-labelledby="h-resp">
+        <h2 class="cp-h" id="h-resp">Responsable del club</h2>
+        @if (Model.Guardado == "responsable")
+        {
+          <p class="bp-ok" role="status">Los datos del responsable se han guardado.</p>
+        }
+        @if (!f.ResponsableDisponible)
+        {
+          <p class="cp-nota">Muy pronto podrás guardar aquí el responsable del club para los torneos por equipos (nombre, DNI, teléfono y email): la federación está activando este apartado.</p>
+        }
+        else
+        {
+          <dl class="cp-dl">
+            <div><dt>Nombre</dt><dd>@(string.Join(" ", new[] { resp.Nombre, resp.Apellidos }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } nom ? nom : "—")</dd></div>
+            <div><dt>DNI / NIE</dt><dd>@(resp.Dni ?? "—")</dd></div>
+            <div><dt>Teléfono</dt><dd>@(resp.Telefono ?? "—")</dd></div>
+            <div><dt>Email</dt><dd>@(resp.Email ?? "—")</dd></div>
+          </dl>
+          @if (Model.ErrorFormulario is ("responsable", var mr))
+          {
+            <p class="bus-aviso" role="alert">@mr</p>
+          }
+          <details class="mc-editar" open="@(Model.ErrorFormulario is ("responsable", _) || !resp.Completo)">
+            <summary>@(resp.Completo ? "Cambiar el responsable" : "Rellenar el responsable")</summary>
+            <form class="bus-form bp-form mp-form" method="post" action="mi-club?handler=Responsable">@Html.AntiForgeryToken()
+              <label><span>Nombre</span><input name="Responsable.Nombre" value="@resp.Nombre" maxlength="100" required autocomplete="given-name"></label>
+              <label><span>Apellidos</span><input name="Responsable.Apellidos" value="@resp.Apellidos" maxlength="150" required autocomplete="family-name"></label>
+              <label><span>DNI o NIE</span><input name="Responsable.Dni" value="@resp.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+              <label><span>Teléfono</span><input name="Responsable.Telefono" value="@resp.Telefono" maxlength="30" required type="tel" autocomplete="tel"></label>
+              <label class="mp-ancho"><span>Email</span><input name="Responsable.Email" value="@resp.Email" maxlength="150" required type="email" autocomplete="email"></label>
+              <p class="cp-nota mp-ancho">Es quien firma las preinscripciones del club en los torneos por equipos: sus datos salen ya rellenos al preinscribirse.</p>
+              <button class="btn btn-red" type="submit">Guardar el responsable</button>
+            </form>
+          </details>
+        }
+      </section>
+    </div>
+
     @if (Model.Torneos.Count == 0)
     {
       <section class="cp-sec">
@@ -191,6 +258,67 @@ else
         }
       </section>
     }
+  }
+
+  @* ───────────── Inscribir equipos: pruebas abiertas ───────────── *@
+  @if (sec == "pruebas")
+  {
+    <section class="cp-sec" aria-labelledby="h-pruebas">
+      <h2 class="cp-h" id="h-pruebas">Pruebas abiertas</h2>
+      <p class="cp-nota">Torneos por equipos de clubes con el plazo abierto en los que puede participar el club. Primero el club se preinscribe (cuántos equipos lleva, autorización y pago); cuando la federación revisa la preinscripción, desde aquí se crean los equipos.</p>
+      @if (Model.Pruebas.Count == 0)
+      {
+        <p class="cp-nota">Ahora no hay ningún torneo por equipos de clubes con el plazo abierto.</p>
+      }
+      @foreach (var p in Model.Pruebas)
+      {
+        <article class="mc-torneo" id="p-@p.IdPrueba">
+          <header class="mc-torneo-cab">
+            <div>
+              <h3><a href="torneo?id=@p.IdPrueba">@p.Torneo</a></h3>
+              <p>@F(p.FechaInicio) – @F(p.FechaFin)@(p.Sede is { } s ? $" · {s}" : "")@(p.Provincia is { } pv ? $" · {pv}" : "")</p>
+            </div>
+            <em class="mp-tag @(p.SePuedePreinscribir || p.SePuedenCrearEquipos ? "is-live" : "")">@(p.SePuedePreinscribir ? "Preinscripción abierta" : "Inscripción abierta")</em>
+          </header>
+          <dl class="cp-dl mp-dl2">
+            <div><dt>Preinscripción del club</dt><dd>@(p.SePuedePreinscribir ? "hasta el " + FH(p.FinPreinscripcion) : "cerrada")</dd></div>
+            <div><dt>Crear equipos</dt><dd>@(p.SePuedenCrearEquipos ? "hasta el " + FH(p.FinInscripcion) : "cerrado")</dd></div>
+          </dl>
+          @if (p.Preinscripciones.Count > 0)
+          {
+            <ul class="mc-claves">
+              @foreach (var pre in p.Preinscripciones)
+              {
+                <li>
+                  <span>
+                    <b>Preinscripción nº @pre.IdAcceso · @pre.EquiposPedidos @(pre.EquiposPedidos == 1 ? "equipo" : "equipos")</b>
+                    <span>@MiClubModel.EstadoPreinscripcion(pre.Estado)@(pre.Codigo is { } cod ? $" · código {cod}" : "")@(pre.Estado == "validada" ? $" · {pre.EquiposCreados} creados" : "")</span>
+                  </span>
+                  @if (pre.Estado == "validada" && pre.Codigo is { } codigo && p.SePuedenCrearEquipos)
+                  {
+                    CrearEquipo(p.IdPrueba, codigo);
+                  }
+                  else if (pre.Estado == "pendiente-pago")
+                  {
+                    <a class="btn btn-line btn-sm" href="pago-equipos?preinscripcion=@pre.IdAcceso">Pagar</a>
+                  }
+                </li>
+              }
+            </ul>
+          }
+          <p class="mc-acciones">
+            @if (p.SePuedePreinscribir)
+            {
+              <a class="btn @(p.Preinscripciones.Count == 0 ? "btn-red" : "btn-line") btn-sm" href="preinscribir-club?torneo=@p.IdPrueba">@(p.Preinscripciones.Count == 0 ? "Preinscribir el club" : "Hacer otra preinscripción")</a>
+            }
+            else if (p.Preinscripciones.Count == 0)
+            {
+              <span class="cp-nota">El plazo de preinscripción ya ha terminado y el club no se preinscribió.</span>
+            }
+          </p>
+        </article>
+      }
+    </section>
   }
 
   @* ───────────── Datos del club ───────────── *@

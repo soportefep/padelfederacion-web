@@ -15,7 +15,8 @@ namespace FEP.Web.Pages;
 public sealed class MiClubModel(ClienteMiClub api, ClienteMiPortal publica, LimiteMiPortal limite, TimeProvider reloj, ILogger<MiClubModel> log) : PageModel
 {
     /// <summary>Secciones de la zona privada: valor de <c>?s=</c> y título.</summary>
-    public static readonly IReadOnlyList<(string Clave, string Titulo)> Secciones = [("torneos", "Torneos y equipos"), ("datos", "Datos del club")];
+    public static readonly IReadOnlyList<(string Clave, string Titulo)> Secciones =
+        [("torneos", "Torneos y equipos"), ("pruebas", "Inscribir equipos"), ("datos", "Datos del club")];
 
     [BindProperty(SupportsGet = true, Name = "s")] public string? Seccion { get; set; }
 
@@ -33,11 +34,22 @@ public sealed class MiClubModel(ClienteMiClub api, ClienteMiPortal publica, Limi
 
     [BindProperty] public FormularioClave CambioClave { get; set; } = new();
 
+    /// <summary>Responsable del club para los torneos por equipos (formulario de la pestaña principal).</summary>
+    [BindProperty] public ResponsableClubWeb Responsable { get; set; } = new();
+
     public bool ConSesion { get; private set; }
 
     public FichaClubWeb? Ficha { get; private set; }
 
     public IReadOnlyList<TorneoClubWeb> Torneos { get; private set; } = [];
+
+    /// <summary>Torneos por equipos de clubes con algún plazo abierto (pestaña principal e «Inscribir equipos»).</summary>
+    public IReadOnlyList<PruebaAbiertaWeb> Pruebas { get; private set; } = [];
+
+    /// <summary>Preinscripciones validadas de torneos en los que aún se pueden crear equipos: con ellas se crean.</summary>
+    public IEnumerable<(PruebaAbiertaWeb Prueba, PreinscripcionMiClubWeb Pre)> Validadas =>
+        Pruebas.Where(p => p.SePuedenCrearEquipos)
+            .SelectMany(p => p.Preinscripciones.Where(x => x.Estado == "validada" && x.Codigo is not null).Select(x => (p, x)));
 
     public IReadOnlyList<ClubWeb>? Clubes { get; private set; }
 
@@ -104,6 +116,8 @@ public sealed class MiClubModel(ClienteMiClub api, ClienteMiPortal publica, Limi
 
     public Task<IActionResult> OnPostDatosAsync(CancellationToken ct) => CambiarAsync("datos", "datos", Datos, ct);
 
+    public Task<IActionResult> OnPostResponsableAsync(CancellationToken ct) => CambiarAsync("responsable", "responsable", Responsable, ct, "torneos");
+
     public Task<IActionResult> OnPostClaveAsync(CancellationToken ct)
     {
         var (actual, nueva, repetir) = (CambioClave.Actual, CambioClave.Nueva, CambioClave.Repetir);
@@ -117,9 +131,9 @@ public sealed class MiClubModel(ClienteMiClub api, ClienteMiPortal publica, Limi
         return CambiarAsync("clave", "clave", new { actual, nueva }, ct);
     }
 
-    private async Task<IActionResult> CambiarAsync(string ruta, string formulario, object cuerpo, CancellationToken ct)
+    private async Task<IActionResult> CambiarAsync(string ruta, string formulario, object cuerpo, CancellationToken ct, string seccion = "datos")
     {
-        Seccion = "datos";
+        Seccion = seccion;
         if (await MiClubExtensions.TokenAsync(HttpContext) is not { } token)
         {
             return Redirect("/mi-club");
@@ -129,7 +143,7 @@ public sealed class MiClubModel(ClienteMiClub api, ClienteMiPortal publica, Limi
         {
             if (await api.CambiarAsync(ruta, cuerpo, token, ct) is not { } fallo)
             {
-                return Redirect("/mi-club?s=datos&ok=" + formulario + "#" + formulario);
+                return Redirect((seccion == "torneos" ? "/mi-club?ok=" : "/mi-club?s=" + seccion + "&ok=") + formulario + "#" + formulario);
             }
             ErrorFormulario = (formulario, fallo.Mensaje);
         }
@@ -142,10 +156,10 @@ public sealed class MiClubModel(ClienteMiClub api, ClienteMiPortal publica, Limi
             log.LogWarning(ex, "FEP.Api no ha guardado un cambio de Mi Club ({Ruta}).", ruta);
             ErrorFormulario = (formulario, "No se ha podido guardar el cambio. Prueba en unos minutos.");
         }
-        return await PintarAsync(ct, conservarDatos: formulario == "datos");
+        return await PintarAsync(ct, conservarDatos: formulario == "datos", conservarResponsable: formulario == "responsable");
     }
 
-    private async Task<IActionResult> PintarAsync(CancellationToken ct, bool conservarDatos = false)
+    private async Task<IActionResult> PintarAsync(CancellationToken ct, bool conservarDatos = false, bool conservarResponsable = false)
     {
         if (await MiClubExtensions.TokenAsync(HttpContext) is not { } token)
         {
@@ -167,6 +181,14 @@ public sealed class MiClubModel(ClienteMiClub api, ClienteMiPortal publica, Limi
             if (!conservarDatos)
             {
                 Datos = Ficha.Datos;
+            }
+            if (!conservarResponsable)
+            {
+                Responsable = Ficha.Responsable ?? new ResponsableClubWeb();
+            }
+            if (SeccionActual is "torneos" or "pruebas")
+            {
+                Pruebas = await api.PruebasAsync(token, ct);
             }
             if (SeccionActual == "torneos")
             {
@@ -211,6 +233,19 @@ public sealed class MiClubModel(ClienteMiClub api, ClienteMiPortal publica, Limi
 
     /// <summary>Fecha corta en español.</summary>
     public static string Fecha(DateTime? f) => f?.ToString("d MMM yyyy", CultureInfo.GetCultureInfo("es-ES")) ?? "—";
+
+    /// <summary>Fecha y hora en español (los cierres de plazo llevan hora).</summary>
+    public static string FechaHora(DateTime? f) =>
+        f is not { } x ? "—" : x.TimeOfDay == TimeSpan.Zero ? Fecha(x) : x.ToString("d MMM yyyy 'a las' H:mm", CultureInfo.GetCultureInfo("es-ES"));
+
+    /// <summary>Qué le falta a una preinscripción, en palabras.</summary>
+    public static string EstadoPreinscripcion(string estado) => estado switch
+    {
+        "validada" => "Revisada por la federación",
+        "en-revision" => "Pendiente de que la federación la revise",
+        "pendiente-pago" => "Falta pagarla",
+        _ => estado,
+    };
 
     public static string Genero(string? g) => g switch { "M" => "Masculino", "F" => "Femenino", "X" => "Mixto", _ => g ?? "" };
 }

@@ -15,7 +15,33 @@ public sealed record SesionClubWeb(string Token, DateTimeOffset Caduca, string N
 
 /// <summary>Ficha del club (<c>FichaClubDto</c>).</summary>
 public sealed record FichaClubWeb(
-    string IdClub, string Nombre, string? Provincia, string? Comunidad, bool Baja, bool? RenovadoEsteAnio, bool Asamblea, DatosClubWeb Datos);
+    string IdClub, string Nombre, string? Provincia, string? Comunidad, bool Baja, bool? RenovadoEsteAnio, bool Asamblea, DatosClubWeb Datos,
+    ResponsableClubWeb? Responsable = null, bool ResponsableDisponible = false);
+
+/// <summary>Responsable del club para los torneos por equipos (<c>ResponsableClubDto</c>); también es su formulario.</summary>
+public sealed class ResponsableClubWeb
+{
+    public string? Nombre { get; set; }
+    public string? Apellidos { get; set; }
+    public string? Dni { get; set; }
+    public string? Telefono { get; set; }
+    public string? Email { get; set; }
+
+    /// <summary>Si tiene los cinco datos (los que pide la preinscripción).</summary>
+    public bool Completo => new[] { Nombre, Apellidos, Dni, Telefono, Email }.All(x => !string.IsNullOrWhiteSpace(x));
+}
+
+/// <summary>Torneo por equipos de clubes con algún plazo abierto (<c>PruebaAbiertaClubDto</c>).</summary>
+public sealed record PruebaAbiertaWeb(
+    int IdPrueba, string Torneo, string? Sede, string? Provincia, DateTime? FechaInicio, DateTime? FechaFin, DateTime? FinPreinscripcion,
+    DateTime? FinInscripcion, bool SePuedePreinscribir, bool SePuedenCrearEquipos, IReadOnlyList<PreinscripcionMiClubWeb> Preinscripciones);
+
+/// <summary>Preinscripción del club (<c>PreinscripcionMiClubDto</c>): el código solo viene si está validada.</summary>
+public sealed record PreinscripcionMiClubWeb(
+    int IdAcceso, string Estado, string? Codigo, int EquiposMasculinos, int EquiposFemeninos, int EquiposMixtos, int EquiposCreados)
+{
+    public int EquiposPedidos => EquiposMasculinos + EquiposFemeninos + EquiposMixtos;
+}
 
 /// <summary>Datos que cambia el propio club (<c>DatosClubDto</c>); también es el formulario de «Datos del club».</summary>
 public sealed class DatosClubWeb
@@ -89,6 +115,9 @@ public sealed class ClienteMiClub(HttpClient http)
 
     public async Task<IReadOnlyList<TorneoClubWeb>> TorneosAsync(string token, CancellationToken ct) =>
         await LeerAsync<List<TorneoClubWeb>>("api/v1/me/club/torneos", token, ct).ConfigureAwait(false) ?? [];
+
+    public async Task<IReadOnlyList<PruebaAbiertaWeb>> PruebasAsync(string token, CancellationToken ct) =>
+        await LeerAsync<List<PruebaAbiertaWeb>>("api/v1/me/club/pruebas", token, ct).ConfigureAwait(false) ?? [];
 
     /// <summary>Un cambio (<c>PUT /api/v1/me/club/…</c>); <c>null</c> si se ha hecho, o por qué no.</summary>
     public async Task<FalloPortal?> CambiarAsync(string ruta, object cuerpo, string token, CancellationToken ct)

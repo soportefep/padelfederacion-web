@@ -131,6 +131,7 @@ else
     </header>
 
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+    @if (Model.DesdeMiClub) {<p class="meq-msg" role="status">Hemos rellenado el club y el responsable con los datos de <a href="mi-club">Mi Club</a>. Revísalos antes de enviar.</p>}
 
     <form class="meq-form" method="post" action="@Model.EnlacePagina" enctype="multipart/form-data" data-pre>@Html.AntiForgeryToken()
       <input type="hidden" name="Envio" value="@Guid.NewGuid().ToString("N")">

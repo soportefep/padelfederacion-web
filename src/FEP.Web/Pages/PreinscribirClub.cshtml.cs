@@ -115,10 +115,49 @@ public sealed class PreinscribirClubModel(
 
     public string EnlacePagina => $"preinscribir-club?torneo={Torneo}";
 
+    /// <summary>El club y el responsable salen de Mi Club (el club ha entrado allí).</summary>
+    public bool DesdeMiClub { get; private set; }
+
+    /// <summary>
+    /// Si el club ha entrado en Mi Club, el formulario sale con el club elegido (si está en la lista del torneo) y su
+    /// responsable. Se puede cambiar todo; si Mi Club no responde, el formulario sale vacío, como siempre.
+    /// </summary>
+    private async Task RellenarDesdeMiClubAsync(CancellationToken ct)
+    {
+        if (Datos is not { Abierta: true } d || HttpContext.RequestServices.GetService(typeof(FEP.Web.MiClub.ClienteMiClub)) is not FEP.Web.MiClub.ClienteMiClub miClub
+            || await FEP.Web.MiClub.MiClubExtensions.TokenAsync(HttpContext) is not { } token)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await miClub.FichaAsync(token, ct) is not { } ficha)
+            {
+                return;
+            }
+            if (d.Clubes.Any(c => c.Id == ficha.IdClub))
+            {
+                IdClub = ficha.IdClub;
+                DesdeMiClub = true;
+            }
+            if (ficha.Responsable is { } r)
+            {
+                (Nombre, Apellidos, Dni, Telefono, Email) = (r.Nombre, r.Apellidos, r.Dni, r.Telefono, r.Email);
+                DesdeMiClub = true;
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or FEP.Web.MiPortal.SesionCaducadaException && !ct.IsCancellationRequested)
+        {
+            log.LogInformation(ex, "No se ha podido rellenar la preinscripción con los datos de Mi Club.");
+        }
+    }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         Torneo ??= IdTorneo;
         await CargarAsync(ct);
+        await RellenarDesdeMiClubAsync(ct);
         return Page();
     }
 

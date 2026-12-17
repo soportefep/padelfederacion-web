@@ -185,6 +185,123 @@ public sealed partial class MiClubTests
         Assert.Contains("La sesión ha caducado", aviso, StringComparison.Ordinal);
     }
 
+    private const string Responsable = """
+        ,"responsable":{"nombre":"Ana","apellidos":"Gomez Ruiz","dni":"12345678Z","telefono":"611111111","email":"ana@ejemplo.es"},"responsableDisponible":true}
+        """;
+
+    private static string FichaCon(string? responsable = Responsable, string idClub = "0129026") =>
+        Ficha.Replace("\"0129026\"", "\"" + idClub + "\"", StringComparison.Ordinal).TrimEnd()[..^1] + (responsable ?? ",\"responsable\":null,\"responsableDisponible\":false}");
+
+    private const string Pruebas = """
+        [{"idPrueba":8003,"torneo":"Cto. Equipos Veteranos de prueba","sede":null,"provincia":null,"fechaInicio":"2099-03-01T00:00:00","fechaFin":"2099-03-03T00:00:00",
+          "finPreinscripcion":"2099-01-01T00:00:00","finInscripcion":"2099-02-01T14:00:00","sePuedePreinscribir":false,"sePuedenCrearEquipos":true,
+          "preinscripciones":[{"idAcceso":91,"estado":"validada","codigo":"CLUB-01022099-111","equiposMasculinos":2,"equiposFemeninos":1,"equiposMixtos":0,"equiposCreados":1}]},
+         {"idPrueba":8001,"torneo":"Liga Clubes de prueba","sede":"Club Sede","provincia":"MADRID","fechaInicio":"2099-04-01T00:00:00","fechaFin":"2099-04-03T00:00:00",
+          "finPreinscripcion":"2099-03-01T00:00:00","finInscripcion":"2099-03-20T00:00:00","sePuedePreinscribir":true,"sePuedenCrearEquipos":true,
+          "preinscripciones":[{"idAcceso":92,"estado":"pendiente-pago","codigo":null,"equiposMasculinos":1,"equiposFemeninos":0,"equiposMixtos":0,"equiposCreados":0},
+                              {"idAcceso":93,"estado":"en-revision","codigo":null,"equiposMasculinos":0,"equiposFemeninos":1,"equiposMixtos":0,"equiposCreados":0}]},
+         {"idPrueba":8002,"torneo":"Cto. Equipos Menores de prueba","sede":null,"provincia":null,"fechaInicio":"2099-05-01T00:00:00","fechaFin":null,
+          "finPreinscripcion":"2099-04-01T00:00:00","finInscripcion":"2099-04-01T00:00:00","sePuedePreinscribir":true,"sePuedenCrearEquipos":true,"preinscripciones":[]}]
+        """;
+
+    private static ApiFalsa ApiCompleta(string? responsable = Responsable) =>
+        Api().Responde("/api/v1/me/club", FichaCon(responsable)).Responde("/api/v1/me/club/pruebas", Pruebas);
+
+    [Fact]
+    public async Task La_pestana_principal_trae_el_boton_para_crear_equipos_y_el_responsable()
+    {
+        using var web = new FabricaWeb(ApiCompleta());
+        var c = await ConSesionAsync(web);
+
+        var html = await HtmlAsync(c, "/mi-club");
+
+        Assert.Contains("Clave para crear equipos", html, StringComparison.Ordinal);
+        // Solo la preinscripción validada: el botón entra en crear-equipo con su código, que va en el formulario (no en la dirección).
+        Assert.Contains("action=\"crear-equipo?torneo=8003&amp;handler=acceder\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Clave\" value=\"CLUB-01022099-111\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("crear-equipo?torneo=8001", html, StringComparison.Ordinal);
+        Assert.Contains("1 de 3 equipos creados", html, StringComparison.Ordinal);
+        Assert.Contains("Gomez Ruiz", html, StringComparison.Ordinal);
+        Assert.Contains("12345678Z", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Responsable.Email\" value=\"ana@ejemplo.es\"", html, StringComparison.Ordinal);
+        Assert.Contains(web.Api.Autorizaciones, a => a.Ruta == "/api/v1/me/club/pruebas" && a.Valor == "Bearer " + Token);
+    }
+
+    [Fact]
+    public async Task Si_la_bd_aun_no_tiene_el_responsable_lo_avisa_sin_formulario()
+    {
+        using var web = new FabricaWeb(ApiCompleta(responsable: null));
+        var c = await ConSesionAsync(web);
+
+        var html = await HtmlAsync(c, "/mi-club");
+
+        Assert.Contains("la federación está activando este apartado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("handler=Responsable", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task El_responsable_se_manda_a_la_api_y_si_falla_conserva_lo_escrito()
+    {
+        var api = ApiCompleta().Responde(HttpMethod.Put, "/api/v1/me/club/responsable",
+            """{"title":"Datos","status":400,"errors":{"dni":["Escribe un DNI o NIE válido, con su letra (p. ej. 12345678Z)."]}}""", HttpStatusCode.BadRequest);
+        using var web = new FabricaWeb(api);
+        var c = await ConSesionAsync(web);
+
+        var r = await PostAsync(c, "Responsable", new()
+        {
+            ["Responsable.Nombre"] = "Luis", ["Responsable.Apellidos"] = "Sanz", ["Responsable.Dni"] = "11111111A",
+            ["Responsable.Telefono"] = "622222222", ["Responsable.Email"] = "luis@ejemplo.es",
+        });
+        var html = await r.Content.ReadAsStringAsync();
+
+        Assert.Contains("Escribe un DNI o NIE v", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Responsable.Dni\" value=\"11111111A\"", html, StringComparison.Ordinal);
+        var put = web.Api.Peticiones.Single(p => p.Metodo == "PUT");
+        Assert.Equal("/api/v1/me/club/responsable", put.Ruta);
+        Assert.Contains("\"dni\":\"11111111A\"", put.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"apellidos\":\"Sanz\"", put.Cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Inscribir_equipos_lista_las_pruebas_abiertas_con_lo_que_falta_en_cada_una()
+    {
+        using var web = new FabricaWeb(ApiCompleta());
+        var c = await ConSesionAsync(web);
+
+        var html = await HtmlAsync(c, "/mi-club?s=pruebas");
+
+        Assert.Contains("Pruebas abiertas", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"pago-equipos?preinscripcion=92\"", html, StringComparison.Ordinal);
+        Assert.Contains("Pendiente de que la federación la revise", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"preinscribir-club?torneo=8002\">Preinscribir el club", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"preinscribir-club?torneo=8001\">Hacer otra preinscripción", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("preinscribir-club?torneo=8003", html, StringComparison.Ordinal);   // su preinscripción ya cerró
+        Assert.Contains("action=\"crear-equipo?torneo=8003&amp;handler=acceder\"", html, StringComparison.Ordinal);
+        Assert.Contains("hasta el 1 feb 2099 a las 14:00", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Con_sesion_de_mi_club_la_preinscripcion_sale_con_el_club_y_el_responsable()
+    {
+        var api = Api().Responde("/api/v1/me/club", FichaCon(idClub: "0012345"))
+            .Responde("/api/v1/competicion/torneos/30153/preinscripcion", """
+                {"idTorneo":30153,"torneo":"CTO. EQUIPOS VETERANOS","finPreinscripcion":"2099-11-30T14:00:00","abierta":true,"motivo":null,"clubLibre":true,
+                 "clubes":[{"id":"0012345","nombre":"CLUB DE PRUEBA"},{"id":"0011111","nombre":"OTRO CLUB"}],
+                 "categorias":[{"clave":"M-CAT40","genero":"M","nombre":"Masculino +40","cuota":185,"maxEquipos":3}],"cuenta":null}
+                """);
+        using var web = new FabricaWeb(api);
+        var anonimo = await HtmlAsync(Cliente(web), "/preinscribir-club?torneo=30153");
+        var c = await ConSesionAsync(web);
+
+        var html = await HtmlAsync(c, "/preinscribir-club?torneo=30153");
+
+        Assert.DoesNotContain("con los datos de", anonimo, StringComparison.Ordinal);
+        Assert.Contains("con los datos de <a href=\"mi-club\">Mi Club</a>", html, StringComparison.Ordinal);
+        Assert.Matches("<option value=\"0012345\" selected", html);
+        Assert.Contains("name=\"Apellidos\" value=\"Gomez Ruiz\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Dni\" value=\"12345678Z\"", html, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Antifalsificacion();
 }
