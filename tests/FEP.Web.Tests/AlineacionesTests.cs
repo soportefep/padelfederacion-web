@@ -237,6 +237,15 @@ public sealed partial class AlineacionesTests
     }
 
     [Fact]
+    public void Un_grupo_se_escribe_con_su_letra_aparte()
+    {
+        var d = Competicion.DatosTorneo.Construir(null, [new("ABSOLUTO", "F", 1, "GrupoA", "ABSOLUTO - FEMENINO - GrupoA", null, [], null, null)]);
+
+        Assert.Equal("Absoluto · Femenino · Grupo A", d.Cuadros![0].Titulo);
+        Assert.Equal("1.ª categoría · Grupo A", d.Cuadros[0].Tipo);
+    }
+
+    [Fact]
     public void El_descenso_a_tres_no_tiene_campeon()
     {
         static Api.ParejaCuadroDto E(int id) => new(id, ["CLUB " + id], null);
