@@ -240,6 +240,9 @@ public sealed record CuadroTorneo(
     /// <summary>Descenso a tres equipos: partidos sueltos, sin final ni campeón.</summary>
     public bool Triangulo { get; init; }
 
+    /// <summary>Descenso (de los equipos que sean): quien lo gana no es campeón, así que no va al cuadro de honor.</summary>
+    public bool Descenso { get; init; }
+
     public bool DeEquipos { get; init; }
 
     /// <summary>Resultado de la final (para «Final ante … · 6/3-6/4»).</summary>
@@ -537,6 +540,7 @@ public sealed record DatosTorneo(
                     Tipo = TipoCuadro(c.Nivel, fase),
                     EsGrupo = grupo || triangulo,
                     Triangulo = triangulo,
+                    Descenso = EsDescenso(fase),
                     DeEquipos = rondas.SelectMany(r => r.Partidos).Any(p => p.DeEquipos),
                     ResultadoFinal = final?.Resultado,
                 });
@@ -556,7 +560,7 @@ public sealed record DatosTorneo(
         return new(
             [.. orden.Select(k => new CategoriaTorneo(k, nombres[k], cuentas.GetValueOrDefault(k)))],
             listaInscritos, listaCuadros, horarios,
-            [.. (listaCuadros ?? []).Where(c => c.Campeon is not null)],
+            [.. (listaCuadros ?? []).Where(c => c.Campeon is not null && !c.Descenso)],
             // Resultados: los partidos jugados (sin los exentos), del último (la final) al primero.
             [.. partidos.Where(p => p.Jugado && !p.Exento).OrderByDescending(p => p.Horario ?? DateTimeOffset.MinValue).ThenBy(p => p.Avance)])
         {
@@ -570,12 +574,14 @@ public sealed record DatosTorneo(
         };
     }
 
+    private static bool EsDescenso(string fase) => fase.StartsWith("DESC", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Descenso a tres equipos (la misma regla de FEP.Api): todos contra todos en las casillas de un cuadro. Se juegan en
     /// cualquier orden, así que ninguno espera a otro para poner su alineación.
     /// </summary>
     internal static bool EsTriangulo(string fase, IReadOnlyList<RondaCuadro> rondas) =>
-        fase.StartsWith("DESC", StringComparison.OrdinalIgnoreCase) && rondas.Any(r => r.Avance >= 3)
+        EsDescenso(fase) && rondas.Any(r => r.Avance >= 3)
         && rondas.SelectMany(r => r.Partidos).Where(p => p.Pareja1?.Id is not null || p.Pareja2?.Id is not null).All(p => p.Posicion == 1);
 
     /// <summary>

@@ -172,6 +172,22 @@ public sealed partial class AlineacionesTests
         Assert.False(Competicion.DatosTorneo.EsTriangulo("Descenso", [R(2, (uno, dos), (tres, dos)), R(1, (tres, uno))]));   // a cuatro: cuadro normal
     }
 
+    [Theory]
+    [InlineData("Descenso", false)]
+    [InlineData("DescensoC", false)]
+    [InlineData("Final", true)]
+    public void Quien_gana_un_descenso_no_va_al_cuadro_de_honor(string fase, bool alHonor)
+    {
+        static Api.ParejaCuadroDto E(int id) => new(id, ["CLUB " + id], null);
+        static Api.PartidoDto P(int posicion, int a, int b) => new(null, posicion, E(a), E(b), 1, "3/2", null, null, null, null, null);
+        var d = Competicion.DatosTorneo.Construir(null, [new("ABSOLUTO", "F", 1, fase, "T", null,
+            [new(2, "Semifinales", [P(1, 1, 2), P(2, 3, 4)]), new(1, "Final", [P(1, 1, 3)])], E(1), E(3))]);
+
+        Assert.Equal(alHonor ? 1 : 0, d.ConCampeon.Count);
+        var c = Assert.Single(d.Cuadros!);
+        Assert.Equal((!alHonor, "Club 1", true), (c.Descenso, c.Campeon!.Nombres, c.ConFinal));   // el cuadro sigue diciendo quién ganó
+    }
+
     [Fact]
     public void El_descenso_a_tres_no_tiene_campeon()
     {

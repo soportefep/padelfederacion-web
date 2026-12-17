@@ -95,7 +95,7 @@ else
 
       <h3 class="cdr-titulo">@sel.Titulo <small>@sel.Parejas @(sel.DeEquipos ? "equipos" : "parejas") · @sel.Rondas.Count @(sel.Triangulo ? "partidos" : sel.EsGrupo ? "jornadas" : "rondas")</small></h3>
 
-      @if (sel.Campeon is { } cam)
+      @if (!sel.Descenso && sel.Campeon is { } cam)
       {
         <div class="cdr-champion">
           <span class="cdr-champion__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -216,12 +216,13 @@ else
           @if (sel.ConFinal)
           {
             var g = sel.Campeon;
-            <section class="cdr-col cdr-col--final" aria-label="Campeones" style="--i:@sel.Rondas.Count">
-              <h4 class="cdr-col__head"><span>@(sel.DeEquipos ? "Campeón" : "Campeones")</span></h4>
+            var final = sel.Descenso ? "Ganador" : sel.DeEquipos ? "Campeón" : "Campeones";
+            <section class="cdr-col cdr-col--final" aria-label="@final" style="--i:@sel.Rondas.Count">
+              <h4 class="cdr-col__head"><span>@final</span></h4>
               <div class="cdr-col__body">
                 <div class="cdr-slot@(g is not null ? " is-champ-in" : "")">
-                  <article class="cdr-winner@(g is null ? " is-empty" : "")" aria-label="Campeón">
-                    <span class="cdr-winner__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+                  <article class="cdr-winner@(g is null ? " is-empty" : "")" aria-label="@final">
+                    @if (!sel.Descenso) {<span class="cdr-winner__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@trofeo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>}
                     <div class="cdr-team" data-k="@g?.Clave">@if (g is null) {<span class="cdr-team__tbd">Por decidir</span>} else if (g.EsEquipo) {<span class="cdr-team__name">@g.Nombres</span>} else {<span class="cdr-team__name cdr-team__name--pair">@foreach (var j in g.Jugadores) {<span>@j</span>}</span>}</div>
                   </article>
                 </div>
