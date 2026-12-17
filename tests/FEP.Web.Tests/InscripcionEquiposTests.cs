@@ -120,12 +120,12 @@ public sealed class InscripcionEquiposTests
         Assert.Contains(conPreinscripcion ? "Enviar la preinscripción" : "Enviar la inscripción", paginas["/preinscribir-club?torneo=28870"], StringComparison.Ordinal);
     }
 
-    private static ApiFalsa ApiFederaciones(string modalidad) => new ApiFalsa()
+    private static ApiFalsa ApiFederaciones(string modalidad, bool liga = false) => new ApiFalsa()
         .Responde("/api/v1/competicion/torneos/29903", $$"""
             {"id":29903,"federacion":0,"nombre":"Campeonato por equipos","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
              "finInscripcion":"2020-07-31T14:00:00","finInscripcionJugadores":"2099-09-30T23:45:00","tipo":"EQUIPOS","modalidad":"{{modalidad}}","ciudad":"Logroño",
              "club":null,"cartelUrl":null,"pagoTpv":true,"wildcard":false,"entrenadores":0,"infoAdicional":null,"infoInscripcion":null,
-             "observaciones":null,"categorias":[],"jueces":[],"documentos":[],"claseEquipos":"AUTONOMICA","finPreinscripcionClub":null}
+             "observaciones":null,"categorias":[{"id":"1","nombre":"Primera categoría","genero":"M","cuota":90}],"jueces":[],"documentos":[],"claseEquipos":"AUTONOMICA","finPreinscripcionClub":null,"liga":{{(liga ? "true" : "false")}}}
             """)
         .Responde("/api/v1/competicion/torneos/29903/cuadros", "[]")
         .Responde("/api/v1/competicion/torneos/29903/equipos", """
@@ -227,5 +227,27 @@ public sealed class InscripcionEquiposTests
     {
         using var web = new FabricaWeb(ApiCopa(abierta: false));
         Assert.DoesNotContain("Camp_Equipos_ModificarEquipo.asp", await GetAsync(web, "/modificar-equipo?equipo=711"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task En_una_liga_de_federaciones_no_se_habla_de_preinscripcion_y_sale_su_cuota()
+    {
+        using var web = new FabricaWeb(ApiFederaciones("ABSOLUTO", liga: true));
+        var ficha = await GetAsync(web, "/torneo?id=29903");
+        var inscritos = await GetAsync(web, "/torneo?id=29903&handler=inscritos&n=2");
+        var crear = await GetAsync(web, "/crear-equipo?torneo=29903");
+
+        foreach (var html in new[] { ficha, inscritos, crear })
+        {
+            var cuerpo = html[Math.Max(0, html.IndexOf("<main", StringComparison.Ordinal))..].Split("</main>")[0];
+            Assert.DoesNotContain("preinscri", cuerpo, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.Equal(2, inscritos.Split("class=\"eqh__paso\"").Length - 1);
+        Assert.Contains("href=\"crear-equipo?torneo=29903\"", inscritos, StringComparison.Ordinal);
+        Assert.Contains("Modificar, eliminar o pagar un equipo", inscritos, StringComparison.Ordinal);
+        Assert.Contains("href=\"equipos-club?torneo=29903\"", inscritos, StringComparison.Ordinal);
+        Assert.Contains("90 €", ficha, StringComparison.Ordinal);
+        Assert.Contains("name=\"Clave\"", crear, StringComparison.Ordinal);
     }
 }

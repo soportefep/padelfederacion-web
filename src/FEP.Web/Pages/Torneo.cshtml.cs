@@ -123,7 +123,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         ViewData[ClavePreinscripcion] = PreinscripcionDe(torneo, ahora);
         // «Clubes preinscritos», solo mientras sigue abierta la inscripción (la de equipos o, si no la hay, la preinscripción).
         Alta = AltaClub.De(torneo);
-        ClubesVisibles = DeEquipos && !Alta.EsCopa && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
+        ClubesVisibles = DeEquipos && Alta.ConListado && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
         Directo = DirectoTorneo.Construir(torneo, Datos, Ficha?.Estado == "cancelado", hoy) with { Finalizado = Ficha?.Estado == "finalizada" };
         BuscoPareja = await FEP.Web.BuscoPareja.SeccionBuscoPareja.CargarAsync(HttpContext, Ficha?.Cat, Ficha?.Estado, id, ct);
 
@@ -218,7 +218,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
     /// </summary>
     public bool EquiposAbiertos { get; private set; }
 
-    /// <summary>Botón «Clubes preinscritos» (o «Federaciones preinscritas»): torneo por equipos con la inscripción aún abierta, menos en la Copa.</summary>
+    /// <summary>Botón «Clubes preinscritos» (o «Federaciones preinscritas»): torneo por equipos con la inscripción aún abierta, menos en la Copa y en las ligas de federaciones.</summary>
     public bool ClubesVisibles { get; private set; }
 
     /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>

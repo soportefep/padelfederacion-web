@@ -98,7 +98,7 @@ else if (f is null)
           <button class="btn btn-red" type="submit">Continuar</button>
         </div>
       </form>
-      <p class="cp-nota">¿No tienes la clave? Mira en <a href="clubes-preinscritos?torneo=@Model.Torneo">@titular.Los @alta.Inscritos</a> si ya la hemos mandado.@if (!alta.DeFederaciones) {<text> Si tu club no está, primero hay que <a href="preinscribir-club?torneo=@Model.Torneo">@(alta.Inscribir)lo</a>.</text>}</p>
+      <p class="cp-nota">¿No tienes la clave? @if (alta.ConListado) {<text>Mira en <a href="clubes-preinscritos?torneo=@Model.Torneo">@titular.Los @alta.Inscritos</a> si ya la hemos mandado.</text>} else {<text>Pídela a la FEP: 915 103 400.</text>}@if (!alta.DeFederaciones) {<text> Si tu club no está, primero hay que <a href="preinscribir-club?torneo=@Model.Torneo">@(alta.Inscribir)lo</a>.</text>}</p>
     }
     <p><a class="feq-volver" href="torneo?id=@Model.Torneo">← Volver al torneo</a></p>
   </section>

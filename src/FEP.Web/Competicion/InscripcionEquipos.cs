@@ -15,7 +15,7 @@ public sealed record PlazoFicha(string Nombre, string Cuenta, string Cerrado, Da
     /// <summary>
     /// Plazos de un torneo, por orden. En los de parejas hay uno. En los de equipos, el de la preinscripción
     /// (<c>FechaPreInscripcion</c>) y el de crear y cambiar los equipos (<c>FechaInscripcion</c>). Sin preinscripción, los
-    /// clubes se dan de alta hasta el cierre de los equipos y su fecha no se enseña: no vale para nada.
+    /// clubes se dan de alta hasta el cierre de los equipos y su fecha no se enseña: no vale para nada. Tampoco en una liga.
     /// </summary>
     internal static IReadOnlyList<PlazoFicha> De(TorneoDetalleDto t)
     {
@@ -31,7 +31,7 @@ public sealed record PlazoFicha(string Nombre, string Cuenta, string Cerrado, Da
 
         var alta = AltaClub.De(t);
         var sinPreinscripcion = alta == AltaClub.SinPreinscripcion;
-        if (!sinPreinscripcion && t.FinInscripcion is { } pre)
+        if (!sinPreinscripcion && alta != AltaClub.Liga && t.FinInscripcion is { } pre)
         {
             var que = t.FinPreinscripcionClub is null || alta.DeFederaciones ? "Preinscripción" : "Preinscripción de clubes";
             plazos.Add(new(que, $"La {char.ToLowerInvariant(que[0])}{que[1..]} cierra en", $"{que} cerrada", pre));
@@ -93,7 +93,10 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
     /// Copa de España de Ligas Autonómicas: los equipos son de clubes, pero los crea y los paga su federación. Su formulario
     /// (Camp_Equipos_Copa_*.asp) aún no está en esta web, y los equipos no se eliminan desde ninguna de las dos.
     /// </summary>
-    public static AltaClub Copa { get; } = Federaciones with { EnWebActual = true, EsCopa = true, Equipos = "Los equipos de la Copa" };
+    public static AltaClub Copa { get; } = Federaciones with { EnWebActual = true, EsCopa = true, ConListado = false, Equipos = "Los equipos de la Copa" };
+
+    /// <summary>Liga de federaciones: no hay preinscripción, solo crear los equipos y modificarlos, eliminarlos o pagarlos.</summary>
+    public static AltaClub Liga { get; } = Federaciones with { ConListado = false };
 
     /// <summary>De quién son los equipos: clubes o federaciones.</summary>
     public TitularEquipos Titular { get; init; } = TitularEquipos.Club;
@@ -106,6 +109,9 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
 
     /// <summary>Cada federación paga sus equipos juntos (pago-copa) y no se eliminan desde la web.</summary>
     public bool EsCopa { get; init; }
+
+    /// <summary>Tiene listado de clubes o federaciones preinscritos (clubes-preinscritos).</summary>
+    public bool ConListado { get; init; } = true;
 
     public bool DeFederaciones => Titular == TitularEquipos.Federacion;
 
@@ -122,7 +128,7 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
     internal static AltaClub De(TorneoDetalleDto? t) =>
         t?.Copa == true ? Copa
         : t is not null && Formato.CatDeTorneo(t.Modalidad, null) == "sel" ? Selecciones
-        : TitularEquipos.De(t?.ClaseEquipos) == TitularEquipos.Federacion ? Federaciones
+        : TitularEquipos.De(t?.ClaseEquipos) == TitularEquipos.Federacion ? t!.Liga ? Liga : Federaciones
         : t?.FinPreinscripcionClub is { } fin && fin != t.FinInscripcion ? SinPreinscripcion : ConPreinscripcion;
 }
 
