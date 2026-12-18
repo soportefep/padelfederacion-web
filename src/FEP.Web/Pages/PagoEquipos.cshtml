@@ -163,6 +163,10 @@ else if (pend is not null)
         <p class="eqc-cab__resumen">Importe: <b>@Euros(pend.Importe)</b>@if (!esEquipo) {<text> · @Model.Alta.Inscripcion nº <b>@pend.Id.ToString(inv)</b></text>}</p>
       </div>
     </header>
+    @if (esPreinscripcion && pend.Estado == "pendiente")
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">La @Model.Alta.Inscripcion está sin finalizar hasta que se pague. Después la federación manda la clave del club al email del responsable.</p>
+    }
     @if (pend.Estado == "en-verificacion")
     {
       <p class="bp-ok" role="status">@(Model.ErrorTransferencia is null ? "" : Model.ErrorTransferencia + " ")Ya tenemos el justificante de la transferencia. @(esEquipo ? "La cuota del equipo está como pagada y la federación comprobará la transferencia." : "La federación lo está comprobando y en breve mandará la clave del club al email del responsable.")</p>

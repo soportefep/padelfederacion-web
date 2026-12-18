@@ -26,8 +26,19 @@
   <ol class="pre-pasos">
     <li class="pre-paso pre-paso--ahora">
       <b>Paga @queEs: @Euros(p.Importe)</b>
-      <span>Con tarjeta, en la pasarela segura de pago (Redsys). Al terminar volverás aquí y verás si el pago se ha completado.</span>
+      <span>Con tarjeta, en la pasarela segura de pago (Redsys). Al terminar volverás aquí y verás si el pago se ha completado.@(p.Tipo == "preinscripcion" ? " Mientras no esté pagada, la preinscripción queda sin finalizar." : "")</span>
       <form method="post" action="@p.Pago.Url" data-pago-redsys>
+        <details class="cp-texto ins-info">
+          <summary>Términos y condiciones del pago</summary>
+          <ul>
+            <li>Los datos de la tarjeta se escriben en la pasarela del banco (Redsys), por conexión segura; la federación no los ve ni los guarda.</li>
+            <li>El pago es en euros y por el importe que ves aquí. Para pagar hay que tener 18 años.</li>
+            <li>Si tienes una duda o un problema con el pago, escribe a info@@padelfederacion.es o llama al 915 103 400.</li>
+            <li>Los datos personales se tratan según la <a href="politica-privacidad">política de privacidad</a>.</li>
+          </ul>
+        </details>
+        @* Sin name: no se manda a Redsys, solo obliga a marcarla. *@
+        <label class="firma-check"><input type="checkbox" required> <span>Acepto los términos y condiciones del pago</span></label>
         <input type="hidden" name="Ds_SignatureVersion" value="@p.Pago.VersionFirma">
         <input type="hidden" name="Ds_MerchantParameters" value="@p.Pago.Parametros">
         <input type="hidden" name="Ds_Signature" value="@p.Pago.Firma">

@@ -32,6 +32,7 @@ public sealed class PagoEquiposTests
         Assert.Contains("name=\"Id\" value=\"7\"", html, StringComparison.Ordinal);
         Assert.Contains("Por transferencia bancaria", html, StringComparison.Ordinal);
         Assert.Contains("ES00 0000 0000 0000 0000 0000", html, StringComparison.Ordinal);
+        Assert.Contains("está sin finalizar hasta que se pague", html, StringComparison.Ordinal);
         Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
     }
 
@@ -57,6 +58,7 @@ public sealed class PagoEquiposTests
         using var web = new FabricaWeb(new ApiFalsa().Responde(Base + "/preinscripciones/7", Pendiente("fuera-de-plazo", tarjeta: false)));
 
         var html = await TextoAsync(await web.CreateClient().GetAsync(new Uri("/pago-equipos?preinscripcion=7", UriKind.Relative)));
+        Assert.DoesNotContain("sin finalizar", html, StringComparison.Ordinal);
 
         Assert.Contains("5 minutos sin completar el pago", html, StringComparison.Ordinal);
         Assert.DoesNotContain("con tarjeta</button>", html, StringComparison.Ordinal);
@@ -153,6 +155,8 @@ public sealed class PagoEquiposTests
         Assert.Contains("action=\"https://sis-t.redsys.es:25443/sis/realizarPago\"", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Ds_Signature\" value=\"FIRMA&#x2B;/=\"", html, StringComparison.Ordinal);
         Assert.Contains("Pagar 60 € con tarjeta", html, StringComparison.Ordinal);
+        Assert.Contains("<input type=\"checkbox\" required> <span>Acepto los términos y condiciones del pago</span>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("queda sin finalizar", html, StringComparison.Ordinal);   // es un equipo, no una preinscripción
     }
 
     [Fact]
