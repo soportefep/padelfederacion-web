@@ -40,6 +40,13 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/ClubesPreinscritos", "Camp_Equipos_Clubes.asp");
     o.Conventions.AddPageRoute("/PagoCopa", "Copa_AbonoFed.asp");
     o.Conventions.AddPageRoute("/InscribirEmpresa", "Empr_Equipos.asp");
+    // La Federación: las direcciones de la web actual (con y sin .asp).
+    o.Conventions.AddPageRoute("/OrganosGobierno", "Organos_De_Gobierno");
+    o.Conventions.AddPageRoute("/OrganosGobierno", "Organos_Gobierno.asp");
+    o.Conventions.AddPageRoute("/EquipoFep", "Equipo_FEP");
+    o.Conventions.AddPageRoute("/EquipoFep", "Equipo_FEP.asp");
+    o.Conventions.AddPageRoute("/Transparencia", "Ley_De_Transparencia");
+    o.Conventions.AddPageRoute("/Transparencia", "Ley_De_Transparencia.asp");
     // Rankings y estadísticas: la pestaña sale de la dirección antigua (RankingsModel.RutasAntiguas).
     foreach (var ruta in FEP.Web.Pages.RankingsModel.RutasAntiguas.Keys)
     {

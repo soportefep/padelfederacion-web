@@ -1,0 +1,90 @@
+@page "/organos-de-gobierno"
+@* Órganos de gobierno: junta directiva, asamblea general, comisión delegada y Comité Técnico de Árbitros, con sus
+   resoluciones y actas. Contenido copiado de la web actual (Organos_Gobierno.asp) en Federacion/Institucional.cs;
+   los PDF siguen en la web actual. Las direcciones antiguas siguen funcionando (Program.cs). *@
+@using FEP.Web.Federacion
+@{
+    ViewData["Title"] = "Órganos de gobierno · FEP";
+    ViewData["Descripcion"] = "Junta directiva, asamblea general, comisión delegada y Comité Técnico de Árbitros de la Federación Española de Pádel, con sus resoluciones y actas.";
+    ViewData["ClaseBody"] = "page-cp";
+    IReadOnlyList<(string, string)> indice =
+    [
+        ("junta-directiva", "Junta directiva"), ("asamblea-general", "Asamblea general"),
+        ("comision-delegada", "Comisión delegada"), ("ctap", "Comité Técnico de Árbitros"),
+    ];
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/federacion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+@functions {
+    private static string Correo(string email) => "mailto:" + email;
+}
+@{
+    void Grupos(IReadOnlyList<Institucional.Grupo> grupos)
+    {
+        foreach (var g in grupos)
+        {
+            <h3>@g.Titulo</h3>
+            <table class="fd-tabla">
+              <thead><tr><th scope="col">@g.Columna</th>@if (g.ColumnaDato is not null) {<th scope="col">@g.ColumnaDato</th>}</tr></thead>
+              <tbody>
+              @foreach (var m in g.Miembros)
+              {
+                <tr><td>@m.Nombre</td>@if (g.ColumnaDato is not null) {<td>@if (m.Enlace is not null) {<a href="@m.Enlace" target="@(m.Enlace.StartsWith("mailto:", StringComparison.Ordinal) ? null : "_blank")" rel="noopener">@m.Dato</a>} else {@m.Dato}</td>}</tr>
+              }
+              </tbody>
+            </table>
+        }
+    }
+
+    void Documentos(string titulo, IReadOnlyList<Institucional.Documento> docs)
+    {
+        <h3>@titulo</h3>
+        <ul class="fd-docs">
+        @foreach (var d in docs)
+        {
+          <li><a href="@d.Url" target="_blank" rel="noopener">@d.Titulo<span class="fd-pdf">PDF</span><span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+        }
+        </ul>
+    }
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraFederacion", ("organos-de-gobierno", "Órganos de gobierno", "Quién dirige la Federación Española de Pádel: junta directiva, asamblea general, comisión delegada y Comité Técnico de Árbitros, con sus acuerdos."))
+
+<div class="band b-white">
+<div class="wrap lg">
+@await Html.PartialAsync("_LateralFederacion", indice)
+<article class="lg-doc">
+  <h2 id="junta-directiva">Junta directiva</h2>
+  <ul class="fd-personas fd-junta">
+  @foreach (var p in Institucional.JuntaDirectiva)
+  {
+    <li><span>@p.Cargo</span><b>@p.Nombre</b><a href="@Correo(p.Email!)">@p.Email</a></li>
+  }
+  </ul>
+  @{ Documentos("Acuerdos adoptados en reunión de junta directiva", Institucional.ResolucionesJunta); }
+
+  <h2 id="asamblea-general">Asamblea general</h2>
+  @{ Grupos(Institucional.Asamblea); }
+  @{ Documentos("Acuerdos de los órganos de gobierno", Institucional.ActasAsamblea); }
+
+  <h2 id="comision-delegada">Comisión delegada</h2>
+  @{ Grupos(Institucional.ComisionDelegada); }
+  @{ Documentos("Acuerdos adoptados en reunión de comisión delegada", Institucional.ResolucionesComision); }
+
+  <h2 id="ctap">Comité Técnico de Árbitros de Pádel (CTAP)</h2>
+  <p>@Institucional.CtapFuncion</p>
+  <ul class="fd-personas">
+  @foreach (var p in Institucional.Ctap)
+  {
+    <li><span>@p.Cargo</span><b>@p.Nombre</b></li>
+  }
+  </ul>
+</article>
+</div>
+</div>
+</main>
