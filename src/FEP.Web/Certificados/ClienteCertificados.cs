@@ -73,7 +73,11 @@ public sealed record PreinscripcionTorneoWeb(
     bool SoloRenovados = false);
 
 /// <summary>Club que se puede preinscribir, con su localidad y provincia para distinguir los que se llaman igual.</summary>
-public sealed record ClubPreinscribibleWeb(string Id, string Nombre, string? Localidad = null, string? Provincia = null);
+public sealed record ClubPreinscribibleWeb(
+    string Id, string Nombre, string? Localidad = null, string? Provincia = null, YaPreinscritoWeb? Preinscrito = null);
+
+/// <summary>Lo que el club ya tiene preinscrito en el torneo (<c>YaPreinscritoDto</c> de FEP.Api): se le avisa antes de hacer otra solicitud.</summary>
+public sealed record YaPreinscritoWeb(int Solicitudes, int Masculinos, int Femeninos, int Mixtos);
 
 /// <summary>Categoría en la que el club inscribe equipos, con su cuota y el máximo de equipos.</summary>
 public sealed record CategoriaPreinscripcionWeb(string Clave, string Genero, string Nombre, decimal Cuota, int MaxEquipos);

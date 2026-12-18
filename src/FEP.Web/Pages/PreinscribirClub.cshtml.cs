@@ -310,6 +310,32 @@ public sealed class PreinscribirClubModel(
     }
 
     /// <summary>
+    /// Aviso para un club que ya tiene preinscripciones en el torneo: cuántas y con cuántos equipos de cada clase. Puede hacer
+    /// otra solicitud (si se le olvidó algún equipo), pero tiene que saberlo para no repetir los que ya tiene. <c>null</c> si no
+    /// tiene ninguna.
+    /// </summary>
+    internal static string? AvisoYaPreinscrito(YaPreinscritoWeb? ya, Competicion.AltaClub alta)
+    {
+        if (ya is not { Solicitudes: > 0 })
+        {
+            return null;
+        }
+
+        static string N(int n, string uno, string varios) => n == 1 ? $"1 {uno}" : $"{n} {varios}";
+        var clases = new (int N, string Uno, string Varios)[] { (ya.Masculinos, "masculino", "masculinos"), (ya.Femeninos, "femenino", "femeninos"), (ya.Mixtos, "mixto", "mixtos") }
+            .Where(c => c.N > 0).ToList();
+        var total = clases.Sum(c => c.N);
+        var solicitudes = ya.Solicitudes == 1 ? $"una {alta.Inscripcion}" : $"{ya.Solicitudes} {alta.Inscripcion.Replace("ón", "ones", StringComparison.Ordinal)}";
+        var equipos = clases.Count switch
+        {
+            0 => "",
+            1 => $" con {N(total, "equipo " + clases[0].Uno, "equipos " + clases[0].Varios)}",
+            _ => $" con {total} equipos: {string.Join(", ", clases[..^1].Select(c => N(c.N, c.Uno, c.Varios)))} y {N(clases[^1].N, clases[^1].Uno, clases[^1].Varios)}",
+        };
+        return $"Este club ya tiene {solicitudes} en este torneo{equipos}.";
+    }
+
+    /// <summary>
     /// Cómo se escribe cada club en la lista, por su <c>Id</c>: su nombre y, si hay otro que se llama igual, también la
     /// localidad y la provincia (y el código, si ni así se distinguen). El buscador elige por este texto, así que no se puede
     /// repetir: se compara como allí, sin tildes ni signos.

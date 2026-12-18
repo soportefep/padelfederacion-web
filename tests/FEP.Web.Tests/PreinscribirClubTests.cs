@@ -448,6 +448,39 @@ public sealed partial class PreinscribirClubTests
         Assert.Equal(8, e.Values.Distinct(StringComparer.Ordinal).Count());
     }
 
+    [Fact]
+    public async Task Si_el_club_ya_esta_preinscrito_la_pagina_lleva_el_aviso_y_la_ventana()
+    {
+        var json = Formulario().Replace("{\"id\":\"0012345\",\"nombre\":\"CLUB DE PRUEBA\"}",
+            "{\"id\":\"0012345\",\"nombre\":\"CLUB DE PRUEBA\",\"preinscrito\":{\"solicitudes\":1,\"masculinos\":2,\"femeninos\":0,\"mixtos\":0}}", StringComparison.Ordinal);
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, json));
+
+        var (_, html) = await GetAsync(web.CreateClient(), "/preinscribir-club?torneo=30153");
+
+        Assert.Contains("<option value=\"0012345\">CLUB DE PRUEBA</option>", html, StringComparison.Ordinal);
+        Assert.Matches("<script type=\"application/json\" data-pre-ya-datos>\\{\"0012345\":\"Este club ya tiene una preinscripci[^\"]+2 equipos masculinos\\.\"\\}</script>", html);
+        Assert.DoesNotContain("0011111\":", html, StringComparison.Ordinal);
+        Assert.Contains("<dialog class=\"pre-ya\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-pre-ya-nota", html, StringComparison.Ordinal);   // solo si ya viene elegido
+    }
+
+    [Theory]
+    [InlineData(1, 2, 1, 0, "Este club ya tiene una preinscripción en este torneo con 3 equipos: 2 masculinos y 1 femenino.")]
+    [InlineData(2, 1, 0, 0, "Este club ya tiene 2 preinscripciones en este torneo con 1 equipo masculino.")]
+    [InlineData(1, 0, 3, 1, "Este club ya tiene una preinscripción en este torneo con 4 equipos: 3 femeninos y 1 mixto.")]
+    [InlineData(1, 0, 0, 0, "Este club ya tiene una preinscripción en este torneo.")]
+    public void El_aviso_dice_cuantas_preinscripciones_y_equipos_tiene_ya_el_club(int solicitudes, int m, int f, int x, string aviso) =>
+        Assert.Equal(aviso, FEP.Web.Pages.PreinscribirClubModel.AvisoYaPreinscrito(new(solicitudes, m, f, x), FEP.Web.Competicion.AltaClub.ConPreinscripcion));
+
+    [Fact]
+    public void Sin_preinscripciones_no_hay_aviso_y_sin_preinscripcion_aparte_habla_de_inscripciones()
+    {
+        Assert.Null(FEP.Web.Pages.PreinscribirClubModel.AvisoYaPreinscrito(null, FEP.Web.Competicion.AltaClub.ConPreinscripcion));
+        Assert.Null(FEP.Web.Pages.PreinscribirClubModel.AvisoYaPreinscrito(new(0, 0, 0, 0), FEP.Web.Competicion.AltaClub.ConPreinscripcion));
+        Assert.Equal("Este club ya tiene 2 inscripciones en este torneo con 2 equipos femeninos.",
+            FEP.Web.Pages.PreinscribirClubModel.AvisoYaPreinscrito(new(2, 0, 2, 0), FEP.Web.Competicion.AltaClub.SinPreinscripcion));
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }

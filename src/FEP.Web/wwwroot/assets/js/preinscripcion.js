@@ -1,6 +1,7 @@
 // Preinscripción de un club (preinscribir-club). En un torneo abierto, el club se busca escribiendo su nombre entre todos
 // los de la FEP: según se escribe salen los que más se parecen. En uno cerrado se elige de la lista del torneo. También
-// calcula el importe total y enseña lo de la transferencia solo si se paga así. Sin JavaScript el formulario funciona igual.
+// calcula el importe total y enseña lo de la transferencia solo si se paga así. Si el club elegido ya tiene preinscripciones
+// en el torneo, se le avisa en una ventana (puede seguir: es otra solicitud). Sin JavaScript el formulario funciona igual.
 (() => {
   const form = document.querySelector('[data-pre]');
   if (!form) return;
@@ -12,6 +13,34 @@
   const normal = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
   // palabras que no cuentan para buscar
   const vacias = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e']);
+
+  // Aviso del club que ya está preinscrito: una vez por club, al elegirlo. «Elegir otro club» deja la elección vacía.
+  const dialogo = document.querySelector('[data-pre-ya-dialogo]');
+  const nota = form.querySelector('[data-pre-ya-nota]');
+  const ya = JSON.parse(document.querySelector('[data-pre-ya-datos]')?.textContent || '{}');
+  const avisados = new Set(select?.value ? [select.value] : []);
+  let alElegirOtro = () => select.focus();
+  const avisar = () => {
+    nota?.remove();
+    const texto = select?.value ? ya[select.value] : null;
+    if (!texto || !dialogo || avisados.has(select.value)) return;
+    avisados.add(select.value);
+    dialogo.querySelector('[data-pre-ya-texto]').textContent = texto;
+    dialogo.returnValue = '';
+    dialogo.showModal();
+  };
+  // Los botones cierran la ventana diciendo cuál se ha pulsado (Escape la cierra como «seguir»).
+  dialogo?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[value]');
+    if (b) dialogo.close(b.value);
+  });
+  dialogo?.addEventListener('close', () => {
+    if (dialogo.returnValue !== 'otro') return;
+    avisados.delete(select.value);
+    select.value = '';
+    alElegirOtro();
+  });
+  select?.addEventListener('change', avisar);
 
   const abierto = form.querySelector('[data-pre-abierto]');
   if (abierto && select) {
@@ -100,7 +129,8 @@
       input.setCustomValidity(c || !escrito || noEsta.checked ? '' : 'Elige tu club de los que salen o, si no aparece, marca «Mi club no está en la lista».');
       ayuda?.classList.toggle('pre-club-ayuda--aviso', escrito && !c && lista.hidden);
     };
-    const elegir = (c) => { input.value = c.nombre; cerrar(); comprobar(); };
+    const elegir = (c) => { input.value = c.nombre; cerrar(); comprobar(); avisar(); };
+    alElegirOtro = () => { input.value = ''; comprobar(); input.focus(); };
 
     input.addEventListener('input', () => { pintar(); comprobar(); });
     input.addEventListener('focus', () => { if (input.value && !select.value) pintar(); });
@@ -128,7 +158,7 @@
     input.addEventListener('blur', () => {
       // al salir, si lo escrito es exactamente uno de los sugeridos (sin tildes), se da por elegido
       if (!select.value && vistos.length === 1 && normal(vistos[0].nombre) === normal(input.value)) input.value = vistos[0].nombre;
-      cerrar(); comprobar();
+      cerrar(); comprobar(); avisar();
     });
 
     // «Mi club no está en la lista»: en lugar del buscador, su nombre escrito (empieza con lo que ya se había buscado).

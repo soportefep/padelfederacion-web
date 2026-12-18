@@ -190,6 +190,10 @@ else
             </label>
           </div>
         }
+      @if (FEP.Web.Pages.PreinscribirClubModel.AvisoYaPreinscrito(d.Clubes.FirstOrDefault(c => c.Id == Model.IdClub)?.Preinscrito, alta) is { } ya)
+      {
+        <p class="meq-msg meq-msg--aviso" data-pre-ya-nota>@ya Si te falta algún equipo, puedes hacer otra @alta.Inscripcion: pon solo los equipos nuevos.</p>
+      }
       </fieldset>
 
       @* 2. Equipos *@
@@ -270,6 +274,21 @@ else
         <span class="meq-barra__acc"><button class="btn btn-red" type="submit" data-pre-enviar="Enviar la @alta.Inscripcion">Enviar la @alta.Inscripcion</button></span>
       </div>
     </form>
+
+    @* Aviso al elegir un club que ya tiene preinscripciones en el torneo (preinscripcion.js lo abre con showModal()). *@
+    @{ var yaPreinscritos = d.Clubes.Select(c => (c.Id, Aviso: FEP.Web.Pages.PreinscribirClubModel.AvisoYaPreinscrito(c.Preinscrito, alta))).Where(c => c.Aviso is not null).DistinctBy(c => c.Id).ToDictionary(c => c.Id, c => c.Aviso); }
+    @if (yaPreinscritos.Count > 0) {<script type="application/json" data-pre-ya-datos>@Json.Serialize(yaPreinscritos)</script>}
+    <dialog class="pre-ya" aria-labelledby="pre-ya-tit" aria-describedby="pre-ya-txt" data-pre-ya-dialogo>
+      <div>
+        <h2 class="pre-ya__tit" id="pre-ya-tit">Este club ya se ha @(alta.Inscribir[..^3])to</h2>
+        <p id="pre-ya-txt"><b data-pre-ya-texto></b></p>
+        <p>Si te falta algún equipo, puedes hacer otra @alta.Inscripcion. Pon solo los equipos nuevos: los que ya tienes se quedan como están y esta se paga aparte.</p>
+        <div class="pre-ya__botones">
+          <button class="btn btn-red" type="button" value="seguir" autofocus>Entendido, sigo</button>
+          <button class="btn btn-line" type="button" value="otro">Elegir otro club</button>
+        </div>
+      </div>
+    </dialog>
   </section>
 }
 </div>
