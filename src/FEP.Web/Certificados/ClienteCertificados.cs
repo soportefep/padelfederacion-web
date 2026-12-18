@@ -59,7 +59,8 @@ public sealed record FederacionCopaWeb(int Id, string Nombre);
 public sealed record EquipoCopaWeb(int Id, string Nombre, string Genero, string? Categoria, decimal? Cuota, bool Pagado, bool SePuedePagar);
 
 /// <summary>Cómo ha quedado el pago de un torneo por equipos tras volver de Redsys (<c>PagoEquiposHechoDto</c>).</summary>
-public sealed record PagoEquiposHechoWeb(string Tipo, int Id, int IdTorneo, string Torneo, string Concepto, decimal Importe, bool Pagado);
+public sealed record PagoEquiposHechoWeb(
+    string Tipo, int Id, int IdTorneo, string Torneo, string Concepto, decimal Importe, bool Pagado, string? Motivo = null);
 
 /// <summary>Un equipo del club (<c>EquipoClubDto</c>).</summary>
 public sealed record EquipoClubWeb(

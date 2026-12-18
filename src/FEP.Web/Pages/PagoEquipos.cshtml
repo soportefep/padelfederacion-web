@@ -104,6 +104,9 @@ else if (Model.EsVuelta && h is not null)
   <div class="cp-error" role="alert">
     <h2>El pago no se ha completado</h2>
     <p>El banco no ha autorizado el pago de <b>@h.Concepto</b>. No se te ha cobrado nada.</p>
+    @if (h.Motivo is { } motivoKo) {<p><b>Motivo:</b> @motivoKo</p>}
+    <p>Puedes volver a intentarlo@(esCopa || esEmpresa ? "" : " o elegir otra forma de pago"). Si no sabes por qué ha fallado, pregunta a tu banco o llama a la federación: 915 103 400.</p>
+    @if (esPreinscripcion) {<p>Mientras no esté pagada, la @Model.Alta.Inscripcion queda sin finalizar.</p>}
     @if (esCopa)
     {
       <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="pago-copa?torneo=@h.IdTorneo.ToString(inv)">Volver a intentarlo</a></div>

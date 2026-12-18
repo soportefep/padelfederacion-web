@@ -191,13 +191,15 @@ public sealed class PagoEquiposTests
     public async Task Un_pago_denegado_deja_volver_a_intentarlo()
     {
         var api = new ApiFalsa().Responde(HttpMethod.Post, Base + "/confirmacion", """
-            {"tipo":"preinscripcion","id":7,"idTorneo":30153,"torneo":"CTO. EQUIPOS","concepto":"Preinscripción de CLUB UNO","importe":120,"pagado":false}
+            {"tipo":"preinscripcion","id":7,"idTorneo":30153,"torneo":"CTO. EQUIPOS","concepto":"Preinscripción de CLUB UNO","importe":120,"pagado":false,"motivo":"No hay saldo suficiente en la tarjeta. (Código 0116.)"}
             """);
         using var web = new FabricaWeb(api);
         var html = await TextoAsync(await web.CreateClient().PostAsync(new Uri("/pago-equipos", UriKind.Relative), new FormUrlEncodedContent(
             new Dictionary<string, string> { ["Ds_SignatureVersion"] = "HMAC_SHA256_V1", ["Ds_MerchantParameters"] = "eyJ9", ["Ds_Signature"] = "abc" })));
 
         Assert.Contains("El pago no se ha completado", html, StringComparison.Ordinal);
+        Assert.Contains("<b>Motivo:</b> No hay saldo suficiente en la tarjeta. (Código 0116.)", html, StringComparison.Ordinal);
+        Assert.Contains("queda sin finalizar", html, StringComparison.Ordinal);
         Assert.Contains("Volver a intentarlo", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Tipo\" value=\"preinscripcion\"", html, StringComparison.Ordinal);
     }
