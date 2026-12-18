@@ -18,6 +18,9 @@ public sealed class ApiFalsa : HttpMessageHandler
     /// <summary>Si es true, los POST se reciben pero la respuesta no llega (se agota el tiempo de espera).</summary>
     public bool SinRespuesta { get; set; }
 
+    /// <summary>Se llama al recibir cada POST, para cambiar lo que se responde después.</summary>
+    public Action? AlRecibirPost { get; set; }
+
     public int Llamadas { get; private set; }
 
     /// <summary>Cabecera Authorization de cada petición que la lleva (ruta, valor).</summary>
@@ -45,6 +48,10 @@ public sealed class ApiFalsa : HttpMessageHandler
         if (Caida)
         {
             throw new HttpRequestException("No se puede conectar con la API (falsa).");
+        }
+        if (request.Method == HttpMethod.Post)
+        {
+            AlRecibirPost?.Invoke();
         }
         var ruta = request.RequestUri!.PathAndQuery;
         if (request.Headers.Authorization is { } auth)

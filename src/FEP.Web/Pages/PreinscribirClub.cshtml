@@ -50,8 +50,8 @@
 else if (d is null)
 {
   <div class="cp-error" role="alert">
-    <h2>No disponible</h2>
-    <p>Ahora mismo no se puede hacer la @alta.Inscripcion. Prueba en unos minutos.</p>
+    <h2>@(Model.Error is null ? "No disponible" : $"No se ha podido hacer la {alta.Inscripcion}")</h2>
+    <p>@(Model.Error ?? $"Ahora mismo no se puede hacer la {alta.Inscripcion}. Prueba en unos minutos.")</p>
   </div>
 }
 else if (h is not null)

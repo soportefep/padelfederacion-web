@@ -257,6 +257,35 @@ public sealed partial class PreinscribirClubTests
         Assert.DoesNotContain("y el pago", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "La federación ya ha recibido un aviso. Referencia: AB12CD34.")]   // lo dice la API
+    [InlineData(HttpStatusCode.InternalServerError, "llama a la federación: 915 103 400")]                             // la API no ha podido
+    public async Task Si_falla_al_guardar_lo_dice_claro_y_no_pierde_lo_escrito(HttpStatusCode estado, string esperado)
+    {
+        var api = new ApiFalsa().Responde(Ruta, Formulario())
+            .Responde(HttpMethod.Post, Ruta, """{"detail":"La federación ya ha recibido un aviso. Referencia: AB12CD34.","motivo":"fallo"}""", estado);
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), Campos(), Encoding.ASCII.GetBytes("%PDF-1.7"));
+
+        Assert.Contains(esperado, html, StringComparison.Ordinal);
+        Assert.Contains("value=\"Ana\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Si_despues_de_fallar_tampoco_hay_formulario_el_aviso_no_se_pierde()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Formulario())
+            .Responde(HttpMethod.Post, Ruta, """{"detail":"La federación ya ha recibido un aviso.","motivo":"fallo"}""", HttpStatusCode.ServiceUnavailable);
+        api.AlRecibirPost = () => api.Responde(Ruta, "{}", HttpStatusCode.InternalServerError);   // la base de datos sigue caída
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), Campos(), Encoding.ASCII.GetBytes("%PDF-1.7"));
+
+        Assert.Contains("No se ha podido hacer la preinscripción", html, StringComparison.Ordinal);
+        Assert.Contains("La federación ya ha recibido un aviso.", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Si_la_api_no_contesta_a_tiempo_avisa_de_que_puede_estar_guardada()
     {

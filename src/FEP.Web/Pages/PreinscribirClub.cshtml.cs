@@ -233,7 +233,8 @@ public sealed class PreinscribirClubModel(
             catch (HttpRequestException ex)
             {
                 log.LogWarning(ex, "FEP.Api no ha respondido a una preinscripción de club.");
-                Error = $"Ahora mismo no se puede hacer la {Alta.Inscripcion}. Prueba en unos minutos.";
+                // Aquí la API no ha podido ni avisar a la federación: que llame el club.
+                Error = $"No hemos podido completar la {Alta.Inscripcion} por un fallo nuestro, no por tus datos. Vuelve a intentarlo en unos minutos y, si sigue fallando, llama a la federación: 915 103 400.";
             }
         }
 
