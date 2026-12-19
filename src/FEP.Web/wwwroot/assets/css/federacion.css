@@ -98,15 +98,37 @@
 .fd-reparto > div{display:grid;gap:4px}
 .fd-reparto dt{font-size:14px;color:#3a3a3a}
 .fd-reparto dd{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
-.fd-barra{display:block;width:var(--w);max-width:calc(100% - 120px);min-width:2px;height:12px;border-radius:0 4px 4px 0;background:#8f949b}
-.fd-reparto > div:hover .fd-barra{background:var(--red)}
+.fd-barra{display:block;flex:none;width:calc((100% - 130px) * var(--f));min-width:2px;height:12px;border-radius:0 4px 4px 0;background:#8f949b}
+.fd-reparto > div:hover .fd-barra,.fd-cats:not(.fd-cats-js) li:hover .fd-barra{background:var(--red)}
 .fd-reparto small{color:#5a5a5a}
+/* Categorías de edad: con JavaScript, cada fila lleva su casilla y abajo sale la suma de las marcadas. */
+.fd-cats-ayuda{font-size:14px;color:#5a5a5a;margin-top:-4px}
+.fd-cats-rapidos{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.fd-chip{padding:6px 12px;border-radius:999px;border:1px solid #d4d4d4;font-size:13px;font-weight:600;color:var(--ink);background:#fff}
+.fd-chip:hover{border-color:var(--red);color:var(--red)}
+.fd-cats-lista{list-style:none;display:grid;gap:2px;margin-top:8px}
+.fd-cats-lista label{display:grid;grid-template-columns:auto minmax(130px,190px) 1fr;align-items:center;gap:10px;padding:6px 8px;border-radius:8px}
+.fd-cats:not(.fd-cats-js) .fd-cats-lista label{grid-template-columns:minmax(130px,190px) 1fr}
+.fd-cats-js .fd-cats-lista label{cursor:pointer}
+.fd-cats-js .fd-cats-lista label:hover{background:#f4f4f4}
+.fd-cat-check{width:18px;height:18px;accent-color:var(--red);margin:0}
+.fd-cat-nombre{font-size:14px;color:#3a3a3a;line-height:1.25}
+.fd-cat-nombre small{display:block;font-size:12px;color:#6b6b6b}
+.fd-cat-valor{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.fd-cat-on .fd-barra{background:var(--red)}
+.fd-cat-on label{background:#fdf0f0}
+.fd-cats-suma{margin-top:12px;padding:12px 14px;border-radius:10px;background:#f4f4f4;font-size:15px;line-height:1.45}
+.fd-cats-suma b{font-size:17px}
+
 @media (max-width:1000px){
   .fd-ficha{grid-template-columns:1fr;gap:28px}
   .fd-contacto-fed{position:static}
   .fd-cifras{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:640px){
+  .fd-cats-lista label{grid-template-columns:auto 1fr;row-gap:4px}
+  .fd-cats:not(.fd-cats-js) .fd-cats-lista label{grid-template-columns:1fr}
+  .fd-cats-js .fd-cat-valor{grid-column:2}
   .fd-repartos{grid-template-columns:1fr}
   .fd-ficha-cab{gap:14px}
   .fd-ficha-bandera{width:72px;height:48px}

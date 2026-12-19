@@ -76,6 +76,36 @@ public sealed class FederacionesTests
     }
 
     [Fact]
+    public async Task Con_categorias_se_pueden_marcar_y_sin_ellas_salen_los_cuatro_tramos()
+    {
+        var categorias = Estadisticas.Replace("\"evolucion\":", """
+            "categorias":[{"categoria":"BENJAMIN","edadDesde":1,"edadHasta":10,"licencias":500},
+              {"categoria":"ALEVIN","edadDesde":11,"edadHasta":12,"licencias":700},
+              {"categoria":"SENIOR","edadDesde":24,"edadHasta":34,"licencias":1800},
+              {"categoria":"CAT-60","edadDesde":60,"edadHasta":null,"licencias":1000}],
+            "evolucion":
+            """, StringComparison.Ordinal);
+        var api = ApiFalsa.ConDatos().Responde("/api/v1/federacion/federaciones/1", Ficha)
+            .Responde("/api/v1/federacion/federaciones/1/estadisticas", categorias);
+
+        var (_, html) = await PedirAsync("/federacion?id=1", api);
+        var (_, sinCategorias) = await PedirAsync("/federacion?id=1");
+
+        Assert.Contains("<span class=\"fd-cat-nombre\">Benjamín <small>hasta 10 años</small></span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"fd-cat-nombre\">Alevín <small>11 y 12 años</small></span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"fd-cat-nombre\">24-34 <small>años</small></span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"fd-cat-nombre\">Cat. 60 <small>60 o más años</small></span>", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"700\" data-grupo=\"menores\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"1000\" data-grupo=\"veteranos\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-total=\"4000\"", html, StringComparison.Ordinal);
+        Assert.Contains("<b>1.800</b> <small>45 %</small>", html, StringComparison.Ordinal);
+        Assert.Contains("assets/js/federacion.js", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Veteranos (40 o más)", html, StringComparison.Ordinal);
+        Assert.Contains("Veteranos (40 o más)", sinCategorias, StringComparison.Ordinal);
+        Assert.DoesNotContain("fd-cat-check", sinCategorias, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Una_federacion_que_no_existe_da_404()
     {
         var (estado, _) = await PedirAsync("/federacion?id=55");

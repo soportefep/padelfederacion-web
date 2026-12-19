@@ -258,9 +258,14 @@ public sealed record FederacionDetalleDto(
 /// </summary>
 /// <param name="Puesto">Puesto entre las autonómicas por licencias de jugador; <c>null</c> para la FEP.</param>
 /// <param name="Evolucion">Licencias de jugador por año, con el actual al final.</param>
+/// <param name="Categorias">Licencias de jugador por categoría de edad, de BENJAMIN a CAT-60; <c>null</c> si la API aún no las da.</param>
 public sealed record EstadisticasFederacionDto(
     int Anio, int LicenciasJugador, int? Puesto, int LicenciasTecnico, int LicenciasArbitro, int Clubes,
-    LicenciasPorGeneroDto Genero, LicenciasPorEdadDto Edades, IReadOnlyList<LicenciasAnioDto> Evolucion);
+    LicenciasPorGeneroDto Genero, LicenciasPorEdadDto Edades, IReadOnlyList<LicenciasAnioDto> Evolucion,
+    IReadOnlyList<LicenciasCategoriaDto>? Categorias = null);
+
+/// <summary>Licencias de jugador de una categoría de edad (años cumplidos en el año; <c>EdadHasta</c> null = «o más»).</summary>
+public sealed record LicenciasCategoriaDto(string Categoria, int EdadDesde, int? EdadHasta, int Licencias);
 
 /// <summary>Licencias de jugador por género.</summary>
 public sealed record LicenciasPorGeneroDto(int Masculino, int Femenino);

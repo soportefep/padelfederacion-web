@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/federacion.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/federacion.js" asp-append-version="true" defer></script>
 }
 @{
     // Barras horizontales de un reparto (género, edades): una sola serie, cada barra con su número y su porcentaje.
@@ -41,7 +42,7 @@
           {
             <div title="@texto: @N(valor) licencias (@Pct(valor, total))">
               <dt>@texto</dt>
-              <dd><span class="fd-barra" style="--w:@((valor * 100.0 / max).ToString("0.#", inv))%"></span><b>@N(valor)</b> <small>@Pct(valor, total)</small></dd>
+              <dd><span class="fd-barra" style="--f:@((valor / (double)max).ToString("0.###", inv))"></span><b>@N(valor)</b> <small>@Pct(valor, total)</small></dd>
             </div>
           }
           </dl>
@@ -154,10 +155,46 @@ else
       </figure>
     }
 
+    @if (e.Categorias is { Count: > 0 } cats)
+    {
+      var totalCat = cats.Sum(c => c.Licencias);
+      var maxCat = Math.Max(1, cats.Max(c => c.Licencias));
+      <figure class="fd-graf fd-cats" aria-labelledby="catT" data-total="@totalCat.ToString(inv)">
+        <figcaption id="catT">Licencias de jugador/a por categoría</figcaption>
+        <p class="fd-cats-ayuda" hidden>Marca las categorías que quieras sumar.</p>
+        <div class="fd-cats-rapidos" role="group" aria-label="Seleccionar categorías" hidden>
+          <button type="button" class="fd-chip" data-grupo="menores">Menores</button>
+          <button type="button" class="fd-chip" data-grupo="veteranos">Veteranos (+35)</button>
+          <button type="button" class="fd-chip" data-grupo="todas">Todas</button>
+          <button type="button" class="fd-chip" data-grupo="ninguna">Ninguna</button>
+        </div>
+        <ul class="fd-cats-lista">
+        @foreach (var c in cats)
+        {
+          var (texto, edades) = CategoriaWeb(c);
+          var grupo = MenoresCat.Contains(c.Categoria) ? "menores" : c.Categoria.StartsWith("CAT-", StringComparison.Ordinal) ? "veteranos" : "";
+          <li title="@texto (@edades): @N(c.Licencias) licencias (@Pct(c.Licencias, totalCat))">
+            <label>
+              <input type="checkbox" class="fd-cat-check" value="@c.Licencias.ToString(inv)" data-grupo="@grupo" hidden>
+              <span class="fd-cat-nombre">@texto <small>@edades</small></span>
+              <span class="fd-cat-valor"><span class="fd-barra" style="--f:@((c.Licencias / (double)maxCat).ToString("0.###", inv))"></span><b>@N(c.Licencias)</b> <small>@Pct(c.Licencias, totalCat)</small></span>
+            </label>
+          </li>
+        }
+        </ul>
+        <p class="fd-cats-suma" aria-live="polite" hidden></p>
+      </figure>
+      <div class="fd-repartos">
+        @{ Reparto("genT", "Licencias de jugador/a por género", [("Masculino", e.Genero.Masculino), ("Femenino", e.Genero.Femenino)]); }
+      </div>
+    }
+    else
+    {
     <div class="fd-repartos">
       @{ Reparto("genT", "Licencias de jugador/a por género", [("Masculino", e.Genero.Masculino), ("Femenino", e.Genero.Femenino)]); }
       @{ Reparto("edadT", "Licencias de jugador/a por edad", [("Menores (hasta 18)", e.Edades.Menores), ("Sub-23 (19 a 23)", e.Edades.Sub23), ("Senior (24 a 39)", e.Edades.Senior), ("Veteranos (40 o más)", e.Edades.Veteranos)]); }
     </div>
+    }
   }
   </section>
 }
@@ -165,6 +202,33 @@ else
 </div>
 </main>
 @functions {
+    private static readonly HashSet<string> MenoresCat = ["BENJAMIN", "ALEVIN", "INFANTIL", "CADETE", "JUNIOR"];
+
+    /// <summary>Nombre y edades de una categoría para la web («Alevín», «11 y 12 años»).</summary>
+    private static (string Texto, string Edades) CategoriaWeb(FEP.Web.Api.LicenciasCategoriaDto c)
+    {
+        var texto = c.Categoria switch
+        {
+            "BENJAMIN" => "Benjamín",
+            "ALEVIN" => "Alevín",
+            "INFANTIL" => "Infantil",
+            "CADETE" => "Cadete",
+            "JUNIOR" => "Júnior",
+            "SUB-23" => "Sub-23",
+            "SENIOR" => "24-34",
+            var x when x.StartsWith("CAT-", StringComparison.Ordinal) => "Cat. " + x[4..],
+            var x => x,
+        };
+        var edades = c.Categoria == "SENIOR" ? "años" : c.EdadHasta switch
+        {
+            null => $"{c.EdadDesde} o más años",
+            _ when c.EdadDesde <= 1 => $"hasta {c.EdadHasta} años",
+            var h when h == c.EdadDesde + 1 => $"{c.EdadDesde} y {h} años",
+            var h => $"{c.EdadDesde} a {h} años",
+        };
+        return (texto, edades);
+    }
+
     /// <summary>Barra que sale de la base, con las esquinas de arriba redondeadas (4 px) y la base recta.</summary>
     private static string BarraRedondeada(double x, double baseY, double ancho, double alto, IFormatProvider inv)
     {
