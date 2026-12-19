@@ -44,6 +44,21 @@ internal static class Federaciones
     public static string Nombre(FederacionDto f) =>
         Conocidas.TryGetValue(f.Id, out var c) ? c.Nombre : Titulo(f.Nombre);
 
+    /// <summary>Nombre oficial por id (0 = FEP); si no se conoce, el que da la API en formato título.</summary>
+    public static string Nombre(int id, string nombre) =>
+        id == 0 ? "Federación Española de Pádel" : Conocidas.TryGetValue(id, out var c) ? c.Nombre : Titulo(nombre);
+
+    /// <summary>
+    /// Un dato de la ficha (presidencia, dirección, localidad) en formato título si la BD lo guarda todo en mayúsculas;
+    /// si ya trae minúsculas, tal cual.
+    /// </summary>
+    public static string? SinMayusculas(string? texto) =>
+        texto is null || texto.Any(char.IsLower) ? texto
+            : string.Join(' ', Titulo(texto).Split(' ').Select((p, i) => i > 0 && Menores.Contains(p) ? p.ToLowerInvariant() : p));
+
+    /// <summary>Palabras que van en minúscula dentro de un nombre o una dirección («Calle de la Paz»).</summary>
+    private static readonly HashSet<string> Menores = new(StringComparer.Ordinal) { "De", "Del", "La", "Las", "Los", "El", "Y", "E" };
+
     private static string Titulo(string texto) =>
         CultureInfo.GetCultureInfo("es-ES").TextInfo.ToTitleCase(Formato.Texto(texto).ToLowerInvariant());
 }

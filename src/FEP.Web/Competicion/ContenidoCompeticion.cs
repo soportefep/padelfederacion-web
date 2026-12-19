@@ -137,6 +137,17 @@ public sealed class ContenidoCompeticion(
     public Task<(IReadOnlyList<CuadroDto>? Valor, ResultadoFicha Resultado)> CuadrosAsync(int id, CancellationToken ct) =>
         ConResultadoAsync($"comp-cuadros-{id}", c => api.CuadrosTorneoAsync(id, c), ct);
 
+    /// <summary>Ficha de una federación (0 = FEP): presidencia, dirección y contacto.</summary>
+    public Task<(FederacionDetalleDto? Valor, ResultadoFicha Resultado)> FichaFederacionAsync(int id, CancellationToken ct) =>
+        ConResultadoAsync($"fed-ficha-{id}", c => api.FichaFederacionAsync(id, c), ct);
+
+    /// <summary>
+    /// Licencias y clubes del año de una federación (0 = toda España). Son recuentos sobre todas las licencias: con el
+    /// cliente de espera larga y guardados 15 minutos.
+    /// </summary>
+    public Task<(EstadisticasFederacionDto? Valor, ResultadoFicha Resultado)> EstadisticasFederacionAsync(int id, CancellationToken ct) =>
+        ConResultadoAsync($"fed-est-{id}", c => new ClienteFepApi(clientes.CreateClient(ClienteFepApi.Lento)).EstadisticasFederacionAsync(id, c), ct, DuracionInscritos);
+
     /// <summary>
     /// Pide algo de un torneo y dice qué pasó: <see cref="ResultadoFicha.NoExiste"/> con un 404 (la API aún no tiene
     /// ese endpoint o el torneo no es visible), <see cref="ResultadoFicha.Error"/> si falla. Con caché como el resto.

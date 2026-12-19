@@ -247,3 +247,26 @@ public sealed record ParejaCuadroDto(int? IdPareja, IReadOnlyList<string>? Jugad
 
 /// <summary>Jugadores encontrados en un ranking, con su puesto (<c>BusquedaRankingDto</c>).</summary>
 public sealed record BusquedaRankingDto(RankingDto Ranking, int Total, IReadOnlyList<PuestoRankingDto> Puestos);
+
+/// <summary>Ficha de una federación (<c>GET /api/v1/federacion/federaciones/{id}</c>): presidencia, dirección y contacto.</summary>
+public sealed record FederacionDetalleDto(
+    int Id, string Nombre, string? Abreviatura, int? IdComunidad, string? Presidente, string? Direccion, string? CodigoPostal,
+    string? Localidad, IReadOnlyList<string>? Telefonos, string? Email, string? Web, string? BanderaUrl);
+
+/// <summary>
+/// Licencias y clubes del año de una federación, 0 = toda España (<c>GET /api/v1/federacion/federaciones/{id}/estadisticas</c>).
+/// </summary>
+/// <param name="Puesto">Puesto entre las autonómicas por licencias de jugador; <c>null</c> para la FEP.</param>
+/// <param name="Evolucion">Licencias de jugador por año, con el actual al final.</param>
+public sealed record EstadisticasFederacionDto(
+    int Anio, int LicenciasJugador, int? Puesto, int LicenciasTecnico, int LicenciasArbitro, int Clubes,
+    LicenciasPorGeneroDto Genero, LicenciasPorEdadDto Edades, IReadOnlyList<LicenciasAnioDto> Evolucion);
+
+/// <summary>Licencias de jugador por género.</summary>
+public sealed record LicenciasPorGeneroDto(int Masculino, int Femenino);
+
+/// <summary>Licencias de jugador por tramo de edad: hasta 18, 19–23, 24–39 y más de 39.</summary>
+public sealed record LicenciasPorEdadDto(int Menores, int Sub23, int Senior, int Veteranos);
+
+/// <summary>Licencias de jugador de un año.</summary>
+public sealed record LicenciasAnioDto(int Anio, int Licencias);

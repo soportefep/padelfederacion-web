@@ -52,6 +52,18 @@ public sealed class ClienteFepApi(HttpClient http)
     public async Task<IReadOnlyList<FederacionDto>> FederacionesAsync(CancellationToken ct) =>
         await GetAsync<List<FederacionDto>>("api/v1/federacion/federaciones", ct).ConfigureAwait(false);
 
+    /// <summary>Ficha de una federación, 0 = FEP (<c>GET /api/v1/federacion/federaciones/{id}</c>); <c>null</c> si no existe (404).</summary>
+    public Task<FederacionDetalleDto?> FichaFederacionAsync(int id, CancellationToken ct) =>
+        GetONullAsync<FederacionDetalleDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/federacion/federaciones/{id}"), ct);
+
+    /// <summary>
+    /// Licencias y clubes del año de una federación, 0 = toda España (<c>GET /api/v1/federacion/federaciones/{id}/estadisticas</c>);
+    /// <c>null</c> si no existe (404).
+    /// </summary>
+    public Task<EstadisticasFederacionDto?> EstadisticasFederacionAsync(int id, CancellationToken ct) =>
+        GetONullAsync<EstadisticasFederacionDto>(
+            string.Create(CultureInfo.InvariantCulture, $"api/v1/federacion/federaciones/{id}/estadisticas"), ct);
+
     /// <summary>Calendario de una federación y un año (<c>GET /api/v1/competicion/calendario</c>).</summary>
     public Task<CalendarioDto> CalendarioAsync(int federacion, int anio, CancellationToken ct) =>
         GetAsync<CalendarioDto>(

@@ -1,6 +1,6 @@
-@* Cabecera común de las páginas institucionales de «La Federación» (órganos de gobierno, equipo FEP y transparencia):
-   miga de pan, título, entradilla y pestañas entre las tres. Usa los estilos de cabecera de competicion.css.
-   Modelo: (Activa, Titulo, Entradilla). Activa: «organos-de-gobierno», «equipo-fep» o «transparencia». *@
+@* Cabecera común de las páginas institucionales de «La Federación» (órganos de gobierno, equipo FEP, transparencia y federaciones autonómicas):
+   miga de pan, título, entradilla y pestañas entre ellas. Usa los estilos de cabecera de competicion.css.
+   Modelo: (Activa, Titulo, Entradilla). Activa: «organos-de-gobierno», «equipo-fep», «transparencia» o «federaciones». *@
 @model (string Activa, string Titulo, string Entradilla)
 @{
     (string Href, string Texto)[] pestanas =
@@ -8,6 +8,7 @@
         ("organos-de-gobierno", "Órganos de gobierno"),
         ("equipo-fep", "Equipo FEP"),
         ("transparencia", "Transparencia"),
+        ("federaciones", "Federaciones autonómicas"),
     ];
 }
 <div class="band b-black">

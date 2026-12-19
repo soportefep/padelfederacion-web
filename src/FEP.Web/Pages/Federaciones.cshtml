@@ -1,0 +1,58 @@
+@page "/federaciones"
+@model FEP.Web.Pages.FederacionesModel
+@* Federaciones autonómicas (antes Federaciones.asp): una tarjeta por federación, con su bandera, que lleva a su ficha
+   (Federacion.cshtml), y la de la FEP con los datos de toda España. Abajo, la reserva de Zoom copiada de la web actual. *@
+@using FEP.Web.Competicion
+@{
+    ViewData["Title"] = "Federaciones autonómicas · FEP";
+    ViewData["Descripcion"] = "Las federaciones autonómicas que forman la Federación Española de Pádel: presidencia, contacto, web y licencias de cada una.";
+    ViewData["ClaseBody"] = "page-cp";
+    const string CalendarioZoom = "https://calendar.google.com/calendar/embed?src=MzQ3aG05b3ZpdGY2aGZsaTJzbTlqbTlndWNAZ3JvdXAuY2FsZW5kYXIuZ29vZ2xlLmNvbQ&ctz=Europe%2FMadrid";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/federacion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraFederacion", ("federaciones", "Federaciones autonómicas", "Las federaciones autonómicas que forman la Federación Española de Pádel son un motor fundamental en el desarrollo y la promoción del pádel en todo el país."))
+
+<div class="band b-white">
+<div class="wrap fd-feds-wrap">
+@if (Model.Federaciones is null)
+{
+  <p class="cp-error" role="status">Ahora mismo no podemos cargar las federaciones. <a href="https://www.padelfederacion.es/Federaciones">Verlas en la web actual</a>.</p>
+}
+else
+{
+  <h2 class="fd-h" id="todas">Elige una federación</h2>
+  <p class="fd-sub">Presidencia, dirección y contacto de cada federación, con sus licencias y clubes de este año.</p>
+  <ul class="fd-feds">
+  @foreach (var f in Model.Federaciones)
+  {
+    <li><a href="federacion?id=@f.Id">
+      @if (f.BanderaUrl is not null)
+      {<img src="@f.BanderaUrl" alt="" width="72" height="48" loading="lazy">}
+      else
+      {<i class="fd-sin-bandera" aria-hidden="true">@(f.Abreviatura ?? "")</i>}
+      <span><b>@Federaciones.NombreCorto(f)</b><small>@Federaciones.Nombre(f)</small></span>
+    </a></li>
+  }
+    <li class="fd-feds-fep"><a href="federacion?id=0">
+      <img src="https://www.padelfederacion.es/refs/images/0.jpg" alt="" width="72" height="48" loading="lazy">
+      <span><b>Toda España</b><small>Federación Española de Pádel</small></span>
+    </a></li>
+  </ul>
+}
+
+  <section class="fd-zoom" aria-labelledby="zoom">
+    <h2 class="fd-h" id="zoom">Reserva de la herramienta Zoom</h2>
+    <p>La Federación Española dispone de la herramienta Zoom y la comparte con todas las federaciones territoriales que la quieran usar para sus juntas, charlas, formación…</p>
+    <p>Publicamos el calendario de uso y su disponibilidad. Si tu federación quiere usarla, manda un email a <a href="mailto:zoom@padelfederacion.es">zoom@padelfederacion.es</a> con el día y la hora en que la vais a necesitar.</p>
+    <p><a class="btn btn-red" href="@CalendarioZoom" target="_blank" rel="noopener">Ver el calendario de Zoom<span class="sr"> (se abre en una pestaña nueva)</span></a></p>
+  </section>
+</div>
+</div>
+</main>

@@ -1,4 +1,4 @@
-/* Páginas institucionales de «La Federación» (OrganosGobierno, EquipoFep, Transparencia). Usan la maqueta de las
+/* Páginas de «La Federación» (OrganosGobierno, EquipoFep, Transparencia, y al final Federaciones y Federacion). Usan la maqueta de las
    páginas legales (legal.css: índice lateral y texto) y la cabecera de competición; aquí, tablas, documentos y bloques. */
 .lg-doc .fd-tabla{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
 .lg-doc .fd-tabla th{text-align:left;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#5a5a5a;padding:8px 12px;border-bottom:2px solid var(--ink)}
@@ -35,4 +35,82 @@
 @media (max-width:600px){
   .lg-doc .fd-tabla{font-size:14px}
   .lg-doc .fd-tabla th,.lg-doc .fd-tabla td{padding:8px 6px}
+}
+
+/* ── Federaciones autonómicas (Federaciones.cshtml) ── */
+.fd-feds-wrap{padding-top:56px;padding-bottom:72px;color:var(--ink)}
+.fd-h{font-family:"Saira Condensed",sans-serif;font-size:30px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;line-height:1.1}
+.fd-sub{margin-top:6px;color:#5a5a5a}
+.fd-feds{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:24px}
+.fd-feds a{display:flex;align-items:center;gap:14px;height:100%;padding:14px;border-radius:14px;background:#f4f4f4;border:1px solid transparent;transition:background .15s,border-color .15s}
+.fd-feds a:hover{background:#fff;border-color:var(--red)}
+.fd-feds img,.fd-sin-bandera{flex:none;width:72px;height:48px;object-fit:cover;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.fd-sin-bandera{display:grid;place-items:center;background:#e4e4e4;font-style:normal;font-size:11px;font-weight:700}
+.fd-feds span{display:grid;gap:2px;line-height:1.25}
+.fd-feds b{font-size:17px}
+.fd-feds small{font-size:13px;color:#5a5a5a}
+.fd-feds-fep a{background:var(--ink);color:#fff}
+.fd-feds-fep a:hover{background:#000}
+.fd-feds-fep small{color:#bdbdbd}
+.fd-zoom{margin-top:56px;padding-top:40px;border-top:1px solid #e4e4e4;max-width:760px}
+.fd-zoom p{margin-top:12px;line-height:1.6}
+.fd-zoom .btn{margin-top:8px}
+
+/* ── Ficha de una federación (Federacion.cshtml) ── */
+.fd-ficha-cab{display:flex;align-items:center;gap:22px;margin-top:6px}
+.fd-ficha-bandera{flex:none;width:120px;height:80px;object-fit:cover;border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.fd-ficha-cab .tt b{font-size:clamp(30px,4.2vw,58px)}
+.fd-ficha{display:grid;grid-template-columns:300px 1fr;gap:40px;align-items:start;padding-top:48px;padding-bottom:72px;color:var(--ink)}
+.fd-ficha > .cp-error{grid-column:1/-1}
+.fd-ficha h2{font-family:"Saira Condensed",sans-serif;font-size:26px;font-weight:800;text-transform:uppercase;line-height:1.1}
+.fd-contacto-fed{position:sticky;top:20px;padding:22px;border-radius:16px;background:#f4f4f4}
+.fd-contacto-fed dl{display:grid;gap:14px;margin-top:14px}
+.fd-contacto-fed dt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--red)}
+.fd-contacto-fed dd{line-height:1.45;overflow-wrap:anywhere}
+.fd-contacto-fed a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.fd-contacto-fed a:hover{color:var(--red)}
+.fd-nota-lic{margin-top:8px;font-size:14px;color:#5a5a5a;max-width:720px}
+.fd-cifras{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:20px}
+.fd-cifras li{display:grid;align-content:start;gap:2px;padding:16px;border-radius:14px;border:1px solid #e4e4e4}
+.fd-cifras small{font-size:13px;color:#5a5a5a;line-height:1.3}
+.fd-cifras b{font-family:"Saira Condensed",sans-serif;font-size:38px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.fd-cifras span{font-size:13px;font-weight:600;color:var(--red)}
+.fd-graf{margin:28px 0 0;padding:20px;border:1px solid #e4e4e4;border-radius:14px}
+.fd-graf figcaption{font-weight:700;font-size:16px;margin-bottom:10px}
+.fd-evo svg{width:100%;height:auto;display:block}
+.fd-evo-base{stroke:#cfcfcf;stroke-width:1}
+.fd-evo-hit{fill:transparent}
+.fd-evo-bar{fill:#c4c7cc}
+.fd-evo-actual .fd-evo-bar{fill:var(--red)}
+.fd-evo-col:hover .fd-evo-bar{fill:#8f949b}
+.fd-evo-actual:hover .fd-evo-bar{fill:var(--red-d)}
+.fd-evo-val{font-size:12px;font-weight:700;fill:#3a3a3a;font-variant-numeric:tabular-nums}
+.fd-evo-hover{opacity:0}
+.fd-evo-col:hover .fd-evo-hover{opacity:1}
+.fd-evo-x{font-size:11px;fill:#6b6b6b}
+.fd-datos{margin-top:12px;font-size:14px}
+.fd-datos summary{cursor:pointer;font-weight:600;color:#5a5a5a}
+.fd-tabla-evo{margin-top:8px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.fd-tabla-evo th,.fd-tabla-evo td{padding:4px 18px 4px 0;text-align:left;border-bottom:1px solid #eee}
+.fd-tabla-evo td{text-align:right}
+.fd-repartos{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.fd-reparto{display:grid;gap:12px}
+.fd-reparto > div{display:grid;gap:4px}
+.fd-reparto dt{font-size:14px;color:#3a3a3a}
+.fd-reparto dd{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.fd-barra{display:block;width:var(--w);max-width:calc(100% - 120px);min-width:2px;height:12px;border-radius:0 4px 4px 0;background:#8f949b}
+.fd-reparto > div:hover .fd-barra{background:var(--red)}
+.fd-reparto small{color:#5a5a5a}
+@media (max-width:1000px){
+  .fd-ficha{grid-template-columns:1fr;gap:28px}
+  .fd-contacto-fed{position:static}
+  .fd-cifras{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .fd-repartos{grid-template-columns:1fr}
+  .fd-ficha-cab{gap:14px}
+  .fd-ficha-bandera{width:72px;height:48px}
+  .fd-cifras b{font-size:30px}
+  .fd-evo-val{font-size:16px}
+  .fd-evo-x{font-size:15px}
 }

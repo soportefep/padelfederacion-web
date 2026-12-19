@@ -47,6 +47,9 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/EquipoFep", "Equipo_FEP.asp");
     o.Conventions.AddPageRoute("/Transparencia", "Ley_De_Transparencia");
     o.Conventions.AddPageRoute("/Transparencia", "Ley_De_Transparencia.asp");
+    o.Conventions.AddPageRoute("/Federaciones", "Federaciones.asp");   // «/Federaciones» ya es la ruta nueva (sin mayúsculas)
+    o.Conventions.AddPageRoute("/Federacion", "Datos_Federacion.asp");   // ?Id=N
+    o.Conventions.AddPageRoute("/Federacion", "Datos_Federacion");
     // Rankings y estadísticas: la pestaña sale de la dirección antigua (RankingsModel.RutasAntiguas).
     foreach (var ruta in FEP.Web.Pages.RankingsModel.RutasAntiguas.Keys)
     {
