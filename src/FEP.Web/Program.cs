@@ -52,6 +52,11 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/Federacion", "Datos_Federacion");
     o.Conventions.AddPageRoute("/Clubes", "Clubes.asp");   // ?fed=&textobuscado= («/Clubes» ya es la ruta nueva)
     o.Conventions.AddPageRoute("/Club", "Club.asp");   // ?id=
+    o.Conventions.AddPageRoute("/Circulares", "Documentos_Circulares.asp");
+    foreach (var ruta in FEP.Web.Pages.DocumentosModel.Rutas)   // estatutos, memorias… y las direcciones antiguas
+    {
+        o.Conventions.AddPageRoute("/Documentos", ruta);
+    }
     // Rankings y estadísticas: la pestaña sale de la dirección antigua (RankingsModel.RutasAntiguas).
     foreach (var ruta in FEP.Web.Pages.RankingsModel.RutasAntiguas.Keys)
     {

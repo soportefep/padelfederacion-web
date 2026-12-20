@@ -148,6 +148,19 @@ public sealed class ContenidoCompeticion(
         DesdeCacheAsync($"clubes-{federacion}-{provincia}-{texto?.Trim().ToUpperInvariant()}-{pagina}-{limite}",
             c => api.BuscarClubesAsync(federacion, provincia, texto, pagina, limite, c), ct);
 
+    /// <summary>Documentos de una categoría de normativa; <c>null</c> si la API no responde.</summary>
+    public Task<DocumentosCategoriaDto?> DocumentosAsync(string categoria, CancellationToken ct) =>
+        DesdeCacheAsync($"docs-{categoria}", c => api.DocumentosAsync(categoria, c), ct);
+
+    /// <summary>Una página de circulares; <c>null</c> si la API no responde.</summary>
+    public Task<PaginaDto<CircularDto>?> CircularesAsync(int? anio, int? mes, string? texto, int pagina, int limite, CancellationToken ct) =>
+        DesdeCacheAsync($"circulares-{anio}-{mes}-{texto?.Trim().ToUpperInvariant()}-{pagina}-{limite}",
+            c => api.CircularesAsync(anio, mes, texto, pagina, limite, c), ct);
+
+    /// <summary>Años con circulares; <c>null</c> si la API no responde.</summary>
+    public Task<IReadOnlyList<int>?> AniosCircularesAsync(CancellationToken ct) =>
+        DesdeCacheAsync("circulares-anios", c => api.AniosCircularesAsync(c), ct);
+
     /// <summary>Ficha de un club: contacto, situación, pistas y servicios.</summary>
     public Task<(ClubDetalleDto? Valor, ResultadoFicha Resultado)> ClubAsync(string id, CancellationToken ct) =>
         ConResultadoAsync($"club-{id}", c => api.ClubAsync(id, c), ct);

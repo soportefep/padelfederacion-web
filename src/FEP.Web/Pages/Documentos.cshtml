@@ -1,0 +1,57 @@
+@page "/reglamentos"
+@model FEP.Web.Pages.DocumentosModel
+@* Documentos de un apartado de normativa (antes Documentos_*.asp). La misma página sirve reglamentos, estatutos,
+   memorias, ayudas, mantenimiento de pistas y tarifas de arbitraje (DocumentosModel.Secciones y Program.cs). *@
+@{
+    var a = Model.Apartado;
+    ViewData["Title"] = $"{a.Titulo} · FEP";
+    ViewData["Descripcion"] = a.Entradilla;
+    ViewData["ClaseBody"] = "page-cp";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/normativa.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraNormativa", (a.Ruta, a.Titulo, a.Entradilla))
+
+<div class="band b-white">
+<div class="wrap nm-wrap">
+@if (Model.Grupos is null)
+{
+  <p class="cp-error" role="status">Ahora mismo no podemos cargar estos documentos. Prueba en unos minutos o <a href="https://www.padelfederacion.es/@a.Antiguas[0]">consúltalos en la web actual</a>.</p>
+}
+else if (Model.Grupos.All(g => g.Documentos.Count == 0))
+{
+  <p class="nm-vacio">Ahora mismo no hay documentos publicados en este apartado.</p>
+}
+else
+{
+  @foreach (var (categoria, docs) in Model.Grupos.Where(g => g.Documentos.Count > 0))
+  {
+    <section class="nm-grupo" aria-label="@(categoria == "normativas" ? "Normativas" : a.Titulo)">
+    @if (Model.Grupos.Count(g => g.Documentos.Count > 0) > 1)
+    {
+      <h2 class="nm-h">@(categoria == "normativas" ? "Normativas" : a.Titulo)</h2>
+    }
+    <ul class="nm-docs">
+    @foreach (var d in docs)
+    {
+      var tipo = FEP.Web.Pages.DocumentosModel.TipoFichero(d);
+      <li><a href="@FEP.Web.Pages.DocumentosModel.Enlace(d.Url)" target="_blank" rel="noopener">
+        <span class="nm-tipo" aria-hidden="true">@(tipo ?? "DOC")</span>
+        <span class="nm-txt"><b>@FEP.Web.Pages.DocumentosModel.Titulo(d.Titulo)</b>@if (d.Revision is { Length: > 0 } rev)
+          {<small>@rev</small>}</span>
+        <span class="sr">@(tipo is null ? "" : $" ({tipo})") (se abre en una pestaña nueva)</span>
+      </a></li>
+    }
+    </ul>
+    </section>
+  }
+}
+</div>
+</div>
+</main>

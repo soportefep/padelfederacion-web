@@ -79,6 +79,33 @@ public sealed class ClienteFepApi(HttpClient http)
         return GetAsync<PaginaDto<ClubResumenDto>>("api/v1/clubes?" + string.Join('&', q), ct);
     }
 
+    /// <summary>Documentos de una categoría de normativa (<c>GET /api/v1/contenidos/documentos?categoria=</c>).</summary>
+    public Task<DocumentosCategoriaDto> DocumentosAsync(string categoria, CancellationToken ct) =>
+        GetAsync<DocumentosCategoriaDto>("api/v1/contenidos/documentos?categoria=" + Uri.EscapeDataString(categoria), ct);
+
+    /// <summary>Una página de circulares, de la más reciente a la más antigua (<c>GET /api/v1/contenidos/circulares</c>).</summary>
+    public Task<PaginaDto<CircularDto>> CircularesAsync(int? anio, int? mes, string? texto, int pagina, int limite, CancellationToken ct)
+    {
+        var q = new List<string> { string.Create(CultureInfo.InvariantCulture, $"pagina={pagina}&limite={limite}") };
+        if (anio is { } a)
+        {
+            q.Add(string.Create(CultureInfo.InvariantCulture, $"anio={a}"));
+        }
+        if (mes is { } m)
+        {
+            q.Add(string.Create(CultureInfo.InvariantCulture, $"mes={m}"));
+        }
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            q.Add("texto=" + Uri.EscapeDataString(texto.Trim()));
+        }
+        return GetAsync<PaginaDto<CircularDto>>("api/v1/contenidos/circulares?" + string.Join('&', q), ct);
+    }
+
+    /// <summary>Años con circulares (<c>GET /api/v1/contenidos/circulares/anios</c>).</summary>
+    public async Task<IReadOnlyList<int>> AniosCircularesAsync(CancellationToken ct) =>
+        await GetAsync<List<int>>("api/v1/contenidos/circulares/anios", ct).ConfigureAwait(false);
+
     /// <summary>Ficha de un club (<c>GET /api/v1/clubes/{id}</c>); <c>null</c> si no existe o no está activo (404).</summary>
     public Task<ClubDetalleDto?> ClubAsync(string id, CancellationToken ct) =>
         GetONullAsync<ClubDetalleDto>("api/v1/clubes/" + Uri.EscapeDataString(id), ct);

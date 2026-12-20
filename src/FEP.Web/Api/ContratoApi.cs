@@ -296,3 +296,12 @@ public sealed record ClubDetalleDto(
     string? CodigoPostal, IReadOnlyList<string>? Telefonos, IReadOnlyList<string>? Emails, string? Web,
     decimal? Latitud, decimal? Longitud, IReadOnlyList<InstalacionDto>? Instalaciones, ServiciosClubDto? Servicios,
     IReadOnlyList<string>? Imagenes, string? LogoUrl);
+
+/// <summary>Documento de un apartado de normativa (<c>DocumentoWebDto</c>): estatutos, reglamentos, memorias…</summary>
+public sealed record DocumentoWebDto(string Titulo, string? Revision, string? Url, string? Tipo);
+
+/// <summary>Documentos de una categoría, en el orden de la web (<c>DocumentosCategoriaDto</c>).</summary>
+public sealed record DocumentosCategoriaDto(string Categoria, IReadOnlyList<DocumentoWebDto> Elementos);
+
+/// <summary>Circular de la FEP (<c>CircularDto</c>).</summary>
+public sealed record CircularDto(int Id, string Referencia, string? Asunto, DateTime? Fecha, string? Url);

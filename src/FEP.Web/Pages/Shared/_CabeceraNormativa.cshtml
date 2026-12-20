@@ -1,0 +1,20 @@
+@* Cabecera común de la normativa (reglamentos, circulares, estatutos, memorias…): miga de pan, título, entradilla y una
+   pestaña por apartado. Usa los estilos de cabecera de competicion.css. Modelo: (Activa, Titulo, Entradilla), con Activa
+   la ruta del apartado («reglamentos», «circulares»…). *@
+@model (string Activa, string Titulo, string Entradilla)
+<div class="band b-black">
+<section class="cp-hero lg-hero" aria-labelledby="h-nm">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Normativa</span><span aria-hidden="true">›</span><span aria-current="page">@Model.Titulo</span></nav>
+    <span class="kicker">Normativa</span>
+    <h1 class="tt" id="h-nm"><b>@Model.Titulo</b></h1>
+    <p class="cp-lead">@Model.Entradilla</p>
+    <nav class="cp-tabs" aria-label="Normativa">
+    @foreach (var (href, texto) in FEP.Web.Pages.DocumentosModel.Pestanas)
+    {
+      <a href="@href" aria-current="@(Model.Activa == href ? "page" : null)">@texto</a>
+    }
+    </nav>
+  </div>
+</section>
+</div>
