@@ -1,0 +1,118 @@
+@page "/club"
+@model FEP.Web.Pages.ClubModel
+@* Ficha de un club (club?id=; antes Club.asp?id=): contacto, cómo llegar (enlace al mapa), pistas, servicios e
+   imágenes. Usa la maqueta de la ficha de federación (federacion.css) y clubes.css. *@
+@using System.Globalization
+@using FEP.Web.Competicion
+@{
+    var c = Model.Club;
+    var nombre = c?.Nombre ?? "Club";
+    ViewData["Title"] = $"{nombre} · FEP";
+    ViewData["Descripcion"] = c is null ? "Ficha de un club de pádel federado." : $"{nombre}: dirección, teléfono, email, pistas y servicios de este club federado.";
+    ViewData["ClaseBody"] = "page-cp";
+    var inv = CultureInfo.InvariantCulture;
+    var direccion = c is null ? null : string.Join(" · ", new[]
+        { c.Direccion, string.Join(" ", new[] { c.CodigoPostal, Federaciones.SinMayusculas(c.Localidad) }.Where(s => !string.IsNullOrWhiteSpace(s))),
+          Federaciones.SinMayusculas(c.Provincia) == Federaciones.SinMayusculas(c.Localidad) ? null : Federaciones.SinMayusculas(c.Provincia) }
+        .Where(s => !string.IsNullOrWhiteSpace(s)));
+    var mapa = c is null ? null
+        : c.Latitud is { } la && c.Longitud is { } lo ? string.Create(inv, $"https://www.google.com/maps/search/?api=1&query={la},{lo}")
+        : direccion is { Length: > 0 } ? "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString($"{c.Nombre}, {direccion}")
+        : null;
+    var web = FEP.Web.Pages.ClubModel.Web(c?.Web);
+    var servicios = c?.Servicios is not { } s ? [] : new[]
+    {
+        (s.Escuela, "Escuela de pádel"), (s.OrganizaPartidos, "Organiza partidos"), (s.ReservaWeb, "Reserva por internet"),
+        (s.ReservaTelefono, "Reserva por teléfono"), (s.ReservaSms, "Reserva por SMS"), (s.Tpv, "Pago con tarjeta"),
+    }.Where(x => x.Item1).Select(x => x.Item2).ToList();
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/federacion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/clubes.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-club">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>La Federación</span><span aria-hidden="true">›</span><a href="clubes">Clubes</a><span aria-hidden="true">›</span><span aria-current="page">@nombre</span></nav>
+    <div class="fd-ficha-cab">
+      @if (c?.LogoUrl is not null)
+      {<img class="cl-logo" src="@c.LogoUrl" alt="" width="96" height="96">}
+      <div>
+        <span class="kicker">Club federado@(c?.Localidad is { Length: > 0 } loc ? " · " + Federaciones.SinMayusculas(loc) : "")</span>
+        <h1 class="tt" id="h-club"><b>@nombre</b></h1>
+      </div>
+    </div>
+    <nav class="cp-tabs" aria-label="Clubes"><a href="clubes">← Buscar otro club</a></nav>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap fd-ficha">
+@if (c is null)
+{
+  <p class="cp-error" role="status">Ahora mismo no podemos cargar los datos de este club. <a href="https://www.padelfederacion.es/Club.asp?id=@Model.Id">Verlos en la web actual</a>.</p>
+}
+else
+{
+  <aside class="fd-contacto-fed" aria-labelledby="h-contacto">
+    <h2 id="h-contacto">Contacto</h2>
+    <dl>
+      @if (direccion is { Length: > 0 })
+      {<div><dt>Dirección</dt><dd>@direccion</dd></div>}
+      @if (c.Telefonos is { Count: > 0 } tels)
+      {<div><dt>@(tels.Count == 1 ? "Teléfono" : "Teléfonos")</dt><dd>@for (var i = 0; i < tels.Count; i++)
+        {@(i > 0 ? " · " : "")<a href="tel:@tels[i].Replace(" ", "").Replace("-", "")">@tels[i]</a>}</dd></div>}
+      @if (c.Emails is { Count: > 0 } emails)
+      {<div><dt>Email</dt><dd>@for (var i = 0; i < emails.Count; i++)
+        {@(i > 0 ? " · " : "")<a href="mailto:@emails[i]">@emails[i]</a>}</dd></div>}
+      @if (web is not null)
+      {<div><dt>Web</dt><dd><a href="@web" target="_blank" rel="noopener">@c.Web!.Trim().Replace("https://", "").Replace("http://", "").TrimEnd('/')<span class="sr"> (se abre en una pestaña nueva)</span></a></dd></div>}
+      <div><dt>Código de club</dt><dd>@c.IdClub</dd></div>
+    </dl>
+    @if (mapa is not null)
+    {<a class="btn btn-red cl-mapa" href="@mapa" target="_blank" rel="noopener">Cómo llegar<span class="sr"> (abre el mapa en una pestaña nueva)</span></a>}
+  </aside>
+
+  <section class="cl-detalle" aria-labelledby="h-instalaciones">
+    <h2 id="h-instalaciones">Instalaciones</h2>
+    @if (c.Instalaciones is { Count: > 0 } inst)
+    {
+      <ul class="fd-cifras cl-pistas">
+      @foreach (var i in inst)
+      {
+        <li><small>@i.Tipo</small><b>@i.Pistas</b><span>@(i.Pistas == 1 ? "pista" : "pistas")</span></li>
+      }
+      </ul>
+    }
+    else
+    {
+      <p class="cl-ayuda">El club no ha indicado sus pistas.</p>
+    }
+
+    <h2 class="cl-h2">Servicios</h2>
+    @if (servicios.Count > 0)
+    {
+      <ul class="cl-servicios">@foreach (var x in servicios)
+      {<li>@x</li>}</ul>
+    }
+    else
+    {
+      <p class="cl-ayuda">El club no ha indicado sus servicios.</p>
+    }
+
+    @if (c.Imagenes is { Count: > 0 } imgs)
+    {
+      <h2 class="cl-h2">Imágenes</h2>
+      <ul class="cl-imgs">@foreach (var img in imgs)
+      {<li><img src="@img" alt="" loading="lazy"></li>}</ul>
+    }
+  </section>
+}
+</div>
+</div>
+</main>

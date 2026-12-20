@@ -137,6 +137,21 @@ public sealed class ContenidoCompeticion(
     public Task<(IReadOnlyList<CuadroDto>? Valor, ResultadoFicha Resultado)> CuadrosAsync(int id, CancellationToken ct) =>
         ConResultadoAsync($"comp-cuadros-{id}", c => api.CuadrosTorneoAsync(id, c), ct);
 
+    /// <summary>Provincias por nombre; <c>null</c> si la API no responde.</summary>
+    public async Task<IReadOnlyList<ProvinciaDto>?> ProvinciasAsync(CancellationToken ct) =>
+        await DesdeCacheAsync<IReadOnlyList<ProvinciaDto>>("provincias", async c =>
+            [.. (await api.ProvinciasAsync(c).ConfigureAwait(false)).Where(p => p.Id > 0)
+                .OrderBy(p => p.Nombre, StringComparer.Create(Formato.Es, ignoreCase: true))], ct).ConfigureAwait(false);
+
+    /// <summary>Una página del buscador de clubes; <c>null</c> si la API no responde.</summary>
+    public Task<PaginaDto<ClubResumenDto>?> BuscarClubesAsync(int? federacion, int? provincia, string? texto, int pagina, int limite, CancellationToken ct) =>
+        DesdeCacheAsync($"clubes-{federacion}-{provincia}-{texto?.Trim().ToUpperInvariant()}-{pagina}-{limite}",
+            c => api.BuscarClubesAsync(federacion, provincia, texto, pagina, limite, c), ct);
+
+    /// <summary>Ficha de un club: contacto, situación, pistas y servicios.</summary>
+    public Task<(ClubDetalleDto? Valor, ResultadoFicha Resultado)> ClubAsync(string id, CancellationToken ct) =>
+        ConResultadoAsync($"club-{id}", c => api.ClubAsync(id, c), ct);
+
     /// <summary>Ficha de una federación (0 = FEP): presidencia, dirección y contacto.</summary>
     public Task<(FederacionDetalleDto? Valor, ResultadoFicha Resultado)> FichaFederacionAsync(int id, CancellationToken ct) =>
         ConResultadoAsync($"fed-ficha-{id}", c => api.FichaFederacionAsync(id, c), ct);

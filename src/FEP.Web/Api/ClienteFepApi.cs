@@ -52,6 +52,37 @@ public sealed class ClienteFepApi(HttpClient http)
     public async Task<IReadOnlyList<FederacionDto>> FederacionesAsync(CancellationToken ct) =>
         await GetAsync<List<FederacionDto>>("api/v1/federacion/federaciones", ct).ConfigureAwait(false);
 
+    /// <summary>Provincias (<c>GET /api/v1/territorios/provincias</c>).</summary>
+    public async Task<IReadOnlyList<ProvinciaDto>> ProvinciasAsync(CancellationToken ct) =>
+        await GetAsync<List<ProvinciaDto>>("api/v1/territorios/provincias", ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Clubes con la afiliación en vigor, por federación, provincia y texto del nombre (<c>GET /api/v1/clubes</c>);
+    /// una página de <paramref name="limite"/>.
+    /// </summary>
+    public Task<PaginaDto<ClubResumenDto>> BuscarClubesAsync(
+        int? federacion, int? provincia, string? texto, int pagina, int limite, CancellationToken ct)
+    {
+        var q = new List<string> { string.Create(CultureInfo.InvariantCulture, $"pagina={pagina}&limite={limite}&renovados=true") };
+        if (federacion is { } f)
+        {
+            q.Add(string.Create(CultureInfo.InvariantCulture, $"federacion={f}"));
+        }
+        if (provincia is { } p)
+        {
+            q.Add(string.Create(CultureInfo.InvariantCulture, $"provincia={p}"));
+        }
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            q.Add("texto=" + Uri.EscapeDataString(texto.Trim()));
+        }
+        return GetAsync<PaginaDto<ClubResumenDto>>("api/v1/clubes?" + string.Join('&', q), ct);
+    }
+
+    /// <summary>Ficha de un club (<c>GET /api/v1/clubes/{id}</c>); <c>null</c> si no existe o no está activo (404).</summary>
+    public Task<ClubDetalleDto?> ClubAsync(string id, CancellationToken ct) =>
+        GetONullAsync<ClubDetalleDto>("api/v1/clubes/" + Uri.EscapeDataString(id), ct);
+
     /// <summary>Ficha de una federación, 0 = FEP (<c>GET /api/v1/federacion/federaciones/{id}</c>); <c>null</c> si no existe (404).</summary>
     public Task<FederacionDetalleDto?> FichaFederacionAsync(int id, CancellationToken ct) =>
         GetONullAsync<FederacionDetalleDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/federacion/federaciones/{id}"), ct);

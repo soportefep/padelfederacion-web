@@ -1,0 +1,101 @@
+@page "/clubes"
+@model FEP.Web.Pages.ClubesModel
+@* Buscador de clubes federados (antes Clubes.asp): por federación, provincia y nombre. Cada club lleva a su ficha
+   (Club.cshtml). Solo salen los clubes con la afiliación del año renovada (renovados=true), como en la web antigua. *@
+@using FEP.Web.Competicion
+@{
+    ViewData["Title"] = "Clubes federados · FEP";
+    ViewData["Descripcion"] = "Busca un club de pádel federado por federación autonómica, provincia o nombre: dirección, contacto, pistas y servicios.";
+    ViewData["ClaseBody"] = "page-cp";
+    var r = Model.Resultado;
+    var paginas = r is null ? 0 : (int)Math.Ceiling(r.Total / (double)FEP.Web.Pages.ClubesModel.PorPagina);
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/clubes.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-cl">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>La Federación</span><span aria-hidden="true">›</span><span aria-current="page">Clubes</span></nav>
+    <span class="kicker">La Federación</span>
+    <h1 class="tt" id="h-cl"><b>Clubes federados</b></h1>
+    <p class="cp-lead">Encuentra un club de pádel federado por su federación, su provincia o su nombre.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cl-wrap">
+  <form class="cl-form" method="get" action="clubes" role="search" aria-label="Buscar clubes">
+    <label><span>Federación</span>
+      <select name="federacion">
+        <option value="">Todas</option>
+        @foreach (var f in Model.Federaciones)
+        {
+          <option value="@f.Id" selected="@(Model.Federacion == f.Id)">@Federaciones.NombreCorto(f)</option>
+        }
+      </select>
+    </label>
+    <label><span>Provincia</span>
+      <select name="provincia">
+        <option value="">Todas</option>
+        @foreach (var p in Model.Provincias)
+        {
+          <option value="@p.Id" selected="@(Model.Provincia == p.Id)">@Federaciones.SinMayusculas(p.Nombre)</option>
+        }
+      </select>
+    </label>
+    <label class="cl-texto"><span>Nombre del club</span><input type="search" name="texto" value="@Model.Texto" maxlength="100" autocomplete="off" placeholder="Por ejemplo: pádel indoor"></label>
+    <button class="btn btn-red" type="submit">Buscar</button>
+  </form>
+
+@if (!Model.Buscado)
+{
+  <p class="cl-ayuda">Elige una federación o una provincia, o escribe parte del nombre del club.</p>
+}
+else if (Model.SinApi)
+{
+  <p class="cp-error" role="status">Ahora mismo no podemos buscar clubes. Prueba en unos minutos o <a href="https://www.padelfederacion.es/Clubes">búscalo en la web actual</a>.</p>
+}
+else if (r is not null)
+{
+  <section class="cl-res" aria-labelledby="h-cl-res">
+  @if (r.Total == 0)
+  {
+    <h2 id="h-cl-res" class="cl-total">Ningún club</h2>
+    <p class="cl-ayuda">No hay ningún club con esos datos. Prueba con menos palabras o con otra provincia.</p>
+  }
+  else
+  {
+    <h2 id="h-cl-res" class="cl-total">@r.Total.ToString("N0", Formato.Es) @(r.Total == 1 ? "club" : "clubes")</h2>
+    <ul class="cl-lista">
+    @foreach (var c in r.Items)
+    {
+      var lugar = string.Join(" · ", new[] { Federaciones.SinMayusculas(c.Localidad), Federaciones.SinMayusculas(c.Provincia) }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.OrdinalIgnoreCase));
+      <li><a href="club?id=@c.IdClub">
+        <b>@c.Nombre</b>
+        @if (lugar.Length > 0)
+        {<span>@lugar</span>}
+      </a></li>
+    }
+    </ul>
+    @if (paginas > 1)
+    {
+      <nav class="cl-pags" aria-label="Páginas de resultados">
+        @if (Model.Pagina > 1)
+        {<a href="@Model.EnlacePagina(Model.Pagina - 1)" rel="prev">← Anteriores</a>}
+        <span>Página @Model.Pagina de @paginas</span>
+        @if (Model.Pagina < paginas)
+        {<a href="@Model.EnlacePagina(Model.Pagina + 1)" rel="next">Siguientes →</a>}
+      </nav>
+    }
+  }
+  </section>
+}
+</div>
+</div>
+</main>

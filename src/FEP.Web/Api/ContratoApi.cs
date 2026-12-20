@@ -179,7 +179,7 @@ public sealed record OpcionMenuDto(int Id, string Texto, string? Enlace, IReadOn
 public sealed record ConvocatoriaDto(string Titulo, DateTime FechaLimiteInscripcion);
 
 /// <summary>Federación en el listado (<c>FederacionDto</c>): 0 = FEP, 1–22 autonómicas, con su web y su bandera.</summary>
-public sealed record FederacionDto(int Id, string Nombre, string? Abreviatura, string? Web, string? BanderaUrl);
+public sealed record FederacionDto(int Id, string Nombre, string? Abreviatura, string? Web, string? BanderaUrl, int? IdComunidad = null);
 
 /// <summary>Parejas inscritas en un torneo, por categoría (<c>GET /api/v1/competicion/torneos/{id}/inscritos</c>). Sin datos personales.</summary>
 /// <param name="Coaches">Coach (técnicos/as) que las parejas han pedido acreditar, con su licencia de técnico del año; sin número de licencia.</param>
@@ -275,3 +275,24 @@ public sealed record LicenciasPorEdadDto(int Menores, int Sub23, int Senior, int
 
 /// <summary>Licencias de jugador de un año.</summary>
 public sealed record LicenciasAnioDto(int Anio, int Licencias);
+
+/// <summary>Provincia (<c>GET /api/v1/territorios/provincias</c>).</summary>
+public sealed record ProvinciaDto(int Id, string Nombre, int? IdComunidad);
+
+/// <summary>Club en el buscador (<c>GET /api/v1/clubes</c>): los clubes con la afiliación en vigor.</summary>
+public sealed record ClubResumenDto(
+    string IdClub, string Nombre, int? IdProvincia, string? Provincia, string? Localidad, string? Direccion,
+    string? CodigoPostal, string? Telefono, string? Email, string? Web, decimal? Latitud, decimal? Longitud, bool Renovado);
+
+/// <summary>Tipo de pista y cuántas tiene el club.</summary>
+public sealed record InstalacionDto(string Tipo, int Pistas);
+
+/// <summary>Servicios que ofrece el club.</summary>
+public sealed record ServiciosClubDto(bool Escuela, bool Tpv, bool ReservaWeb, bool ReservaSms, bool ReservaTelefono, bool OrganizaPartidos);
+
+/// <summary>Ficha de un club (<c>GET /api/v1/clubes/{id}</c>): contacto, situación, pistas, servicios e imágenes.</summary>
+public sealed record ClubDetalleDto(
+    string IdClub, string Nombre, int? IdProvincia, string? Provincia, string? Localidad, string? Direccion,
+    string? CodigoPostal, IReadOnlyList<string>? Telefonos, IReadOnlyList<string>? Emails, string? Web,
+    decimal? Latitud, decimal? Longitud, IReadOnlyList<InstalacionDto>? Instalaciones, ServiciosClubDto? Servicios,
+    IReadOnlyList<string>? Imagenes, string? LogoUrl);

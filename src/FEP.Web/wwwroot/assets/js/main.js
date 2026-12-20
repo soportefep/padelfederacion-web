@@ -694,7 +694,7 @@
         case 'ranking': return [RANK[c], `Ranking ${ct}`];
         case 'campeonato': return [`campeonatos?${filtro(c)}`, `Campeonatos · ${ct}`];
         case 'licencia': return ['buscar-licencia', 'Buscador de licencias'];   // página de la web nueva
-        case 'club': return ['Clubes', 'Directorio de clubes'];
+        case 'club': return ['clubes', 'Buscador de clubes'];
         default:
           if (amb.value === 'fep') return [`calendario?${filtroCal(c)}`, `Calendario nacional FEP · ${ct}`];
           return [CAL_FFAA[c] || `calendario-territorial?${filtroCal(c)}`, `Calendario territorial · ${ct}`];
@@ -708,7 +708,7 @@
     };
     [que, cat, amb].forEach(s => s.addEventListener('change', update));
     // Las páginas que ya existen en la web nueva (buscar-…, calendario…, campeonatos) van sin la dirección de la web actual delante.
-    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos|rankings|estadisticas|noticia)/.test(d) ? d : FEP + d; });
+    fdGuide.addEventListener('submit', e => { e.preventDefault(); const d = resolver()[0]; location.href = /^(buscar-|calendario|campeonatos|rankings|estadisticas|noticia|clubes)/.test(d) ? d : FEP + d; });
     update();
   }
 
