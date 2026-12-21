@@ -30,6 +30,12 @@ public sealed class ClubesPreinscritosModel(ClienteCertificados api, Competicion
     /// <summary>Cómo se llama dar de alta un club en este torneo (con o sin preinscripción).</summary>
     public Competicion.AltaClub Alta { get; private set; } = Competicion.AltaClub.ConPreinscripcion;
 
+    /// <summary>
+    /// Se puede hacer otra preinscripción del club (en plazo, como la ficha del torneo): una solicitud «Proceso no finalizado»
+    /// no vale y el club tiene que hacer una nueva.
+    /// </summary>
+    public bool PuedePreinscribir { get; private set; }
+
     /// <summary>Torneo de menores: tercera columna con los equipos mixtos, como el ASP.</summary>
     public bool ConMixtos => string.Equals(Datos?.Modalidad, "MENORES", StringComparison.OrdinalIgnoreCase);
 
@@ -63,7 +69,9 @@ public sealed class ClubesPreinscritosModel(ClienteCertificados api, Competicion
 
         if (Datos is not null)
         {
-            Alta = await contenido.AltaClubAsync(Torneo, ct);
+            var (torneo, _) = await contenido.TorneoAsync(Torneo.Value, ct);
+            (PuedePreinscribir, _, Alta) = TorneoModel.PreinscripcionDe(torneo, contenido.Ahora.DateTime);
+            PuedePreinscribir = PuedePreinscribir && torneo is not null && !Datos.PorFederacion && !Alta.DeFederaciones;
         }
         if (Datos is null && !ApiCaida)
         {

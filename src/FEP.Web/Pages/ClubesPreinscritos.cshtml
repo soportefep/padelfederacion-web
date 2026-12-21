@@ -44,7 +44,8 @@ else
 {
   <section class="cp-sec" aria-labelledby="h-preinsc-l">
     <h2 class="cp-h" id="h-preinsc-l">@titulo <small>@d.Clubes.Count</small></h2>
-    <p class="cp-nota"><b>Código enviado</b>: la FEP ya ha mandado al email del responsable el código para crear los equipos. <b>En verificación</b>: se están comprobando el pago y la autorización @(d.PorFederacion ? "de la federación" : "del club"), y en breve se enviará el código.@if (sinFinalizar) {<text> <b>Proceso no finalizado</b>: no se completó el pago, así que la @alta.Inscripcion no vale; para participar hay que hacer otra.</text>}</p>
+    <p class="cp-nota"><b>Código enviado</b>: la FEP ya ha mandado al email del responsable el código para crear los equipos. <b>En verificación</b>: se están comprobando el pago y la autorización @(d.PorFederacion ? "de la federación" : "del club"), y en breve se enviará el código.@if (sinFinalizar) {<text> <b>Proceso no finalizado</b>: no se completó el pago, así que la @alta.Inscripcion no vale; para participar hay que hacer una nueva@(Model.PuedePreinscribir ? "" : ", y el plazo ya ha terminado").</text>}</p>
+    @if (sinFinalizar && Model.PuedePreinscribir) {<div class="cp-t-cta"><a class="btn btn-red btn-sm" href="preinscribir-club?torneo=@d.IdTorneo" data-pre-nueva>Hacer una nueva @alta.Inscripcion</a></div>}
     @if (d.Clubes.Count == 0)
     {
       <p class="cp-texto">Aún no hay @(d.PorFederacion ? "ninguna federación preinscrita" : alta == FEP.Web.Competicion.AltaClub.SinPreinscripcion ? "ningún club que haya realizado el pago" : "ningún club preinscrito").</p>
@@ -66,7 +67,7 @@ else
                 <td>@c.EquiposFemeninos</td>
                 @if (Model.ConMixtos) {<td>@c.EquiposMixtos</td>}
                 <td class="pre-estado">
-                  @if (c.SinFinalizar) {<span class="pre-est pre-est--mal">Proceso no finalizado</span>}
+                  @if (c.SinFinalizar) {<span class="pre-est pre-est--mal">Proceso no finalizado</span>@if (Model.PuedePreinscribir) {<a class="pre-nueva" href="preinscribir-club?torneo=@d.IdTorneo">Hacer una nueva @alta.Inscripcion</a>}}
                   else if (c.CodigoEnviado) {<span class="pre-est pre-est--ok">Código enviado</span>}
                   else {<span class="pre-est">En verificación</span>}
                 </td>

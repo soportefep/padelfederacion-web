@@ -1211,6 +1211,7 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .pre-est{display:inline-block;padding:4px 10px;border-radius:999px;background:#fff7dc;color:#6b4e00;font-size:12.5px;font-weight:700}
 .pre-est--ok{background:#e7f6ec;color:#0f5132}
 .pre-est--mal{background:#fdecee;color:#b00610}
+.pre-nueva{display:block;margin-top:6px;font-size:13px;font-weight:700;color:#b00610;text-decoration:underline}
 .pre-paso--ahora::before{background:var(--red);color:#fff}
 @media (max-width:760px){
   .pre-tabla thead{display:none}

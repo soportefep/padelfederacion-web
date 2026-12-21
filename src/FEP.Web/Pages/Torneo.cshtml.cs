@@ -232,7 +232,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
     /// su plazo. Cerrado, <c>Fin</c> dice cuándo terminó. Si la API no dice la clase de equipos (versión anterior), se
     /// ofrece: la página de la preinscripción lo comprueba igual.
     /// </summary>
-    private static (bool Ofrecer, DateTime? Fin, AltaClub Alta) PreinscripcionDe(FEP.Web.Api.TorneoDetalleDto? torneo, DateTime ahora) =>
+    internal static (bool Ofrecer, DateTime? Fin, AltaClub Alta) PreinscripcionDe(FEP.Web.Api.TorneoDetalleDto? torneo, DateTime ahora) =>
         string.IsNullOrWhiteSpace(torneo?.ClaseEquipos) ? (true, null, AltaClub.De(torneo))
         : (torneo.FinPreinscripcionClub is { } fin && fin > ahora, torneo.FinPreinscripcionClub, AltaClub.De(torneo));
 

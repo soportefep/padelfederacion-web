@@ -164,6 +164,30 @@ public sealed partial class EliminarEquipoTests
         Assert.Equal(2, api.Peticiones.Count(p => p.Ruta == lista));
     }
 
+    [Theory]
+    [InlineData("2099-05-20T12:00:00", true)]
+    [InlineData("2020-05-20T12:00:00", false)]
+    public async Task Sin_finalizar_se_puede_hacer_una_nueva_preinscripcion_si_sigue_el_plazo(string fin, bool enPlazo)
+    {
+        var api = new ApiFalsa().Responde("/api/v1/competicion/torneos/7401/clubes-preinscritos", """
+            {"idTorneo":7401,"torneo":"Campeonato de prueba","modalidad":"ABSOLUTO","porFederacion":false,"clubes":[
+              {"nombre":"Club Pendiente","comunidad":"Madrid","fecha":null,"equiposMasculinos":1,"equiposFemeninos":0,"equiposMixtos":0,"codigoEnviado":false,"estado":"sin-finalizar"}]}
+            """).Responde("/api/v1/competicion/torneos/7401", $$"""
+            {"id":7401,"federacion":0,"nombre":"Campeonato de prueba","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+             "finInscripcion":"2099-06-01T12:00:00","finInscripcionJugadores":"2099-06-01T12:00:00","tipo":"EQUIPOS","modalidad":"ABSOLUTO","ciudad":"Zaragoza",
+             "club":null,"cartelUrl":null,"pagoTpv":true,"wildcard":false,"entrenadores":0,"infoAdicional":null,"infoInscripcion":null,
+             "observaciones":null,"categorias":[],"jueces":[],"documentos":[],"claseEquipos":"CLUBES","finPreinscripcionClub":"{{fin}}"}
+            """);
+        using var web = new FabricaWeb(api);
+
+        var (_, html) = await GetAsync(web.CreateClient(), "/clubes-preinscritos?torneo=7401");
+
+        Assert.Contains("pre-est--mal\">Proceso no finalizado</span>", html, StringComparison.Ordinal);
+        Assert.Equal(enPlazo, html.Contains("href=\"preinscribir-club?torneo=7401\"", StringComparison.Ordinal));
+        Assert.Equal(enPlazo, html.Contains("data-pre-nueva>Hacer una nueva ", StringComparison.Ordinal));
+        Assert.Equal(!enPlazo, html.Contains("y el plazo ya ha terminado", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Con_la_inscripcion_abierta_los_jugadores_no_salen_sin_el_codigo()
     {
