@@ -72,6 +72,11 @@ public sealed class ClubesPreinscritosModel(ClienteCertificados api, Competicion
             var (torneo, _) = await contenido.TorneoAsync(Torneo.Value, ct);
             (PuedePreinscribir, _, Alta) = TorneoModel.PreinscripcionDe(torneo, contenido.Ahora.DateTime);
             PuedePreinscribir = PuedePreinscribir && torneo is not null && !Datos.PorFederacion && !Alta.DeFederaciones;
+            if (!Datos.PorFederacion && Alta.DeFederaciones)
+            {
+                // La Copa: los equipos son de clubes (los da de alta su federación) y la lista es de clubes, no de federaciones.
+                Alta = FEP.Web.Competicion.AltaClub.ConPreinscripcion;
+            }
         }
         if (Datos is null && !ApiCaida)
         {

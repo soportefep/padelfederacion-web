@@ -189,6 +189,27 @@ public sealed partial class EliminarEquipoTests
     }
 
     [Fact]
+    public async Task En_la_Copa_la_lista_es_de_clubes_preinscritos()
+    {
+        var api = new ApiFalsa().Responde("/api/v1/competicion/torneos/7402/clubes-preinscritos", """
+            {"idTorneo":7402,"torneo":"Copa de prueba","modalidad":"ABSOLUTO","porFederacion":false,"clubes":[]}
+            """).Responde("/api/v1/competicion/torneos/7402", """
+            {"id":7402,"federacion":0,"nombre":"Copa de prueba","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+             "finInscripcion":"2099-06-01T12:00:00","finInscripcionJugadores":"2099-06-01T12:00:00","tipo":"EQUIPOS","modalidad":"ABSOLUTO","ciudad":"Zaragoza",
+             "club":null,"cartelUrl":null,"pagoTpv":true,"wildcard":false,"entrenadores":0,"infoAdicional":null,"infoInscripcion":null,
+             "observaciones":null,"categorias":[],"jueces":[],"documentos":[],"claseEquipos":"AUTONOMICA","copa":true}
+            """);
+        using var web = new FabricaWeb(api);
+
+        var (_, html) = await GetAsync(web.CreateClient(), "/clubes-preinscritos?torneo=7402");
+
+        Assert.Contains("<title>Clubes preinscritos · Copa de prueba · FEP</title>", html, StringComparison.Ordinal);
+        Assert.Contains("<b>preinscritos</b>", html, StringComparison.Ordinal);
+        Assert.Contains("ningún club preinscrito", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("preinscritas", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Con_la_inscripcion_abierta_los_jugadores_no_salen_sin_el_codigo()
     {
         using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, """
