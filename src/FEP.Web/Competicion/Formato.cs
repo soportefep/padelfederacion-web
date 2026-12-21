@@ -121,6 +121,9 @@ internal static partial class Formato
         string.Create(CultureInfo.InvariantCulture, $"{WebActual}Torneos_Previo.asp?idtorneo={id}");
 
     /// <summary>Crear un equipo en la web actual, con la clave (los torneos con un formulario que aquí no está).</summary>
+    /// <summary>Plantilla del Excel de posibles clasificados de la Copa, en la web actual.</summary>
+    internal const string PlantillaExcelCopa = WebActual + "refs/docs/Plantilla_Equipos_Kopa.xls";
+
     internal static string EnlaceCrearEquipoWebActual(int idTorneo) =>
         string.Create(CultureInfo.InvariantCulture, $"{WebActual}Camp_Equipos_Nuevo.asp?idtorneo={idTorneo}");
 

@@ -162,7 +162,9 @@ public sealed record MenuEquipos(IReadOnlyList<OpcionEquipos> Opciones, DateTime
         if (alta.EsCopa)
         {
             return new([.. equipos, new("tarjeta", "Pagar los equipos de una federación",
-                "Elige la federación, marca sus equipos y págalos juntos, con tarjeta o por transferencia.", $"pago-copa?torneo={id}")], null);
+                "Elige la federación, marca sus equipos y págalos juntos, con tarjeta o por transferencia.", $"pago-copa?torneo={id}"),
+                new("documento", "Mandar el Excel de posibles clasificados",
+                    "Antes de tener a los clasificados, manda a la FEP con la clave de tu federación el Excel con los posibles equipos.", $"excel-copa?torneo={id}")], null);
         }
 
         if (alta.DeFederaciones)

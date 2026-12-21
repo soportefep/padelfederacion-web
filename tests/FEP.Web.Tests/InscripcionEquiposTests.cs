@@ -195,7 +195,8 @@ public sealed class InscripcionEquiposTests
         var ficha = await GetAsync(web, "/torneo?id=29904");
         var inscritos = await GetAsync(web, "/torneo?id=29904&handler=inscritos&n=2");
 
-        Assert.Equal(3, inscritos.Split("class=\"eqh__paso\"").Length - 1);   // crear, modificar y pagar; sin preinscribir ni clubes
+        Assert.Equal(4, inscritos.Split("class=\"eqh__paso\"").Length - 1);   // crear, modificar, pagar y el Excel; sin preinscribir ni clubes
+        Assert.Contains("href=\"excel-copa?torneo=29904\"", inscritos, StringComparison.Ordinal);
         Assert.Contains("Con la clave de la federación", inscritos, StringComparison.Ordinal);
         Assert.Contains("href=\"pago-copa?torneo=29904\"", inscritos, StringComparison.Ordinal);
         Assert.Contains("Masculino · Primera categoría", inscritos, StringComparison.Ordinal);

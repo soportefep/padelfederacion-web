@@ -166,6 +166,14 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Guarda tu número", "Con él modificas el equipo hasta el cierre."),
     ]);
 
+    /// <summary>Excel de posibles clasificados de la Copa.</summary>
+    public static PanelFormulario ExcelCopa { get; } = new(
+    [
+        new("Rellena la plantilla", "Con los posibles equipos y sus jugadores/as."),
+        new("Mándala con tu clave", "La clave de tu federación en la Copa."),
+        new("Crea después los equipos", "Cuando sepas los clasificados, uno a uno."),
+    ]);
+
     /// <summary>Pago de los equipos de una federación en la Copa.</summary>
     public static PanelFormulario Copa { get; } = new(
     [

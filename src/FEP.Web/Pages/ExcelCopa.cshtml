@@ -1,0 +1,99 @@
+@page "/excel-copa"
+@model FEP.Web.Pages.ExcelCopaModel
+@{
+    ViewData["Title"] = "Excel de posibles clasificados · Copa · FEP";
+    ViewData["Descripcion"] = "Envío a la Federación Española de Pádel del Excel con los posibles equipos clasificados de cada federación autonómica para la Copa.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var torneo = Model.Enviado?.Torneo ?? d?.Torneo;
+    var paso = Model.Enviado is not null ? 3 : d is { Abierta: true } ? 2 : (int?)null;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-excel">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.IdTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.IdTorneo.Value.ToString(inv)">@(torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Excel de posibles clasificados</span></nav>
+    <span class="kicker">Competición · Copa</span>
+    <h1 class="tt" id="h-excel"><span>Excel de posibles</span><b>clasificados</b></h1>
+    <p class="cp-lead">Antes de tener a los clasificados, cada federación autonómica manda a la FEP un Excel con los posibles equipos y sus jugadores/as. Sirve de justificante de quién ha participado en su liga territorial.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.ExcelCopa with { Actual = paso })
+<div class="fm-carta">
+@if (Model.Enviado is { } e)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-excel-ok">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">@e.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-excel-ok">Excel enviado</h2>
+        <p class="eqc-cab__resumen"><b>@e.Federacion</b> · @e.Enviado.ToString("d 'de' MMMM 'a las' HH:mm", es)</p>
+      </div>
+    </header>
+    <p class="bp-ok" role="status">Lo ha recibido competición de la FEP.@(e.CopiaFederacion ? " Hemos mandado una copia al email de la federación." : "")</p>
+    <p class="meq-msg meq-msg--aviso">Este Excel solo sirve de justificante de los equipos y jugadores/as que han participado. Cuando sepas los clasificados, tienes que crear los equipos uno a uno, con sus jugadores/as, en «Crear un equipo nuevo».</p>
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@e.IdTorneo.ToString(inv)">Volver al torneo</a></p>
+  </section>
+}
+else if (Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se puede cargar la Copa. Prueba en unos minutos.</p>
+  </div>
+}
+else if (Model.IdTorneo is not > 0 || d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.IdTorneo is > 0 ? "Este torneo no es de la Copa" : "Falta el torneo")</h2>
+    <p>El Excel de posibles clasificados es solo para la Copa. Entra desde la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (!d.Abierta)
+{
+  <div class="cp-error" role="alert">
+    <h2>Plazo cerrado</h2>
+    <p>El plazo de inscripción de la Copa ya está cerrado@(d.FinInscripcion is { } fin ? $" (terminó el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)})" : ""): ya no se puede mandar el Excel.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo.ToString(inv)">Volver al torneo</a></div>
+  </div>
+}
+else
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-excel-form">
+    <form method="post" action="excel-copa?torneo=@d.IdTorneo.ToString(inv)" enctype="multipart/form-data">@Html.AntiForgeryToken()
+      <h2 class="eqh-tit" id="h-excel-form">@d.Torneo</h2>
+      <p class="meq-nota">Rellena la <a href="@FEP.Web.Competicion.Formato.PlantillaExcelCopa" download>plantilla del Excel</a> con los posibles equipos clasificados. Cuando sepas los clasificados, tendrás que crear los equipos uno a uno con sus jugadores/as.@if (d.FinInscripcion is { } fin) {<text> Se puede mandar hasta el @fin.ToString("d 'de' MMMM 'a las' HH:mm", es).</text>}</p>
+
+      @if (Model.Error is { } error)
+      {
+        <p class="meq-msg meq-msg--mal" role="alert">@error</p>
+      }
+
+      <label class="feq-campo"><span>Clave de tu federación en la Copa</span><input name="Clave" value="@Model.Clave" required maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label class="feq-campo"><span>Excel con los posibles clasificados (.xlsx o .xls, @(FEP.Web.Pages.ExcelCopaModel.MaximoExcel / 1024 / 1024) MB como mucho)</span><input type="file" name="Excel" required accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label>
+      <button class="btn btn-red" type="submit">Mandar el Excel</button>
+    </form>
+    <p><a class="feq-volver" href="torneo?id=@d.IdTorneo.ToString(inv)">← Volver al torneo</a></p>
+  </section>
+}
+</div>
+</div>
+</div>
+</main>

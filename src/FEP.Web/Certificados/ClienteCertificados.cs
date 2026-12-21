@@ -101,6 +101,12 @@ public sealed record PreinscripcionHechaWeb(
 public sealed record PagoPendienteWeb(
     int Id, int IdTorneo, string Torneo, string Nombre, decimal Importe, string Estado, string? Cuenta, bool ConTarjeta);
 
+/// <summary>La Copa para mandar el Excel de posibles clasificados (<c>ExcelCopaDto</c>).</summary>
+public sealed record ExcelCopaWeb(int IdTorneo, string Torneo, DateTime? FinInscripcion, bool Abierta);
+
+/// <summary>Excel de posibles clasificados recibido y mandado a competición (<c>ExcelCopaEnviadoDto</c>).</summary>
+public sealed record ExcelCopaEnviadoWeb(int IdTorneo, string Torneo, string Federacion, DateTime Enviado, bool CopiaFederacion);
+
 /// <summary>Justificante de transferencia recibido (<c>TransferenciaHechaDto</c>).</summary>
 public sealed record TransferenciaHechaWeb(int Id, int IdTorneo, string Torneo, string Nombre, decimal Importe, bool EmailEnviado);
 
@@ -504,6 +510,34 @@ public sealed class ClienteCertificados(HttpClient http)
         MandarJustificanteAsync($"copa/{idTorneo.ToString(CultureInfo.InvariantCulture)}",
             [("federacion", federacion.ToString(CultureInfo.InvariantCulture)), ("clave", clave), .. equipos.Select(e => ("equipos", (string?)e.ToString(CultureInfo.InvariantCulture)))],
             justificante, nombreArchivo, ip, ct);
+
+    /// <summary>La Copa para mandar el Excel; <c>null</c> si no existe o no es de la Copa. Lanza si la API falla.</summary>
+    public async Task<ExcelCopaWeb?> ExcelCopaAsync(int idTorneo, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(RutaExcelCopa(idTorneo), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<ExcelCopaWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Manda a competición el Excel de posibles clasificados de la Copa con la clave de la federación, o por qué no. Lanza si
+    /// la API no responde.
+    /// </summary>
+    public Task<(ExcelCopaEnviadoWeb? Datos, FalloCertificado? Fallo)> MandarExcelCopaAsync(
+        int idTorneo, string? clave, byte[] excel, string? nombreArchivo, string ip, CancellationToken ct)
+    {
+        var form = new MultipartFormDataContent { { new StringContent(clave ?? "", System.Text.Encoding.UTF8), "clave" } };
+        form.Add(new ByteArrayContent(excel), "excel", string.IsNullOrWhiteSpace(nombreArchivo) ? "excel" : nombreArchivo);
+        return PedirAsync<ExcelCopaEnviadoWeb>(RutaExcelCopa(idTorneo), form, ip, ct, "Ahora mismo no se puede mandar el Excel.", esperaLarga: true);
+    }
+
+    private static string RutaExcelCopa(int idTorneo) =>
+        string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/equipos/copa/{idTorneo}/excel");
 
     private Task<(TransferenciaHechaWeb? Datos, FalloCertificado? Fallo)> MandarJustificanteAsync(
         string que, IEnumerable<(string Campo, string? Valor)> campos, byte[] justificante, string? nombreArchivo, string ip, CancellationToken ct)
