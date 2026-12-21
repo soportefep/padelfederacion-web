@@ -207,6 +207,31 @@ public sealed partial class ModificarEquipoTests
         Assert.Contains("\"categoriasJuego\":[\"CAD\",\"JUN\"]", cuerpo, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task En_la_copa_salen_el_club_la_categoria_y_el_nombre_guardados_y_se_mandan()
+    {
+        // Como Camp_Equipos_Copa_Modificar.asp: se pueden cambiar el club, la categoría y el nombre.
+        var edicion = Edicion.Replace("\"maxJugadores\":6}", "\"maxJugadores\":6,\"copa\":{\"clubes\":[{\"id\":\"0901001\",\"nombre\":\"Club Uno\"},{\"id\":\"0901002\",\"nombre\":\"Club Dos\"}],"
+            + "\"categorias\":[\"Primera categoría\",\"Segunda categoría\",\"Tercera categoría\",\"Cuarta categoría\",\"Quinta categoría\",\"Sexta categoría\"],"
+            + "\"club\":\"0901002\",\"categoria\":3,\"nombreEquipo\":\"EQUIPO COPA\"}}", StringComparison.Ordinal);
+        var api = new ApiFalsa().Responde(Ruta, Resumen).Responde(HttpMethod.Post, Ruta + "/edicion", edicion)
+            .Responde(HttpMethod.Post, Ruta + "/modificar", Resultado(guardado: false));
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), "acceder", [new("Codigo", "741-M-1234")]);
+
+        Assert.Contains("<option value=\"0901002\" selected=\"selected\">Club Dos</option>", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"3\" selected=\"selected\">Tercera categoría</option>", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"EQUIPO COPA\"", html, StringComparison.Ordinal);
+
+        var campos = Formulario("100001", "100002");
+        campos.AddRange([new("ClubCopa", "0901001"), new("CategoriaCopa", "4"), new("NombreEquipoCopa", "OTRO")]);
+        await PostAsync(web.CreateClient(), "comprobar", campos);
+
+        var cuerpo = Assert.Single(api.Peticiones, p => p.Ruta == Ruta + "/modificar").Cuerpo;
+        Assert.Contains("\"clubCopa\":\"0901001\",\"categoriaCopa\":4,\"nombreEquipo\":\"OTRO\"", cuerpo, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }

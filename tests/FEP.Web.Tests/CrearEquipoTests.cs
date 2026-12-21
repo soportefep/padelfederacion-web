@@ -225,6 +225,46 @@ public sealed partial class CrearEquipoTests
         Assert.Contains("\"opciones\":null", Assert.Single(api.Peticiones, p => p.Ruta == Ruta).Cuerpo, StringComparison.Ordinal);
     }
 
+    private const string FormularioCopa = """
+        {"idTorneo":7401,"torneo":"Copa de España","club":"FEDERACIÓN DE PRUEBA","finInscripcion":"2099-05-20T12:00:00","capitanEsTecnico":false,
+         "generos":[{"genero":"M","nombre":"Masculino","minJugadores":null,"maxJugadores":12}],
+         "copa":{"clubes":[{"id":"0901001","nombre":"Club Uno"},{"id":"0901002","nombre":"Club Dos"}],"categorias":["Primera categoría","Segunda categoría","Tercera categoría","Cuarta categoría","Quinta categoría","Sexta categoría"]}}
+        """;
+
+    [Fact]
+    public async Task En_la_copa_la_federacion_elige_club_categoria_y_nombre_y_se_mandan()
+    {
+        // Como Camp_Equipos_Copa_Nuevo.asp, pero en el mismo formulario que el resto: nada se guarda hasta el final.
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Ruta + "/formulario", FormularioCopa).Responde(HttpMethod.Post, Ruta, Resultado(creado: false));
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Clave", "FED-1"));
+
+        Assert.Contains("Equipo de la Copa", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"0901002\">Club Dos</option>", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"6\">Sexta categoría</option>", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"NombreEquipoCopa\"", html, StringComparison.Ordinal);
+
+        await PostAsync(web.CreateClient(), "comprobar",
+            ("Clave", "FED-1"), ("Genero", "M"), ("ClubCopa", "0901002"), ("CategoriaCopa", "2"), ("NombreEquipoCopa", "Mi equipo"),
+            ("TipoLicenciaCapitan", "J"), ("LicenciaCapitan", "500001"), ("Jugadores", "100001"));
+
+        var cuerpo = Assert.Single(api.Peticiones, p => p.Ruta == Ruta).Cuerpo;
+        Assert.Contains("\"clubCopa\":\"0901002\",\"categoriaCopa\":2,\"nombreEquipo\":\"Mi equipo\"", cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fuera_de_la_copa_no_hay_club_ni_categoria_ni_se_mandan()
+    {
+        var api = Api(Resultado(creado: false));
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), "comprobar", Equipo());
+
+        Assert.DoesNotContain("name=\"ClubCopa\"", html, StringComparison.Ordinal);
+        Assert.Contains("\"clubCopa\":null", Assert.Single(api.Peticiones, p => p.Ruta == Ruta).Cuerpo, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task En_silla_se_pide_la_licencia_de_silla_y_no_hay_categoria()
     {

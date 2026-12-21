@@ -45,6 +45,8 @@ public sealed class CrearEquipoModel(
 
     public override bool Silla => Formulario?.Silla == true;
 
+    public override CopaEquipoWeb? Copa => Formulario?.Copa;
+
     public override int? MinJugadores => GeneroElegido?.MinJugadores;
 
     /// <summary>El género elegido o, si aún no hay ninguno, el único del torneo.</summary>
@@ -104,7 +106,8 @@ public sealed class CrearEquipoModel(
         {
             var (r, fallo) = await api.CrearEquipoAsync(Torneo!.Value,
                 new(Clave, genero.Genero, TipoLicenciaCapitan, l.Capitan, Telefono, Email, Observaciones, l.Tecnicos, l.Jugadores, soloComprobar,
-                    sel?.Opciones, sel?.Categorias),
+                    sel?.Opciones, sel?.Categorias, Copa is null ? null : ClubCopaElegido,
+                    Copa is null ? null : CategoriaCopaElegida, Copa is null ? null : NombreEquipoCopa),
                 BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             Resultado = r?.Comprobacion;
             Error = fallo?.Mensaje;

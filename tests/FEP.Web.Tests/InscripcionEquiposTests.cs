@@ -208,25 +208,27 @@ public sealed class InscripcionEquiposTests
             Assert.DoesNotContain("Preinscripción de clubes", html, StringComparison.Ordinal);
         }
 
-        const string crear = "https://www.padelfederacion.es/Camp_Equipos_Nuevo.asp?idtorneo=29904", modificar = "https://www.padelfederacion.es/Camp_Equipos_ModificarEquipo.asp?Idequipo=711&IdTorneo=29904";
-        Assert.Contains(crear, inscritos, StringComparison.Ordinal);
-        Assert.Contains(crear, await GetAsync(web, "/crear-equipo?torneo=29904"), StringComparison.Ordinal);
+        // Antes se creaban y se modificaban en la web actual (Camp_Equipos_Copa_*.asp); eliminarlos sigue sin poderse.
+        Assert.Contains("href=\"crear-equipo?torneo=29904\"", inscritos, StringComparison.Ordinal);
+        Assert.DoesNotContain("Camp_Equipos_Nuevo.asp", inscritos, StringComparison.Ordinal);
+        Assert.Contains("name=\"Clave\"", await GetAsync(web, "/crear-equipo?torneo=29904"), StringComparison.Ordinal);
 
         var equipo = await GetAsync(web, "/modificar-equipo?equipo=711");
-        Assert.Contains("Los equipos de la Copa se modifican, de momento, en la web actual", equipo, StringComparison.Ordinal);
-        Assert.Contains(modificar, equipo, StringComparison.Ordinal);
+        Assert.Contains("name=\"Codigo\"", equipo, StringComparison.Ordinal);
+        Assert.DoesNotContain("Camp_Equipos_ModificarEquipo.asp", equipo, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"eliminar-equipo", equipo, StringComparison.Ordinal);
 
-        var zona = await GetAsync(web, "/equipos-club?torneo=29904");
-        Assert.Contains("href=\"pago-copa?torneo=29904\"", zona, StringComparison.Ordinal);
-        Assert.DoesNotContain("name=\"Clave\"", zona, StringComparison.Ordinal);
+        // Con la clave de la federación, solo sus equipos (la API los filtra por Grupo2).
+        Assert.Contains("name=\"Clave\"", await GetAsync(web, "/equipos-club?torneo=29904"), StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Un_equipo_de_la_Copa_no_se_modifica_con_la_inscripcion_cerrada()
     {
         using var web = new FabricaWeb(ApiCopa(abierta: false));
-        Assert.DoesNotContain("Camp_Equipos_ModificarEquipo.asp", await GetAsync(web, "/modificar-equipo?equipo=711"), StringComparison.Ordinal);
+        var html = await GetAsync(web, "/modificar-equipo?equipo=711");
+        Assert.Contains("La inscripción del torneo ya está cerrada", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Codigo\"", html, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -41,7 +41,7 @@
 {
   <section class="cp-sec" aria-labelledby="h-meq-ok">
     <h2 class="cp-h" id="h-meq-ok">Cambios guardados</h2>
-    <p class="bp-ok" role="status">Se han guardado los cambios del equipo <strong>@e.Nombre</strong>.@if (r.CorreoEnviado) {<text> Hemos mandado el resguardo a @Model.Email.</text>}</p>
+    <p class="bp-ok" role="status">Se han guardado los cambios del equipo <strong>@(e.Copa is not null && !string.IsNullOrWhiteSpace(Model.NombreEquipoCopa) ? Model.NombreEquipoCopa.Trim().ToUpperInvariant() : e.Nombre)</strong>.@if (r.CorreoEnviado) {<text> Hemos mandado el resguardo a @Model.Email.</text>}</p>
     @foreach (var aviso in r.Avisos) {<p class="bus-aviso" role="status">@aviso</p>}
     <p class="cp-nota">Jugadores/as del equipo: @r.Jugadores.Count.</p>
     <p><a class="btn btn-line btn-sm" href="torneo?id=@e.IdTorneo">Volver al torneo</a> <a class="btn btn-line btn-sm" href="@Model.EnlacePagina">Seguir modificando</a></p>
@@ -66,11 +66,7 @@ else if (e is null)
 {
   <section class="cp-sec feq-pag" aria-label="Equipo inscrito">
     @await Html.PartialAsync("_FichaEquipo", resumen!)
-    @if (!resumen!.SePuedeEliminar && !(Model.Alta.EsCopa && resumen.Abierta))
-    {
-      <p class="meq-msg meq-msg--aviso" role="status">Los equipos de la Copa no se modifican desde la web. Ponte en contacto con la federación.</p>
-    }
-    else if (!resumen.Abierta)
+    @if (!resumen!.Abierta)
     {
       <p class="meq-msg meq-msg--aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede modificar desde la web. Ponte en contacto con la federación.</p>
     }
@@ -84,7 +80,7 @@ else if (e is null)
       <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
         <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
         <h3>Escribe el código para entrar en el equipo</h3>
-        <p>Con él verás los jugadores/as y podrás cambiar o eliminar el equipo. Lo mandamos por email al responsable @Model.Alta.Titular.Del y al capitán/a al crearlo, y solo sirve el de este equipo.</p>
+        <p>Con él verás los jugadores/as y podrás @(resumen.SePuedeEliminar ? "cambiar o eliminar" : "cambiar") el equipo. Lo mandamos por email al responsable @Model.Alta.Titular.Del y al capitán/a al crearlo, y solo sirve el de este equipo.</p>
         @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
         <div class="feq-codigo__fila">
           <label class="feq-campo"><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
@@ -144,7 +140,7 @@ else
         </span>
       </div>
     </form>
-    <p class="feq-pie"><a class="feq-volver" href="eliminar-equipo?equipo=@e.Id">Eliminar el equipo</a></p>
+    @if (e.Copa is null) {<p class="feq-pie"><a class="feq-volver" href="eliminar-equipo?equipo=@e.Id">Eliminar el equipo</a></p>}
   </section>
 }
 </div>

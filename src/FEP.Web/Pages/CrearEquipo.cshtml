@@ -52,7 +52,7 @@ else if (Model.Creado is { } c && f is not null)
     <h2 class="cp-h" id="h-neq-ok">Equipo creado</h2>
     <p class="bp-ok" role="status">El equipo <strong>@c.Nombre</strong> ya está inscrito en @f.Torneo.</p>
     <div class="eqn-codigo"><span>Código del equipo</span><b>@c.Codigo</b></div>
-    <p class="cp-nota">Guárdalo: hace falta para modificar o eliminar el equipo y para poner las alineaciones. @(c.Comprobacion.CorreoEnviado ? $"También lo hemos mandado a {Model.Email} y al responsable {titular.Del}." : "No hemos podido mandarlo por email: apúntalo ahora.")</p>
+    <p class="cp-nota">Guárdalo: hace falta para @(Model.Copa is null ? "modificar o eliminar" : "modificar") el equipo y para poner las alineaciones. @(c.Comprobacion.CorreoEnviado ? $"También lo hemos mandado a {Model.Email} y al responsable {titular.Del}." : "No hemos podido mandarlo por email: apúntalo ahora.")</p>
     @foreach (var aviso in c.Comprobacion.Avisos) {<p class="meq-msg meq-msg--aviso" role="status">@aviso</p>}
     @* Como el resumen de la web actual (Camp_Equipos_Resumen.asp): capitán/a, técnicos/as y jugadores/as del equipo recién creado.
        Solo aquí, justo después de crearlo: no hay página que lo enseñe con el número del equipo. *@
@@ -102,7 +102,7 @@ else if (Model.Creado is { } c && f is not null)
 }
 else if (f is null && alta.EnWebActual)
 {
-  @* Selecciones y Copa: su formulario aún no está aquí; no se pide la clave en balde. *@
+  @* Torneos con su propio formulario en la web actual: no se pide la clave en balde. *@
   <section class="cp-sec feq-pag" aria-labelledby="h-neq-actual">
     <h2 class="cp-h" id="h-neq-actual">Este equipo se crea en la web actual</h2>
     <p class="meq-msg meq-msg--aviso" role="status">@alta.Equipos tienen su propio formulario y, de momento, está en la web actual. Ten a mano la clave de tu federación para este torneo.</p>

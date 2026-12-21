@@ -93,10 +93,10 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
     public static AltaClub Selecciones { get; } = Federaciones with { Equipos = "Las selecciones autonómicas" };
 
     /// <summary>
-    /// Copa de España de Ligas Autonómicas: los equipos son de clubes, pero los crea y los paga su federación. Su formulario
-    /// (Camp_Equipos_Copa_*.asp) aún no está en esta web, y los equipos no se eliminan desde ninguna de las dos.
+    /// Copa de España de Ligas Autonómicas: los equipos son de clubes, pero los crea y los paga su federación. Se crean y se
+    /// modifican aquí (la federación elige club, categoría y nombre); no se eliminan desde ninguna de las dos webs.
     /// </summary>
-    public static AltaClub Copa { get; } = Federaciones with { EnWebActual = true, EsCopa = true, ConListado = false, Equipos = "Los equipos de la Copa" };
+    public static AltaClub Copa { get; } = Federaciones with { EsCopa = true, ConListado = false, Equipos = "Los equipos de la Copa" };
 
     /// <summary>Liga de federaciones: no hay preinscripción, solo crear los equipos y modificarlos, eliminarlos o pagarlos.</summary>
     public static AltaClub Liga { get; } = Federaciones with { ConListado = false };

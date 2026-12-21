@@ -7,10 +7,34 @@
     var sel = Model.Seleccion;
     var silla = Model.Silla;   // licencia de silla y sin categoría
     var opciones = sel is null ? [] : FEP.Web.Pages.FormularioEquipoModel.OpcionesSeleccion(sel.Anios);
+    var copa = Model.Copa;   // la federación elige club, categoría y nombre
+    var n0 = copa is null ? 0 : 1;
 }
+@if (copa is not null)
+{
+  @* Copa (Camp_Equipos_Copa_Nuevo.asp): el club, la categoría y el nombre del equipo. *@
+  <fieldset class="meq-bloque">
+    <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">1</span>Equipo de la Copa</legend>
+    <p class="meq-nota">El equipo es de un club renovado de tu comunidad y va a nombre de tu federación.</p>
+    <div class="meq-campos meq-campos--2">
+      <label><span>Club al que pertenece</span><select name="ClubCopa" required>
+        <option value="">Elige…</option>
+        @foreach (var c in copa.Clubes) {<option value="@c.Id" selected="@(Model.ClubCopa == c.Id)">@c.Nombre</option>}
+      </select></label>
+      <label><span>Categoría</span><select name="CategoriaCopa" required>
+        <option value="">Elige…</option>
+        @for (var i = 0; i < copa.Categorias.Count; i++) { var v = (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture); <option value="@v" selected="@(Model.CategoriaCopa == v)">@copa.Categorias[i]</option>}
+      </select></label>
+    </div>
+    <div class="meq-campos">
+      <label><span>Nombre del equipo</span><input name="NombreEquipoCopa" value="@Model.NombreEquipoCopa" maxlength="200" required autocomplete="off" autocapitalize="characters"></label>
+    </div>
+  </fieldset>
+}
+
 @* 1. Capitán/a *@
 <fieldset class="meq-bloque">
-  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">1</span>Capitán/a</legend>
+  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@(1 + n0)</span>Capitán/a</legend>
   @if (Model.CapitanEsTecnico) {<p class="meq-nota">En este torneo el capitán/a tiene que ser técnico/a con licencia en vigor e inscrito en el Registro Nacional de Técnicos.</p>}
   @{ var cap = r?.Capitan; var capNombre = cap?.Nombre ?? (r is null ? Model.Inscrito?.Capitan.Nombre : null); }
   <div class="meq-cap">
@@ -47,7 +71,7 @@
 
 @* 2. Técnicos/as *@
 <fieldset class="meq-bloque">
-  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">2</span>Técnicos/as <small>@Model.TecnicosEscritos de 5</small></legend>
+  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@(2 + n0)</span>Técnicos/as <small>@Model.TecnicosEscritos de 5</small></legend>
   <p class="meq-nota">Con licencia de técnico/a en vigor e inscritos en el Registro Nacional de Técnicos. Deja en blanco los que no haya.</p>
   <table class="meq-tabla">
     <thead><tr><th scope="col" class="meq-tabla__n">Nº</th><th scope="col" class="meq-tabla__lic">Licencia</th><th scope="col">Técnico/a</th></tr></thead>
@@ -74,7 +98,7 @@
 
 @* 3. Jugadores/as: uno debajo de otro *@
 <fieldset class="meq-bloque">
-  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Jugadores/as <small>@Model.JugadoresEscritos de @maxJug</small></legend>
+  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@(3 + n0)</span>Jugadores/as <small>@Model.JugadoresEscritos de @maxJug</small></legend>
   @if (Model.Inscrito is null) {<p class="meq-nota">Escribe la licencia de cada jugador/a y pulsa «Comprobar» para ver su nombre y si puede jugar en el equipo. Podrás añadir y quitar hasta el cierre de la inscripción.</p>}
   else {<p class="meq-nota">Para dar de baja a un jugador/a, borra su licencia. Para darlo de alta, escríbela en un hueco libre y pulsa «Comprobar». Los que siguen conservan sus puntos y sus autorizaciones firmadas.</p>}
   @if (silla) {<p class="meq-nota">Torneo en silla de ruedas: escribe la <b>licencia de silla</b> de cada jugador/a (no la de jugador/a). Sus puntos son los del ranking de silla.</p>}
@@ -133,7 +157,7 @@
 
 @* 4. Contacto *@
 <fieldset class="meq-bloque">
-  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">4</span>Contacto del equipo</legend>
+  <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@(4 + n0)</span>Contacto del equipo</legend>
   <p class="meq-nota">@(Model.Inscrito is null ? "Al crear el equipo mandamos el resguardo, con su código, a este email, con copia al responsable " : "Al guardar, mandamos el resguardo a este email, con copia al responsable ")@(Model.Alta.Titular.Del).</p>
   <div class="meq-campos meq-campos--2">
     <label><span>Teléfono</span><input name="Telefono" value="@Model.Telefono" type="tel" maxlength="30" required autocomplete="tel"></label>

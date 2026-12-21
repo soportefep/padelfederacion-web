@@ -112,7 +112,7 @@ public sealed record EquipoEdicionWeb(
     int Id, int IdTorneo, string Torneo, string Nombre, string? Genero, DateTime? FinInscripcion, bool CapitanEsTecnico,
     CapitanEquipoWeb Capitan, string? Telefono, string? Email, string? Observaciones, IReadOnlyList<PersonaEquipoWeb> Tecnicos,
     IReadOnlyList<JugadorEquipoEdicionWeb> Jugadores, int? MinJugadores, int? MaxJugadores, SeleccionEquipoWeb? Seleccion = null,
-    bool Silla = false);
+    bool Silla = false, CopaEquipoWeb? Copa = null);
 
 /// <summary>Capitán/a: tipo de licencia (J, T o A), licencia y nombre.</summary>
 public sealed record CapitanEquipoWeb(string? TipoLicencia, int? Licencia, string? Nombre);
@@ -127,7 +127,8 @@ public sealed record JugadorEquipoEdicionWeb(int Licencia, string Nombre, string
 public sealed record ModificarEquipoWeb(
     string? Codigo, string? TipoLicenciaCapitan, int? LicenciaCapitan, string? Telefono, string? Email, string? Observaciones,
     IReadOnlyList<int> Tecnicos, IReadOnlyList<int> Jugadores, bool SoloComprobar,
-    IReadOnlyList<string?>? Opciones = null, IReadOnlyList<string?>? CategoriasJuego = null);
+    IReadOnlyList<string?>? Opciones = null, IReadOnlyList<string?>? CategoriasJuego = null, string? ClubCopa = null, int? CategoriaCopa = null,
+    string? NombreEquipo = null);
 
 /// <summary>Resultado de comprobar o guardar los cambios (<c>ResultadoModificacionEquipoDto</c> de FEP.Api).</summary>
 public sealed record ResultadoModificacionWeb(
@@ -137,7 +138,7 @@ public sealed record ResultadoModificacionWeb(
 /// <summary>Lo que necesita el formulario de crear un equipo (<c>FormularioEquipoNuevoDto</c> de FEP.Api).</summary>
 public sealed record FormularioEquipoNuevoWeb(
     int IdTorneo, string Torneo, string Club, DateTime? FinInscripcion, bool CapitanEsTecnico, IReadOnlyList<GeneroEquipoWeb> Generos,
-    SeleccionEquipoWeb? Seleccion = null, bool Silla = false);
+    SeleccionEquipoWeb? Seleccion = null, bool Silla = false, CopaEquipoWeb? Copa = null);
 
 /// <summary>
 /// Un género del torneo (M, F o X) con su mínimo y su máximo de jugadores, cuántos equipos preinscribió el club y cuántos ha
@@ -154,7 +155,8 @@ public sealed record GeneroEquipoWeb(
 public sealed record CrearEquipoWeb(
     string? Clave, string? Genero, string? TipoLicenciaCapitan, int? LicenciaCapitan, string? Telefono, string? Email,
     string? Observaciones, IReadOnlyList<int> Tecnicos, IReadOnlyList<int> Jugadores, bool SoloComprobar,
-    IReadOnlyList<string?>? Opciones = null, IReadOnlyList<string?>? CategoriasJuego = null);
+    IReadOnlyList<string?>? Opciones = null, IReadOnlyList<string?>? CategoriasJuego = null, string? ClubCopa = null, int? CategoriaCopa = null,
+    string? NombreEquipo = null);
 
 /// <summary>Resultado de comprobar o crear un equipo: si se ha creado, su número, su nombre y su código.</summary>
 public sealed record ResultadoCreacionWeb(int? Id, string? Nombre, string? Codigo, ResultadoModificacionWeb Comprobacion, decimal? Cuota = null);
@@ -888,3 +890,13 @@ public sealed record PagoLicenciaWeb(string Tipo, int Licencia, int Anio, string
 /// <param name="Anios">Los tres años de licencia que se miran («26-25-24»).</param>
 /// <param name="ConCategoriaJuego">Menores: se elige la categoría en la que juega cada uno (JUN, CAD, INF o ALE).</param>
 public sealed record SeleccionEquipoWeb(string Anios, bool ConCategoriaJuego);
+
+/// <summary>
+/// Copa (<c>CopaEquipoDto</c>): la federación elige uno de los clubes renovados de su comunidad, la categoría (1 a 6) y el
+/// nombre del equipo. Al modificar trae los que tiene.
+/// </summary>
+public sealed record CopaEquipoWeb(
+    IReadOnlyList<ClubCopaWeb> Clubes, IReadOnlyList<string> Categorias, string? Club = null, int? Categoria = null, string? NombreEquipo = null);
+
+/// <summary>Un club que se puede elegir para un equipo de la Copa (<c>ClubCopaDto</c>).</summary>
+public sealed record ClubCopaWeb(string Id, string Nombre);

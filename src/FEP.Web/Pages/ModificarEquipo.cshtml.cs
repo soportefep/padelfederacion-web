@@ -35,6 +35,8 @@ public sealed class ModificarEquipoModel(
 
     public override bool Silla => Edicion?.Silla == true;
 
+    public override CopaEquipoWeb? Copa => Edicion?.Copa;
+
     public override int? MinJugadores => Edicion?.MinJugadores;
 
     public override int? MaxJugadores => Edicion?.MaxJugadores;
@@ -66,6 +68,9 @@ public sealed class ModificarEquipoModel(
             Jugadores = [.. e.Jugadores.Select(j => (string?)j.Licencia.ToString(CultureInfo.InvariantCulture))];
             Opciones = [.. e.Jugadores.Select(j => j.Opcion)];
             CategoriasJuego = [.. e.Jugadores.Select(j => j.Categoria)];
+            ClubCopa = e.Copa?.Club;
+            CategoriaCopa = e.Copa?.Categoria?.ToString(CultureInfo.InvariantCulture);
+            NombreEquipoCopa = e.Copa?.NombreEquipo;
         }
         return Page();
     }
@@ -94,7 +99,8 @@ public sealed class ModificarEquipoModel(
         {
             var (r, fallo) = await api.ModificarEquipoAsync(Equipo!.Value,
                 new(Codigo, TipoLicenciaCapitan, l.Capitan, Telefono, Email, Observaciones, l.Tecnicos, l.Jugadores, soloComprobar,
-                    sel?.Opciones, sel?.Categorias),
+                    sel?.Opciones, sel?.Categorias, Copa is null ? null : ClubCopaElegido,
+                    Copa is null ? null : CategoriaCopaElegida, Copa is null ? null : NombreEquipoCopa),
                 BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             Resultado = r;
             Error = fallo?.Mensaje;

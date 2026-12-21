@@ -34,6 +34,15 @@ public abstract class FormularioEquipoModel : PageModel
     /// <summary>Selección de menores: la categoría en la que juega cada fila (JUN, CAD, INF o ALE).</summary>
     [BindProperty] public List<string?> CategoriasJuego { get; set; } = [];
 
+    /// <summary>Copa: el club del equipo (<c>IdClub</c>), uno de los de <see cref="Copa"/>.</summary>
+    [BindProperty] public string? ClubCopa { get; set; }
+
+    /// <summary>Copa: la categoría del equipo (1 a 6).</summary>
+    [BindProperty] public string? CategoriaCopa { get; set; }
+
+    /// <summary>Copa: el nombre del equipo.</summary>
+    [BindProperty] public string? NombreEquipoCopa { get; set; }
+
     /// <summary>Resultado de la última comprobación o guardado.</summary>
     public ResultadoModificacionWeb? Resultado { get; protected set; }
 
@@ -59,6 +68,15 @@ public abstract class FormularioEquipoModel : PageModel
     /// con los puntos del ranking de silla.
     /// </summary>
     public virtual bool Silla => false;
+
+    /// <summary>Copa: los clubes y categorías que puede elegir la federación; <c>null</c> en el resto.</summary>
+    public virtual CopaEquipoWeb? Copa => null;
+
+    /// <summary>La categoría de la Copa elegida, como número; <c>null</c> si no hay.</summary>
+    protected int? CategoriaCopaElegida => Numero(CategoriaCopa);
+
+    /// <summary>El club de la Copa elegido; <c>null</c> si no hay.</summary>
+    protected string? ClubCopaElegido => string.IsNullOrWhiteSpace(ClubCopa) ? null : ClubCopa.Trim();
 
     /// <summary>Mínimo de jugadores para participar, si lo hay. Solo se avisa, como en la web actual.</summary>
     public virtual int? MinJugadores => null;
