@@ -109,7 +109,7 @@ else if (Model.EsVuelta && h is not null)
     @if (esPreinscripcion) {<p>Mientras no esté pagada, la @Model.Alta.Inscripcion queda sin finalizar.</p>}
     @if (esCopa)
     {
-      <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="pago-copa?torneo=@h.IdTorneo.ToString(inv)">Volver a intentarlo</a></div>
+      <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="pago-copa?torneo=@h.IdTorneo.ToString(inv)@(h.IdFederacion is > 0 and var fedKo ? "&federacion=" + fedKo.ToString(inv) : "")">Volver a intentarlo</a></div>
     }
     else
     {

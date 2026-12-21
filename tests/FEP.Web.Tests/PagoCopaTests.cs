@@ -126,6 +126,21 @@ public sealed partial class PagoCopaTests
         Assert.Contains("Los equipos constan como pagados", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(",\"idFederacion\":1", "pago-copa?torneo=28854&amp;federacion=1")]
+    [InlineData("", "pago-copa?torneo=28854\"")]
+    public async Task Si_el_banco_rechaza_la_Copa_se_vuelve_a_intentar_con_la_federacion_elegida(string federacion, string enlace)
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, "/api/v1/competicion/equipos/pagos/confirmacion",
+            "{\"tipo\":\"copa\",\"id\":801,\"idTorneo\":28854,\"torneo\":\"COPA\",\"concepto\":\"2 equipos de la Copa\",\"importe\":320,\"pagado\":false" + federacion + "}");
+        using var web = new FabricaWeb(api);
+        var html = await TextoAsync(await web.CreateClient().GetAsync(
+            new Uri("/pago-equipos?Ds_SignatureVersion=HMAC_SHA256_V1&Ds_MerchantParameters=eyJ9&Ds_Signature=abc", UriKind.Relative)));
+
+        Assert.Contains("El pago no se ha completado", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"" + enlace, html, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }
