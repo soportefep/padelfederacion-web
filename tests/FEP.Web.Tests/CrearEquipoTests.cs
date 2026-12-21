@@ -73,6 +73,7 @@ public sealed partial class CrearEquipoTests
         Assert.Contains("Femenino (de 3 a 8 jugadores/as)", html, StringComparison.Ordinal);
         Assert.Equal(8, Regex.Matches(html, "name=\"Jugadores\"").Count);   // sin elegir género, las del que más admite
         Assert.Equal(5, Regex.Matches(html, "name=\"Tecnicos\"").Count);
+        Assert.Contains("formnovalidate formaction=\"crear-equipo?torneo=7401&amp;handler=comprobar\"", html, StringComparison.Ordinal);   // comprobar las licencias sin rellenar antes el contacto
     }
 
     [Fact]

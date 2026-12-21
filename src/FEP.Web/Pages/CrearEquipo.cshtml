@@ -197,7 +197,7 @@ else
       <div class="meq-barra meq-barra--fija">
         <a class="meq-barra__volver" href="torneo?id=@Model.Torneo">Volver al torneo sin crearlo</a>
         <span class="meq-barra__acc">
-          <button class="btn btn-line" type="submit" formaction="@Model.EnlacePagina&amp;handler=comprobar">Comprobar</button>
+          <button class="btn btn-line" type="submit" formnovalidate formaction="@Model.EnlacePagina&amp;handler=comprobar">Comprobar</button>
           <button class="btn btn-red" type="submit" formaction="@Model.EnlacePagina&amp;handler=guardar">Crear el equipo</button>
         </span>
       </div>
