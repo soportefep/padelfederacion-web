@@ -177,6 +177,25 @@ public sealed partial class CrearEquipoTests
         Assert.DoesNotContain(noSale, html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task En_silla_se_pide_la_licencia_de_silla_y_no_hay_categoria()
+    {
+        // Camp_Equipos_SillaNuevo.asp: como el formulario normal, pero con la licencia de silla y sin la columna de categoría.
+        var silla = Formulario.Replace("\"maxJugadores\":8}]}", "\"maxJugadores\":8}],\"silla\":true}", StringComparison.Ordinal);
+        using var web = new FabricaWeb(new ApiFalsa().Responde(HttpMethod.Post, Ruta + "/formulario", silla));
+        var cliente = web.CreateClient();
+
+        var html = await PostAsync(cliente, "acceder", ("Clave", "CLUB-1"));
+        Assert.Contains(">Licencia de silla</th>", html, StringComparison.Ordinal);
+        Assert.Contains("escribe la <b>licencia de silla</b>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Categoría</th>", html, StringComparison.Ordinal);
+
+        using var normal = new FabricaWeb(Api());
+        var otro = await PostAsync(normal.CreateClient(), "acceder", ("Clave", "CLUB-1"));
+        Assert.Contains(">Categoría</th>", otro, StringComparison.Ordinal);
+        Assert.DoesNotContain("Licencia de silla", otro, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }

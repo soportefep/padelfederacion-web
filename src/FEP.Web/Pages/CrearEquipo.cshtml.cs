@@ -41,6 +41,8 @@ public sealed class CrearEquipoModel(
 
     public override bool CapitanEsTecnico => Formulario?.CapitanEsTecnico == true;
 
+    public override bool Silla => Formulario?.Silla == true;
+
     /// <summary>El género elegido o, si aún no hay ninguno, el único del torneo.</summary>
     public GeneroEquipoWeb? GeneroElegido =>
         Formulario?.Generos.FirstOrDefault(g => string.Equals(g.Genero, Genero, StringComparison.OrdinalIgnoreCase))

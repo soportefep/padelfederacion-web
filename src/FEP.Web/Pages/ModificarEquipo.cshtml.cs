@@ -31,6 +31,8 @@ public sealed class ModificarEquipoModel(
 
     public override bool CapitanEsTecnico => Edicion?.CapitanEsTecnico == true;
 
+    public override bool Silla => Edicion?.Silla == true;
+
     public override int? MaxJugadores => Edicion?.MaxJugadores;
 
     public bool ApiCaida { get; private set; }

@@ -45,6 +45,12 @@ public abstract class FormularioEquipoModel : PageModel
     /// <summary>El capitán/a tiene que ser técnico/a.</summary>
     public abstract bool CapitanEsTecnico { get; }
 
+    /// <summary>
+    /// Circuito de silla de ruedas (Camp_Equipos_SillaNuevo.asp): los jugadores/as van con su licencia de silla, sin categoría y
+    /// con los puntos del ranking de silla.
+    /// </summary>
+    public virtual bool Silla => false;
+
     /// <summary>Máximo de jugadores por equipo del torneo, si lo hay.</summary>
     public abstract int? MaxJugadores { get; }
 

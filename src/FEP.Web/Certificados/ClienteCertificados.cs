@@ -111,7 +111,7 @@ public sealed record TransferenciaHechaWeb(int Id, int IdTorneo, string Torneo, 
 public sealed record EquipoEdicionWeb(
     int Id, int IdTorneo, string Torneo, string Nombre, string? Genero, DateTime? FinInscripcion, bool CapitanEsTecnico,
     CapitanEquipoWeb Capitan, string? Telefono, string? Email, string? Observaciones, IReadOnlyList<PersonaEquipoWeb> Tecnicos,
-    IReadOnlyList<JugadorEquipoEdicionWeb> Jugadores, int? MinJugadores, int? MaxJugadores);
+    IReadOnlyList<JugadorEquipoEdicionWeb> Jugadores, int? MinJugadores, int? MaxJugadores, bool Silla = false);
 
 /// <summary>Capitán/a: tipo de licencia (J, T o A), licencia y nombre.</summary>
 public sealed record CapitanEquipoWeb(string? TipoLicencia, int? Licencia, string? Nombre);
@@ -134,7 +134,8 @@ public sealed record ResultadoModificacionWeb(
 
 /// <summary>Lo que necesita el formulario de crear un equipo (<c>FormularioEquipoNuevoDto</c> de FEP.Api).</summary>
 public sealed record FormularioEquipoNuevoWeb(
-    int IdTorneo, string Torneo, string Club, DateTime? FinInscripcion, bool CapitanEsTecnico, IReadOnlyList<GeneroEquipoWeb> Generos);
+    int IdTorneo, string Torneo, string Club, DateTime? FinInscripcion, bool CapitanEsTecnico, IReadOnlyList<GeneroEquipoWeb> Generos,
+    bool Silla = false);
 
 /// <summary>
 /// Un género del torneo (M, F o X) con su mínimo y su máximo de jugadores, cuántos equipos preinscribió el club y cuántos ha
