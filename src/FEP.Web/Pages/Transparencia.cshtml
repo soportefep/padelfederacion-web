@@ -1,0 +1,224 @@
+@page "/transparencia"
+@* Transparencia (Ley 19/2013): texto y documentos copiados de la web actual (Ley_De_Transparencia.asp) el 19 de
+   diciembre de 2026. Para cambiar un dato o añadir un documento, se cambia aquí y se publica; los PDF siguen en la
+   web actual (refs/docs). Las direcciones antiguas siguen funcionando (Program.cs). *@
+@using FEP.Web.Federacion
+@{
+    ViewData["Title"] = "Transparencia · FEP";
+    ViewData["Descripcion"] = "Portal de transparencia de la Federación Española de Pádel: funciones, normativa, estructura, contratos, convenios, subvenciones, presupuestos, cuentas anuales y retribuciones.";
+    ViewData["ClaseBody"] = "page-cp";
+    IReadOnlyList<(string, string)> indice =
+    [
+        ("funciones", "Funciones"), ("normativa", "Normativa aplicable"), ("estructura", "Estructura organizativa"),
+        ("contratos-publicos", "Contratos con entidades públicas"), ("convenios", "Convenios y contratos"),
+        ("subvenciones", "Subvenciones y ayudas públicas"), ("presupuestos", "Presupuestos"), ("ingresos", "Ingresos propios"),
+        ("cuentas", "Cuentas anuales y auditoría"), ("retribuciones", "Retribuciones de altos cargos"),
+        ("concurso", "Concurso de acreedores"), ("indicadores", "Indicadores económicos"),
+        ("buen-gobierno", "Código de buen gobierno"), ("ayudas", "Ayudas a deportistas y técnicos"),
+        ("acoso", "Protocolo frente al acoso y abuso"), ("csd", "Documentación financiera al CSD"),
+        ("contratacion", "Contratación y compras"), ("conciliacion", "Conciliación y corresponsabilidad"),
+        ("igualdad", "Informe anual de igualdad"),
+    ];
+    static Institucional.Documento D(string titulo, string archivo) => new(titulo, archivo);
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/federacion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+@{
+    void Documentos(params Institucional.Documento[] docs)
+    {
+        <ul class="fd-docs">
+        @foreach (var d in docs)
+        {
+          <li><a href="@d.Url" target="_blank" rel="noopener">@d.Titulo<span class="fd-pdf">PDF</span><span class="sr"> (se abre en una pestaña nueva)</span></a></li>
+        }
+        </ul>
+    }
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraFederacion", ("transparencia", "Transparencia", "Información institucional, organizativa, económica y de buen gobierno de la Federación Española de Pádel."))
+
+<div class="band b-white">
+<div class="wrap lg">
+@await Html.PartialAsync("_LateralFederacion", indice)
+<article class="lg-doc">
+  <h2 id="funciones">Funciones</h2>
+  <p><strong>La Federación Española de Pádel (FEP)</strong> es una entidad asociativa privada, sin ánimo de lucro, con personalidad jurídica propia y ámbito de actuación en todo el territorio del Estado.</p>
+  <p>Fue reconocida por la Comisión Directiva del <strong>Consejo Superior de Deportes</strong> en su sesión de <strong>24 de enero de 1997</strong>, figurando inscrita en el Registro de Federaciones Deportivas Españolas con el número <strong>61</strong>.</p>
+  <p>La FEP se rige por lo dispuesto en la normativa deportiva vigente, en particular por <strong>la Ley 39/2022, de 30 de diciembre, del Deporte, por el Real Decreto 1835/1991, de 20 de diciembre</strong>, por sus Estatutos, su Reglamento General y por las demás normas internas que dicte en el ejercicio de sus competencias.</p>
+  <p>En el desarrollo de sus funciones propias de gobierno, administración, gestión, organización y reglamentación del pádel, la Federación Española de Pádel ejerce, por delegación, las siguientes <strong>funciones públicas de carácter administrativo</strong>:</p>
+  <ul>
+    <li>Calificar y organizar, en su caso, las actividades y competiciones oficiales de ámbito estatal, entendiendo la organización como la regulación del marco general de las mismas conforme a la normativa federativa.</li>
+    <li>Actuar en coordinación con las federaciones deportivas de ámbito autonómico para la promoción y desarrollo general del pádel en todo el territorio nacional.</li>
+    <li>Diseñar, elaborar y ejecutar, en colaboración con las federaciones autonómicas cuando proceda, los planes de preparación de los deportistas de alto nivel en sus respectivas modalidades, así como participar en la elaboración de las listas anuales correspondientes.</li>
+    <li>Colaborar con la Administración General del Estado y con las Administraciones de las Comunidades Autónomas en la formación de técnicos deportivos y en la prevención, control y represión del uso de sustancias y métodos prohibidos en el deporte.</li>
+    <li>Organizar o tutelar las competiciones oficiales de carácter internacional que se celebren en territorio español.</li>
+    <li>Ejercer la potestad disciplinaria deportiva, en los términos establecidos en la legislación deportiva vigente y en sus normas estatutarias y reglamentarias.</li>
+    <li>Ejercer el control de las subvenciones que se asignen a las asociaciones y entidades deportivas, en las condiciones que establezca el Consejo Superior de Deportes.</li>
+    <li>Ejecutar las resoluciones dictadas por el <strong>Tribunal Administrativo del Deporte</strong>, cuando proceda.</li>
+    <li>Desempeñar, respecto de sus asociados, las funciones de tutela, control y supervisión que le reconoce el ordenamiento jurídico deportivo.</li>
+  </ul>
+  <p class="fd-nota">Información actualizada: enero de 2026.</p>
+
+  <h2 id="normativa">Normativa aplicable</h2>
+  <p>La Federación Española de Pádel se rige por la siguiente normativa, de conformidad con la legislación deportiva vigente y con su normativa interna:</p>
+  <ul>
+    <li><strong>Ley 39/2022, de 30 de diciembre, del Deporte</strong>, por la que se regula el régimen jurídico del deporte en España.</li>
+    <li><strong>Ley Orgánica 1/2002, de 22 de marzo</strong>, reguladora del Derecho de Asociación.</li>
+    <li><strong>Ley Orgánica 11/2021, de 28 de diciembre</strong>, de lucha contra el dopaje en el deporte.</li>
+    <li><strong>Reglamento (UE) 2016/679</strong> (Reglamento General de Protección de Datos – RGPD).</li>
+    <li><strong>Ley Orgánica 3/2018, de 5 de diciembre</strong>, de Protección de Datos Personales y garantía de los derechos digitales.</li>
+    <li><strong>Real Decreto 1835/1991, de 20 de diciembre</strong>, sobre Federaciones Deportivas Españolas.</li>
+    <li><strong>Real Decreto 1591/1992, de 23 de diciembre</strong>, sobre disciplina deportiva.</li>
+    <li><strong>Real Decreto 2075/1982, de 9 de julio</strong>, sobre actividades y representaciones deportivas internacionales.</li>
+    <li><strong>Real Decreto 849/1993, de 4 de junio</strong>, por el que se determinan las prestaciones mínimas del seguro deportivo obligatorio.</li>
+    <li><strong>Orden ECI/3567/2007, de 4 de diciembre</strong>, por la que se regulan los procesos electorales en las federaciones deportivas españolas.</li>
+    <li><strong>Estatutos de la Federación Española de Pádel</strong>, aprobados conforme a la normativa vigente.</li>
+    <li><strong>Reglamentos internos</strong> de la Federación Española de Pádel (Reglamento General y Técnico, Reglamento de Disciplina Deportiva, normativa de competiciones y demás disposiciones internas).</li>
+    <li><strong>Código de Buen Gobierno</strong> de la Federación Española de Pádel.</li>
+  </ul>
+  <p class="fd-nota">Información actualizada: enero de 2026.</p>
+
+  <h2 id="estructura">Estructura organizativa</h2>
+  <p>El presidente, la asamblea general y la comisión delegada: sus miembros están en <a href="organos-de-gobierno">órganos de gobierno</a>.</p>
+  <h3>Equipo administrativo</h3>
+  <dl class="fd-funciones">
+    <dt>Francisco Sanz Fominaya – Tesorero</dt><dd>Gestión económica y financiera.</dd>
+    <dt>Concha Velasco – Secretaria General</dt><dd>Despacho de asuntos generales de la FEP.</dd>
+    <dt>Vanessa Magro – Contabilidad</dt><dd>Coordinación administración área económica y clientes, justificaciones, compras y pagos. Apoyo a gestión administrativa.</dd>
+    <dt>Cristina San Valentín – Área de Competición y Formación</dt><dd>Coordinación área competiciones y arbitraje. Área de Formación. Tramitación solicitudes homologación materiales.</dd>
+    <dt>Virginia Romero Herrero – Contabilidad</dt><dd>Apoyo departamento contabilidad. Coordinación de viajes personal, deportistas y técnicos FEP. Gestión de compras.</dd>
+    <dt>Susana Fernández Palomares – Administración</dt><dd>Centralita y registro de entrada/salida documentación, apoyo área competiciones. Logística y administración general.</dd>
+    <dt>Iñigo Roa – Sistema Gestión informática y web</dt><dd>Análisis y programación. Diseño páginas web. Soporte al usuario. Desarrollo proyectos.</dd>
+    <dt>Ángela García Huélamo – Sistema Gestión Informática</dt><dd>Apoyo Dpto. Gestión Informática.</dd>
+  </dl>
+  <h3>Equipo técnico</h3>
+  <dl class="fd-funciones">
+    <dt>Javier Casadesús</dt><dd>Director Técnico.</dd>
+    <dt>Juan José Gutiérrez</dt><dd>Seleccionador Nacional Absoluta.</dd>
+    <dt>Carolina Navarro Björk</dt><dd>Seleccionadora Nacional Absoluta.</dd>
+    <dt>José Luis Gutiérrez del Álamo Cabello</dt><dd>Seleccionador Nacional Equipos Menores.</dd>
+    <dt>Oriol Moyés Munné</dt><dd>Seleccionador Nacional Equipos Menores.</dd>
+  </dl>
+
+  <h2 id="contratos-publicos">Contratos formalizados con entidades públicas</h2>
+  @{ Documentos(D("Contrato suscrito con el CSD", "Contrato_Prestamo_Con_CSD.pdf")); }
+
+  <h2 id="convenios">Convenios suscritos</h2>
+  @{ Documentos(
+      D("Convenio de colaboración con THE NET PADEL GLOBAL", "CONVENIO-THE-NET-061026.PDF"),
+      D("Convenio con Servicios Académicos Estudiantiles SL", "CONTRATO_SAE.PDF"),
+      D("Contrato de modificación nº 1 al contrato de patrocinio entre BABOLAT VS S.A.S y la Federación Española de Pádel", "BABOLAT-CIRCUITO-MENORES-FEP 22-23-061026.pdf"),
+      D("Contrato de patrocinio BABOLAT como «title sponsor» del Circuito de Menores de la Federación Española de Pádel", "BABOLAT-CIRCUITO-MENORES-FEP 22-23-061026.pdf"),
+      D("Contrato de patrocinio publicitario BULLPADEL, patrocinador de la Selección Española", "Bullpadel-FEP-BP24-27-061026.pdf"),
+      D("Contrato de patrocinio publicitario HEAD, pelota oficial FEP 25-26", "HEAD-FEP-2025-26_ 071026.pdf"),
+      D("Contrato de patrocinio publicitario HEAD, pelota oficial FEP 27-28", "HEAD-Webmail_ 071026.pdf"),
+      D("Contrato SEAT CUPRA", "Cupra-FEP-Renovacion_ 071026.pdf"),
+      D("Contrato de patrocinio deportivo entre la Federación Española de Pádel e IBERDROLA CLIENTES, S.A.U.", "Iberdrola-25-27_ 071026.pdf"),
+      D("Contrato SIUX, pala oficial FEP", "SIUX-Contrato-Fep-2026_ 071026.pdf"),
+      D("Contrato BCD, agencia oficial de viajes FEP", "BCD-BC_ 071026.pdf"),
+      D("Contrato JOMA Sports", "JOMA-Contrato-Fep-2026_signed.pdf"),
+      D("Contrato BVMPERS BRANDS CLOTHES", "BUMPERS_2026-2027_firmado.pdf"),
+      D("Contrato TACTICBO", "TACTICBO_2026_v2_firmado_TACTICBO.pdf")); }
+
+  <h2 id="subvenciones">Subvenciones y ayudas públicas</h2>
+  <h3>Subvenciones concedidas 2026</h3>
+  <table class="fd-tabla fd-importes">
+    <thead><tr><th scope="col">Subvención</th><th scope="col">Importe</th></tr></thead>
+    <tbody>
+      <tr><td>Subvención ordinaria</td><td>297.626,79 €</td></tr>
+      <tr><td>Ayuda por resultados año anterior CSD Deportistas</td><td>30.000,00 €</td></tr>
+      <tr><td>Subvención Deporte y Mujer</td><td>31.699,56 €</td></tr>
+      <tr><td>Ayudas Protección Social Deportistas DAN</td><td>7.636,35 €</td></tr>
+      <tr><td>Subvención Mundial Universitario</td><td>28.031,32 €</td></tr>
+      <tr><td>Subvención COE</td><td>3.500,00 €</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="presupuestos">Presupuestos</h2>
+  @{ Documentos(
+      D("Presupuesto 2026", "Presupuesto_2026.pdf"),
+      D("Presupuesto 2025", "NOTA_ACLARATORIA_PRORROGA_PRESUPUESTO_2025.pdf"),
+      D("Presupuesto 2024", "Presupuesto-2024-Aprobado-AG-16-Dic-23.pdf"),
+      D("Presupuesto 2023", "Presupuesto 2023.pdf")); }
+
+  <h2 id="ingresos">Ingresos propios</h2>
+  <p>894.729 euros presupuestados para 2024.</p>
+
+  <h2 id="cuentas">Cuentas anuales e informes de auditoría</h2>
+  @{ Documentos(
+      D("Cuentas anuales 2024 y auditoría", "RFEP-2024-Informe-de-opinion-CCAA-firmado.pdf"),
+      D("Cuentas anuales 2023 y auditoría", "FEP-2023-OPINION-CCAA.pdf"),
+      D("Nota informativa sobre salvedad de las cuentas anuales 2023", "Nota-informativa-sobre-Salvedad.pdf"),
+      D("Cuentas anuales 2022 y auditoría", "FEP-2022-OPINION-CCAA.pdf"),
+      D("Cuentas anuales 2021 y auditoría", "FEP2021Opinion-CCAA.pdf"),
+      D("Cuentas anuales 2020 y auditoría", "CCAA2020_y_Auditoria.pdf"),
+      D("Auditoría 2019", "Auditoria_2019v2.pdf"),
+      D("Ajuste auditoría 2019", "Ajustes_Auditoria_2019.pdf"),
+      D("Cuentas anuales 2018", "CCAA_2018.pdf"),
+      D("Informe de auditoría de las cuentas anuales 2018", "Infome_Auditoria_2018.pdf"),
+      D("Situación patrimonial", "Situacion_Patrimonial.pdf"),
+      D("Cuentas anuales 2017", "CUENTAS_ANUALES_2017.pdf"),
+      D("Informe de auditoría de las cuentas anuales 2017", "Informe_Auditoria_Cuentas_Anuales_2017.pdf"),
+      D("Aprobación del plan de viabilidad 2017-2020", "Aprobacion_Plan_Viabilidad_2017-2020.pdf")); }
+
+  <h2 id="retribuciones">Retribuciones de altos cargos</h2>
+  <h3>Javier Rodríguez Piris · Presidente</h3>
+  <p>Retribución anual bruta: 51.000 €. Aprobado en Asamblea General.</p>
+  <h3>Francisco Sanz Fominaya · Vicepresidente primero y Tesorero</h3>
+  <p>Funciones:</p>
+  <ul>
+    <li>Supervisión de la gestión económica y financiera de la Federación.</li>
+    <li>Elaboración, seguimiento y control del presupuesto anual.</li>
+    <li>Control y supervisión de ingresos, gastos y tesorería.</li>
+    <li>Coordinación y dirección del personal de la oficina federativa.</li>
+    <li>Supervisión y coordinación del área de Comunicación.</li>
+    <li>Supervisión y coordinación del área de Patrocinios y relaciones con colaboradores.</li>
+    <li>Apoyo a los órganos de gobierno en la definición y ejecución de la estrategia federativa.</li>
+  </ul>
+  <p>Retribución anual bruta: 30.000 €.</p>
+
+  <h2 id="concurso">Concurso de acreedores, preconcurso o similar</h2>
+  <p>La FEP no se encuentra en concurso de acreedores, preconcurso o similar.</p>
+
+  <h2 id="indicadores">Indicadores económicos</h2>
+  <h3>Indicador de autonomía financiera</h3>
+  <p>La información relativa al indicador de autonomía financiera de la Federación Española de Pádel se encuentra pendiente de actualización, conforme a los datos económicos del ejercicio en curso.</p>
+  <h3>Indicador de endeudamiento</h3>
+  <p>La información relativa al indicador de endeudamiento de la Federación Española de Pádel se encuentra pendiente de actualización, conforme a los datos económicos del ejercicio en curso.</p>
+  <h3>Detalle de los gastos relevantes de la federación</h3>
+  <p>El detalle de los gastos relevantes de la Federación Española de Pádel se encuentra pendiente de actualización, conforme a la información económica del ejercicio en curso.</p>
+  <h3>Endeudamiento de la federación</h3>
+  <p>La información relativa al endeudamiento de la Federación Española de Pádel se encuentra pendiente de actualización, conforme a los datos económicos del ejercicio en curso.</p>
+
+  <h2 id="buen-gobierno">Código de buen gobierno</h2>
+  @{ Documentos(
+      D("Código de buen gobierno de la FEP 2026", "CODIGO-BUEN-GOBIERNO-2026.pdf"),
+      D("Código ético de la FEP", "ANEXO-III-CODIGO-ETICA-DEPORTIVA-15-junio-2015.pdf")); }
+
+  <h2 id="ayudas">Normativa de ayudas a deportistas, técnicos y otros colaboradores</h2>
+  <p>La normativa reguladora de las ayudas a deportistas, técnicos y otros colaboradores de la Federación Española de Pádel se encuentra pendiente de actualización, correspondiente al ejercicio 2026.</p>
+  <p>Dicha normativa será publicada una vez aprobada por el órgano competente, conforme a la normativa vigente.</p>
+
+  <h2 id="acoso">Protocolo para la prevención, detección y actuación frente al acoso y abuso</h2>
+  @{ Documentos(D("Protocolo de la Federación Española de Pádel para la prevención, detección y actuación frente al acoso, abuso y violencia", "PROTOCOLO-AyA.pdf")); }
+
+  <h2 id="csd">Envío de documentación financiera al CSD</h2>
+  <p>Cuentas anuales 2023 enviadas al CSD en julio de 2024.</p>
+
+  <h2 id="contratacion">Procedimiento de contratación y compras</h2>
+  @{ Documentos(D("Manual de procedimientos de contratación y compras", "Manual-procedimientos-contratacion-compras-2021.pdf")); }
+
+  <h2 id="conciliacion">Conciliación y corresponsabilidad</h2>
+  @{ Documentos(D("Plan de conciliación y corresponsabilidad", "CONCILIACIoN-Y-CORRESPONSABILIDAD-FEP-19-06-2025.pdf")); }
+
+  <h2 id="igualdad">Informe anual de igualdad</h2>
+  @{ Documentos(D("Informe anual de igualdad de la Federación Española de Pádel 2025", "Informe-Anual-de-Igualdad-Padel-2025.pdf")); }
+</article>
+</div>
+</div>
+</main>

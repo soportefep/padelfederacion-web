@@ -40,6 +40,23 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/ClubesPreinscritos", "Camp_Equipos_Clubes.asp");
     o.Conventions.AddPageRoute("/PagoCopa", "Copa_AbonoFed.asp");
     o.Conventions.AddPageRoute("/InscribirEmpresa", "Empr_Equipos.asp");
+    // La Federación: las direcciones de la web actual (con y sin .asp).
+    o.Conventions.AddPageRoute("/OrganosGobierno", "Organos_De_Gobierno");
+    o.Conventions.AddPageRoute("/OrganosGobierno", "Organos_Gobierno.asp");
+    o.Conventions.AddPageRoute("/EquipoFep", "Equipo_FEP");
+    o.Conventions.AddPageRoute("/EquipoFep", "Equipo_FEP.asp");
+    o.Conventions.AddPageRoute("/Transparencia", "Ley_De_Transparencia");
+    o.Conventions.AddPageRoute("/Transparencia", "Ley_De_Transparencia.asp");
+    o.Conventions.AddPageRoute("/Federaciones", "Federaciones.asp");   // «/Federaciones» ya es la ruta nueva (sin mayúsculas)
+    o.Conventions.AddPageRoute("/Federacion", "Datos_Federacion.asp");   // ?Id=N
+    o.Conventions.AddPageRoute("/Federacion", "Datos_Federacion");
+    o.Conventions.AddPageRoute("/Clubes", "Clubes.asp");   // ?fed=&textobuscado= («/Clubes» ya es la ruta nueva)
+    o.Conventions.AddPageRoute("/Club", "Club.asp");   // ?id=
+    o.Conventions.AddPageRoute("/Circulares", "Documentos_Circulares.asp");
+    foreach (var ruta in FEP.Web.Pages.DocumentosModel.Rutas)   // estatutos, memorias… y las direcciones antiguas
+    {
+        o.Conventions.AddPageRoute("/Documentos", ruta);
+    }
     // Rankings y estadísticas: la pestaña sale de la dirección antigua (RankingsModel.RutasAntiguas).
     foreach (var ruta in FEP.Web.Pages.RankingsModel.RutasAntiguas.Keys)
     {

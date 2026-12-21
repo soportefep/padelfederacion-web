@@ -1,0 +1,239 @@
+@page "/federacion"
+@model FEP.Web.Pages.FederacionModel
+@* Ficha de una federación (federacion?id=N; antes Datos_Federacion.asp?Id=N; 0 = FEP con los datos de toda España): contacto y, si la API
+   los da, las licencias y clubes del año con tres gráficos (evolución por año, género y edades), cada uno con sus datos
+   escritos para quien no ve el gráfico. Los nombres que la BD guarda en mayúsculas se pasan a formato título. *@
+@using System.Globalization
+@using FEP.Web.Competicion
+@{
+    var es = Formato.Es;
+    var inv = CultureInfo.InvariantCulture;
+    var f = Model.Ficha;
+    var id = Model.Id ?? 0;
+    var nombre = f is null ? "Federación" : Federaciones.Nombre(f.Id, f.Nombre);
+    var esFep = id == 0;
+    ViewData["Title"] = $"{nombre} · FEP";
+    ViewData["Descripcion"] = esFep
+        ? "Licencias de jugador, técnico y juez-árbitro y clubes federados de toda España este año, con su evolución."
+        : $"{nombre}: presidencia, dirección, teléfono, email y web, y sus licencias y clubes federados de este año.";
+    ViewData["ClaseBody"] = "page-cp";
+    string N(int n) => n.ToString("N0", es);
+    string Pct(int parte, int total) => total == 0 ? "0 %" : (parte * 100.0 / total).ToString("0.#", es) + " %";
+    var direccion = f is null ? null : string.Join(" · ", new[]
+        { Federaciones.SinMayusculas(f.Direccion), string.Join(" ", new[] { f.CodigoPostal, Federaciones.SinMayusculas(f.Localidad) }.Where(s => !string.IsNullOrWhiteSpace(s))) }
+        .Where(s => !string.IsNullOrWhiteSpace(s)));
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/federacion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/federacion.js" asp-append-version="true" defer></script>
+}
+@{
+    // Barras horizontales de un reparto (género, edades): una sola serie, cada barra con su número y su porcentaje.
+    void Reparto(string idTitulo, string titulo, IReadOnlyList<(string Texto, int Valor)> filas)
+    {
+        var total = filas.Sum(x => x.Valor);
+        var max = Math.Max(1, filas.Max(x => x.Valor));
+        <figure class="fd-graf" aria-labelledby="@idTitulo">
+          <figcaption id="@idTitulo">@titulo</figcaption>
+          <dl class="fd-reparto">
+          @foreach (var (texto, valor) in filas)
+          {
+            <div title="@texto: @N(valor) licencias (@Pct(valor, total))">
+              <dt>@texto</dt>
+              <dd><span class="fd-barra" style="--f:@((valor / (double)max).ToString("0.###", inv))"></span><b>@N(valor)</b> <small>@Pct(valor, total)</small></dd>
+            </div>
+          }
+          </dl>
+        </figure>
+    }
+}
+
+<main id="main" tabindex="-1">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-fd">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>La Federación</span><span aria-hidden="true">›</span><a href="federaciones">Federaciones autonómicas</a><span aria-hidden="true">›</span><span aria-current="page">@(esFep ? "Toda España" : f is null ? "Federación" : Federaciones.Territorio(f.Id, nombre))</span></nav>
+    <div class="fd-ficha-cab">
+      @if (f?.BanderaUrl is not null)
+      {<img class="fd-ficha-bandera" src="@f.BanderaUrl" alt="" width="120" height="80">}
+      <div>
+        <span class="kicker">@(esFep ? "Toda España" : "Federación autonómica")</span>
+        <h1 class="tt" id="h-fd"><b>@nombre</b></h1>
+      </div>
+    </div>
+    <nav class="cp-tabs" aria-label="Federaciones"><a href="federaciones">← Todas las federaciones</a></nav>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap fd-ficha">
+@if (f is null)
+{
+  <p class="cp-error" role="status">Ahora mismo no podemos cargar los datos de esta federación. <a href="https://www.padelfederacion.es/Datos_Federacion.asp?Id=@id">Verlos en la web actual</a>.</p>
+}
+else
+{
+  <aside class="fd-contacto-fed" aria-labelledby="h-contacto">
+    <h2 id="h-contacto">Contacto</h2>
+    <dl>
+      @if (f.Presidente is { Length: > 0 })
+      {<div><dt>Presidencia</dt><dd>@Federaciones.SinMayusculas(f.Presidente)</dd></div>}
+      @if (direccion is { Length: > 0 })
+      {<div><dt>Dirección</dt><dd>@direccion</dd></div>}
+      @if (f.Telefonos is { Count: > 0 } tels)
+      {<div><dt>@(tels.Count == 1 ? "Teléfono" : "Teléfonos")</dt><dd>@for (var i = 0; i < tels.Count; i++)
+        {@(i > 0 ? " · " : "")<a href="tel:@tels[i].Replace(" ", "")">@tels[i]</a>}</dd></div>}
+      @if (f.Email is { Length: > 0 })
+      {<div><dt>Email</dt><dd><a href="mailto:@f.Email">@f.Email</a></dd></div>}
+      @if (f.Web is { Length: > 0 })
+      {<div><dt>Web</dt><dd><a href="@f.Web" target="_blank" rel="noopener">@f.Web.Replace("https://", "").Replace("http://", "").TrimEnd('/')<span class="sr"> (se abre en una pestaña nueva)</span></a></dd></div>}
+    </dl>
+  </aside>
+
+  <section class="fd-licencias" aria-labelledby="h-licencias">
+  @if (Model.Estadisticas is not { } e)
+  {
+    <h2 id="h-licencias">Licencias</h2>
+    <p class="cp-error" role="status">Ahora mismo no podemos cargar las licencias de esta federación. <a href="https://www.padelfederacion.es/Datos_Federacion.asp?Id=@id">Verlas en la web actual</a>.</p>
+  }
+  else
+  {
+    <h2 id="h-licencias">Licencias de @e.Anio</h2>
+    <p class="fd-nota-lic">Datos al día con la base de datos de la FEP. Al empezar el año se abre la renovación, así que las cifras van creciendo a lo largo del año.</p>
+    <ul class="fd-cifras">
+      <li><small>Licencias de jugador/a</small><b>@N(e.LicenciasJugador)</b>@if (e.Puesto is { } p)
+        {<span>@(p.ToString(inv)).ª federación en licencias</span>}</li>
+      <li><small>Licencias de técnico nacional</small><b>@N(e.LicenciasTecnico)</b></li>
+      <li><small>Licencias de juez-árbitro nacional</small><b>@N(e.LicenciasArbitro)</b></li>
+      <li><small>Clubes federados</small><b>@N(e.Clubes)</b></li>
+    </ul>
+
+    @if (e.Evolucion is { Count: > 0 } evo)
+    {
+      const double W = 760, H = 250, M = 24, Abajo = 26;
+      var max = Math.Max(1, evo.Max(x => x.Licencias));
+      var paso = (W - 2 * M) / evo.Count;
+      double X(int i) => M + paso * i + paso / 2;
+      var mayor = evo.Select((x, i) => (x, i)).MaxBy(t => t.x.Licencias).i;
+      <figure class="fd-graf fd-evo" aria-labelledby="evoT">
+        <figcaption id="evoT">Licencias de jugador/a por año</figcaption>
+        <svg viewBox="0 0 @W.ToString(inv) @((H + Abajo).ToString(inv))" role="img" aria-labelledby="evoT evoD">
+          <desc id="evoD">De @evo[0].Anio a @evo[^1].Anio. El máximo, @N(evo[mayor].Licencias) en @evo[mayor].Anio; este año, @N(evo[^1].Licencias). Los datos de cada año están debajo.</desc>
+          <line class="fd-evo-base" x1="@M" x2="@((W - M).ToString(inv))" y1="@H" y2="@H"/>
+          @for (var i = 0; i < evo.Count; i++)
+          {
+            var a = evo[i];
+            var alto = Math.Max(2, a.Licencias * (H - 2 * M) / (double)max);
+            var actual = i == evo.Count - 1;
+            <g class="fd-evo-col@(actual ? " fd-evo-actual" : "")">
+              <rect class="fd-evo-hit" x="@((X(i) - paso / 2).ToString("0.#", inv))" y="0" width="@paso.ToString("0.#", inv)" height="@((H + Abajo).ToString(inv))"/>
+              <path class="fd-evo-bar" d="@BarraRedondeada(X(i) - paso * .3, H, paso * .6, alto, inv)"/>
+              <title>@a.Anio: @N(a.Licencias) licencias</title>
+              @if (actual || i == mayor || i == 0)
+              {
+                @Html.Raw(string.Create(inv, $"<text class=\"fd-evo-val\" x=\"{X(i):0.#}\" y=\"{H - alto - 7:0.#}\" text-anchor=\"middle\">{N(a.Licencias)}</text>"))
+              }
+              else
+              {
+                @Html.Raw(string.Create(inv, $"<text class=\"fd-evo-val fd-evo-hover\" x=\"{X(i):0.#}\" y=\"{H - alto - 7:0.#}\" text-anchor=\"middle\">{N(a.Licencias)}</text>"))
+              }
+              @Html.Raw(string.Create(inv, $"<text class=\"fd-evo-x\" x=\"{X(i):0.#}\" y=\"{H + 18}\" text-anchor=\"middle\">{(evo.Count > 10 && i != 0 && !actual ? "’" + (a.Anio % 100).ToString("00", inv) : a.Anio.ToString(inv))}</text>"))
+            </g>
+          }
+        </svg>
+        <details class="fd-datos">
+          <summary>Ver los datos</summary>
+          <table class="fd-tabla-evo">
+            <thead><tr><th scope="col">Año</th><th scope="col">Licencias de jugador/a</th></tr></thead>
+            <tbody>@foreach (var a in evo)
+            {<tr><th scope="row">@a.Anio</th><td>@N(a.Licencias)</td></tr>}</tbody>
+          </table>
+        </details>
+      </figure>
+    }
+
+    @if (e.Categorias is { Count: > 0 } cats)
+    {
+      var totalCat = cats.Sum(c => c.Licencias);
+      var maxCat = Math.Max(1, cats.Max(c => c.Licencias));
+      <figure class="fd-graf fd-cats" aria-labelledby="catT" data-total="@totalCat.ToString(inv)">
+        <figcaption id="catT">Licencias de jugador/a por categoría</figcaption>
+        <p class="fd-cats-ayuda" hidden>Marca las categorías que quieras sumar.</p>
+        <div class="fd-cats-rapidos" role="group" aria-label="Seleccionar categorías" hidden>
+          <button type="button" class="fd-chip" data-grupo="menores">Menores</button>
+          <button type="button" class="fd-chip" data-grupo="veteranos">Veteranos (+35)</button>
+          <button type="button" class="fd-chip" data-grupo="todas">Todas</button>
+          <button type="button" class="fd-chip" data-grupo="ninguna">Ninguna</button>
+        </div>
+        <ul class="fd-cats-lista">
+        @foreach (var c in cats)
+        {
+          var (texto, edades) = CategoriaWeb(c);
+          var grupo = MenoresCat.Contains(c.Categoria) ? "menores" : c.Categoria.StartsWith("CAT-", StringComparison.Ordinal) ? "veteranos" : "";
+          <li title="@texto (@edades): @N(c.Licencias) licencias (@Pct(c.Licencias, totalCat))">
+            <label>
+              <input type="checkbox" class="fd-cat-check" value="@c.Licencias.ToString(inv)" data-grupo="@grupo" hidden>
+              <span class="fd-cat-nombre">@texto <small>@edades</small></span>
+              <span class="fd-cat-valor"><span class="fd-barra" style="--f:@((c.Licencias / (double)maxCat).ToString("0.###", inv))"></span><b>@N(c.Licencias)</b> <small>@Pct(c.Licencias, totalCat)</small></span>
+            </label>
+          </li>
+        }
+        </ul>
+        <p class="fd-cats-suma" aria-live="polite" hidden></p>
+      </figure>
+      <div class="fd-repartos">
+        @{ Reparto("genT", "Licencias de jugador/a por género", [("Masculino", e.Genero.Masculino), ("Femenino", e.Genero.Femenino)]); }
+      </div>
+    }
+    else
+    {
+    <div class="fd-repartos">
+      @{ Reparto("genT", "Licencias de jugador/a por género", [("Masculino", e.Genero.Masculino), ("Femenino", e.Genero.Femenino)]); }
+      @{ Reparto("edadT", "Licencias de jugador/a por edad", [("Menores (hasta 18)", e.Edades.Menores), ("Sub-23 (19 a 23)", e.Edades.Sub23), ("Senior (24 a 39)", e.Edades.Senior), ("Veteranos (40 o más)", e.Edades.Veteranos)]); }
+    </div>
+    }
+  }
+  </section>
+}
+</div>
+</div>
+</main>
+@functions {
+    private static readonly HashSet<string> MenoresCat = ["BENJAMIN", "ALEVIN", "INFANTIL", "CADETE", "JUNIOR"];
+
+    /// <summary>Nombre y edades de una categoría para la web («Alevín», «11 y 12 años»).</summary>
+    private static (string Texto, string Edades) CategoriaWeb(FEP.Web.Api.LicenciasCategoriaDto c)
+    {
+        var texto = c.Categoria switch
+        {
+            "BENJAMIN" => "Benjamín",
+            "ALEVIN" => "Alevín",
+            "INFANTIL" => "Infantil",
+            "CADETE" => "Cadete",
+            "JUNIOR" => "Júnior",
+            "SUB-23" => "Sub-23",
+            "SENIOR" => "24-34",
+            var x when x.StartsWith("CAT-", StringComparison.Ordinal) => "Cat. " + x[4..],
+            var x => x,
+        };
+        var edades = c.Categoria == "SENIOR" ? "años" : c.EdadHasta switch
+        {
+            null => $"{c.EdadDesde} o más años",
+            _ when c.EdadDesde <= 1 => $"hasta {c.EdadHasta} años",
+            var h when h == c.EdadDesde + 1 => $"{c.EdadDesde} y {h} años",
+            var h => $"{c.EdadDesde} a {h} años",
+        };
+        return (texto, edades);
+    }
+
+    /// <summary>Barra que sale de la base, con las esquinas de arriba redondeadas (4 px) y la base recta.</summary>
+    private static string BarraRedondeada(double x, double baseY, double ancho, double alto, IFormatProvider inv)
+    {
+        var r = Math.Min(4, Math.Min(ancho / 2, alto));
+        return string.Format(inv, "M{0:0.#},{1:0.#}V{2:0.#}Q{0:0.#},{3:0.#} {4:0.#},{3:0.#}H{5:0.#}Q{6:0.#},{3:0.#} {6:0.#},{2:0.#}V{1:0.#}Z",
+            x, baseY, baseY - alto + r, baseY - alto, x + r, x + ancho - r, x + ancho);
+    }
+}

@@ -179,7 +179,7 @@ public sealed record OpcionMenuDto(int Id, string Texto, string? Enlace, IReadOn
 public sealed record ConvocatoriaDto(string Titulo, DateTime FechaLimiteInscripcion);
 
 /// <summary>Federación en el listado (<c>FederacionDto</c>): 0 = FEP, 1–22 autonómicas, con su web y su bandera.</summary>
-public sealed record FederacionDto(int Id, string Nombre, string? Abreviatura, string? Web, string? BanderaUrl);
+public sealed record FederacionDto(int Id, string Nombre, string? Abreviatura, string? Web, string? BanderaUrl, int? IdComunidad = null);
 
 /// <summary>Parejas inscritas en un torneo, por categoría (<c>GET /api/v1/competicion/torneos/{id}/inscritos</c>). Sin datos personales.</summary>
 /// <param name="Coaches">Coach (técnicos/as) que las parejas han pedido acreditar, con su licencia de técnico del año; sin número de licencia.</param>
@@ -247,3 +247,61 @@ public sealed record ParejaCuadroDto(int? IdPareja, IReadOnlyList<string>? Jugad
 
 /// <summary>Jugadores encontrados en un ranking, con su puesto (<c>BusquedaRankingDto</c>).</summary>
 public sealed record BusquedaRankingDto(RankingDto Ranking, int Total, IReadOnlyList<PuestoRankingDto> Puestos);
+
+/// <summary>Ficha de una federación (<c>GET /api/v1/federacion/federaciones/{id}</c>): presidencia, dirección y contacto.</summary>
+public sealed record FederacionDetalleDto(
+    int Id, string Nombre, string? Abreviatura, int? IdComunidad, string? Presidente, string? Direccion, string? CodigoPostal,
+    string? Localidad, IReadOnlyList<string>? Telefonos, string? Email, string? Web, string? BanderaUrl);
+
+/// <summary>
+/// Licencias y clubes del año de una federación, 0 = toda España (<c>GET /api/v1/federacion/federaciones/{id}/estadisticas</c>).
+/// </summary>
+/// <param name="Puesto">Puesto entre las autonómicas por licencias de jugador; <c>null</c> para la FEP.</param>
+/// <param name="Evolucion">Licencias de jugador por año, con el actual al final.</param>
+/// <param name="Categorias">Licencias de jugador por categoría de edad, de BENJAMIN a CAT-60; <c>null</c> si la API aún no las da.</param>
+public sealed record EstadisticasFederacionDto(
+    int Anio, int LicenciasJugador, int? Puesto, int LicenciasTecnico, int LicenciasArbitro, int Clubes,
+    LicenciasPorGeneroDto Genero, LicenciasPorEdadDto Edades, IReadOnlyList<LicenciasAnioDto> Evolucion,
+    IReadOnlyList<LicenciasCategoriaDto>? Categorias = null);
+
+/// <summary>Licencias de jugador de una categoría de edad (años cumplidos en el año; <c>EdadHasta</c> null = «o más»).</summary>
+public sealed record LicenciasCategoriaDto(string Categoria, int EdadDesde, int? EdadHasta, int Licencias);
+
+/// <summary>Licencias de jugador por género.</summary>
+public sealed record LicenciasPorGeneroDto(int Masculino, int Femenino);
+
+/// <summary>Licencias de jugador por tramo de edad: hasta 18, 19–23, 24–39 y más de 39.</summary>
+public sealed record LicenciasPorEdadDto(int Menores, int Sub23, int Senior, int Veteranos);
+
+/// <summary>Licencias de jugador de un año.</summary>
+public sealed record LicenciasAnioDto(int Anio, int Licencias);
+
+/// <summary>Provincia (<c>GET /api/v1/territorios/provincias</c>).</summary>
+public sealed record ProvinciaDto(int Id, string Nombre, int? IdComunidad);
+
+/// <summary>Club en el buscador (<c>GET /api/v1/clubes</c>): los clubes con la afiliación en vigor.</summary>
+public sealed record ClubResumenDto(
+    string IdClub, string Nombre, int? IdProvincia, string? Provincia, string? Localidad, string? Direccion,
+    string? CodigoPostal, string? Telefono, string? Email, string? Web, decimal? Latitud, decimal? Longitud, bool Renovado);
+
+/// <summary>Tipo de pista y cuántas tiene el club.</summary>
+public sealed record InstalacionDto(string Tipo, int Pistas);
+
+/// <summary>Servicios que ofrece el club.</summary>
+public sealed record ServiciosClubDto(bool Escuela, bool Tpv, bool ReservaWeb, bool ReservaSms, bool ReservaTelefono, bool OrganizaPartidos);
+
+/// <summary>Ficha de un club (<c>GET /api/v1/clubes/{id}</c>): contacto, situación, pistas, servicios e imágenes.</summary>
+public sealed record ClubDetalleDto(
+    string IdClub, string Nombre, int? IdProvincia, string? Provincia, string? Localidad, string? Direccion,
+    string? CodigoPostal, IReadOnlyList<string>? Telefonos, IReadOnlyList<string>? Emails, string? Web,
+    decimal? Latitud, decimal? Longitud, IReadOnlyList<InstalacionDto>? Instalaciones, ServiciosClubDto? Servicios,
+    IReadOnlyList<string>? Imagenes, string? LogoUrl);
+
+/// <summary>Documento de un apartado de normativa (<c>DocumentoWebDto</c>): estatutos, reglamentos, memorias…</summary>
+public sealed record DocumentoWebDto(string Titulo, string? Revision, string? Url, string? Tipo);
+
+/// <summary>Documentos de una categoría, en el orden de la web (<c>DocumentosCategoriaDto</c>).</summary>
+public sealed record DocumentosCategoriaDto(string Categoria, IReadOnlyList<DocumentoWebDto> Elementos);
+
+/// <summary>Circular de la FEP (<c>CircularDto</c>).</summary>
+public sealed record CircularDto(int Id, string Referencia, string? Asunto, DateTime? Fecha, string? Url);

@@ -1,0 +1,90 @@
+@page "/circulares"
+@model FEP.Web.Pages.CircularesModel
+@* Circulares de la FEP (antes Documentos_Circulares.asp): filtros por año, mes y texto, 50 por página. *@
+@using FEP.Web.Competicion
+@{
+    ViewData["Title"] = "Circulares · FEP";
+    ViewData["Descripcion"] = "Las circulares de la Federación Española de Pádel: convocatorias, sedes, fechas y comunicaciones oficiales.";
+    ViewData["ClaseBody"] = "page-cp";
+    var r = Model.Resultado;
+    var paginas = r is null ? 0 : (int)Math.Ceiling(r.Total / (double)FEP.Web.Pages.CircularesModel.PorPagina);
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/normativa.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraNormativa", ("circulares", "Circulares", "Las comunicaciones oficiales de la FEP: convocatorias, sedes y fechas de campeonatos, programas y avisos a federaciones y clubes."))
+
+<div class="band b-white">
+<div class="wrap nm-wrap">
+  <form class="nm-form" method="get" action="circulares" role="search" aria-label="Buscar circulares">
+    <label><span>Año</span>
+      <select name="anio">
+        <option value="">Todos</option>
+        @foreach (var an in Model.Anios)
+        {<option value="@an" selected="@(Model.Anio == an)">@an</option>}
+      </select>
+    </label>
+    <label><span>Mes</span>
+      <select name="mes">
+        <option value="">Todos</option>
+        @for (var m = 1; m <= 12; m++)
+        {<option value="@m" selected="@(Model.Mes == m)">@FEP.Web.Pages.CircularesModel.NombreMes(m)</option>}
+      </select>
+    </label>
+    <label class="nm-texto"><span>Referencia o asunto</span><input type="search" name="texto" value="@Model.Texto" maxlength="100" autocomplete="off" placeholder="Por ejemplo: campeonato"></label>
+    <button class="btn btn-red" type="submit">Buscar</button>
+    @if (Model.Filtrado)
+    {<a class="nm-limpiar" href="circulares">Quitar filtros</a>}
+  </form>
+
+@if (r is null)
+{
+  <p class="cp-error" role="status">Ahora mismo no podemos cargar las circulares. Prueba en unos minutos o <a href="https://www.padelfederacion.es/Documentos_Circulares.asp">consúltalas en la web actual</a>.</p>
+}
+else if (r.Total == 0)
+{
+  <p class="nm-vacio">No hay ninguna circular con esos datos.</p>
+}
+else
+{
+  <p class="nm-total" role="status">@r.Total.ToString("N0", Formato.Es) @(r.Total == 1 ? "circular" : "circulares")</p>
+  <ul class="nm-docs nm-circulares">
+  @foreach (var c in r.Items)
+  {
+    var enlace = FEP.Web.Pages.DocumentosModel.Enlace(c.Url);
+    <li>
+    @if (enlace is not null)
+    {
+      <a href="@enlace" target="_blank" rel="noopener">
+        <span class="nm-tipo" aria-hidden="true">PDF</span>
+        <span class="nm-txt"><b>@(c.Asunto is { Length: > 0 } s ? FEP.Web.Pages.DocumentosModel.Titulo(s) : c.Referencia)</b>
+          <small>@c.Referencia@if (c.Fecha is { } f){<text> · <time datetime="@f.ToString("yyyy-MM-dd")">@f.ToString("d MMM yyyy", Formato.Es)</time></text>}</small></span>
+        <span class="sr"> (PDF, se abre en una pestaña nueva)</span>
+      </a>
+    }
+    else
+    {
+      <div class="nm-sin"><span class="nm-txt"><b>@(c.Asunto ?? c.Referencia)</b><small>@c.Referencia</small></span></div>
+    }
+    </li>
+  }
+  </ul>
+  @if (paginas > 1)
+  {
+    <nav class="nm-pags" aria-label="Páginas de circulares">
+      @if (Model.Pagina > 1)
+      {<a href="@Model.EnlacePagina(Model.Pagina - 1)" rel="prev">← Más recientes</a>}
+      <span>Página @Model.Pagina de @paginas</span>
+      @if (Model.Pagina < paginas)
+      {<a href="@Model.EnlacePagina(Model.Pagina + 1)" rel="next">Anteriores →</a>}
+    </nav>
+  }
+}
+</div>
+</div>
+</main>

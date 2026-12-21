@@ -1,0 +1,45 @@
+@page "/equipo-fep"
+@* Equipo FEP: organigrama y equipo de menores. En la web actual (Equipo_FEP.asp) son dos imágenes
+   (ORGANIGRAMA-FEP.png y MENORES-FEP.png); aquí van como texto, en Federacion/Institucional.cs. *@
+@using FEP.Web.Federacion
+@{
+    ViewData["Title"] = "Equipo FEP · FEP";
+    ViewData["Descripcion"] = "Equipo técnico y administrativo de la Federación Española de Pádel: organigrama y equipo de menores.";
+    ViewData["ClaseBody"] = "page-cp";
+    IReadOnlyList<(string, string)> indice = [("organigrama", "Organigrama"), ("equipo-menores", "Equipo de menores")];
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/federacion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+@{
+    void Areas(IReadOnlyList<Institucional.Area> areas)
+    {
+        <ul class="fd-areas">
+        @foreach (var a in areas)
+        {
+          <li><h3>@a.Nombre</h3><ul>@foreach (var p in a.Personas) {<li>@p</li>}</ul></li>
+        }
+        </ul>
+    }
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraFederacion", ("equipo-fep", "Equipo FEP", "Equipo técnico y administrativo de la Federación Española de Pádel."))
+
+<div class="band b-white">
+<div class="wrap lg">
+@await Html.PartialAsync("_LateralFederacion", indice)
+<article class="lg-doc">
+  <h2 id="organigrama">Organigrama</h2>
+  <p>La Asamblea General es el órgano superior de la federación, con la Comisión Delegada. El presidente dirige la Junta Directiva; de él dependen la Secretaría General, con el equipo administrativo, y la Dirección Deportiva, con los seleccionadores y el equipo técnico. Los miembros de cada órgano están en <a href="organos-de-gobierno">órganos de gobierno</a>.</p>
+  @{ Areas(Institucional.Organigrama); }
+
+  <h2 id="equipo-menores">Equipo de menores</h2>
+  @{ Areas(Institucional.EquipoMenores); }
+</article>
+</div>
+</div>
+</main>

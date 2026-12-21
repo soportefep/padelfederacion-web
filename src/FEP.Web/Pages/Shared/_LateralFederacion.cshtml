@@ -1,0 +1,20 @@
+@* Columna lateral de las páginas institucionales: índice de la página y cómo contactar con la federación.
+   Modelo: la lista de apartados (id, texto). *@
+@model IReadOnlyList<(string Id, string Texto)>
+<aside class="lg-side fd-lado" aria-label="En esta página">
+  <nav class="lg-toc" aria-labelledby="fd-toc-t">
+    <h2 id="fd-toc-t">En esta página</h2>
+    <ol>
+    @foreach (var (id, texto) in Model)
+    {
+      <li><a href="#@id">@texto</a></li>
+    }
+    </ol>
+  </nav>
+  <div class="lg-box fd-contacto">
+    <b>Federación Española de Pádel</b>
+    C/ Francisco Silvela 36 · 28028 Madrid<br>
+    <a href="tel:+34915103400">(+34) 91 510 34 00</a><br>
+    <a href="mailto:info@padelfederacion.es">info@padelfederacion.es</a>
+  </div>
+</aside>
