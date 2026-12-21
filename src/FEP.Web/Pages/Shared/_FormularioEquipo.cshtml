@@ -111,7 +111,7 @@
         <li><b>Nacido/a en la comunidad</b>: manda a <a href="mailto:competicion@padelfederacion.es">competicion@padelfederacion.es</a> una copia de su DNI por las dos caras.</li>
         <li><b>Residente los últimos 12 meses</b>: manda a <a href="mailto:competicion@padelfederacion.es">competicion@padelfederacion.es</a> su certificado de empadronamiento actualizado.</li>
       </ul>
-      @if (Model.MinJugadores is { } min) {<p>El número mínimo de jugadores/as para poder participar es @min.</p>}
+      @if (Model.MinJugadores is { } min) {<p>El número mínimo de jugadores/as para poder participar es @min. Puedes completar el equipo hasta el cierre de la inscripción; si entonces no llega al mínimo, se cancela y pasa a eliminados.</p>}
     </div>
   }
   <table class="meq-tabla meq-tabla--jug">
