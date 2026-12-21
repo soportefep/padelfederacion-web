@@ -177,6 +177,54 @@ public sealed partial class CrearEquipoTests
         Assert.DoesNotContain(noSale, html, StringComparison.Ordinal);
     }
 
+    private const string FormularioSeleccion = """
+        {"idTorneo":7401,"torneo":"Campeonato por selecciones de menores","club":"FEDERACIÓN DE PRUEBA","finInscripcion":"2099-05-20T12:00:00","capitanEsTecnico":true,
+         "generos":[{"genero":"X","nombre":"Mixto","minJugadores":8,"maxJugadores":12}],"seleccion":{"anios":"26-25-24","conCategoriaJuego":true}}
+        """;
+
+    [Fact]
+    public async Task En_una_seleccion_cada_jugador_lleva_su_opcion_y_se_avisa_de_los_documentos()
+    {
+        // Como Camp_Equipos_Selecciones.asp: opción de cada jugador/a (licencia, nacido o residente), qué hay que mandar con cada
+        // una, el mínimo para participar y, en menores, la categoría en la que juega.
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Ruta + "/formulario", FormularioSeleccion).Responde(HttpMethod.Post, Ruta, Resultado(creado: false));
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Clave", "FED-1"));
+
+        Assert.Equal(12, Regex.Matches(html, "<select name=\"Opciones\">").Count);
+        Assert.Equal(12, Regex.Matches(html, "<select name=\"CategoriasJuego\">").Count);
+        Assert.Contains("<option value=\"Licencia_36_meses\" selected=\"selected\">Licencia años 26-25-24</option>", html, StringComparison.Ordinal);
+        Assert.Contains("copia de su DNI por las dos caras", html, StringComparison.Ordinal);
+        Assert.Contains("certificado de empadronamiento actualizado", html, StringComparison.Ordinal);
+        Assert.Contains("El número mínimo de jugadores/as para poder participar es 8.", html, StringComparison.Ordinal);
+        Assert.Contains("<input type=\"hidden\" name=\"TipoLicenciaCapitan\" value=\"T\">", html, StringComparison.Ordinal);
+
+        await PostAsync(web.CreateClient(), "comprobar",
+            ("Clave", "FED-1"), ("Genero", "X"), ("TipoLicenciaCapitan", "T"), ("LicenciaCapitan", "500001"), ("Tecnicos", ""),
+            ("Jugadores", "100001"), ("Opciones", "Residente"), ("CategoriasJuego", "CAD"),
+            ("Jugadores", ""), ("Opciones", "Licencia_36_meses"), ("CategoriasJuego", ""),
+            ("Jugadores", "100002"), ("Opciones", "Licencia_36_meses"), ("CategoriasJuego", ""));
+
+        var cuerpo = Assert.Single(api.Peticiones, p => p.Ruta == Ruta).Cuerpo;
+        Assert.Contains("\"jugadores\":[100001,100002]", cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"opciones\":[\"Residente\",\"Licencia_36_meses\"]", cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"categoriasJuego\":[\"CAD\",null]", cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fuera_de_las_selecciones_no_hay_opcion_ni_se_manda()
+    {
+        var api = Api(Resultado(creado: false));
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), "comprobar", Equipo());
+
+        Assert.DoesNotContain("name=\"Opciones\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"CategoriasJuego\"", html, StringComparison.Ordinal);
+        Assert.Contains("\"opciones\":null", Assert.Single(api.Peticiones, p => p.Ruta == Ruta).Cuerpo, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task En_silla_se_pide_la_licencia_de_silla_y_no_hay_categoria()
     {

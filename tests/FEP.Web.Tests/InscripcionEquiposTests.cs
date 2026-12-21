@@ -140,7 +140,7 @@ public sealed class InscripcionEquiposTests
             """);
 
     [Theory]
-    [InlineData("SEL_MEN", true)]     // selecciones: su formulario sigue en la web actual
+    [InlineData("SEL_MEN", false)]    // selecciones: con su formulario propio, también aquí
     [InlineData("ABSOLUTO", false)]   // otro torneo de federaciones: se crea aquí
     public async Task En_un_torneo_de_federaciones_ninguna_pantalla_habla_de_clubes(string modalidad, bool enWebActual)
     {

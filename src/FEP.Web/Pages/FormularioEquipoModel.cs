@@ -28,6 +28,12 @@ public abstract class FormularioEquipoModel : PageModel
 
     [BindProperty] public List<string?> Jugadores { get; set; } = [];
 
+    /// <summary>Selección: la opción de cada fila de jugador/a (<see cref="OpcionesSeleccion"/>), en el mismo orden.</summary>
+    [BindProperty] public List<string?> Opciones { get; set; } = [];
+
+    /// <summary>Selección de menores: la categoría en la que juega cada fila (JUN, CAD, INF o ALE).</summary>
+    [BindProperty] public List<string?> CategoriasJuego { get; set; } = [];
+
     /// <summary>Resultado de la última comprobación o guardado.</summary>
     public ResultadoModificacionWeb? Resultado { get; protected set; }
 
@@ -45,11 +51,17 @@ public abstract class FormularioEquipoModel : PageModel
     /// <summary>El capitán/a tiene que ser técnico/a.</summary>
     public abstract bool CapitanEsTecnico { get; }
 
+    /// <summary>Selección autonómica: cada jugador/a con su opción; <c>null</c> en el resto.</summary>
+    public abstract SeleccionEquipoWeb? Seleccion { get; }
+
     /// <summary>
     /// Circuito de silla de ruedas (Camp_Equipos_SillaNuevo.asp): los jugadores/as van con su licencia de silla, sin categoría y
     /// con los puntos del ranking de silla.
     /// </summary>
     public virtual bool Silla => false;
+
+    /// <summary>Mínimo de jugadores para participar, si lo hay. Solo se avisa, como en la web actual.</summary>
+    public virtual int? MinJugadores => null;
 
     /// <summary>Máximo de jugadores por equipo del torneo, si lo hay.</summary>
     public abstract int? MaxJugadores { get; }
@@ -98,6 +110,39 @@ public abstract class FormularioEquipoModel : PageModel
         }
         return ErroresFormulario.Count > 0 ? null : (capitan, tecnicos, jugadores);
     }
+
+    /// <summary>Las opciones de una selección, como Camp_Equipos_Selecciones.asp (<c>opcN</c>): valor que se guarda y texto.</summary>
+    public static IReadOnlyList<(string Valor, string Texto)> OpcionesSeleccion(string anios) =>
+        [("Licencia_36_meses", $"Licencia años {anios}"), ("Nacido_Comunidad", "Nacido/a en la comunidad"), ("Residente", "Residente los últimos 12 meses")];
+
+    /// <summary>Las categorías de juego de una selección de menores (<c>catN</c>).</summary>
+    public static IReadOnlyList<(string Valor, string Texto)> CategoriasDeJuego { get; } =
+        [("JUN", "Junior"), ("CAD", "Cadete"), ("INF", "Infantil"), ("ALE", "Alevín")];
+
+    /// <summary>
+    /// La opción y la categoría de juego de cada licencia escrita, en el orden de <see cref="LeerLicencias"/>: solo las filas con
+    /// licencia. Fuera de las selecciones, <c>null</c>, y la API no las pide.
+    /// </summary>
+    protected (List<string?> Opciones, List<string?> Categorias)? LeerSeleccion()
+    {
+        if (Seleccion is null)
+        {
+            return null;
+        }
+
+        List<string?> opciones = [], categorias = [];
+        for (var i = 0; i < Jugadores.Count; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(Jugadores[i]))
+            {
+                opciones.Add(Valor(Opciones, i));
+                categorias.Add(Seleccion.ConCategoriaJuego ? Valor(CategoriasJuego, i) : null);
+            }
+        }
+        return (opciones, categorias);
+    }
+
+    private static string? Valor(List<string?> lista, int i) => i < lista.Count && !string.IsNullOrWhiteSpace(lista[i]) ? lista[i]!.Trim() : null;
 
     private List<int> Licencias(List<string?> valores, string quien)
     {

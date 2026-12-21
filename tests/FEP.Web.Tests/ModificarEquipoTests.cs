@@ -180,6 +180,33 @@ public sealed partial class ModificarEquipoTests
         Assert.Equal(8, api.Peticiones.Count(p => p.Ruta.EndsWith("/modificar", StringComparison.Ordinal)));
     }
 
+    [Fact]
+    public async Task En_una_seleccion_salen_la_opcion_y_la_categoria_de_juego_guardadas_y_se_mandan()
+    {
+        // Como Camp_Equipos_Selecciones_Modificar.asp: cada jugador/a con la opción (ObsSelecciones) y la categoría que tiene guardadas.
+        var edicion = Edicion
+            .Replace("\"puntos\":120}", "\"puntos\":120,\"opcion\":\"Nacido_Comunidad\"}", StringComparison.Ordinal)
+            .Replace("\"categoria\":\"CAT40\"", "\"categoria\":\"CAD\"", StringComparison.Ordinal)
+            .Replace("\"maxJugadores\":6}", "\"maxJugadores\":6,\"seleccion\":{\"anios\":\"26-25-24\",\"conCategoriaJuego\":true}}", StringComparison.Ordinal);
+        var api = new ApiFalsa().Responde(Ruta, Resumen).Responde(HttpMethod.Post, Ruta + "/edicion", edicion)
+            .Responde(HttpMethod.Post, Ruta + "/modificar", Resultado(guardado: false));
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), "acceder", [new("Codigo", "741-M-1234")]);
+
+        Assert.Contains("<option value=\"Nacido_Comunidad\" selected=\"selected\">", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"CAD\" selected=\"selected\">Cadete</option>", html, StringComparison.Ordinal);
+        Assert.Contains("<b>Residente los últimos 12 meses</b>", html, StringComparison.Ordinal);
+
+        var campos = Formulario("100001", "100002");
+        campos.AddRange([new("Opciones", "Nacido_Comunidad"), new("Opciones", "Residente"), new("CategoriasJuego", "CAD"), new("CategoriasJuego", "JUN")]);
+        await PostAsync(web.CreateClient(), "comprobar", campos);
+
+        var cuerpo = Assert.Single(api.Peticiones, p => p.Ruta == Ruta + "/modificar").Cuerpo;
+        Assert.Contains("\"opciones\":[\"Nacido_Comunidad\",\"Residente\"]", cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"categoriasJuego\":[\"CAD\",\"JUN\"]", cuerpo, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }

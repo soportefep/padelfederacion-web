@@ -86,8 +86,11 @@ public sealed record AltaClub(string Inscripcion, string Inscribir, string Inscr
         Inscritos = "preinscritas", Listado = "Ver las federaciones preinscritas", Titular = TitularEquipos.Federacion,
     };
 
-    /// <summary>Selecciones autonómicas: federaciones, con un formulario propio que aún no está en esta web.</summary>
-    public static AltaClub Selecciones { get; } = Federaciones with { EnWebActual = true, Equipos = "Las selecciones autonómicas" };
+    /// <summary>
+    /// Selecciones autonómicas: federaciones, con su propio formulario (Camp_Equipos_Selecciones*.asp): cada jugador/a con su
+    /// opción (licencia, nacido/a o residente). Se crean y se modifican aquí; la API dice que es una selección.
+    /// </summary>
+    public static AltaClub Selecciones { get; } = Federaciones with { Equipos = "Las selecciones autonómicas" };
 
     /// <summary>
     /// Copa de España de Ligas Autonómicas: los equipos son de clubes, pero los crea y los paga su federación. Su formulario

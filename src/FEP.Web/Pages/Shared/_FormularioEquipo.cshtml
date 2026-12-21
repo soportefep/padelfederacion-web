@@ -4,7 +4,9 @@
     var r = Model.Resultado;
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     var maxJug = Model.FilasJugadores;
+    var sel = Model.Seleccion;
     var silla = Model.Silla;   // licencia de silla y sin categoría
+    var opciones = sel is null ? [] : FEP.Web.Pages.FormularioEquipoModel.OpcionesSeleccion(sel.Anios);
 }
 @* 1. Capitán/a *@
 <fieldset class="meq-bloque">
@@ -76,8 +78,20 @@
   @if (Model.Inscrito is null) {<p class="meq-nota">Escribe la licencia de cada jugador/a y pulsa «Comprobar» para ver su nombre y si puede jugar en el equipo. Podrás añadir y quitar hasta el cierre de la inscripción.</p>}
   else {<p class="meq-nota">Para dar de baja a un jugador/a, borra su licencia. Para darlo de alta, escríbela en un hueco libre y pulsa «Comprobar». Los que siguen conservan sus puntos y sus autorizaciones firmadas.</p>}
   @if (silla) {<p class="meq-nota">Torneo en silla de ruedas: escribe la <b>licencia de silla</b> de cada jugador/a (no la de jugador/a). Sus puntos son los del ranking de silla.</p>}
+  @if (sel is not null)
+  {
+    <div class="meq-nota meq-sel">
+      <p>En una selección autonómica, elige la opción de cada jugador/a:</p>
+      <ul>
+        <li><b>Licencia años @sel.Anios</b>: comprobamos que ha tenido licencia por tu federación esos tres años.</li>
+        <li><b>Nacido/a en la comunidad</b>: manda a <a href="mailto:competicion@padelfederacion.es">competicion@padelfederacion.es</a> una copia de su DNI por las dos caras.</li>
+        <li><b>Residente los últimos 12 meses</b>: manda a <a href="mailto:competicion@padelfederacion.es">competicion@padelfederacion.es</a> su certificado de empadronamiento actualizado.</li>
+      </ul>
+      @if (Model.MinJugadores is { } min) {<p>El número mínimo de jugadores/as para poder participar es @min.</p>}
+    </div>
+  }
   <table class="meq-tabla meq-tabla--jug">
-    <thead><tr><th scope="col" class="meq-tabla__n">Nº</th><th scope="col" class="meq-tabla__lic">@(silla ? "Licencia de silla" : "Licencia")</th><th scope="col">Jugador/a</th>@if (!silla) {<th scope="col">Categoría</th>}<th scope="col">Puntos</th><th scope="col">Estado</th></tr></thead>
+    <thead><tr><th scope="col" class="meq-tabla__n">Nº</th><th scope="col" class="meq-tabla__lic">@(silla ? "Licencia de silla" : "Licencia")</th><th scope="col">Jugador/a</th>@if (!silla) {<th scope="col">Categoría</th>}@if (sel is not null) {<th scope="col">Opción</th>}@if (sel?.ConCategoriaJuego == true) {<th scope="col">Juega en</th>}<th scope="col">Puntos</th><th scope="col">Estado</th></tr></thead>
     <tbody>
       @for (var i = 0; i < maxJug; i++)
       {
@@ -94,6 +108,17 @@
             @if (je is not null) {<span class="meq-mal">@je</span>}
           </td>
           @if (!silla) {<td data-l="Categoría">@if (jc is not null) {<span class="meq-chip">@jc</span>}</td>}
+          @if (sel is not null)
+          {
+            var op = i < Model.Opciones.Count ? Model.Opciones[i] : null;
+            if (string.IsNullOrWhiteSpace(op)) { op = opciones[0].Valor; }   // como la actual, «Licencia» si no se elige otra
+            <td data-l="Opción"><label><span class="sr">Opción del jugador/a @(i + 1)</span><select name="Opciones">@foreach (var (v, t) in opciones) {<option value="@v" selected="@(op == v)">@t</option>}</select></label></td>
+          }
+          @if (sel?.ConCategoriaJuego == true)
+          {
+            var cj = i < Model.CategoriasJuego.Count ? Model.CategoriasJuego[i] : null;
+            <td data-l="Juega en"><label><span class="sr">Categoría en la que juega el jugador/a @(i + 1)</span><select name="CategoriasJuego"><option value="">Elige…</option>@foreach (var (v, t) in FEP.Web.Pages.FormularioEquipoModel.CategoriasDeJuego) {<option value="@v" selected="@(cj == v)">@t</option>}</select></label></td>
+          }
           <td data-l="Puntos">@if (jp is { } pts) {<span class="meq-chip meq-chip--pts">@pts.ToString("0.##", es)</span>}</td>
           <td data-l="Estado">
             @if (je is not null) {<span class="meq-estado meq-estado--mal">No vale</span>}
