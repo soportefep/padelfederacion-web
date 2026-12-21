@@ -205,10 +205,10 @@ public sealed record EquiposInscritosDto(int IdTorneo, IReadOnlyList<GrupoEquipo
 /// <param name="MaxJugadores">Máximo de jugadores por equipo de este género (<c>NumJugMax</c> del desglose); <c>null</c> si no lo hay.</param>
 public sealed record GrupoEquiposDto(string Genero, string? Categoria, string? Nombre, IReadOnlyList<EquipoInscritoDto>? Equipos, int? MaxJugadores = null);
 
-/// <summary>Equipo inscrito: nombre, club, comunidad, puntos, capitán/a (solo el nombre), sus jugadores y sus coach.</summary>
+/// <summary>Equipo inscrito: nombre, club, comunidad, puntos, capitán/a (solo el nombre), sus jugadores, sus coach y cuándo se inscribió.</summary>
 public sealed record EquipoInscritoDto(
     int Id, string? Nombre, string? Club, string? Comunidad, decimal? Puntos, IReadOnlyList<JugadorPublicoDto>? Jugadores,
-    string? Capitan = null, IReadOnlyList<CoachEquipoDto>? Coaches = null);
+    string? Capitan = null, IReadOnlyList<CoachEquipoDto>? Coaches = null, DateTime? FechaInscripcion = null);
 
 /// <summary>Coach de un equipo (<c>CoachEquipoDto</c>): licencia de técnico del año, Registro Nacional de Técnicos y si ha firmado.</summary>
 public sealed record CoachEquipoDto(string? Nombre, bool LicenciaAlDia, bool RegistroTecnicos, bool Firmado);

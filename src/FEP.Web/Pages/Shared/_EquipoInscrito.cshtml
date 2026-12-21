@@ -1,7 +1,9 @@
-@* Molécula: un equipo de la lista, con su botón para entrar con el código. Sin capitán/a, jugadores ni puntos. *@
+@* Molécula: un equipo de la lista, con su número en el grupo, la fecha de inscripción (como Camp_Equipos_Modificar.asp) y su
+   botón para entrar con el código. Sin capitán/a, jugadores ni puntos. *@
 @model (FEP.Web.Competicion.EquipoFila Equipo, string Grupo)
 @{ var e = Model.Equipo; }
 <li class="eqi__e" data-item data-q="@string.Join(' ', new[] { e.Nombre, e.Club, e.Comunidad }.Where(x => x is not null))">
-  <span class="eqi__n"><b>@e.Nombre</b>@if (e.Comunidad is { } com) {<small>@com</small>}</span>
+  <span class="eqi__num"><span class="sr">Nº </span>@e.Orden</span>
+  <span class="eqi__n"><b>@e.Nombre</b>@if (e.Comunidad is not null || e.FechaInscripcion is not null) {<small>@e.Comunidad@if (e.Comunidad is not null && e.FechaInscripcion is not null) {<text> · </text>}@if (e.FechaInscripcion is { } fi) {<text>Inscrito el <time datetime="@fi.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@fi.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</time></text>}</small>}</span>
   @if (e.Id is { } id) {<a class="btn btn-line btn-sm" href="modificar-equipo?equipo=@id.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="Entrar con el código en @e.Nombre (@Model.Grupo)">Entrar con el código</a>}
 </li>

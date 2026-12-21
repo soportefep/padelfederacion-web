@@ -1155,7 +1155,8 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .eqi__l{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
 .eqi__e{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
 .eqi__e+.eqi__e{border-top:1px solid var(--line)}
-.eqi__n{min-width:0;overflow-wrap:anywhere}
+.eqi__num{flex:none;min-width:2ch;font-weight:700;color:var(--text-3);font-variant-numeric:tabular-nums}
+.eqi__n{flex:1;min-width:0;overflow-wrap:anywhere}
 .eqi__n small{display:block;font-size:13px;color:var(--text-3)}
 .eqi__e .btn{flex:none}
 .eqc-nuevo{margin:22px 0}

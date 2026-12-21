@@ -1058,7 +1058,8 @@ public sealed class CompeticionPaginasTests
             .Responde("/api/v1/competicion/torneos/28855/equipos", """
                 {"idTorneo":28855,"grupos":[
                   {"genero":"M","categoria":null,"nombre":"Masculino","equipos":[
-                    {"id":741,"nombre":"Club Ejemplo - Equipo 2","club":"Club Ejemplo","comunidad":null,"puntos":0,"jugadores":[]}]}]}
+                    {"id":741,"nombre":"Club Ejemplo - Equipo 2","club":"Club Ejemplo","comunidad":null,"puntos":0,"jugadores":[],"fechaInscripcion":"2099-06-16T10:05:00"},
+                    {"id":742,"nombre":"Club Otro","club":"Club Otro","comunidad":"MADRID","puntos":0,"jugadores":[]}]}]}
                 """);
         using var web = new FabricaWeb(api);
 
@@ -1071,9 +1072,14 @@ public sealed class CompeticionPaginasTests
         var (_, seccion) = await GetAsync(web, "/torneo?id=28855&handler=inscritos&n=2");
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(seccion, "id=\"que-hacer\""));
         Assert.Contains("Club Ejemplo - Equipo 2", seccion, StringComparison.Ordinal);
+        // Como la actual: su número en el grupo y la fecha de inscripción (si consta).
+        Assert.Contains("<span class=\"eqi__num\"><span class=\"sr\">Nº </span>1</span>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"eqi__num\"><span class=\"sr\">Nº </span>2</span>", seccion, StringComparison.Ordinal);
+        Assert.Contains("Inscrito el <time datetime=\"2099-06-16\">16/06/2099</time>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<small>MADRID</small>", seccion, StringComparison.Ordinal);
         Assert.Contains("href=\"modificar-equipo?equipo=741\"", seccion, StringComparison.Ordinal);
         Assert.Contains("href=\"crear-equipo?torneo=28855\"", seccion, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-insc-q", seccion, StringComparison.Ordinal);
+        Assert.Contains("data-insc-q", seccion, StringComparison.Ordinal);   // con más de un equipo, el buscador
         Assert.Contains("¿Qué deseas hacer?", seccion, StringComparison.Ordinal);
         Assert.Contains("href=\"equipos-club?torneo=28855\"", seccion, StringComparison.Ordinal);
         Assert.Contains("href=\"clubes-preinscritos?torneo=28855\"", seccion, StringComparison.Ordinal);

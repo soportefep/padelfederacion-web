@@ -34,7 +34,7 @@ public sealed record InscritosCategoria(string Clave, string Nombre, IReadOnlyLi
 /// <param name="Coaches">Coach del equipo, en su orden (Coach, Coach2…), como Camp_Equipos_Integrantes.asp.</param>
 public sealed record EquipoFila(
     int Orden, string Nombre, string? Club, string? Comunidad, string? Puntos, IReadOnlyList<JugadorFila> Jugadores, decimal? Valor = null,
-    string? Capitan = null, int? Id = null, IReadOnlyList<CoachEquipo>? Coaches = null);
+    string? Capitan = null, int? Id = null, IReadOnlyList<CoachEquipo>? Coaches = null, DateOnly? FechaInscripcion = null);
 
 /// <summary>
 /// Coach de un equipo. Para ejercer tiene que tener la licencia de técnico del año y estar en el Registro Nacional de
@@ -523,7 +523,8 @@ public sealed partial record DatosTorneo(
                                 j.IdInscripcion is > 0 ? j.IdInscripcion : null, j.Firmado == true))],
                         e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan), e.Id > 0 ? e.Id : null,
                         [.. (e.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
-                            .Select(c => new CoachEquipo(Formato.Nombre(Formato.Texto(c.Nombre)), c.LicenciaAlDia, c.RegistroTecnicos, c.Firmado))]))
+                            .Select(c => new CoachEquipo(Formato.Nombre(Formato.Texto(c.Nombre)), c.LicenciaAlDia, c.RegistroTecnicos, c.Firmado))],
+                        e.FechaInscripcion is { } fi ? DateOnly.FromDateTime(fi) : null))
                     .ToList();
                 listaEquipos.Add(new EquiposCategoria(clave, nombre, filas, g.MaxJugadores is > 0 ? g.MaxJugadores : null));
             }
