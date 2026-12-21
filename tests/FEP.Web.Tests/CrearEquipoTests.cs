@@ -58,6 +58,7 @@ public sealed partial class CrearEquipoTests
         Assert.Contains("name=\"Clave\"", html, StringComparison.Ordinal);
         Assert.Contains("action=\"crear-equipo?torneo=7401&amp;handler=acceder\"", html, StringComparison.Ordinal);
         Assert.Contains("href=\"preinscribir-club?torneo=7401\"", html, StringComparison.Ordinal);
+        Assert.Contains("Empieza por «CLUB-»", html, StringComparison.Ordinal);   // como avisa la web actual
         Assert.DoesNotContain("name=\"Jugadores\"", html, StringComparison.Ordinal);
     }
 

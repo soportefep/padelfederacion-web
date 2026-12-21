@@ -91,10 +91,10 @@ else if (f is null)
       <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
         <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
         <h3 id="h-neq-clave">Escribe la clave @titular.Del para este torneo</h3>
-        <p>Es la clave que mandamos al email del responsable @titular.Del@(alta.DeFederaciones ? "" : $" después de la {alta.Inscripcion}"). El equipo se crea a nombre @(alta.DeFederaciones ? "de esa federación" : "de ese club").</p>
+        <p>Es la clave que mandamos al email del responsable @titular.Del@(alta.DeFederaciones ? "" : $" después de la {alta.Inscripcion}")@(alta.DeFederaciones ? "" : ". Empieza por «CLUB-»"). El equipo se crea a nombre @(alta.DeFederaciones ? "de esa federación" : "de ese club").</p>
         @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
         <div class="feq-codigo__fila">
-          <label class="feq-campo"><span>Clave @titular.Del</span><input name="Clave" value="@Model.Clave" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          <label class="feq-campo"><span>Clave @titular.Del</span><input name="Clave" value="@Model.Clave" maxlength="50" placeholder="@(alta.DeFederaciones ? null : "CLUB-…")" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
           <button class="btn btn-red" type="submit">Continuar</button>
         </div>
       </form>
