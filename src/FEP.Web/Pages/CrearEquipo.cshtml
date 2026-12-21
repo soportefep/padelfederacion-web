@@ -54,6 +54,39 @@ else if (Model.Creado is { } c && f is not null)
     <div class="eqn-codigo"><span>Código del equipo</span><b>@c.Codigo</b></div>
     <p class="cp-nota">Guárdalo: hace falta para modificar o eliminar el equipo y para poner las alineaciones. @(c.Comprobacion.CorreoEnviado ? $"También lo hemos mandado a {Model.Email} y al responsable {titular.Del}." : "No hemos podido mandarlo por email: apúntalo ahora.")</p>
     @foreach (var aviso in c.Comprobacion.Avisos) {<p class="meq-msg meq-msg--aviso" role="status">@aviso</p>}
+    @* Como el resumen de la web actual (Camp_Equipos_Resumen.asp): capitán/a, técnicos/as y jugadores/as del equipo recién creado.
+       Solo aquí, justo después de crearlo: no hay página que lo enseñe con el número del equipo. *@
+    <div class="eqn-resumen" aria-labelledby="h-neq-datos">
+      <h3 id="h-neq-datos">Datos del equipo</h3>
+      <dl class="eqn-resumen__datos">
+        <div><dt>Capitán/a</dt><dd>@(c.Comprobacion.Capitan.Nombre ?? Model.LicenciaCapitan)</dd></div>
+        @if (!string.IsNullOrWhiteSpace(Model.Telefono)) {<div><dt>Teléfono</dt><dd>@Model.Telefono</dd></div>}
+        @if (!string.IsNullOrWhiteSpace(Model.Email)) {<div><dt>Email</dt><dd>@Model.Email</dd></div>}
+      </dl>
+      @if (c.Comprobacion.Tecnicos.Count > 0)
+      {
+        <table class="feq__tabla eqn-resumen__tabla">
+          <caption>Técnicos/as</caption>
+          <thead><tr><th scope="col">Nº</th><th scope="col">Licencia</th><th scope="col">Técnico/a</th></tr></thead>
+          <tbody>
+            @foreach (var (t, n) in c.Comprobacion.Tecnicos.Select((t, n) => (t, n + 1)))
+            {
+              <tr><td class="feq__n">@n</td><td>@t.Licencia?.ToString(inv)</td><td>@t.Nombre</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+      <table class="feq__tabla eqn-resumen__tabla">
+        <caption>Jugadores/as (@c.Comprobacion.Jugadores.Count)</caption>
+        <thead><tr><th scope="col">Nº</th><th scope="col">Licencia</th><th scope="col">Jugador/a</th><th scope="col">Puntos</th></tr></thead>
+        <tbody>
+          @foreach (var (j, n) in c.Comprobacion.Jugadores.Select((j, n) => (j, n + 1)))
+          {
+            <tr><td class="feq__n">@n</td><td>@j.Licencia.ToString(inv)</td><td>@j.Nombre</td><td>@j.Puntos?.ToString("0.##", es)</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
     @if (c.Cuota is > 0 and var cuota)
     {
       <div class="meq-msg meq-msg--aviso eqc-pago">
@@ -164,7 +197,7 @@ else
       <div class="meq-barra meq-barra--fija">
         <a class="meq-barra__volver" href="torneo?id=@Model.Torneo">Volver al torneo sin crearlo</a>
         <span class="meq-barra__acc">
-          <button class="btn btn-line" type="submit" formnovalidate formaction="@Model.EnlacePagina&amp;handler=comprobar">Comprobar</button>
+          <button class="btn btn-line" type="submit" formaction="@Model.EnlacePagina&amp;handler=comprobar">Comprobar</button>
           <button class="btn btn-red" type="submit" formaction="@Model.EnlacePagina&amp;handler=guardar">Crear el equipo</button>
         </span>
       </div>

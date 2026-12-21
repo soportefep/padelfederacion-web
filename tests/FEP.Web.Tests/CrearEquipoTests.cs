@@ -73,7 +73,6 @@ public sealed partial class CrearEquipoTests
         Assert.Contains("Femenino (de 3 a 8 jugadores/as)", html, StringComparison.Ordinal);
         Assert.Equal(8, Regex.Matches(html, "name=\"Jugadores\"").Count);   // sin elegir género, las del que más admite
         Assert.Equal(5, Regex.Matches(html, "name=\"Tecnicos\"").Count);
-        Assert.Contains("formnovalidate formaction=\"crear-equipo?torneo=7401&amp;handler=comprobar\"", html, StringComparison.Ordinal);   // comprobar las licencias sin rellenar antes el contacto
     }
 
     [Fact]
@@ -109,6 +108,32 @@ public sealed partial class CrearEquipoTests
         Assert.Contains("\"genero\":\"M\"", cuerpo, StringComparison.Ordinal);
         Assert.Contains("\"jugadores\":[100001]", cuerpo, StringComparison.Ordinal);
         Assert.Contains("\"soloComprobar\":false", cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Al_crearlo_ensena_el_capitan_los_tecnicos_y_los_jugadores_como_la_actual()
+    {
+        var resultado = Resultado(creado: true).Replace("\"tecnicos\":[]", "\"tecnicos\":[{\"licencia\":9001,\"nombre\":\"TECNICO PRUEBA\",\"error\":null}]", StringComparison.Ordinal)
+            .Replace("\"puntos\":0", "\"puntos\":2493", StringComparison.Ordinal);
+        using var web = new FabricaWeb(Api(resultado));
+
+        var html = await PostAsync(web.CreateClient(), "guardar", Equipo());
+
+        Assert.Contains("<h3 id=\"h-neq-datos\">Datos del equipo</h3>", html, StringComparison.Ordinal);
+        Assert.Contains("<dt>Capitán/a</dt><dd>CAPITAN PRUEBA</dd>", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
+        Assert.Contains("<td>9001</td><td>TECNICO PRUEBA</td>", html, StringComparison.Ordinal);
+        Assert.Contains("Jugadores/as (1)", html, StringComparison.Ordinal);
+        Assert.Contains("<td>100001</td><td>ROSA PRUEBA</td><td>2493</td>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Sin_crear_no_hay_resumen_del_equipo()
+    {
+        using var web = new FabricaWeb(Api(Resultado(creado: false)));
+
+        var html = await PostAsync(web.CreateClient(), "comprobar", Equipo());
+
+        Assert.DoesNotContain("Datos del equipo", html, StringComparison.Ordinal);
     }
 
     [Fact]
