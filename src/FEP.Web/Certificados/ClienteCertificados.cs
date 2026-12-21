@@ -173,6 +173,17 @@ public sealed record ComprobacionPersonaWeb(int? Licencia, string? Nombre, strin
 /// <summary>Un jugador/a comprobado: nombre, categoría, puntos o por qué no puede jugar en el equipo.</summary>
 public sealed record ComprobacionJugadorWeb(int Licencia, string? Nombre, string? Categoria, decimal? Puntos, string? Error, bool Nuevo);
 
+/// <summary>Plazo para elegir quién puntúa en los equipos de un torneo (<c>PlazoPuntuaDto</c> de FEP.Api).</summary>
+public sealed record PlazoPuntuaWeb(int IdTorneo, DateTimeOffset? FechaLimite, bool Abierto);
+
+/// <summary>Jugadores/as de un equipo y quiénes puntúan (<c>PuntuaEquipoDto</c> de FEP.Api). Solo llega con el código del equipo.</summary>
+public sealed record PuntuaEquipoWeb(
+    int IdEquipo, int IdTorneo, string Torneo, string Equipo, DateTimeOffset? FechaLimite, bool Abierto, bool Modificable, int Requeridos,
+    IReadOnlyList<JugadorPuntuaWeb> Jugadores);
+
+/// <summary>Jugador/a del equipo: si puntúa y si se puede cambiar (si no, lo fija la configuración del equipo).</summary>
+public sealed record JugadorPuntuaWeb(int Licencia, string Nombre, decimal Puntos, bool Puntua, bool Variable);
+
 /// <summary>Partidos de un equipo con su alineación (<c>AlineacionesEquipoDto</c> de FEP.Api). Solo llega con el código del equipo.</summary>
 public sealed record AlineacionesEquipoWeb(
     int Id, int IdTorneo, string Torneo, string Nombre, string? Capitan, int MinutosAntes,
@@ -453,6 +464,32 @@ public sealed class ClienteCertificados(HttpClient http)
         int id, GuardarAlineacionWeb alineacion, string ip, CancellationToken ct) =>
         PedirAsync<ResultadoAlineacionWeb>(RutaEquipo(id) + "/alineaciones/guardar", JsonContent.Create(alineacion, options: Json), ip, ct,
             "Ahora mismo no se puede guardar la alineación.");
+
+    /// <summary>Hasta cuándo se puede elegir quién puntúa en un torneo; <c>null</c> si no existe. Lanza si la API no responde o falla.</summary>
+    public async Task<PlazoPuntuaWeb?> PlazoPuntuaAsync(int idTorneo, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"{RutaPuntua}/torneo/{idTorneo}"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<PlazoPuntuaWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Los jugadores/as del equipo y quiénes puntúan, con su código, o por qué no. Lanza si la API no responde o falla.</summary>
+    public Task<(PuntuaEquipoWeb? Datos, FalloCertificado? Fallo)> PuntuaEquipoAsync(int id, string? codigo, string ip, CancellationToken ct) =>
+        PedirAsync<PuntuaEquipoWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPuntua}/{id}"), JsonContent.Create(new { codigo }, options: Json), ip, ct,
+            "Ahora mismo no se puede ver quién puntúa.");
+
+    /// <summary>Guarda quién puntúa (de los que se pueden cambiar) y devuelve cómo queda, o por qué no.</summary>
+    public Task<(PuntuaEquipoWeb? Datos, FalloCertificado? Fallo)> GuardarPuntuaAsync(
+        int id, string? codigo, IReadOnlyList<int> licencias, string ip, CancellationToken ct) =>
+        PedirAsync<PuntuaEquipoWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPuntua}/{id}/guardar"),
+            JsonContent.Create(new { codigo, licencias }, options: Json), ip, ct, "Ahora mismo no se puede guardar quién puntúa.");
+
+    private const string RutaPuntua = "api/v1/competicion/equipos/puntua";
 
     /// <summary>El formulario de preinscripción de un club; <c>null</c> si el torneo no existe o no es por clubes. Lanza si la API falla.</summary>
     public async Task<PreinscripcionTorneoWeb?> PreinscripcionAsync(int idTorneo, CancellationToken ct)

@@ -1,0 +1,128 @@
+@page "/puntua-equipo"
+@model FEP.Web.Pages.PuntuaEquipoModel
+@{
+    ViewData["Title"] = "Quién puntúa en tu equipo · FEP";
+    ViewData["Descripcion"] = "Con el código del equipo, elige qué jugadores/as puntúan para el equipo hasta la fecha límite del torneo.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var resumen = Model.Resumen;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var idTorneo = d?.IdTorneo ?? resumen?.IdTorneo;
+    var torneo = d?.Torneo ?? resumen?.Torneo;
+    string Fecha(DateTimeOffset f) => f.DateTime.ToString("dddd d 'de' MMMM 'a las' HH:mm", es);
+    var fijos = d?.Jugadores.Count(j => !j.Variable && j.Puntua) ?? 0;
+    var marcados = d?.Jugadores.Count(j => j.Puntua) ?? 0;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-pt">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (idTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@idTorneo">@(torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Quién puntúa</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-pt"><span>Quién puntúa</span><b>en tu equipo</b></h1>
+    <p class="cp-lead">Con el código del equipo, marca qué jugadores/as suman sus puntos para el equipo. Se puede cambiar hasta la fecha límite que fija el torneo.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm fm--ancho">
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Puntua with { Actual = Model.Guardado ? 4 : d is not null ? 3 : 2 })
+<div class="fm-carta">
+@if (d is not null)
+{
+  <section class="cp-sec meq" aria-labelledby="h-pt-f">
+    <header class="meq-cab">
+      <div>
+        <h2 class="cp-h" id="h-pt-f">@d.Equipo</h2>
+        <p class="meq-cab__t">@d.Torneo</p>
+      </div>
+      <dl class="meq-datos">
+        <div class="meq-dato meq-dato--cierre"><dt>@(d.Abierto ? "Se puede cambiar hasta el" : "Plazo")</dt><dd>@(d.FechaLimite is { } f ? (d.Abierto ? Fecha(f) : $"Terminó el {Fecha(f)}") : "Este torneo no tiene plazo")</dd></div>
+        <div class="meq-dato"><dt>Tienen que puntuar</dt><dd><b>@d.Requeridos</b></dd></div>
+      </dl>
+    </header>
+
+    @if (Model.Guardado) {<p class="meq-msg meq-msg--ok" role="status">Guardado. Ahora puntúan los @marcados jugadores/as marcados.</p>}
+    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+    @if (!d.Modificable)
+    {
+      <p class="meq-msg meq-msg--aviso">Por la configuración de tu equipo ya están fijados todos los jugadores/as que puntúan y no se puede cambiar.</p>
+    }
+    else if (d.Abierto)
+    {
+      <p class="meq-msg meq-msg--aviso">Marca @d.Requeridos jugadores/as en total.@if (fijos > 0) {<text> @(fijos == 1 ? "Uno ya puntúa" : $"{fijos} ya puntúan") por la configuración del equipo y no se puede cambiar.</text>}</p>
+    }
+
+    <form class="meq-form" method="post" action="@Model.EnlacePagina&amp;handler=guardar">@Html.AntiForgeryToken()
+      <input type="hidden" name="Codigo" value="@Model.Codigo">
+      <table class="meq-tabla meq-tabla--jug">
+        <thead><tr><th scope="col" class="meq-tabla__n">Nº</th><th scope="col">Jugador/a</th><th scope="col" class="meq-tabla__lic">Licencia</th><th scope="col">Puntos</th><th scope="col">Puntúa</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < d.Jugadores.Count; i++)
+        {
+          var j = d.Jugadores[i];
+          var editable = d.Abierto && j.Variable;
+          <tr>
+            <td class="meq-tabla__n">@(i + 1)</td>
+            <td>@j.Nombre@if (!j.Variable) {<small> · fijo</small>}</td>
+            <td class="meq-tabla__lic">@j.Licencia.ToString(inv)</td>
+            <td>@j.Puntos.ToString("0.##", es)</td>
+            <td><label><span class="sr">Puntúa @j.Nombre</span><input type="checkbox" name="Licencias" value="@j.Licencia.ToString(inv)" checked="@j.Puntua" disabled="@(!editable)"></label></td>
+          </tr>
+        }
+        </tbody>
+      </table>
+      @if (d.Abierto && d.Modificable)
+      {
+        <div class="feq-pie"><button class="btn btn-red" type="submit">Guardar quién puntúa</button></div>
+      }
+    </form>
+    <p class="feq-pie"><a class="feq-volver" href="torneo?id=@d.IdTorneo#inscritos">← Volver a los inscritos</a></p>
+  </section>
+}
+else if (Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>@(Model.Error ?? "Ahora mismo no se puede ver quién puntúa. Prueba en unos minutos.")</p>
+  </div>
+}
+else if (resumen is not null)
+{
+  <section class="cp-sec feq-pag" aria-label="Código del equipo">
+    <form class="feq-opcion feq-codigo" method="post" action="@Model.EnlacePagina&amp;handler=acceder">@Html.AntiForgeryToken()
+      <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("llave")</span>
+      <h3>@resumen.Nombre</h3>
+      <p>@resumen.Torneo. Es el código del equipo que se mandó por email al inscribirlo. Solo sirve el de este equipo.</p>
+      @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+      <div class="feq-codigo__fila">
+        <label class="feq-campo"><span>Código del equipo</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <button class="btn btn-red" type="submit">Ver quién puntúa</button>
+      </div>
+    </form>
+    <p class="feq-pie"><a class="feq-volver" href="torneo?id=@resumen.IdTorneo#inscritos">← Volver a los inscritos</a></p>
+  </section>
+}
+else
+{
+  <div class="cp-error" role="alert">
+    <h2>No encontramos el equipo</h2>
+    <p>Entra en la ficha del torneo y pulsa «Quién puntúa» en tu equipo, dentro de los inscritos.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+</div>
+</div>
+</div>
+</main>

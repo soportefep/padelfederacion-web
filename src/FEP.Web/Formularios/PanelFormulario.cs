@@ -125,6 +125,14 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Pon las parejas y guarda", "Hasta 30 minutos antes. Comprobamos las normas."),
     ]);
 
+    /// <summary>Elegir quién puntúa en un equipo.</summary>
+    public static PanelFormulario Puntua { get; } = new(
+    [
+        new("Pulsa «Quién puntúa» en tu equipo", "En los inscritos de la ficha del torneo."),
+        new("Escribe el código", "El que mandamos por email al inscribir el equipo."),
+        new("Marca quién puntúa y guarda", "Hasta la fecha límite del torneo."),
+    ]);
+
     /// <summary>Equipos de mi club o de mi federación.</summary>
     public static PanelFormulario MisEquipos(Competicion.TitularEquipos titular) => new(
     [

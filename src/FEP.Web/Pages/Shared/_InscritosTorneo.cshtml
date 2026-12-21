@@ -4,6 +4,8 @@
    por puntos). Mientras el plazo de inscripción está abierto, el listado sale por fecha de inscripción; cerrado, por puntos
    (de mayor a menor). Cada fila lleva en data-i su puesto en la inscripción, para volver a ese orden desde el desplegable. *@
 @model (FEP.Web.Competicion.DatosTorneo Datos, bool Pendiente, FEP.Web.Competicion.ResultadoFicha? Resultado, string WebActual, string Numero, string Url, int IdTorneo, bool PorPuntos, bool FirmaAbierta, bool Sorteado, bool EquiposAbiertos)
+@inject FEP.Web.Certificados.ClienteCertificados ApiEquipos
+@inject ILogger<FEP.Web.Certificados.ClienteCertificados> LogEquipos
 @{
     var d = Model.Datos;
     // Grupos del listado (categorías de parejas o género y categoría de equipos), para el desplegable y el buscador propios.
@@ -18,6 +20,22 @@
     IEnumerable<T> Orden<T>(IEnumerable<T> filas, Func<T, decimal?> puntos, Func<T, int> orden) =>
         Model.PorPuntos ? filas.OrderByDescending(x => puntos(x) ?? 0).ThenBy(orden) : filas;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    // Torneos por equipos con el listado ya publicado: si aún se puede elegir quién puntúa (FechaFijarPuntua), el aviso con
+    // la fecha y en cada equipo el enlace a puntua-equipo, como Camp_Equipos.asp y Camp_Equipos_Modificar.asp. Si la API no
+    // responde, no sale ninguno de los dos (el plazo lo vuelve a comprobar la API al guardar).
+    FEP.Web.Certificados.PlazoPuntuaWeb? plazoPuntua = null;
+    if (porEquipos && conListado)
+    {
+        try
+        {
+            plazoPuntua = await ApiEquipos.PlazoPuntuaAsync(Model.IdTorneo, Context.RequestAborted);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            LogEquipos.LogWarning(ex, "FEP.Api no ha respondido al plazo de quién puntúa del torneo {Torneo}.", Model.IdTorneo);
+        }
+    }
+    var puntuaAbierto = plazoPuntua is { Abierto: true, FechaLimite: not null };
 }
 <section class="cp-sec" id="inscritos" data-grupo aria-labelledby="h-inscritos" @* los data-* salen aunque sean null: sin cargar pendiente, ni se escribe *@@(Model.Pendiente ? Html.Raw($"data-cargar=\"{System.Text.Encodings.Web.HtmlEncoder.Default.Encode(Model.Url)}\"") : null) aria-busy="@(Model.Pendiente ? "true" : null)" data-insc="@(conListado || equiposOcultos ? (porEquipos || equiposOcultos ? "equipos" : "parejas") : null)">
   <h2 class="cp-h" id="h-inscritos"><span>@Model.Numero</span>Inscritos</h2>
@@ -87,6 +105,10 @@
     {
       <p class="cdr-copa-pago"><a class="btn btn-red btn-sm" href="pago-copa?torneo=@Model.IdTorneo">Pagar los equipos de una federación</a></p>
     }
+    if (puntuaAbierto)
+    {
+      <p class="cp-nota cdr-puntua-aviso" role="note">El plazo para cambiar qué jugadores/as puntúan en cada equipo termina el <b>@plazoPuntua!.FechaLimite!.Value.DateTime.ToString("dddd d 'de' MMMM 'de' yyyy 'a las' HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</b>. Lo cambia cada equipo con su código en «Quién puntúa».</p>
+    }
     foreach (var c in d.Equipos.Where(c => c.Equipos.Count > 0))
     {
       <div class="cdr-insc" data-grupo data-insc-g="@c.Clave">
@@ -104,6 +126,7 @@
                   @* Con la inscripción de equipos abierta, «Eliminar o modificar» el equipo (eliminar-equipo, con el código del equipo;
                      antes Camp_Equipos_Modificar.asp + Camp_Equipos_ModificarEquipo.asp). *@
                   <span class="cdr-insc__j">@e.Nombre@if (e.Club is { } club && !e.Nombre.Contains(club, StringComparison.OrdinalIgnoreCase)) {<small>@club</small>}</span>
+                  @if (puntuaAbierto && e.Id is { } idEq) {<a class="btn btn-line btn-sm cdr-puntua" href="puntua-equipo?equipo=@idEq.ToString(inv)" title="Elegir qué jugadores/as puntúan, con el código del equipo">Quién puntúa</a>}
                   @if (e.Jugadores.Count > 0)
                   {
                     var conLic = e.Jugadores.Any(j => j.Licencia is not null);
