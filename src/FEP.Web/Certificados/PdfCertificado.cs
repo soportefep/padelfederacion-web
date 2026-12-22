@@ -25,7 +25,15 @@ internal static class PdfCertificado
     private const double Interlineado = 7;    // mm
 
     /// <summary>Compone el PDF del certificado con fecha de expedición <paramref name="hoy"/>.</summary>
-    public static byte[] Crear(CertificadoWeb c, DateOnly hoy)
+    public static byte[] Crear(CertificadoWeb c, DateOnly hoy) => Componer(TextoCertificado(c), c.Torneo, hoy);
+
+    /// <summary>
+    /// El certificado de un capitán/a, coach o juez-árbitro, con los textos de gestion/CertificadoCapitan|Coach|
+    /// Arbitro_Torneo_Equipos_PDF.asp y la misma composición.
+    /// </summary>
+    public static byte[] Crear(CertificadoResponsableWeb c, DateOnly hoy) => Componer(TextoResponsable(c), c.Torneo, hoy);
+
+    private static byte[] Componer(string texto, string torneo, DateOnly hoy)
     {
         var contenido = new StringBuilder();
         Imagen(contenido, "I1", 10, 15, 200, 51);
@@ -33,14 +41,14 @@ internal static class PdfCertificado
         var y = Parrafo(contenido, Firmante, 30, 80, 155);
         contenido.Append(Inv($"BT /F2 {Tamano} Tf {(40 + Margen) * K:0.###} {(AltoPagina - Linea(100)) * K:0.###} Td ")).Append(Literal("C E R T I F I C A:")).Append(" Tj ET\n");
 
-        y = Parrafo(contenido, TextoCertificado(c), 30, Math.Max(114, y + 10), 155);
+        y = Parrafo(contenido, texto, 30, Math.Max(114, y + 10), 155);
         y = Parrafo(contenido, $"Y para que así conste, a los efectos oportunos, expido y firmo la presente certificación en Madrid a {FechaLarga(hoy)}.",
             30, Math.Max(155, y + 7), 155);
         Imagen(contenido, "I2", 10, Math.Max(180, y + 5), 160, 51);
 
         // Nombre del torneo al pie, centrado y en azul.
         contenido.Append("0.400 0.600 1.000 rg\n");
-        Parrafo(contenido, c.Torneo, 15, 280, 170, centrado: true);
+        Parrafo(contenido, torneo, 15, 280, 170, centrado: true);
         contenido.Append("0 g\n");
 
         return Documento(contenido.ToString(), Recurso("cabecera-certificado.jpg"), Recurso("firma-certificado.jpg"));
@@ -54,33 +62,74 @@ internal static class PdfCertificado
         {
             t.Append(", con DNI ").Append(c.Dni.Trim());
         }
-        t.Append(Inv($" y licencia federativa en vigor nº {c.Licencia}, participa en la actividad federada oficial de ámbito estatal denominada "))
-            .Append(c.Torneo.Trim());
-        if (c.Temporada is { } temporada)
+        t.Append(Inv($" y licencia federativa en vigor nº {c.Licencia}, participa en la actividad federada oficial de ámbito estatal denominada "));
+        Actividad(t, c.Torneo, c.Temporada, c.Lugar, c.FechaInicio, c.FechaFin);
+        return t.Append('.').ToString();
+    }
+
+    /// <summary>
+    /// El párrafo central del certificado de un capitán/a («Que X, con DNI …, participa en … como capitán del equipo …»),
+    /// un coach («Que el/la deportista X, con DNI … y licencia federativa de técnico en vigor nº …, participa en …») o un
+    /// juez-árbitro («Que el/la Juez-árbitro X, con DNI … y licencia federativa de juez-árbitro en vigor nº …, está
+    /// arbitrando …»), como los de la web antigua. Si no consta el DNI (capitán/a sin licencia), no se pone.
+    /// </summary>
+    internal static string TextoResponsable(CertificadoResponsableWeb c)
+    {
+        var nombre = c.Nombre.Trim().ToUpper(CultureInfo.InvariantCulture);
+        var t = new StringBuilder(c.Rol switch
         {
-            t.Append(Inv($" en la Temporada {temporada}"));
+            "coach" => "Que el/la deportista ",
+            "arbitro" => "Que el/la Juez-árbitro ",
+            _ => "Que ",
+        }).Append(nombre);
+        if (!string.IsNullOrWhiteSpace(c.Dni))
+        {
+            t.Append(", con DNI ").Append(c.Dni.Trim());
         }
 
-        var cuando = (c.FechaInicio, c.FechaFin) switch
+        if (c.Licencia is { } licencia && c.Rol is "coach" or "arbitro")
+        {
+            t.Append(Inv($" y licencia federativa de {(c.Rol == "coach" ? "técnico" : "juez-árbitro")} en vigor nº {licencia}"));
+        }
+
+        t.Append(c.Rol == "arbitro" ? ", está arbitrando" : ", participa en")
+            .Append(" la actividad federada oficial de ámbito estatal denominada ");
+        Actividad(t, c.Torneo, c.Temporada, c.Lugar, c.FechaInicio, c.FechaFin);
+        if (c.Rol == "capitan" && !string.IsNullOrWhiteSpace(c.Equipo))
+        {
+            t.Append(", como capitán/a del equipo ").Append(c.Equipo.Trim());
+        }
+        return t.Append('.').ToString();
+    }
+
+    /// <summary>El torneo, la temporada y dónde y cuándo se juega.</summary>
+    private static void Actividad(StringBuilder t, string torneo, int? temporada, string? lugar, DateOnly? inicio, DateOnly? fin)
+    {
+        t.Append(torneo.Trim());
+        if (temporada is { } anio)
+        {
+            t.Append(Inv($" en la Temporada {anio}"));
+        }
+
+        var cuando = (inicio, fin) switch
         {
             ({ } a, { } b) when a == b => $"el {FechaLarga(a)}",
             ({ } a, { } b) => $"del {FechaLarga(a)} al {FechaLarga(b)}",
             ({ } a, null) => $"a partir del {FechaLarga(a)}",
             _ => null,
         };
-        if (c.Lugar is not null || cuando is not null)
+        if (lugar is not null || cuando is not null)
         {
             t.Append(", la cual tiene previsto desarrollarse");
-            if (!string.IsNullOrWhiteSpace(c.Lugar))
+            if (!string.IsNullOrWhiteSpace(lugar))
             {
-                t.Append(" en ").Append(c.Lugar.Trim());
+                t.Append(" en ").Append(lugar.Trim());
             }
             if (cuando is not null)
             {
-                t.Append(c.Lugar is null ? " " : ", ").Append(cuando);
+                t.Append(lugar is null ? " " : ", ").Append(cuando);
             }
         }
-        return t.Append('.').ToString();
     }
 
     private static readonly string[] Dias = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];

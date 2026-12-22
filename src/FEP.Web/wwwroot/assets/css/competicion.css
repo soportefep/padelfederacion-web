@@ -1408,3 +1408,6 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .pre-ya__tit{margin:0 0 10px;font-family:"Saira Condensed",sans-serif;font-size:24px;font-weight:800;line-height:1.15;color:var(--navy)}
 .pre-ya p{margin:0 0 10px;font-size:15px;line-height:1.5}
 .pre-ya__botones{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+/* Firma y certificado de los jueces-árbitros en «Equipo arbitral» (torneos por equipos) */
+.cp-jueces__aut{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}

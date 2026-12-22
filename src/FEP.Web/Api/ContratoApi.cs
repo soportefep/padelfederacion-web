@@ -86,7 +86,7 @@ public sealed record CategoriaInscripcionDto(
     int? RankingDesde, int? RankingHasta, bool ExigeLicenciaRenovada);
 
 /// <summary>Juez de un torneo (<c>JuezTorneoDto</c>), sin datos de contacto.</summary>
-public sealed record JuezTorneoDto(string Nombre, string? Tipo);
+public sealed record JuezTorneoDto(string Nombre, string? Tipo, int? Id = null, bool? Firmado = null);
 
 /// <summary>Documento de un torneo (<c>DocumentoTorneoDto</c>).</summary>
 public sealed record DocumentoTorneoDto(string Nombre, string Url);
@@ -185,8 +185,8 @@ public sealed record FederacionDto(int Id, string Nombre, string? Abreviatura, s
 /// <param name="Coaches">Coach (técnicos/as) que las parejas han pedido acreditar, con su licencia de técnico del año; sin número de licencia.</param>
 public sealed record InscritosTorneoDto(int IdTorneo, IReadOnlyList<CategoriaInscritosDto>? Categorias, IReadOnlyList<CoachInscritoDto>? Coaches = null);
 
-/// <summary>Coach inscrito: su nombre y si ha aceptado las cláusulas del torneo.</summary>
-public sealed record CoachInscritoDto(string? Nombre, bool AceptaClausulas);
+/// <summary>Coach inscrito: su nombre, si ha aceptado las cláusulas del torneo y una inscripción suya con la que firmarlas.</summary>
+public sealed record CoachInscritoDto(string? Nombre, bool AceptaClausulas, int? Insc = null);
 
 /// <summary>Inscritos de una categoría.</summary>
 /// <param name="Genero">M, F o X, como en la base de datos.</param>
@@ -208,10 +208,10 @@ public sealed record GrupoEquiposDto(string Genero, string? Categoria, string? N
 /// <summary>Equipo inscrito: nombre, club, comunidad, puntos, capitán/a (solo el nombre), sus jugadores, sus coach y cuándo se inscribió.</summary>
 public sealed record EquipoInscritoDto(
     int Id, string? Nombre, string? Club, string? Comunidad, decimal? Puntos, IReadOnlyList<JugadorPublicoDto>? Jugadores,
-    string? Capitan = null, IReadOnlyList<CoachEquipoDto>? Coaches = null, DateTime? FechaInscripcion = null);
+    string? Capitan = null, IReadOnlyList<CoachEquipoDto>? Coaches = null, DateTime? FechaInscripcion = null, bool? CapitanFirmado = null);
 
 /// <summary>Coach de un equipo (<c>CoachEquipoDto</c>): licencia de técnico del año, Registro Nacional de Técnicos y si ha firmado.</summary>
-public sealed record CoachEquipoDto(string? Nombre, bool LicenciaAlDia, bool RegistroTecnicos, bool Firmado);
+public sealed record CoachEquipoDto(string? Nombre, bool LicenciaAlDia, bool RegistroTecnicos, bool Firmado, int? Hueco = null);
 
 /// <summary>
 /// Jugador de una pareja o un equipo: nombre, federación, ranking, puntos y (en los equipos) licencia, categoría por edad,

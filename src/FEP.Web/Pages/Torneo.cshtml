@@ -233,7 +233,10 @@ else
               <ul class="cp-jueces">
               @foreach (var j in f.Jueces)
               {
-                <li><b>@Formato.Texto(j.Nombre)</b>@if (!string.IsNullOrWhiteSpace(j.Tipo)) {<small>@Formato.Texto(j.Tipo)</small>}</li>
+                <li><b>@Formato.Texto(j.Nombre)</b>@if (!string.IsNullOrWhiteSpace(j.Tipo)) {<small>@Formato.Texto(j.Tipo)</small>}@if (Model.ArbitrosFirman && j.Id is { } idJuez) {
+                  var consJuez = $"rol=arbitro&juez={idJuez.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+                  <span class="cdr-jug__acc cp-jueces__aut">@if (j.Firmado == true) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Autorizaciones firmadas</span>@if (Model.Datos?.Cuadros is { Count: > 0 }) {<text> </text><a class="cdr-jug__btn" href="@(FEP.Web.Pages.CertificadoResponsableModel.Ruta)?@consJuez" aria-label="Certificado de @Formato.Texto(j.Nombre)">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-jug__btn cdr-jug__btn--firmar" href="@(FEP.Web.Pages.FirmarResponsableModel.Ruta)?@consJuez" aria-label="Firmar las autorizaciones de @Formato.Texto(j.Nombre)">Firmar autorizaciones</a>} else {<span class="cdr-jug__est">Sin firmar</span>}</span>
+                }</li>
               }
               </ul>
             </div>

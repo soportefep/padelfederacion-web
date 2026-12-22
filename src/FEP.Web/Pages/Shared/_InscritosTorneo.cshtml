@@ -20,6 +20,27 @@
     IEnumerable<T> Orden<T>(IEnumerable<T> filas, Func<T, decimal?> puntos, Func<T, int> orden) =>
         Model.PorPuntos ? filas.OrderByDescending(x => puntos(x) ?? 0).ThenBy(orden) : filas;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    // Firma y certificado del capitán/a y de los coach (firmar-responsable y certificado-responsable), como los de los
+    // jugadores: «Firmar» hasta 24 h antes del inicio si no ha firmado y, si ya firmó, su certificado tras el sorteo.
+    void Responsable(string consulta, string nombre, bool firmado)
+    {
+        if (firmado)
+        {
+            <span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>
+            if (Model.Sorteado)
+            {
+                <text> </text><a class="cdr-jug__btn" href="@(FEP.Web.Pages.CertificadoResponsableModel.Ruta)?@consulta" aria-label="Certificado de @nombre">Certificado</a>
+            }
+        }
+        else if (Model.FirmaAbierta)
+        {
+            <a class="cdr-jug__btn cdr-jug__btn--firmar" href="@(FEP.Web.Pages.FirmarResponsableModel.Ruta)?@consulta" aria-label="Firmar las autorizaciones de @nombre">Firmar</a>
+        }
+        else
+        {
+            <span class="cdr-jug__est">Sin firmar</span>
+        }
+    }
     // Torneos por equipos con el listado ya publicado: si aún se puede elegir quién puntúa (FechaFijarPuntua), el aviso con
     // la fecha y en cada equipo el enlace a puntua-equipo, como Camp_Equipos.asp y Camp_Equipos_Modificar.asp. Si la API no
     // responde, no sale ninguno de los dos (el plazo lo vuelve a comprobar la API al guardar).
@@ -161,6 +182,23 @@
                           </tbody>
                         </table>
                       </div>
+                      @* Capitán/a del equipo, con la inscripción cerrada (como Camp_Equipos_Integrantes.asp): sus autorizaciones
+                         se firman y su certificado se pide con el código del equipo. *@
+                      @if (conAut && e.Capitan is { } capitan && e.Id is { } idCap)
+                      {
+                        <div class="cdr-jug-wrap cdr-eqcoach">
+                          <table class="cdr-jug">
+                            <caption class="cdr-eqcoach__tit">Capitán/a</caption>
+                            <thead><tr><th scope="col" class="cdr-jug__nom">Capitán/a</th><th scope="col" class="cdr-eqcoach__c">Autorizaciones</th></tr></thead>
+                            <tbody>
+                              <tr>
+                                <td class="cdr-jug__nom"><span>@capitan</span></td>
+                                <td class="cdr-eqcoach__c" data-l="Autorizaciones"><span class="cdr-jug__acc">@{ Responsable($"rol=capitan&equipo={idCap.ToString(inv)}", capitan, e.CapitanFirmado); }</span></td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      }
                       @* Coach del equipo (Coach a Coach5), como Camp_Equipos_Integrantes.asp: para ejercer, licencia de técnico
                          del año y Registro Nacional de Técnicos; y si ha firmado las autorizaciones. *@
                       @if (e.Coaches is { Count: > 0 } coachesEq)
@@ -178,7 +216,7 @@
                                 <td class="cdr-jug__nom"><span class="cdr-jug__av" aria-hidden="true">@inic</span><span>@co.Nombre</span></td>
                                 <td class="cdr-eqcoach__c" data-l="Licencia del año">@if (co.LicenciaAlDia) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Sí</span>} else {<span class="cdr-jug__est cdr-jug__est--no">✗ No</span>}</td>
                                 <td class="cdr-eqcoach__c" data-l="Registro de técnicos">@if (co.RegistroTecnicos) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Sí</span>} else {<span class="cdr-jug__est cdr-jug__est--no">✗ No</span>}</td>
-                                <td class="cdr-eqcoach__c" data-l="Autorizaciones">@if (co.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>} else {<span class="cdr-jug__est">Sin firmar</span>}</td>
+                                <td class="cdr-eqcoach__c" data-l="Autorizaciones">@if (conAut && co.Hueco is { } hueco && e.Id is { } idCo) {<span class="cdr-jug__acc">@{ Responsable(string.Create(inv, $"rol=coach&equipo={idCo}&hueco={hueco}"), co.Nombre, co.Firmado); }</span>} else if (co.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>} else {<span class="cdr-jug__est">Sin firmar</span>}</td>
                               </tr>
                             }
                             </tbody>
@@ -296,7 +334,7 @@
               <tr data-coach-fila data-est="@(c.AceptaClausulas ? "ok" : "pend")" data-q="@(c.Equipo is null ? c.Nombre : $"{c.Nombre} {c.Equipo}")">
                 <td class="cdr-coach__n">@n</td>
                 <td class="cdr-table__name"><span class="cdr-coach__quien"><span class="cdr-jug__av" aria-hidden="true">@iniciales</span><span class="cdr-coach__nom">@c.Nombre@if (c.Equipo is { } eq) {<small class="cdr-coach__eq">@eq</small>}@if (!c.PuedeEjercer) {<small class="cdr-coach__aviso" title="Para ejercer de coach hace falta la licencia de técnico del año y estar en el Registro Nacional de Técnicos">Sin licencia del año o sin registro de técnicos</small>}</span></span></td>
-                <td class="cdr-coach__e">@if (c.AceptaClausulas) {<span class="cdr-coach__p cdr-coach__p--ok">✓ @txtOk</span>} else {<span class="cdr-coach__p cdr-coach__p--pend">⏳ Pendientes</span>}</td>
+                <td class="cdr-coach__e">@if (c.AceptaClausulas) {<span class="cdr-coach__p cdr-coach__p--ok">✓ @txtOk</span>} else if (!porEquipos && c.Insc is { } insc && Model.FirmaAbierta) {<a class="cdr-jug__btn cdr-jug__btn--firmar" href="@($"{FEP.Web.Pages.FirmarResponsableModel.Ruta}?rol=coach-pareja&insc={insc.ToString(inv)}")" aria-label="Aceptar las cláusulas de @c.Nombre">Firmar</a>} else {<span class="cdr-coach__p cdr-coach__p--pend">⏳ Pendientes</span>}</td>
               </tr>
             }
             </tbody>

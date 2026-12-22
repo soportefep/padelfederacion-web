@@ -109,6 +109,8 @@ builder.Services.AddProxyAsistente();
 FEP.Web.BuscoPareja.BuscoParejaExtensions.AddBuscoPareja(builder.Services);
 // Certificados de participación de los torneos por equipos (con la clave personal; PDF compuesto en memoria).
 FEP.Web.Certificados.CertificadosExtensions.AddCertificados(builder.Services);
+// Firma y certificado del capitán/a, los coach y los jueces-árbitros de los torneos por equipos.
+FEP.Web.Certificados.ResponsablesExtensions.AddResponsables(builder.Services);
 // Mi Portal: sesión con licencia y clave (la web guarda el token de FEP.Api en una cookie cifrada).
 FEP.Web.MiPortal.MiPortalExtensions.AddMiPortal(builder.Services, builder.Environment);
 FEP.Web.MiClub.MiClubExtensions.AddMiClub(builder.Services, builder.Environment);

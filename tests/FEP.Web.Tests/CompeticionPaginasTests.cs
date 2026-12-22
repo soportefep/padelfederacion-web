@@ -676,7 +676,7 @@ public sealed class CompeticionPaginasTests
             {"idTorneo":31320,"categorias":[
               {"categoria":"ABSOLUTA","genero":"M","nombre":null,"parejas":[
                 {"idPareja":1,"jugadores":[{"nombre":"ANA PRUEBA","federacion":"MADRID","ranking":null,"puntos":null},{"nombre":"BEA PRUEBA","federacion":null,"ranking":null,"puntos":null}],"puntos":350}]}],
-             "coaches":[{"nombre":"ÁLVARO COACH PRUEBA","aceptaClausulas":true},{"nombre":"ZOE TÉCNICA PRUEBA","aceptaClausulas":false},{"nombre":" ","aceptaClausulas":true}]}
+             "coaches":[{"nombre":"ÁLVARO COACH PRUEBA","aceptaClausulas":true},{"nombre":"ZOE TÉCNICA PRUEBA","aceptaClausulas":false,"insc":9002},{"nombre":" ","aceptaClausulas":true}]}
             """);
         using var web = new FabricaWeb(api);
         var (_, seccion) = await GetAsync(web, "/torneo?id=31320&handler=inscritos&n=2");
@@ -694,7 +694,8 @@ public sealed class CompeticionPaginasTests
         // Tabla en dos columnas (Nº · Coach · Cláusulas), una con cada coach.
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(bloque, "<table class=\"cdr-table cdr-coach__t\">").Count);
         Assert.Matches(@"<tr data-coach-fila data-est=""ok"" data-q=""Álvaro Coach Prueba"">\s*<td class=""cdr-coach__n"">1</td>[\s\S]*?<span class=""cdr-coach__nom"">Álvaro Coach Prueba</span>[\s\S]*?✓ Aceptadas", bloque);
-        Assert.Matches(@"<tr data-coach-fila data-est=""pend"" data-q=""Zoe Técnica Prueba"">\s*<td class=""cdr-coach__n"">2</td>[\s\S]*?⏳ Pendientes", bloque);
+        // Quien no las ha aceptado, mientras se puede firmar, enlaza su firma (con la clave de su licencia de técnico).
+        Assert.Matches(@"<tr data-coach-fila data-est=""pend"" data-q=""Zoe Técnica Prueba"">\s*<td class=""cdr-coach__n"">2</td>[\s\S]*?href=""firmar-responsable\?rol=coach-pareja&amp;insc=9002"" aria-label=""Aceptar las cláusulas de Zoe Técnica Prueba"">Firmar</a>", bloque);
         // No entran en el filtro ni en el buscador de inscritos.
         Assert.DoesNotContain("data-item", bloque, StringComparison.Ordinal);
 

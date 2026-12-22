@@ -120,6 +120,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         }
 
         FirmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? r?.FechaInicio, ahora);
+        ArbitrosFirman = DeEquipos && (torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion) is { } cierreEquipos && cierreEquipos <= ahora;
         ViewData[ClavePreinscripcion] = PreinscripcionDe(torneo, ahora);
         // «Clubes preinscritos», solo mientras sigue abierta la inscripción (la de equipos o, si no la hay, la preinscripción).
         Alta = AltaClub.De(torneo);
@@ -211,6 +212,12 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
 
     /// <summary>Aún se pueden firmar las autorizaciones (hasta 24 horas antes del inicio): si no, no sale «Firmar».</summary>
     public bool FirmaAbierta { get; private set; } = true;
+
+    /// <summary>
+    /// Torneo por equipos con la inscripción de equipos cerrada: en «Equipo arbitral» cada juez-árbitro tiene su enlace para
+    /// firmar las autorizaciones o pedir su certificado (antes Camp_Equipos_Firmar_Arbitros_Acceso.asp).
+    /// </summary>
+    public bool ArbitrosFirman { get; private set; }
 
     /// <summary>
     /// Torneo por equipos con el plazo de inscripción de los equipos abierto (<c>FechaInscripcion</c>, después de la

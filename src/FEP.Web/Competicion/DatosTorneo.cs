@@ -32,15 +32,18 @@ public sealed record InscritosCategoria(string Clave, string Nombre, IReadOnlyLi
 /// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
 /// <param name="Capitan">Nombre del capitán/a (solo sale en el Excel, como en la web actual).</param>
 /// <param name="Coaches">Coach del equipo, en su orden (Coach, Coach2…), como Camp_Equipos_Integrantes.asp.</param>
+/// <param name="CapitanFirmado">El capitán/a ha firmado sus autorizaciones.</param>
 public sealed record EquipoFila(
     int Orden, string Nombre, string? Club, string? Comunidad, string? Puntos, IReadOnlyList<JugadorFila> Jugadores, decimal? Valor = null,
-    string? Capitan = null, int? Id = null, IReadOnlyList<CoachEquipo>? Coaches = null, DateOnly? FechaInscripcion = null);
+    string? Capitan = null, int? Id = null, IReadOnlyList<CoachEquipo>? Coaches = null, DateOnly? FechaInscripcion = null,
+    bool CapitanFirmado = false);
 
 /// <summary>
 /// Coach de un equipo. Para ejercer tiene que tener la licencia de técnico del año y estar en el Registro Nacional de
 /// Técnicos (el aviso de Camp_Equipos_Integrantes.asp).
 /// </summary>
-public sealed record CoachEquipo(string Nombre, bool LicenciaAlDia, bool RegistroTecnicos, bool Firmado)
+/// <param name="Hueco">Cuál de los coach del equipo es (1 a 5), para su firma y su certificado.</param>
+public sealed record CoachEquipo(string Nombre, bool LicenciaAlDia, bool RegistroTecnicos, bool Firmado, int? Hueco = null)
 {
     public bool PuedeEjercer => LicenciaAlDia && RegistroTecnicos;
 }
@@ -523,8 +526,9 @@ public sealed partial record DatosTorneo(
                                 j.IdInscripcion is > 0 ? j.IdInscripcion : null, j.Firmado == true))],
                         e.Puntos, string.IsNullOrWhiteSpace(e.Capitan) ? null : Formato.Texto(e.Capitan), e.Id > 0 ? e.Id : null,
                         [.. (e.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
-                            .Select(c => new CoachEquipo(Formato.Nombre(Formato.Texto(c.Nombre)), c.LicenciaAlDia, c.RegistroTecnicos, c.Firmado))],
-                        e.FechaInscripcion is { } fi ? DateOnly.FromDateTime(fi) : null))
+                            .Select(c => new CoachEquipo(Formato.Nombre(Formato.Texto(c.Nombre)), c.LicenciaAlDia, c.RegistroTecnicos, c.Firmado,
+                                c.Hueco is >= 1 and <= 5 ? c.Hueco : null))],
+                        e.FechaInscripcion is { } fi ? DateOnly.FromDateTime(fi) : null, e.CapitanFirmado == true))
                     .ToList();
                 listaEquipos.Add(new EquiposCategoria(clave, nombre, filas, g.MaxJugadores is > 0 ? g.MaxJugadores : null));
             }
@@ -629,7 +633,7 @@ public sealed partial record DatosTorneo(
                 ? [.. listaEquipos.SelectMany(c => c.Equipos).SelectMany(e => (e.Coaches ?? []).Select(c => new CoachFila(c.Nombre, c.Firmado, e.Nombre, c.PuedeEjercer)))
                     .OrderBy(c => c.Nombre, StringComparer.CurrentCulture).ThenBy(c => c.Equipo, StringComparer.CurrentCulture)]
                 : [.. (inscritos?.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
-                    .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas))],
+                    .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas, Insc: c.Insc))],
         };
     }
 
@@ -812,5 +816,6 @@ public sealed partial record DatosTorneo(
 /// <summary>
 /// Coach inscrito en un torneo: nombre y si ha aceptado las cláusulas (en equipos, si ha firmado las autorizaciones del
 /// equipo). En equipos, también su equipo y si puede ejercer (licencia de técnico del año y Registro Nacional de Técnicos).
+/// En parejas, <paramref name="Insc"/> es una inscripción en la que es coach, para firmar las cláusulas.
 /// </summary>
-public sealed record CoachFila(string Nombre, bool AceptaClausulas, string? Equipo = null, bool PuedeEjercer = true);
+public sealed record CoachFila(string Nombre, bool AceptaClausulas, string? Equipo = null, bool PuedeEjercer = true, int? Insc = null);

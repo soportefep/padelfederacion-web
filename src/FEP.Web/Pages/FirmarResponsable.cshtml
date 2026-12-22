@@ -1,0 +1,150 @@
+@page "/firmar-responsable"
+@model FEP.Web.Pages.FirmarResponsableModel
+@{
+    ViewData["Title"] = "Firmar las autorizaciones · FEP";
+    ViewData["Descripcion"] = "Firma de las autorizaciones de protección de datos y cesión de imágenes del capitán/a, los coach y los jueces-árbitros de un campeonato por equipos de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var q = Model.Quien;
+    var fecha = d?.FechaInicio?.ToString("d 'de' MMMM 'de' yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"));
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-firma">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Firmar las autorizaciones</span></nav>
+    <span class="kicker">Competición · @(q?.Rol == "coach-pareja" ? "Parejas" : "Equipos") · @(q?.Nombre is { } n ? char.ToUpperInvariant(n[0]) + n[1..] : "Responsables")</span>
+    <h1 class="tt" id="h-firma"><span>Firmar</span><b>las autorizaciones</b></h1>
+    <p class="cp-lead">Protección de datos y cesión de imágenes@(q is null ? "" : $" del {q.Nombre}").@(q?.TieneCertificado == false ? "" : " Sin ellas no se puede descargar el certificado.")</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm">
+@{
+    // El capitán/a firma con el código del equipo, no con la clave de una licencia.
+    var panel = FEP.Web.Formularios.PanelFormulario.Firma;
+    if (Model.Quien?.EsCapitan == true)
+    {
+        panel = panel with { Pasos = [panel.Pasos[0], new("Firma con el código", "El código del equipo, que se mandó por email al inscribirlo."), panel.Pasos[2]], Licencia = false };
+    }
+    else if (Model.Quien?.TieneCertificado == false)
+    {
+        // El coach de parejas no tiene certificado.
+        panel = panel with { Pasos = [panel.Pasos[0], panel.Pasos[1]] };
+    }
+}
+@await Html.PartialAsync("_PanelFormulario", panel with { Actual = Model.Firmadas ? 3 : null })
+<div class="fm-carta">
+@if (q is null || (d is null && !Model.ApiCaida))
+{
+  <div class="cp-error" role="alert">
+    <h2>No lo encontramos</h2>
+    <p>Entra desde el enlace «Firmar» que aparece junto al capitán/a, el coach o el juez-árbitro en la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se pueden firmar las autorizaciones. Prueba en unos minutos.</p>
+  </div>
+}
+else
+{
+  <section class="cp-sec" aria-labelledby="h-firma-i">
+    <h2 class="cp-h" id="h-firma-i">@d.Torneo</h2>
+    <div class="bp-ficha">
+      @if (d.Equipo is { } equipo) {<p>Equipo: <strong>@equipo</strong></p>}
+      @if (fecha is not null) {<p>Empieza el @fecha.</p>}
+      <ul class="firma-jug">
+        <li><strong>@d.Nombre</strong> · @q.Nombre · @(d.Firmado ? "autorizaciones firmadas" : "sin firmar")</li>
+      </ul>
+    </div>
+
+    @if (Model.Firmadas)
+    {
+      @if (q.TieneCertificado)
+      {
+        <p class="bp-ok" role="status">Autorizaciones firmadas@(q.Rol == "coach" ? " (en todos los equipos del torneo en que eres coach)" : ""). El certificado se descarga una vez hecho el sorteo del torneo: <a href="@Model.EnlaceCertificado">ir al certificado</a>.</p>
+      }
+      else
+      {
+        <p class="bp-ok" role="status">Autorizaciones firmadas, en todas las parejas del torneo de las que eres coach.</p>
+      }
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else if (d.Estado == "inscripcion-abierta")
+    {
+      <p class="bus-aviso" role="status">Las autorizaciones se firman cuando se cierra la inscripción del torneo.</p>
+    }
+    else if (d.Estado == "plazo-cerrado")
+    {
+      <p class="bus-aviso" role="status">El plazo para firmar las autorizaciones terminó 24 horas antes del inicio del torneo.</p>
+    }
+    else
+    {
+      @if (Model.Error is { } error)
+      {
+        <p class="bus-aviso" role="alert">@error</p>
+      }
+      <form class="firma-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+        <fieldset class="firma-bloque">
+          <legend>Protección de datos</legend>
+          <details class="cp-det">
+            <summary>Leer la cláusula</summary>
+            <p>La Federación Española de Pádel, con domicilio en Calle de Francisco Silvela 36, 28028 Madrid, trata tus datos para gestionar tu participación en el campeonato, publicar inscritos, cuadros y resultados y expedir tus certificados. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a <a href="mailto:info@@padelfederacion.es">info@@padelfederacion.es</a>.</p>
+            <p>Toda la información está en la <a href="politica-privacidad" target="_blank" rel="noopener">política de privacidad</a>.</p>
+          </details>
+          <label class="firma-check"><input type="checkbox" name="Lopd" value="true" required @(Model.Lopd ? "checked" : "")> He leído y acepto la cláusula de protección de datos (obligatoria para participar).</label>
+        </fieldset>
+
+        <fieldset class="firma-bloque">
+          <legend>Cesión de imágenes</legend>
+          <details class="cp-det">
+            <summary>Leer la cláusula</summary>
+            <p>La Federación Española de Pádel, en los torneos en que intervenga, podrá captar imágenes de quienes participen en ellos, que podrán utilizarse en ediciones o publicaciones dirigidas principalmente a la comunidad relacionada con la Federación, y en archivos gráficos o vídeos elaborados para informar o dar a conocer actividades de pádel organizadas por la Federación.</p>
+            <p>El tratamiento de los datos e imágenes se hace con respeto a la persona y a sus derechos, conforme a la Ley Orgánica 1/1982, de protección civil del derecho al honor, a la intimidad personal y familiar y a la propia imagen, sin ninguna captación que pueda atentar contra estos derechos. Las imágenes no se usarán para otros fines ni se cederán a terceros sin tu consentimiento, salvo las cesiones autorizadas o exigidas por ley.</p>
+            <p>Puedes revocar el consentimiento u oponerte al tratamiento en cualquier momento escribiendo a la sede de la Federación o a <a href="mailto:info@@padelfederacion.es">info@@padelfederacion.es</a>, con una copia de tu DNI.</p>
+          </details>
+          <div class="fm-tipos">
+            <label class="fm-tipo"><input type="radio" name="Imagenes" value="S" required @(Model.Imagenes == "S" ? "checked" : "")>@FEP.Web.Formularios.IconoFormulario.Svg("si")<b>Sí, autorizo la cesión de imágenes</b></label>
+            <label class="fm-tipo"><input type="radio" name="Imagenes" value="N" @(Model.Imagenes == "N" ? "checked" : "")>@FEP.Web.Formularios.IconoFormulario.Svg("no")<b>No la autorizo</b></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="firma-bloque">
+          @if (q.EsCapitan)
+          {
+            <legend>Código del equipo</legend>
+            <p class="cp-nota">Escribe el código del equipo: el que recibió por email quien lo inscribió.</p>
+          }
+          else
+          {
+            <legend>Tu clave personal</legend>
+            <p class="cp-nota">Escribe la clave personal de tu licencia de @(q.EsCoach ? "técnico/a" : "juez-árbitro"). Si no la sabes o no la recuerdas, <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">pídela aquí</a> (elige «@(q.EsCoach ? "Técnico/a" : "Juez-árbitro")») y te la mandamos al email de tu licencia.</p>
+          }
+          <div class="bus-form bp-form">
+            <label><span>@(q.EsCapitan ? "Código del equipo" : "Clave personal")</span><input type="password" name="Clave" maxlength="50" required autocomplete="@(q.EsCapitan ? "off" : "current-password")"></label>
+            <button class="btn btn-red" type="submit">Firmar las autorizaciones</button>
+          </div>
+        </fieldset>
+      </form>
+    }
+  </section>
+}
+</div>
+</div>
+</div>
+</main>

@@ -1,0 +1,83 @@
+@page "/certificado-responsable"
+@model FEP.Web.Pages.CertificadoResponsableModel
+@{
+    ViewData["Title"] = "Certificado · FEP";
+    ViewData["Descripcion"] = "Descarga del certificado del capitán/a, los coach y los jueces-árbitros de un campeonato por equipos de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var q = Model.Quien;
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-cert">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a><span aria-hidden="true">›</span><span aria-current="page">Certificado</span></nav>
+    <span class="kicker">Competición · Equipos</span>
+    <h1 class="tt" id="h-cert"><span>Certificado</span><b>@(q is null ? "de participación" : q.Rol == "arbitro" ? "de juez-árbitro" : $"de {q.Nombre}")</b></h1>
+    <p class="cp-lead">Certifica que @(q?.Rol == "arbitro" ? "arbitras" : "participas en") un campeonato por equipos. Se descarga en PDF con @(q?.EsCapitan == true ? "el código del equipo" : "la clave personal de tu licencia").</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp fm">
+@{
+    // El capitán/a se identifica con el código del equipo, no con la clave de una licencia.
+    var panel = FEP.Web.Formularios.PanelFormulario.Participacion;
+    if (q?.EsCapitan == true)
+    {
+        panel = panel with { Pasos = [panel.Pasos[0], new("Escribe el código", "El código del equipo, que se mandó por email al inscribirlo."), panel.Pasos[2]], Licencia = false };
+    }
+}
+@await Html.PartialAsync("_PanelFormulario", panel)
+<div class="fm-carta">
+@if (q is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>No lo encontramos</h2>
+    <p>Entra desde el enlace del certificado que aparece junto al capitán/a, el coach o el juez-árbitro en la ficha del torneo.</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
+  </div>
+}
+else
+{
+  @if (Model.Error is { } error)
+  {
+    <p class="bus-aviso" role="alert">@error</p>
+  }
+  <section class="cp-sec" aria-labelledby="h-cert-f">
+    <h2 class="cp-h" id="h-cert-f">Descargar el certificado</h2>
+    @if (Model.SinFirmar)
+    {
+      <p class="bp-ok"><a href="@Model.EnlaceFirmar">Firma aquí las autorizaciones</a> y después vuelve a esta página para descargar el certificado.</p>
+    }
+    <ol class="cp-nota cert-pasos">
+      <li>Firma las autorizaciones, si aún no lo has hecho: <a href="@Model.EnlaceFirmar">firmar las autorizaciones</a>. Se pueden firmar hasta 24 horas antes del inicio del torneo y sin ellas no se puede descargar el certificado.</li>
+      @if (q.EsCapitan)
+      {
+        <li>Escribe el código del equipo: el que recibió por email quien lo inscribió.</li>
+      }
+      else
+      {
+        <li>Escribe la clave personal de tu licencia de @(q.Rol == "coach" ? "técnico/a" : "juez-árbitro"). Si no la sabes o no la recuerdas, <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">pídela aquí</a> y te la enviamos al email de tu licencia.</li>
+      }
+    </ol>
+    <form class="bus-form bp-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+      <label><span>@(q.EsCapitan ? "Código del equipo" : "Clave personal")</span><input type="password" name="Clave" maxlength="50" required autocomplete="@(q.EsCapitan ? "off" : "current-password")"></label>
+      <button class="btn btn-red" type="submit">Descargar el certificado (PDF)</button>
+    </form>
+    <p class="cp-nota">El certificado se puede descargar después del sorteo del torneo. Lleva tu nombre y tu DNI@(q.EsCapitan ? "" : " y tu número de licencia"): no lo compartas.</p>
+  </section>
+}
+</div>
+</div>
+</div>
+</main>
