@@ -69,7 +69,9 @@ else
     }
     else if (d.Estado == "inscripcion-abierta")
     {
+      @* Como Camp_Equipos_Firmar_Acceso.asp, que con la inscripción abierta manda a los integrantes del equipo. *@
       <p class="bus-aviso" role="status">Las autorizaciones se firman cuando se cierra la inscripción del torneo.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo#equipos-inscritos">Ver los equipos inscritos</a></p>
     }
     else if (d.Estado == "plazo-cerrado")
     {

@@ -100,6 +100,8 @@ public sealed partial class FirmarAutorizacionesTests
 
         Assert.Contains(aviso, html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"Clave\"", html, StringComparison.Ordinal);
+        // Con la inscripción abierta, como la actual, lleva a ver los equipos inscritos.
+        Assert.Equal(estado == "inscripcion-abierta", html.Contains("href=\"torneo?id=7201#equipos-inscritos\"", StringComparison.Ordinal));
     }
 
     [Fact]
