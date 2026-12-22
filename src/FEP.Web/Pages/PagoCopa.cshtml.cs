@@ -6,8 +6,10 @@ namespace FEP.Web.Pages;
 
 /// <summary>
 /// Pago de varios equipos de una federación en la Copa (antes Copa_AbonoFed.asp, que sigue funcionando como dirección,
-/// Copa_AbonoFed_TPV.asp y Copa_AbonoFed_Subir.asp): se elige la federación, se marcan sus equipos sin pagar y se pagan juntos,
-/// con tarjeta (un solo pedido) o por transferencia (la clave de la federación y un justificante). La vuelta de Redsys es la
+/// Copa_AbonoFed_TPV.asp y Copa_AbonoFed_Subir.asp): se elige la federación y se entra con su clave en el torneo (si está
+/// pagado cada equipo solo lo ve su federación, norma de la FEP del 22/12/2026), se marcan sus equipos sin pagar y se pagan
+/// juntos, con tarjeta (un solo pedido) o por transferencia (con un justificante). Con la clave se ven también los equipos
+/// eliminados porque el pago con tarjeta no se completó, que se pueden volver a inscribir mientras siga el plazo. La vuelta de Redsys es la
 /// de los demás pagos de equipos (<c>pago-equipos</c>).
 /// </summary>
 [RequestFormLimits(MultipartBodyLengthLimit = PreinscribirClubModel.MaximoPdf + (512 * 1024))]
@@ -30,7 +32,7 @@ public sealed class PagoCopaModel(ClienteCertificados api, LimiteCertificados li
     /// <summary><c>P</c> con tarjeta, <c>T</c> por transferencia.</summary>
     [BindProperty] public string? FormaPago { get; set; }
 
-    /// <summary>Clave de la federación en el torneo (para la transferencia).</summary>
+    /// <summary>Clave de la federación en el torneo: para ver sus equipos y pagarlos.</summary>
     [BindProperty] public string? Clave { get; set; }
 
     /// <summary>Justificante de la transferencia.</summary>
@@ -48,11 +50,38 @@ public sealed class PagoCopaModel(ClienteCertificados api, LimiteCertificados li
 
     public bool ApiCaida { get; private set; }
 
+    /// <summary>Si se ha entrado con la clave de la federación (y <see cref="Datos"/> trae sus equipos).</summary>
+    public bool ConClave { get; private set; }
+
     public int? IdTorneo => Torneo ?? IdTorneoAntiguo;
 
     public int? IdFederacion => Federacion ?? FederacionAntigua;
 
     public Task<IActionResult> OnGetAsync(CancellationToken ct) => CargarAsync(ct);
+
+    /// <summary>Entrar con la clave de la federación para ver sus equipos y si están pagados.</summary>
+    public async Task<IActionResult> OnPostEntrarAsync(CancellationToken ct)
+    {
+        if (IdTorneo is not > 0 || IdFederacion is not > 0)
+        {
+            Error = IdTorneo is > 0 ? "Elige la federación." : null;
+            return await CargarAsync(ct);
+        }
+
+        if (string.IsNullOrWhiteSpace(Clave))
+        {
+            Error = "Escribe la clave de la federación en este torneo.";
+            return await CargarAsync(ct);
+        }
+
+        if (!limite.Permitir(HttpContext))
+        {
+            Error = "Has hecho muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.";
+            return await CargarAsync(ct);
+        }
+
+        return await EntrarAsync(IdTorneo.Value, IdFederacion.Value, ct);
+    }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
@@ -68,7 +97,7 @@ public sealed class PagoCopaModel(ClienteCertificados api, LimiteCertificados li
 
         try
         {
-            var (pago, fallo) = await api.PagarCopaAsync(IdTorneo.Value, IdFederacion.Value, Equipos, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
+            var (pago, fallo) = await api.PagarCopaAsync(IdTorneo.Value, IdFederacion.Value, Equipos, Clave, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             if (pago is not null)
             {
                 Pago = pago;
@@ -84,7 +113,7 @@ public sealed class PagoCopaModel(ClienteCertificados api, LimiteCertificados li
             return Page();
         }
 
-        return await CargarAsync(ct);
+        return await RecargarAsync(IdTorneo.Value, IdFederacion.Value, ct);
     }
 
     private async Task<IActionResult> TransferirAsync(int torneo, int federacion, CancellationToken ct)
@@ -130,7 +159,47 @@ public sealed class PagoCopaModel(ClienteCertificados api, LimiteCertificados li
             }
         }
 
+        return await RecargarAsync(torneo, federacion, ct);
+    }
+
+    /// <summary>Con la clave buena: los equipos de la federación. Si no, la lista de federaciones y por qué no.</summary>
+    private async Task<IActionResult> EntrarAsync(int torneo, int federacion, CancellationToken ct)
+    {
+        try
+        {
+            var (datos, fallo) = await api.CopaFederacionAsync(torneo, federacion, Clave, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
+            if (datos is not null)
+            {
+                Datos = datos;
+                ConClave = true;
+                return Page();
+            }
+
+            Error = fallo?.Mensaje ?? "No se han podido cargar los equipos.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(ex, "FEP.Api no ha respondido con los equipos de la federación en la Copa.");
+            ApiCaida = true;
+            return Page();
+        }
+
+        Clave = null;
         return await CargarAsync(ct);
+    }
+
+    /// <summary>Tras un pago que no ha salido: otra vez sus equipos con la clave (sin perder el error), o la lista si no vale.</summary>
+    private async Task<IActionResult> RecargarAsync(int torneo, int federacion, CancellationToken ct)
+    {
+        var error = Error;
+        if (string.IsNullOrWhiteSpace(Clave))
+        {
+            return await CargarAsync(ct);
+        }
+
+        var r = await EntrarAsync(torneo, federacion, ct);
+        Error = error ?? Error;
+        return r;
     }
 
     private async Task<IActionResult> CargarAsync(CancellationToken ct)

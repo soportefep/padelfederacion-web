@@ -47,10 +47,13 @@ public sealed record PreinscripcionPagoWeb(int Id, decimal? Importe, bool Pagada
 /// <summary>Pago con tarjeta de un torneo por equipos listo para Redsys (<c>PagoEquiposDto</c>): <c>preinscripcion</c> o <c>equipo</c>.</summary>
 public sealed record PagoEquiposWeb(string Tipo, int Id, int IdTorneo, string Torneo, string Concepto, decimal Importe, PagoRedsysWeb Pago);
 
-/// <summary>Pago de varios equipos de una federación en la Copa (<c>PagoCopaDto</c>).</summary>
+/// <summary>Pago de varios equipos de una federación en la Copa (<c>PagoCopaDto</c>). Sus equipos, solo con la clave.</summary>
+/// <param name="Eliminados">Con la clave: los eliminados porque el pago con tarjeta no se completó.</param>
+/// <param name="InscripcionAbierta">Si sigue el plazo para crear equipos (y volver a inscribir los eliminados).</param>
 public sealed record PagoCopaWeb(
     int IdTorneo, string Torneo, IReadOnlyList<FederacionCopaWeb> Federaciones, FederacionCopaWeb? Federacion,
-    IReadOnlyList<EquipoCopaWeb> Equipos, bool Disponible, bool ConTarjeta = true, string? Cuenta = null);
+    IReadOnlyList<EquipoCopaWeb> Equipos, bool Disponible, bool ConTarjeta = true, string? Cuenta = null,
+    IReadOnlyList<EquipoCopaWeb>? Eliminados = null, bool InscripcionAbierta = false);
 
 /// <summary>Federación autonómica en la Copa (<c>FederacionCopaDto</c>).</summary>
 public sealed record FederacionCopaWeb(int Id, string Nombre);
@@ -60,9 +63,10 @@ public sealed record EquipoCopaWeb(int Id, string Nombre, string Genero, string?
 
 /// <summary>Cómo ha quedado el pago de un torneo por equipos tras volver de Redsys (<c>PagoEquiposHechoDto</c>).</summary>
 /// <param name="IdFederacion">En la Copa, la federación de los equipos: «Volver a intentarlo» vuelve a su página de pago.</param>
+/// <param name="Eliminados">En la Copa, los equipos eliminados porque el pago no se completó.</param>
 public sealed record PagoEquiposHechoWeb(
     string Tipo, int Id, int IdTorneo, string Torneo, string Concepto, decimal Importe, bool Pagado, string? Motivo = null,
-    int? IdFederacion = null);
+    int? IdFederacion = null, IReadOnlyList<string>? Eliminados = null);
 
 /// <summary>Un equipo del club (<c>EquipoClubDto</c>).</summary>
 public sealed record EquipoClubWeb(
@@ -315,8 +319,8 @@ public sealed class ClienteCertificados(HttpClient http)
             JsonContent.Create(new { }, options: Json), ip, ct, "Ahora mismo no se puede pagar con tarjeta.");
 
     /// <summary>
-    /// Federaciones con equipos en la Copa y, con <paramref name="federacion"/>, sus equipos; <c>null</c> si el torneo no
-    /// existe o no es de la Copa. Lanza si la API falla.
+    /// Federaciones con equipos en la Copa y la elegida, sin sus equipos (solo con la clave: <see cref="CopaFederacionAsync"/>);
+    /// <c>null</c> si el torneo no existe o no es de la Copa. Lanza si la API falla.
     /// </summary>
     public async Task<PagoCopaWeb?> CopaAsync(int idTorneo, int? federacion, CancellationToken ct)
     {
@@ -331,10 +335,15 @@ public sealed class ClienteCertificados(HttpClient http)
         return await respuesta.Content.ReadFromJsonAsync<PagoCopaWeb>(Json, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Prepara con un pedido nuevo el pago de los equipos marcados de una federación en la Copa, o por qué no.</summary>
-    public Task<(PagoEquiposWeb? Datos, FalloCertificado? Fallo)> PagarCopaAsync(int idTorneo, int federacion, IReadOnlyList<int> equipos, string ip, CancellationToken ct) =>
+    /// <summary>Con la clave de la federación, sus equipos de la Copa, si están pagados y los eliminados; o por qué no.</summary>
+    public Task<(PagoCopaWeb? Datos, FalloCertificado? Fallo)> CopaFederacionAsync(int idTorneo, int federacion, string? clave, string ip, CancellationToken ct) =>
+        PedirAsync<PagoCopaWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/copa/{idTorneo}/federacion"),
+            JsonContent.Create(new { idFederacion = federacion, clave }, options: Json), ip, ct, "Ahora mismo no se pueden cargar los equipos.");
+
+    /// <summary>Prepara con un pedido nuevo el pago de los equipos marcados de una federación en la Copa (con su clave), o por qué no.</summary>
+    public Task<(PagoEquiposWeb? Datos, FalloCertificado? Fallo)> PagarCopaAsync(int idTorneo, int federacion, IReadOnlyList<int> equipos, string? clave, string ip, CancellationToken ct) =>
         PedirAsync<PagoEquiposWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/copa/{idTorneo}"),
-            JsonContent.Create(new { idFederacion = federacion, equipos }, options: Json), ip, ct, "Ahora mismo no se puede pagar con tarjeta.");
+            JsonContent.Create(new { idFederacion = federacion, equipos, clave }, options: Json), ip, ct, "Ahora mismo no se puede pagar con tarjeta.");
 
     /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de un torneo por equipos, o por qué no vale.</summary>
     public Task<(PagoEquiposHechoWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoEquiposAsync(

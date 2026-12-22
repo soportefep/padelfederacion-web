@@ -185,7 +185,7 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     /// <summary>Pago de los equipos de una federación en la Copa.</summary>
     public static PanelFormulario Copa { get; } = new(
     [
-        new("Elige la federación", "Verás sus equipos aceptados."),
+        new("Elige la federación", "Entra con su clave: verás sus equipos y si están pagados."),
         new("Marca los equipos", "El total se calcula solo."),
         new("Paga", "Con tarjeta o por transferencia."),
     ]);

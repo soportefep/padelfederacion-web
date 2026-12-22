@@ -1338,6 +1338,10 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .copa-pago th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#5b6470)}
 .copa-pago input[type=checkbox]{width:20px;height:20px;accent-color:var(--red,#c8102e)}
 .copa-total{font-size:1.05rem;margin:0 0 12px}
+.copa-elim{margin:24px 0 0;padding:16px 18px;border:1px solid #f5c2c7;border-radius:14px;background:#fdf3f4}
+.copa-elim .eqh-tit{margin-top:0}
+.copa-elim__l{margin:0 0 12px;padding-left:18px}
+.copa-elim__l li{margin:4px 0}
 @media (max-width:640px){
   .copa-pago thead{display:none}
   .copa-pago tr{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line,#e6e8eb)}

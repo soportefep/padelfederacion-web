@@ -34,7 +34,7 @@
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm fm--ancho">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Copa with { Actual = Model.Pago is not null || Model.Transferencia is not null ? 3 : d is null ? null : d.Federacion is null ? 1 : 2 })
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Copa with { Actual = Model.Pago is not null || Model.Transferencia is not null ? 3 : d is null ? null : Model.ConClave ? 2 : 1 })
 <div class="fm-carta">
 @if (Model.Pago is { } pago)
 {
@@ -73,9 +73,10 @@ else if (Model.IdTorneo is not > 0 || d is null)
 else
 {
   <section class="cp-sec feq-pag" aria-labelledby="h-copa-fed">
-    <form class="feq-opcion feq-codigo" method="get" action="pago-copa">
-      <input type="hidden" name="torneo" value="@d.IdTorneo.ToString(inv)">
+    @* Si cada equipo está pagado solo lo ve su federación: hace falta su clave en el torneo (norma del 22/12/2026). *@
+    <form class="feq-opcion feq-codigo" method="post" action="pago-copa?torneo=@d.IdTorneo.ToString(inv)&amp;handler=entrar">@Html.AntiForgeryToken()
       <h3 id="h-copa-fed">Federación</h3>
+      <p class="meq-nota">Elige tu federación y entra con su clave en este torneo, la que te mandó la FEP: así ves tus equipos, si están pagados y los que se hayan eliminado.</p>
       <div class="feq-codigo__fila">
         <label class="feq-campo"><span>Elige la federación</span>
           <select name="federacion" data-copa-federacion required>
@@ -86,6 +87,7 @@ else
             }
           </select>
         </label>
+        <label class="feq-campo"><span>Clave de la federación en este torneo</span><input name="Clave" value="@(Model.ConClave ? null : Model.Clave)" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <button class="btn btn-line" type="submit">Ver sus equipos</button>
       </div>
     </form>
@@ -95,10 +97,11 @@ else
       <p class="meq-msg meq-msg--mal" role="alert">@error</p>
     }
 
-    @if (d.Federacion is { } fed)
+    @if (Model.ConClave && d.Federacion is { } fed)
     {
       var sinPagar = d.Equipos.Count(e => e.SePuedePagar);
       <form method="post" action="pago-copa?torneo=@d.IdTorneo.ToString(inv)&amp;federacion=@fed.Id.ToString(inv)" enctype="multipart/form-data" data-copa-pago>@Html.AntiForgeryToken()
+        <input type="hidden" name="Clave" value="@Model.Clave">
         <h3 class="eqh-tit">Equipos de @fed.Nombre</h3>
         @if (d.Equipos.Count == 0)
         {
@@ -159,7 +162,6 @@ else
               }
               <div class="pre-transfer" data-copa-transferencia>
                 <p class="meq-nota">Si pagas por transferencia, haz una sola por el total a la cuenta de la FEP <b class="pre-cuenta">@cuenta</b> y pon en el concepto el nombre de la federación y el del torneo.</p>
-                <label class="feq-campo"><span>Clave de la federación en este torneo</span><input name="Clave" value="@Model.Clave" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
                 <label class="feq-campo"><span>Justificante de la transferencia (PDF, JPG o PNG, 5 MB como mucho)</span><input type="file" name="Justificante" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"></label>
               </div>
             }
@@ -175,6 +177,22 @@ else
           }
         }
       </form>
+      @* Los eliminados porque el pago con tarjeta no se completó: se avisa por email y se pueden volver a inscribir con una
+         solicitud nueva hasta el cierre (norma del 22/12/2026). *@
+      @if (d.Eliminados is { Count: > 0 } eliminados)
+      {
+        <div class="copa-elim" role="status">
+          <h3 class="eqh-tit">Equipos eliminados</h3>
+          <p class="meq-nota">El pago con tarjeta de estos equipos no se completó, así que han quedado eliminados.@(d.InscripcionAbierta ? " Hasta el cierre de la inscripción puedes volver a inscribirlos con una solicitud nueva y pagarlos después." : " El plazo de inscripción ya está cerrado.")</p>
+          <ul class="copa-elim__l">
+            @foreach (var e in eliminados)
+            {
+              <li><b>@e.Nombre</b> · @e.Genero@if (e.Categoria is { } cat) {<text> · @cat</text>}</li>
+            }
+          </ul>
+          @if (d.InscripcionAbierta) {<p><a class="btn btn-line btn-sm" href="crear-equipo?torneo=@d.IdTorneo.ToString(inv)">Volver a inscribir un equipo</a></p>}
+        </div>
+      }
     }
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo.ToString(inv)">← Volver al torneo</a></p>
   </section>

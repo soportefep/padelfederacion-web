@@ -105,9 +105,16 @@ else if (Model.EsVuelta && h is not null)
     <h2>El pago no se ha completado</h2>
     <p>El banco no ha autorizado el pago de <b>@h.Concepto</b>. No se te ha cobrado nada.</p>
     @if (h.Motivo is { } motivoKo) {<p><b>Motivo:</b> @motivoKo</p>}
-    <p>Puedes volver a intentarlo@(esCopa || esEmpresa ? "" : " o elegir otra forma de pago"). Si no sabes por qué ha fallado, pregunta a tu banco o llama a la federación: 915 103 400.</p>
+    <p>@(esCopa && h.Eliminados is { Count: > 0 } ? "" : esCopa || esEmpresa ? "Puedes volver a intentarlo. " : "Puedes volver a intentarlo o elegir otra forma de pago. ")Si no sabes por qué ha fallado, pregunta a tu banco o llama a la federación: 915 103 400.</p>
     @if (esPreinscripcion) {<p>Mientras no esté pagada, la @Model.Alta.Inscripcion queda sin finalizar.</p>}
-    @if (esCopa)
+    @* Copa (norma del 22/12/2026): si el pago no se completa, sus equipos quedan eliminados; se avisa por email y se pueden
+       volver a inscribir con una solicitud nueva hasta el cierre. *@
+    @if (esCopa && h.Eliminados is { Count: > 0 } elim)
+    {
+      <p>Por eso @(elim.Count == 1 ? "ha quedado eliminado este equipo" : "han quedado eliminados estos equipos"): <b>@string.Join(", ", elim)</b>. Te lo hemos mandado también por email. Hasta el cierre de la inscripción puedes volver a @(elim.Count == 1 ? "inscribirlo" : "inscribirlos") con una solicitud nueva y @(elim.Count == 1 ? "pagarlo" : "pagarlos") después.</p>
+      <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="crear-equipo?torneo=@h.IdTorneo.ToString(inv)">Volver a inscribir un equipo</a><a class="btn btn-line btn-sm" href="pago-copa?torneo=@h.IdTorneo.ToString(inv)@(h.IdFederacion is > 0 and var fedEl ? "&federacion=" + fedEl.ToString(inv) : "")">Ver los equipos de la federación</a></div>
+    }
+    else if (esCopa)
     {
       <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="pago-copa?torneo=@h.IdTorneo.ToString(inv)@(h.IdFederacion is > 0 and var fedKo ? "&federacion=" + fedKo.ToString(inv) : "")">Volver a intentarlo</a></div>
     }
