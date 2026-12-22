@@ -8,7 +8,7 @@ namespace FEP.Web.Pages;
 
 /// <summary>
 /// Alineaciones de un equipo: el capitán/a, con el código del equipo, elige la pareja de cada partido de sus eliminatorias
-/// hasta 30 minutos antes de la hora. Sustituye a EquiposAlineaciones.asp y Equipos-Alineaciones-*.asp, con su mismo recorrido:
+/// hasta los minutos del torneo antes de la hora (30 si no tiene). Sustituye a EquiposAlineaciones.asp y Equipos-Alineaciones-*.asp, con su mismo recorrido:
 /// se pulsa el equipo en un partido del cuadro (<c>?equipo=&amp;partido=</c>), se escribe el código y salen las parejas de ese partido. La hora tope y las
 /// normas (puntos, edades, firmas) las comprueba FEP.Api en el servidor al guardar, no al abrir la página. También
 /// se puede entrar con el torneo (<c>?torneo=</c>, y se elige el equipo) o con el equipo (<c>?equipo=</c>) y ver todos sus partidos. La web no guarda nada.

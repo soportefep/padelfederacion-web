@@ -122,7 +122,7 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     [
         new("Pulsa tu equipo en el cuadro", "En el partido que vas a jugar."),
         new("Escribe el código", "El que mandamos por email al inscribir el equipo."),
-        new("Pon las parejas y guarda", "Hasta 30 minutos antes. Comprobamos las normas."),
+        new("Pon las parejas y guarda", "Hasta la hora límite del partido. Comprobamos las normas."),
     ]);
 
     /// <summary>Elegir quién puntúa en un equipo.</summary>

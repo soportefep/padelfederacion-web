@@ -3,7 +3,7 @@
 @using FEP.Web.Certificados
 @{
     ViewData["Title"] = "Alineaciones de un equipo · FEP";
-    ViewData["Descripcion"] = "El capitán/a pone la alineación de cada partido de su equipo con el código del equipo, hasta 30 minutos antes de la hora.";
+    ViewData["Descripcion"] = "El capitán/a pone la alineación de cada partido de su equipo con el código del equipo, hasta la hora límite del partido.";
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
     var el = Model.Elegida;
@@ -44,7 +44,7 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (idTorneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@idTorneo">@(torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Alineaciones</span></nav>
     <span class="kicker">Competición · Equipos</span>
     <h1 class="tt" id="h-ali"><span>Alineaciones</span><b>de tu equipo</b></h1>
-    <p class="cp-lead">El capitán/a elige la pareja de cada partido con el código del equipo. Se puede poner y cambiar hasta 30 minutos antes de la hora; el rival no la ve hasta que se cierra el plazo.</p>
+    <p class="cp-lead">El capitán/a elige la pareja de cada partido con el código del equipo. Se puede poner y cambiar hasta @(d is null ? "la hora límite de cada partido (normalmente, 30 minutos antes)" : $"{d.MinutosAntes} minutos antes de la hora"); el rival no la ve hasta que se cierra el plazo.</p>
   </div>
 </section>
 </div>
@@ -65,7 +65,7 @@
       </div>
       <dl class="meq-datos">
         @if (el.Horario is { } h) {<div class="meq-dato meq-dato--cierre"><dt>Partido</dt><dd>@Dia(h), @Hora(h)</dd></div>} else {<div class="meq-dato meq-dato--cierre"><dt>Partido</dt><dd>Hora por publicar</dd></div>}
-        @if (el.Tope is { } t) {<div class="meq-dato meq-dato--cierre"><dt>Plazo hasta las</dt><dd><b>@Hora(t)</b></dd></div>} else {<div class="meq-dato meq-dato--cierre"><dt>Plazo</dt><dd>30 minutos antes del partido</dd></div>}
+        @if (el.Tope is { } t) {<div class="meq-dato meq-dato--cierre"><dt>Plazo hasta las</dt><dd><b>@Hora(t)</b></dd></div>} else {<div class="meq-dato meq-dato--cierre"><dt>Plazo</dt><dd>@d.MinutosAntes minutos antes del partido</dd></div>}
       </dl>
     </header>
 
@@ -133,7 +133,7 @@ else if (d is not null)
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
     @if (Model.Guardada is { } g)
     {
-      <p class="meq-msg meq-msg--ok" role="status"><strong>Alineación guardada</strong> (@g.Ronda@if (g.Rival is { } gr) {<text>, contra @gr</text>}).@if (g.Tope is { } gt) {<text> Puedes cambiarla hasta las @Hora(gt) del @Dia(gt).</text>} else {<text> Puedes cambiarla hasta 30 minutos antes del partido.</text>} @(r is { CorreoEnviado: true } ? "La hemos mandado por email al equipo y a su capitán/a." : "No hemos podido mandar el correo, pero la alineación está guardada.")</p>
+      <p class="meq-msg meq-msg--ok" role="status"><strong>Alineación guardada</strong> (@g.Ronda@if (g.Rival is { } gr) {<text>, contra @gr</text>}).@if (g.Tope is { } gt) {<text> Puedes cambiarla hasta las @Hora(gt) del @Dia(gt).</text>} else {<text> Puedes cambiarla hasta @d.MinutosAntes minutos antes del partido.</text>} @(r is { CorreoEnviado: true } ? "La hemos mandado por email al equipo y a su capitán/a." : "No hemos podido mandar el correo, pero la alineación está guardada.")</p>
       @foreach (var aviso in r?.Avisos ?? []) {<p class="meq-msg meq-msg--aviso" role="status">@aviso</p>}
     }
     @if (Model.Visibles.Count == 0)
@@ -177,7 +177,7 @@ else if (d is not null)
             <input type="hidden" name="Partido" value="@e.Clave">
             <input type="hidden" name="Cuadro" value="@Model.Cuadro">
             <button class="btn @(puesta ? "btn-line" : "btn-red") btn-sm" type="submit">@(puesta ? "Cambiar la alineación" : "Poner la alineación")</button>
-            @if (e.Tope is { } t) {<span>Hasta las <b>@Hora(t)</b> del @Dia(t)</span>} else {<span>Hasta 30 minutos antes del partido</span>}
+            @if (e.Tope is { } t) {<span>Hasta las <b>@Hora(t)</b> del @Dia(t)</span>} else {<span>Hasta @d.MinutosAntes minutos antes del partido</span>}
           </form>
         }
         else if (e.Estado == "cerrada")

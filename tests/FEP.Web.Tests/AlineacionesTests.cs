@@ -80,6 +80,17 @@ public sealed partial class AlineacionesTests
     }
 
     [Fact]
+    public async Task Ensena_los_minutos_del_torneo()
+    {
+        using var web = new FabricaWeb(Api(Datos().Replace("\"minutosAntes\":30", "\"minutosAntes\":60", StringComparison.Ordinal)));
+        var html = await PostAsync(web.CreateClient(), "acceder", ("Codigo", "741-M-1234"));
+
+        Assert.Contains("cambiar hasta 60 minutos antes de la hora", html, StringComparison.Ordinal);
+        Assert.Contains("Hasta 60 minutos antes del partido", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("30 minutos", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task El_formulario_sale_con_la_alineacion_puesta_y_sin_los_que_no_han_firmado()
     {
         using var web = new FabricaWeb(Api());
