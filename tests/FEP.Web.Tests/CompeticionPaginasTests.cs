@@ -945,17 +945,17 @@ public sealed class CompeticionPaginasTests
         using var zip = new System.IO.Compression.ZipArchive(await xls.Content.ReadAsStreamAsync());
         using var lector = new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open());
         var hoja = await lector.ReadToEndAsync();
-        // Como la maqueta de la federación: recuadro con el logo (C2:F9), título, categoría y, de cada equipo, capitán/a y
-        // la tabla Num, Licencia, Jugador/a y Puntos desde la columna C.
+        // Como la maqueta de la federación: recuadro con el logo (C2:G9), título, categoría y, de cada equipo, capitán/a y
+        // la tabla Num, Licencia, Jugador/a, Categoría (la «Cat Fecha» de la web actual, porque hay jugadores con ella) y
+        // Puntos desde la columna C.
         foreach (var texto in new[]
         {
-            "<mergeCell ref=\"C2:F9\"/>", "<mergeCell ref=\"C10:F10\"/>", "<mergeCell ref=\"C12:G12\"/>", "<drawing r:id=\"rId1\"/>",
-            "Capitán/a: CAPITANA DE PRUEBA", ">Num<", ">Licencia<", ">Jugador/a<", ">Puntos equipo<", "Ana Prueba", "<v>123456</v>", "<v>3770</v>",
+            "<mergeCell ref=\"C2:G9\"/>", "<mergeCell ref=\"C10:G10\"/>", "<mergeCell ref=\"C12:H12\"/>", "<drawing r:id=\"rId1\"/>",
+            "Capitán/a: CAPITANA DE PRUEBA", ">Num<", ">Licencia<", ">Jugador/a<", ">Categoría<", ">CAT35<", ">Puntos equipo<", "Ana Prueba", "<v>123456</v>", "<v>3770</v>",
         })
         {
             Assert.Contains(texto, hoja, StringComparison.Ordinal);
         }
-        Assert.DoesNotContain("Cat Fecha", hoja, StringComparison.Ordinal);
         Assert.NotNull(zip.GetEntry("xl/media/image1.png"));
         // Solo la categoría elegida, de menos a más puntos (Padel Ejemplo, 0, antes que el de 236).
         Assert.DoesNotContain("Femenino Uno", hoja, StringComparison.Ordinal);

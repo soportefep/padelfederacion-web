@@ -4,9 +4,9 @@ namespace FEP.Web.Competicion;
 
 /// <summary>
 /// Listado de inscritos de la ficha en Excel, con la maqueta que preparó la federación: recuadro con el logo, título del
-/// torneo, categoría y, de cada equipo, su nombre y puntos, comunidad, capitán/a y una tabla con Num, Licencia, Jugador/a y
-/// Puntos. Las parejas salen con la misma cabecera y una fila por pareja. Sale la categoría que se elija (o todas) y en el
-/// orden que se elija (el del listado o por puntos).
+/// torneo, categoría y, de cada equipo, su nombre y puntos, comunidad, capitán/a y una tabla con Num, Licencia, Jugador/a,
+/// Categoría (si alguno la tiene) y Puntos. Las parejas salen con la misma cabecera y una fila por pareja. Sale la categoría
+/// que se elija (o todas) y en el orden que se elija (el del listado o por puntos).
 /// </summary>
 public static partial class ListadoInscritosExcel
 {
@@ -54,12 +54,17 @@ public static partial class ListadoInscritosExcel
 
     private static byte[] Equipos(List<EquiposCategoria> grupos, string torneo, string? orden)
     {
-        // C Num · D Licencia · E Jugador/a · F Puntos · G puntos del equipo.
-        var hoja = new HojaExcel("Equipos", ColumnaC, 7, 12, 42, 19.77734375, 12);
-        Cabecera(hoja, $"Listado de equipos - {torneo}", ultimaTabla: 3, ultimaCategoria: 4);
+        // C Num · D Licencia · E Jugador/a · F Puntos · G puntos del equipo. Si algún jugador/a tiene la categoría por edad con
+        // la que se inscribió (como «Cat Fecha» de Camp_Equipos_Inscritos_Excell.asp), va en una columna detrás del nombre.
+        var conCat = grupos.Any(g => g.Equipos.Any(e => e.Jugadores.Any(j => j.Categoria is not null)));
+        var hoja = conCat
+            ? new HojaExcel("Equipos", ColumnaC, 7, 12, 42, 14, 19.77734375, 12)
+            : new HojaExcel("Equipos", ColumnaC, 7, 12, 42, 19.77734375, 12);
+        var ultima = conCat ? 4 : 3;
+        Cabecera(hoja, $"Listado de equipos - {torneo}", ultimaTabla: ultima, ultimaCategoria: ultima + 1);
         foreach (var g in grupos)
         {
-            Categoria(hoja, g.Nombre, 4);
+            Categoria(hoja, g.Nombre, ultima + 1);
             var primero = true;
             foreach (var e in Ordenar(g.Equipos, e => e.Valor, orden))
             {
@@ -68,8 +73,8 @@ public static partial class ListadoInscritosExcel
                     hoja.Vacia();
                 }
                 primero = false;
-                var f = hoja.Fila(new Celda(e.Nombre, Estilo: EstiloCelda.Equipo), Celda.Vacia(EstiloCelda.Equipo), Celda.Vacia(EstiloCelda.Equipo), "Puntos equipo", Num(e.Valor ?? 0));
-                hoja.Combinar(f, 0, 2);
+                var f = hoja.Fila([new Celda(e.Nombre, Estilo: EstiloCelda.Equipo), .. Enumerable.Repeat(Celda.Vacia(EstiloCelda.Equipo), ultima - 1), "Puntos equipo", Num(e.Valor ?? 0)]);
+                hoja.Combinar(f, 0, ultima - 1);
                 if (e.Club is { } club && !e.Nombre.Contains(club, StringComparison.OrdinalIgnoreCase))
                 {
                     Linea(hoja, $"Club: {club}");
@@ -79,10 +84,10 @@ public static partial class ListadoInscritosExcel
                     Linea(hoja, $"Comunidad: {com}");
                 }
                 Linea(hoja, $"Capitán/a: {e.Capitan ?? "—"}");
-                Tabla(hoja, ["Num", "Licencia", "Jugador/a", "Puntos"], e.Jugadores.Select((j, i) => new Celda[]
-                {
-                    Num(i + 1), Num(j.Licencia, sinMiles: true), j.Nombre, Num(j.Valor ?? 0),
-                }));
+                Tabla(hoja, conCat ? ["Num", "Licencia", "Jugador/a", "Categoría", "Puntos"] : ["Num", "Licencia", "Jugador/a", "Puntos"],
+                    e.Jugadores.Select((j, i) => conCat
+                        ? new Celda[] { Num(i + 1), Num(j.Licencia, sinMiles: true), j.Nombre, j.Categoria ?? "—", Num(j.Valor ?? 0) }
+                        : new Celda[] { Num(i + 1), Num(j.Licencia, sinMiles: true), j.Nombre, Num(j.Valor ?? 0) }));
             }
         }
         return hoja.Bytes();
