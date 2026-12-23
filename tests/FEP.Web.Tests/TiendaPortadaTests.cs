@@ -10,7 +10,7 @@ public sealed class TiendaPortadaTests
         using var cliente = web.CreateClient();
         var html = await cliente.GetStringAsync(new Uri("/", UriKind.Relative));
 
-        Assert.Contains("<aside class=\"tda\" id=\"tienda\" aria-labelledby=\"tdaT\" hidden>", html, StringComparison.Ordinal);
+        Assert.Contains("<aside class=\"tda\" id=\"tienda\" aria-labelledby=\"tdaT\" data-guardar=\"fep_tienda_cerrada\" data-dias=\"7\" hidden>", html, StringComparison.Ordinal);
         Assert.Contains("href=\"https://padelproshop.com/pages/seleccion-espanola-federacion-espanola-padel\" target=\"_blank\" rel=\"noopener sponsored\"", html, StringComparison.Ordinal);
     }
 

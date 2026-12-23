@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FEP.Web.Api;
 using FEP.Web.Portada;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -28,6 +29,9 @@ public sealed class IndexModel(ContenidoPortada contenido) : PageModel
     /// <summary>Patrocinadores por franja; <c>null</c> = pintar las barras de la maqueta.</summary>
     public PatrocinadoresPortada? Patrocinadores { get; private set; }
 
+    /// <summary>Último aviso de la FEP para la ventana flotante; <c>null</c> = no hay avisos.</summary>
+    public AvisoDto? Aviso { get; private set; }
+
     /// <summary>Páginas del menú de la BD en JSON para <c>window.FEP_MENU</c> (buscador); <c>null</c> = sin API.</summary>
     public string? MenuJson { get; private set; }
 
@@ -55,6 +59,7 @@ public sealed class IndexModel(ContenidoPortada contenido) : PageModel
         }
         Eventos = await contenido.EventosAsync(ct);
         Patrocinadores = await contenido.PatrocinadoresAsync(ct);
+        Aviso = await contenido.UltimoAvisoAsync(ct);
         if (await contenido.DestinosBuscadorAsync(ct) is { Count: > 0 } destinos)
         {
             MenuJson = JsonSerializer.Serialize(destinos, DestinoBuscador.Json);

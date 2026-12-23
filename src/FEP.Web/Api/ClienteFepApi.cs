@@ -197,6 +197,10 @@ public sealed class ClienteFepApi(HttpClient http)
     public async Task<IReadOnlyList<OpcionMenuDto>> MenuAsync(CancellationToken ct) =>
         await GetAsync<List<OpcionMenuDto>>("api/v1/contenidos/menu", ct).ConfigureAwait(false);
 
+    /// <summary>Avisos visibles, del más reciente al más antiguo (<c>GET /api/v1/contenidos/avisos</c>).</summary>
+    public async Task<IReadOnlyList<AvisoDto>> AvisosAsync(CancellationToken ct) =>
+        await GetAsync<List<AvisoDto>>("api/v1/contenidos/avisos", ct).ConfigureAwait(false);
+
     /// <summary>Patrocinadores y colaboradores de la FEP, por su orden (<c>GET /api/v1/contenidos/patrocinadores</c>).</summary>
     public async Task<IReadOnlyList<PatrocinadorDto>> PatrocinadoresAsync(CancellationToken ct) =>
         await GetAsync<List<PatrocinadorDto>>("api/v1/contenidos/patrocinadores", ct).ConfigureAwait(false);

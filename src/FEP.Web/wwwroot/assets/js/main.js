@@ -868,32 +868,40 @@
   });
 })();
 
-/* ---------- Anuncio flotante de la tienda oficial (Index.cshtml): cerrado, no vuelve a salir en 7 días ---------- */
+/* ---------- Ventanas flotantes (Index.cshtml): último aviso de la FEP y tienda oficial, de una en una ---------- */
 (() => {
-  const tda = document.getElementById('tienda');
-  if (!tda) return;
-  const CLAVE = 'fep_tienda_cerrada', DIAS = 7, ESPERA = 1500;
-  let cerrada = 0;
-  try { cerrada = Number(localStorage.getItem(CLAVE)) || 0; } catch { /* sin almacenamiento */ }
-  if (Date.now() - cerrada < DIAS * 864e5) return;
+  const ventanas = [...document.querySelectorAll('.tda')];
+  if (!ventanas.length) return;
+  const ESPERA = 1500;
+  const leer = v => { try { return localStorage.getItem(v.dataset.guardar); } catch { return null; /* sin almacenamiento */ } };
+  // Con data-dias se guarda cuándo se cerró; sin él, qué versión se cerró (un aviso nuevo vuelve a salir).
+  const cerrada = v => v.dataset.dias
+    ? Date.now() - (Number(leer(v)) || 0) < v.dataset.dias * 864e5
+    : leer(v) === v.dataset.version;
+  const pendientes = ventanas.filter(v => !cerrada(v));
 
-  const mostrar = () => setTimeout(() => { tda.hidden = false; }, ESPERA);
-  const cerrar = () => {
-    const conFoco = tda.contains(document.activeElement);
-    tda.hidden = true;
-    try { localStorage.setItem(CLAVE, Date.now()); } catch { /* sin almacenamiento */ }
-    // el foco no se pierde al ocultar el anuncio
+  const siguiente = () => setTimeout(() => { if (pendientes.length) pendientes[0].hidden = false; }, ESPERA);
+  const cerrar = v => {
+    if (v.hidden) return;
+    const conFoco = v.contains(document.activeElement);
+    v.hidden = true;
+    try { localStorage.setItem(v.dataset.guardar, v.dataset.dias ? Date.now() : v.dataset.version); } catch { /* sin almacenamiento */ }
+    // el foco no se pierde al ocultar la ventana
     if (conFoco) document.querySelector('main')?.focus({ preventScroll: true });
+    pendientes.shift();
+    siguiente();
   };
-  document.getElementById('tdaX').addEventListener('click', cerrar);
-  document.getElementById('tdaIr').addEventListener('click', () => setTimeout(cerrar));
-  tda.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+  pendientes.forEach(v => {
+    v.querySelector('.tda-x').addEventListener('click', () => cerrar(v));
+    v.querySelector('.btn')?.addEventListener('click', () => setTimeout(() => cerrar(v)));
+    v.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(v); });
+  });
 
-  // Comparte esquina con el aviso de cookies: si está abierto, espera a que se elija.
+  // Comparten esquina con el aviso de cookies: si está abierto, esperan a que se elija.
   // Se mira en DOMContentLoaded porque cookies.js se ejecuta después que este archivo.
   document.addEventListener('DOMContentLoaded', () => {
     const ck = document.getElementById('ck');
-    if (ck && !ck.hidden) document.addEventListener('fep:cookies', mostrar, { once: true });
-    else mostrar();
+    if (ck && !ck.hidden) document.addEventListener('fep:cookies', siguiente, { once: true });
+    else siguiente();
   }, { once: true });
 })();

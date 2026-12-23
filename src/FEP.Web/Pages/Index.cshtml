@@ -598,16 +598,38 @@ else
 
 </main>
 
-@* Anuncio flotante de la tienda oficial de la selección (PadelPROShop, patrocinador). Sale oculto: lo muestra main.js
-   cuando ya se ha elegido en el aviso de cookies (ocupan el mismo sitio) y, si se cierra, no vuelve a salir en 7 días.
-   Ventana no modal: no bloquea la página. Para retirarlo basta con quitar este bloque. *@
-<aside class="tda" id="tienda" aria-labelledby="tdaT" hidden>
+@* Ventanas flotantes, abajo a la izquierda. Salen ocultas: main.js las enseña de una en una, en este orden, cuando ya se
+   ha elegido en el aviso de cookies (ocupan el mismo sitio). No modales: no bloquean la página.
+   data-guardar = nombre con el que el navegador recuerda que se cerró; data-dias = días sin volver a salir (sin él, no
+   vuelve a salir hasta que cambie data-version). Para retirar una basta con quitar su bloque. *@
+@if (Model.Aviso is { } aviso)
+{
+@* Último aviso de la gestión (SFEP_Avisos), el mismo de la sección «Avisos» de la web actual. El HTML viene saneado de la API. *@
+<aside class="tda tda-aviso" id="aviso" aria-labelledby="avT" data-guardar="fep_aviso_cerrado" data-version="@aviso.Fecha?.ToString("s")|@aviso.TextoHtml" hidden>
+  <div class="tda-ico"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0"/></svg></div>
+  <div class="tda-in">
+    <h2 class="tda-t" id="avT">Aviso</h2>
+    @if (aviso.Fecha is { } fecha)
+    {
+    <p class="tda-k"><time datetime="@fecha.ToString("yyyy-MM-dd")">@fecha.ToString("d 'de' MMMM 'de' yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</time></p>
+    }
+    <div class="tda-d" tabindex="0" role="group" aria-label="Texto del aviso">@Html.Raw(aviso.TextoHtml)</div>
+    @if (!string.IsNullOrWhiteSpace(aviso.Enlace))
+    {
+    <a class="btn btn-red btn-sm" href="@aviso.Enlace" target="@(aviso.Ventana == "_blank" ? "_blank" : null)" rel="noopener">Más información</a>
+    }
+  </div>
+  <button type="button" class="tda-x" aria-label="Cerrar el aviso"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</aside>
+}
+@* Anuncio de la tienda oficial de la selección (PadelPROShop, patrocinador). *@
+<aside class="tda" id="tienda" aria-labelledby="tdaT" data-guardar="fep_tienda_cerrada" data-dias="7" hidden>
   <img class="tda-img" src="assets/img/tienda/seleccion-camiseta-oficial.jpg" width="760" height="400" alt="" loading="lazy">
   <div class="tda-in">
     <p class="tda-k">Patrocinador · Tienda oficial online</p>
     <h2 class="tda-t" id="tdaT">Viste la camiseta de la selección</h2>
     <p class="tda-d">La equipación oficial de España y la colección de la Federación, en PadelPROShop.</p>
-    <a class="btn btn-red btn-sm" id="tdaIr" href="https://padelproshop.com/pages/seleccion-espanola-federacion-espanola-padel" target="_blank" rel="noopener sponsored">Ver la tienda<span class="sr"> oficial de la selección (se abre en otra pestaña)</span></a>
+    <a class="btn btn-red btn-sm" href="https://padelproshop.com/pages/seleccion-espanola-federacion-espanola-padel" target="_blank" rel="noopener sponsored">Ver la tienda<span class="sr"> oficial de la selección (se abre en otra pestaña)</span></a>
   </div>
-  <button type="button" class="tda-x" id="tdaX" aria-label="Cerrar el anuncio de la tienda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button type="button" class="tda-x" aria-label="Cerrar el anuncio de la tienda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>

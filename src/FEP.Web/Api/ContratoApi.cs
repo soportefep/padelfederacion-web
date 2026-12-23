@@ -166,6 +166,11 @@ public sealed record EvolucionRankingDto(DateOnly Fecha, int? Posicion, decimal?
 /// <summary>Campeonato por equipos en el que ha estado inscrito.</summary>
 public sealed record TorneoEquiposDto(int IdTorneo, int? Anio, string Torneo, DateOnly? FechaFin, bool Juega, bool Puntua);
 
+/// <summary>Aviso de la web (<c>AvisoDto</c>, tabla <c>SFEP_Avisos</c>).</summary>
+/// <param name="TextoHtml">Texto, ya saneado por la API.</param>
+/// <param name="Enlace">Adónde lleva, si tiene enlace.</param>
+public sealed record AvisoDto(DateTime? Fecha, string? TextoHtml, string? Enlace, string? Ventana);
+
 /// <summary>Patrocinador de la FEP (<c>PatrocinadorDto</c>).</summary>
 /// <param name="Nivel">principal, patrocinador u homologado; <c>null</c> si no se ha indicado.</param>
 public sealed record PatrocinadorDto(string Nombre, string? LogoUrl, string? Enlace, int? Orden, string? Nivel = null);

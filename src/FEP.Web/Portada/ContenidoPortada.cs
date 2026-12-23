@@ -108,6 +108,13 @@ public sealed class ContenidoPortada(ClienteFepApi api, IMemoryCache cache, ILog
             : null;
 
     /// <summary>
+    /// El último aviso de la web (sección «Avisos» de la web actual), o <c>null</c> si no hay ninguno visible o la API no
+    /// responde: la portada sale entonces sin la ventana de avisos.
+    /// </summary>
+    public async Task<AvisoDto?> UltimoAvisoAsync(CancellationToken ct) =>
+        (await DesdeCacheAsync("avisos", api.AvisosAsync, ct).ConfigureAwait(false))?.FirstOrDefault(a => !string.IsNullOrWhiteSpace(a.TextoHtml));
+
+    /// <summary>
     /// Número de cursos de formación con la inscripción abierta, o <c>null</c> si la API no responde (el card de cursos
     /// sale entonces sin el recuadro).
     /// </summary>

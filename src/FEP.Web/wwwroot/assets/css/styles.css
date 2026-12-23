@@ -1277,7 +1277,7 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 #nw-cat{scroll-margin-top:calc(var(--nav-h,72px) + 24px)}
 .nw-todas{justify-self:start;margin-top:6px}
 
-/* ===== Anuncio flotante de la tienda oficial de la selección (portada, main.js): abajo a la izquierda =====
+/* ===== Ventanas flotantes de la portada (último aviso y tienda oficial; main.js): abajo a la izquierda =====
    z-index 83: por debajo de FEPi (85) y del aviso de cookies (110) */
 .tda{position:fixed;left:24px;bottom:24px;z-index:83;display:flex;width:440px;overflow:hidden;color:#fff;background:#141414;
   border:1px solid rgba(255,255,255,.16);border-radius:var(--r);box-shadow:0 24px 60px -20px rgba(0,0,0,.9);animation:tda-in .4s ease-out}
@@ -1293,12 +1293,26 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 .tda-x{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff;cursor:pointer;transition:background-color .15s}
 .tda-x:hover{background:var(--red)}
 .tda-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* Último aviso: icono en lugar de foto y texto más grande; si es largo, se desplaza dentro */
+.tda-ico{flex:none;display:grid;place-items:center;width:84px;background:var(--red)}
+.tda-ico svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tda-aviso .tda-t{margin:0 0 2px}
+.tda-aviso .tda-d{max-height:min(180px,30vh);margin:8px 0 0;padding-bottom:4px;line-height:1.5;overflow-y:auto;font-size:15px;color:#fff;overflow-wrap:anywhere}
+.tda-aviso .tda-d a{text-decoration:underline;text-underline-offset:3px}
+.tda-aviso .btn{margin-top:12px}
+/* Portátil: la tienda, sin la frase, para no tapar el botón del destacado cuando hay inscripciones abiertas */
+@media (max-height:860px){
+  .tda:not(.tda-aviso) .tda-d{display:none}
+  .tda:not(.tda-aviso) .tda-t{margin-bottom:12px}
+}
 /* Móvil (o ventana baja): sin foto ni texto y sin llegar a la burbuja de FEPi */
 @media (max-width:640px),(max-height:560px){
   .tda{left:12px;bottom:16px;width:min(300px,calc(100% - 108px));border-left:4px solid var(--red);border-radius:16px}
-  .tda-img,.tda-d{display:none}
+  .tda-img,.tda-ico,.tda:not(.tda-aviso) .tda-d{display:none}
   .tda-in{padding:12px 14px 14px}
   .tda-t{font-size:20px;margin-bottom:10px}
+  .tda-aviso .tda-t{margin-bottom:2px}
+  .tda-aviso .tda-d{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){.tda{animation:none}}
 @media print{.tda{display:none}}
