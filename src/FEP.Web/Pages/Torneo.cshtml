@@ -25,14 +25,16 @@
 <main id="main" class="cp">
 @if (f is null)
 {
-  @await Html.PartialAsync("_CabeceraCompeticion", ("campeonatos", "Campeonatos", Model.ApiCaida ? "Ficha no disponible" : "Torneo no encontrado", Model.ApiCaida ? "La ficha de este torneo no se puede cargar ahora mismo." : "No hay ningún torneo publicado con ese número.", (IReadOnlyList<(string, string)>)[]))
+  @await Html.PartialAsync("_CabeceraCompeticion", ("campeonatos", "Campeonatos", Model.ApiCaida ? "Ficha no disponible" : "Torneo no encontrado", Model.ApiCaida ? "La ficha de este torneo no se puede cargar ahora mismo." : "No hay ningún torneo publicado en esa dirección.", (IReadOnlyList<(string, string)>)[]))
   <div class="band b-white"><div class="wrap cp-body cp-body-1">
     <div class="cp-error" role="alert">
       <h2>@(Model.ApiCaida ? "Prueba de nuevo en unos minutos" : "No encontramos este torneo")</h2>
-      <p>@(Model.ApiCaida ? "Mientras tanto, puedes ver la ficha en la web actual." : "Puede que aún no esté publicado o que el enlace no sea correcto.")</p>
+      <p>@(Model.ApiCaida ? "Mientras tanto, puedes ver la ficha en la web actual." : Model.IdPedido is { } buscado ? $"No hay ningún torneo con el número {buscado.ToString(System.Globalization.CultureInfo.InvariantCulture)}. Revisa que esté bien escrito; también puede que aún no esté publicado."
+        : "El enlace no lleva un número de torneo válido. Búscalo en la lista de campeonatos.")</p>
       <div class="cp-t-cta">
-        @if (Model.IdPedido is not null) {<a class="btn btn-red btn-sm" href="@webActual">Ver en la web actual</a>}
-        <a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a>
+        @* La ficha de la web actual de un torneo que no existe da un error 500: solo se ofrece si es nuestra API la que falla. *@
+        @if (Model.ApiCaida) {<a class="btn btn-red btn-sm" href="@webActual">Ver en la web actual</a>}
+        <a class="btn @(Model.ApiCaida ? "btn-line" : "btn-red") btn-sm" href="campeonatos">Todos los campeonatos</a>
       </div>
     </div>
   </div></div>
