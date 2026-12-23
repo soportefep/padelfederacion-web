@@ -1,6 +1,7 @@
 @* Marco común de la web: <head>, franja de federaciones (desde la API, con respaldo), cabecera, menú lateral y pie.
    Cada página pone su título y descripción en ViewData y sus scripts en la sección «Scripts». *@
 @inject FEP.Web.Portada.ContenidoPortada Contenido
+@inject IConfiguration Config
 @{
     var federaciones = await Contenido.FederacionesAsync(Context.RequestAborted);
 }
@@ -84,7 +85,7 @@
           <div class="mcol"><h5>Campeonatos</h5>
             <a href="campeonatos">Campeonatos</a>
             <a href="circuito-menores">Circuito de menores</a>
-            <a href="torneos-empresas">Torneos de empresas (histórico)</a></div>
+            @if (FEP.Web.Pages.TorneosEmpresasModel.Visible(Config)) {<a href="torneos-empresas">Torneos de empresas (histórico)</a>}</div>
           <div class="mcol"><h5>Rankings</h5>
             <a href="rankings">Rankings</a>
             <a href="estadisticas">Estadísticas de jugador/a</a></div>

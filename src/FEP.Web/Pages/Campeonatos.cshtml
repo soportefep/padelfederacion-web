@@ -1,5 +1,6 @@
 @page "/campeonatos"
 @model FEP.Web.Pages.CampeonatosModel
+@inject IConfiguration Config
 @using FEP.Web.Competicion
 @{
     var p = Model.Pagina;
@@ -118,7 +119,7 @@ else
       </section>
     }
     <p class="cp-empty" data-f-vacio hidden>No hay torneos con estos filtros. <button type="button" class="cp-link" data-f-limpiar>Quitar los filtros</button></p>
-    <p class="cp-nota">Todas las pruebas de la temporada están en el <a href="calendario?anio=@p.Anio">calendario FEP @p.Anio</a>. Los de empresas, que ya no se organizan, en el <a href="torneos-empresas">histórico de torneos de empresas</a>.</p>
+    <p class="cp-nota">Todas las pruebas de la temporada están en el <a href="calendario?anio=@p.Anio">calendario FEP @p.Anio</a>.@if (FEP.Web.Pages.TorneosEmpresasModel.Visible(Config)) {<text> Los de empresas, que ya no se organizan, en el <a href="torneos-empresas">histórico de torneos de empresas</a>.</text>}</p>
   </div>
 }
 </div>

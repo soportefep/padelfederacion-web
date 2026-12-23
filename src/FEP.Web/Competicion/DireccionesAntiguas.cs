@@ -18,7 +18,7 @@ public static class DireccionesAntiguas
         ["Calendario_Menores_FFAA"] = "calendario-menores-ffaa",
         ["Calendario_Veteranos_FFAA"] = "calendario-veteranos-ffaa",
         ["Campeonatos"] = "campeonatos",
-        ["Empresas"] = "torneos-empresas",   // ya no se organizan: queda el histórico
+        ["Empresas"] = "torneos-empresas",   // ya no se organizan: el histórico está oculto y de ahí se va a Campeonatos
         ["Empresas2"] = "torneos-empresas",
         ["Impulso"] = "programa-impulso",
         ["Programa_Impulso"] = "programa-impulso",

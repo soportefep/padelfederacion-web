@@ -1,8 +1,10 @@
 using System.Net;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace FEP.Web.Tests;
 
-/// <summary>Histórico de los torneos de empresas (<c>/torneos-empresas</c>, antes Empresas.asp): solo consulta, por años.</summary>
+/// <summary>Histórico de los torneos de empresas (<c>/torneos-empresas</c>, antes Empresas.asp): oculto si no se activa.</summary>
 public sealed class TorneosEmpresasTests
 {
     private const string Ruta = "/api/v1/competicion/torneos/empresas";
@@ -10,9 +12,27 @@ public sealed class TorneosEmpresasTests
     private static async Task<string> PaginaAsync(ApiFalsa api)
     {
         using var web = new FabricaWeb(api);
-        using var r = await web.CreateClient().GetAsync(new Uri("/torneos-empresas", UriKind.Relative));
+        using var visible = web.WithWebHostBuilder(b => b.UseSetting("Competicion:VerTorneosEmpresas", "true"));
+        using var r = await visible.CreateClient().GetAsync(new Uri("/torneos-empresas", UriKind.Relative));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         return await r.Content.ReadAsStringAsync();
+    }
+
+    [Fact]
+    public async Task No_estan_visibles_ni_en_el_menu_ni_en_campeonatos_y_su_direccion_lleva_a_campeonatos()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, "[]").Responde("/api/v1/competicion/torneos", """{"anio":2026,"torneos":[]}"""));
+        using var cliente = web.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        foreach (var ruta in new[] { "/", "/campeonatos", "/buscar?q=empresas" })
+        {
+            var html = await cliente.GetStringAsync(new Uri(ruta, UriKind.Relative));
+            Assert.DoesNotContain("torneos-empresas", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("Torneos de empresas", html, StringComparison.OrdinalIgnoreCase);
+        }
+
+        using var r = await cliente.GetAsync(new Uri("/torneos-empresas", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Equal("/campeonatos", r.Headers.Location?.OriginalString);
     }
 
     [Fact]
