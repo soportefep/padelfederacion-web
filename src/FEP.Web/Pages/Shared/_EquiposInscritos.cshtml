@@ -6,11 +6,18 @@
   <h3 class="eqh-tit" id="h-eqi">Equipos inscritos @if (total > 0) {<small>@total</small>}</h3>
   @if (total == 0)
   {
-    <p class="cp-texto">@(Model.Disponible ? "Todavía no hay ningún equipo inscrito." : "La lista de equipos no se puede cargar ahora mismo. Prueba en unos minutos.")</p>
+    <p class="cp-texto">@(Model.Disponible ? (Model.Cancelado ? "No hay ningún equipo inscrito." : "Todavía no hay ningún equipo inscrito.") : "La lista de equipos no se puede cargar ahora mismo. Prueba en unos minutos.")</p>
   }
   else
   {
-    <p class="cp-nota">Los jugadores/as de cada equipo se publicarán cuando cierre la inscripción. @if (Model.Alta.EsCopa) {<text>Cada federación paga juntos los suyos en <a href="pago-copa?torneo=@Model.IdTorneo">Pagar los equipos de una federación</a>.</text>} else {<text>¿Quieres ver juntos los de tu @Model.Titular.Nombre o pagar su cuota? Entra en <a href="equipos-club?torneo=@Model.IdTorneo">Equipos de mi @Model.Titular.Nombre</a> con su clave.</text>}</p>
+    if (Model.Cancelado)
+    {
+      <p class="cp-nota">El torneo se ha cancelado: no se admiten equipos nuevos ni pagos. Con su código todavía se puede eliminar un equipo.</p>
+    }
+    else
+    {
+      <p class="cp-nota">Los jugadores/as de cada equipo se publicarán cuando cierre la inscripción. @if (Model.Alta.EsCopa) {<text>Cada federación paga juntos los suyos en <a href="pago-copa?torneo=@Model.IdTorneo">Pagar los equipos de una federación</a>.</text>} else {<text>¿Quieres ver juntos los de tu @Model.Titular.Nombre o pagar su cuota? Entra en <a href="equipos-club?torneo=@Model.IdTorneo">Equipos de mi @Model.Titular.Nombre</a> con su clave.</text>}</p>
+    }
     @if (total > 1)
     {
       <div class="cdr-insc-tools" role="search" aria-label="Buscar un equipo">

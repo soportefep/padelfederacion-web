@@ -1652,4 +1652,38 @@ public sealed class CompeticionPaginasTests
     [InlineData("Torneo PARKFEP", false)]
     public void Una_prueba_es_puntuable_si_lo_dice_su_nombre(string nombre, bool puntuable) =>
         Assert.Equal(puntuable, CalendarioPagina.EsPuntuable(nombre));
+
+    [Fact]
+    public async Task Equipos_de_un_torneo_cancelado_queda_la_lista_sin_jugadores_y_sin_que_deseas_hacer()
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/28855", """
+                {"id":28855,"federacion":0,"nombre":"Campeonato de prueba por equipos (cancelado)","fechaInicio":"2099-11-27","fechaFin":"2099-11-29",
+                 "finInscripcion":"2099-07-31T23:45:00","finInscripcionJugadores":"2099-09-30T23:45:00","tipo":"EQUIPOS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/28855/equipos", """
+                {"idTorneo":28855,"grupos":[
+                  {"genero":"M","categoria":null,"nombre":"Masculino","equipos":[
+                    {"id":741,"nombre":"Club Ejemplo - Equipo 2","club":"Club Ejemplo","comunidad":null,"puntos":0,"jugadores":[{"nombre":"ROSA PRUEBA"}]}]}]}
+                """);
+        using var web = new FabricaWeb(api);
+
+        var (_, seccion) = await GetAsync(web, "/torneo?id=28855&handler=inscritos&n=2");
+        var (_, ficha) = await GetAsync(web, "/torneo?id=28855");   // ya en caché: la sección va dentro
+        foreach (var html in new[] { seccion, ficha })
+        {
+            Assert.Contains("Club Ejemplo - Equipo 2", html, StringComparison.Ordinal);
+            Assert.Contains("no se admiten equipos nuevos ni pagos", html, StringComparison.Ordinal);
+            Assert.Contains("href=\"modificar-equipo?equipo=741\"", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("¿Qué deseas hacer?", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("crear-equipo?torneo=28855", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("preinscribir-club?torneo=28855", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("ROSA PRUEBA", html, StringComparison.Ordinal);   // los jugadores, tras el cierre
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(web, "/torneo?handler=excel&id=28855")).Item1);
+    }
 }

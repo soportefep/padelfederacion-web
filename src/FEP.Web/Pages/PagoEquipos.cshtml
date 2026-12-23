@@ -106,8 +106,8 @@ else if (Model.EsVuelta && h is not null)
        volver a inscribir con una solicitud nueva hasta el cierre. *@
     @if (esCopa && h.Eliminados is { Count: > 0 } elim)
     {
-      <p>Por eso @(elim.Count == 1 ? "ha quedado eliminado este equipo" : "han quedado eliminados estos equipos"): <b>@string.Join(", ", elim)</b>. Te lo hemos mandado también por email. Hasta el cierre de la inscripción puedes volver a @(elim.Count == 1 ? "inscribirlo" : "inscribirlos") con una solicitud nueva y @(elim.Count == 1 ? "pagarlo" : "pagarlos") después.</p>
-      <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="crear-equipo?torneo=@h.IdTorneo.ToString(inv)">Volver a inscribir un equipo</a><a class="btn btn-line btn-sm" href="pago-copa?torneo=@h.IdTorneo.ToString(inv)@(h.IdFederacion is > 0 and var fedEl ? "&federacion=" + fedEl.ToString(inv) : "")">Ver los equipos de la federación</a></div>
+      <p>Por eso @(elim.Count == 1 ? "ha quedado eliminado este equipo" : "han quedado eliminados estos equipos"): <b>@string.Join(", ", elim)</b>. Te lo hemos mandado también por email.@if (!FEP.Web.Competicion.Formato.SinCancelado(h.Torneo).Cancelado) {<text> Hasta el cierre de la inscripción puedes volver a @(elim.Count == 1 ? "inscribirlo" : "inscribirlos") con una solicitud nueva y @(elim.Count == 1 ? "pagarlo" : "pagarlos") después.</text>}</p>
+      <div class="cp-t-cta">@if (!FEP.Web.Competicion.Formato.SinCancelado(h.Torneo).Cancelado) {<a class="btn btn-gold btn-sm" href="crear-equipo?torneo=@h.IdTorneo.ToString(inv)">Volver a inscribir un equipo</a>}<a class="btn btn-line btn-sm" href="pago-copa?torneo=@h.IdTorneo.ToString(inv)@(h.IdFederacion is > 0 and var fedEl ? "&federacion=" + fedEl.ToString(inv) : "")">Ver los equipos de la federación</a></div>
     }
     else if (esCopa)
     {

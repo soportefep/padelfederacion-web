@@ -112,4 +112,17 @@ public sealed partial class EquiposClubTests
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
+
+    [Fact]
+    public async Task En_un_torneo_cancelado_no_ofrece_crear_equipos_pero_si_eliminarlos()
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Ruta, Equipos.Replace("EQUIPOS VETERANOS", "EQUIPOS VETERANOS (cancelado)", StringComparison.Ordinal));
+        using var web = new FabricaWeb(api);
+
+        var html = await PostAsync(web.CreateClient(), "/equipos-club?torneo=30153", new() { ["Clave"] = "CLUB-1122026-123456" });
+
+        Assert.Contains("Este torneo se ha cancelado: no admite equipos nuevos ni pagos.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("crear-equipo?torneo=30153", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"eliminar-equipo?equipo=742\"", html, StringComparison.Ordinal);
+    }
 }

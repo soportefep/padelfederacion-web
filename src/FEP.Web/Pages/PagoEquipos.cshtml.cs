@@ -165,6 +165,10 @@ public sealed class PagoEquiposModel(
                 YaPagado = true;
                 Error = equipo ? "La cuota de este equipo ya está pagada." : $"Esta {Alta.Inscripcion} ya está pagada.";
             }
+            else if (Pendiente.Estado == "cancelado")
+            {
+                Error = ErrorTransferencia ?? "Este torneo se ha cancelado: no admite pagos. Si ya has pagado, ponte en contacto con la federación.";
+            }
             else if (Pendiente.Estado == "fuera-de-plazo")
             {
                 Error = ErrorTransferencia
