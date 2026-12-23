@@ -64,7 +64,7 @@ else if (c is not null)
       </div>
     </header>
     <ol class="pre-pasos">
-      <li class="pre-paso pre-paso--hecho"><b>Datos comprobados</b><span>Las licencias, los DNI y las fechas de nacimiento coinciden y cumplís los requisitos del torneo.</span></li>
+      <li class="pre-paso pre-paso--hecho"><b>Datos comprobados</b><span>@(d.Menores ? "Las licencias y las fechas de nacimiento coinciden" : "Las licencias, los DNI y las fechas de nacimiento coinciden") y cumplís los requisitos del torneo.</span></li>
       <li class="pre-paso pre-paso--ahora">
         <b>Paga la inscripción: @Euros(c.Importe)</b>
         <span>Con tarjeta, en la pasarela segura de pago (Redsys). Hasta que no se complete el pago, la inscripción no cuenta.</span>
@@ -84,15 +84,20 @@ else if (!d.Abierta)
 {
   <section class="cp-sec feq-pag" aria-labelledby="h-ins-cerrada">
     <h2 class="feq-que" id="h-ins-cerrada">@d.Torneo</h2>
-    @if (d.Motivo == "cerrada")
+    @if (d.Motivo == "cancelado")
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Este torneo se ha cancelado: no admite inscripciones.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else if (d.Motivo == "cerrada")
     {
       <p class="meq-msg meq-msg--aviso" role="status">@(d.FinInscripcion is { } fin ? $"La inscripción cerró el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : "La inscripción ya está cerrada.")</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
     }
     else
     {
-      <p class="meq-msg meq-msg--aviso" role="status">La inscripción de este torneo se hace en la web actual de la federación.</p>
-      <p><a class="btn btn-gold btn-sm" href="@FEP.Web.Competicion.Formato.EnlaceWebActual(d.IdTorneo)">Inscribirme en la web actual <span aria-hidden="true">↗</span></a></p>
+      <p class="meq-msg meq-msg--aviso" role="status">La inscripción de este torneo se hace en la web @(d.Menores ? "del circuito de menores" : "actual de la federación").</p>
+      <p><a class="btn btn-gold btn-sm" href="@FEP.Web.Competicion.Formato.EnlaceWebActual(d.IdTorneo, d.Menores ? "MENORES" : null, "PAREJAS")">Inscribirme en la web @(d.Menores ? "del circuito" : "actual") <span aria-hidden="true">↗</span></a></p>
     }
   </section>
 }
@@ -112,14 +117,19 @@ else
 
     @if (d.Cuotas.Count > 0)
     {
-      if (d.Veteranos && d.Cuotas.Select(q => q.Cuota).Distinct().Count() == 1)
+      if (d.PorEdad && d.Cuotas.Select(q => q.Cuota).Distinct().Count() == 1)
       {
       <p class="meq-nota">Cuota por jugador/a: @Euros(d.Cuotas[0].Cuota), en todas las categorías.</p>
       }
       else
       {
-      <p class="meq-nota">Cuota por jugador/a: @string.Join(" · ", d.Cuotas.Select(q => $"{q.Nombre} {Euros(q.Cuota)}")). @(d.Veteranos ? "" : "La categoría sale del género de la pareja.")</p>
+      <p class="meq-nota">Cuota por jugador/a: @string.Join(" · ", d.Cuotas.Select(q => $"{q.Nombre} {Euros(q.Cuota)}")). @(d.PorEdad ? "" : "La categoría sale del género de la pareja.")</p>
       }
+    }
+
+    @if (d.Menores)
+    {
+      <p class="meq-nota">Puede rellenarla el padre, la madre o el tutor/a legal. Si no sabéis el número de licencia, <a href="buscar-licencia" target="_blank">búscalo aquí</a>. Quien no tenga nacionalidad española necesita la autorización de la FEP: <a href="https://www.padelfederacion.es/refs/docs/licencias-habilitadas-estatalmente-y-participacion-de-personas-extranjeras-en-competiciones-FEP.pdf" target="_blank" rel="noopener">normativa (PDF)</a>.</p>
     }
 
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
@@ -132,7 +142,7 @@ else
           <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@n</span>@(d.SoloUnJugador ? "Jugador/a" : $"Jugador/a {n}")</legend>
           <div class="meq-campos meq-campos--2">
             <label><span>Nº de licencia</span><input name="@(p).Licencia" value="@j.Licencia" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off"></label>
-            <label><span>DNI o NIE</span><input name="@(p).Dni" value="@j.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            @if (!d.Menores) {<label><span>DNI o NIE</span><input name="@(p).Dni" value="@j.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>}
             <label><span>Fecha de nacimiento</span><input name="@(p).FechaNacimiento" type="date" value="@j.FechaNacimiento?.ToString("yyyy-MM-dd", inv)" min="@minNac" max="@maxNac" required></label>
             <label><span>Móvil@(n == 1 ? "" : " (opcional)")</span><input name="@(p).Movil" value="@j.Movil" type="tel" maxlength="20" required="@(n == 1)" autocomplete="@(n == 1 ? "tel" : "off")"></label>
             <label class="meq-campos__todo"><span>Email@(n == 1 ? " (aquí llega el resguardo)" : " (opcional)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required="@(n == 1)" autocomplete="@(n == 1 ? "email" : "off")"></label>
@@ -140,7 +150,7 @@ else
         </fieldset>
       }
 
-      @if (d.Veteranos)
+      @if (d.PorEdad)
       {
         <fieldset class="meq-bloque" data-categorias-edad>
           <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Categoría</legend>
@@ -149,9 +159,11 @@ else
               <option value="">Elige la categoría</option>
               @foreach (var e in d.Edades)
               {
-                <option value="@e.Clave" data-min="@e.AnioMin?.ToString(inv)" data-max="@e.AnioMax?.ToString(inv)" selected="@(string.Equals(Model.Categoria, e.Clave, StringComparison.OrdinalIgnoreCase))">@e.Nombre@(e.AnioMax is { } hasta ? $" · nacidos/as hasta {hasta.ToString(inv)}" : "")</option>
+                <option value="@e.Clave" data-min="@e.AnioMin?.ToString(inv)" data-max="@e.AnioMax?.ToString(inv)" selected="@(string.Equals(Model.Categoria, e.Clave, StringComparison.OrdinalIgnoreCase))">@e.Nombre@(d.Menores ? e.AnioMin is { } desde ? $" · nacidos/as desde {desde.ToString(inv)}" : "" : e.AnioMax is { } hasta ? $" · nacidos/as hasta {hasta.ToString(inv)}" : "")</option>
               }
             </select></label>
+            @if (d.Veteranos)
+            {
             <div class="meq-campos__todo" role="radiogroup" aria-labelledby="ins-reubicar">
               <span class="meq-campos__et" id="ins-reubicar">Si en vuestra categoría no hay suficientes parejas, ¿aceptáis que os cambiemos a otra?</span>
               <div class="firma-radios">
@@ -159,6 +171,7 @@ else
                 <label><input type="radio" name="Reubicar" value="false" checked="@(Model.Reubicar == false)"> No</label>
               </div>
             </div>
+            }
           </div>
           <p class="meq-nota">Masculina, femenina o mixta sale de vuestras licencias.</p>
           <p class="meq-nota" role="status" data-categorias-aviso hidden>Con esas fechas de nacimiento no podéis jugar juntos en ninguna categoría de este torneo.</p>

@@ -331,6 +331,17 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("Torneos_Previo.asp?idtorneo=31320", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task En_menores_por_parejas_con_la_inscripcion_aqui_lleva_al_formulario_nuevo()
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos().Responde("/api/v1/competicion/torneos/29912", """
+            {"id":29912,"federacion":0,"nombre":"Menores de prueba","fechaInicio":"2026-12-20","fechaFin":"2026-12-22","finInscripcion":"2026-12-12T12:00:00","tipo":"PAREJAS","modalidad":"MENORES","inscripcionWeb":true}
+            """));
+        var (_, html) = await GetAsync(web, "/torneo?id=29912");
+        Assert.Contains("href=\"inscribirse?torneo=29912\">Inscribirme</a>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("La inscripción se hace en la web del circuito de menores.", html, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("MENORES", "PAREJAS", true)]
     [InlineData("VETERANOS", "PAREJAS", false)]

@@ -120,6 +120,49 @@ public sealed partial class InscribirseTests
         Assert.Contains("\"categoria\":\"Cat40\",\"aceptaReubicacion\":false", post.Cuerpo, StringComparison.Ordinal);
     }
 
+    private const string Menores = """
+        {"idTorneo":31400,"torneo":"TyC de prueba","finInscripcion":"2031-01-20T23:45:00","abierta":true,"motivo":null,
+         "soloUnJugador":false,"maxObservaciones":0,"anioMin":2012,"anioMax":2024,"informacion":null,"condiciones":null,"veteranos":false,"menores":true,
+         "cuotas":[{"genero":"M","nombre":"Infantil masculina","cuota":19,"categoria":"INFANTIL","anioMin":2012,"anioMax":2024},
+                   {"genero":"M","nombre":"Alevín masculina","cuota":19,"categoria":"ALEVIN","anioMin":2014,"anioMax":2024},
+                   {"genero":"F","nombre":"Alevín femenina","cuota":19,"categoria":"ALEVIN","anioMin":2014,"anioMax":2024}]}
+        """;
+
+    [Fact]
+    public async Task En_menores_se_elige_la_categoria_y_no_se_pide_DNI_ni_reubicacion()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Menores)
+            .Responde(HttpMethod.Post, Base + "torneos/31400", Creada, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        var (_, html) = await GetAsync(cliente, "/inscribirse?torneo=31400");
+        html = WebUtility.HtmlDecode(html);
+
+        Assert.Contains("Cuota por jugador/a: 19 €, en todas las categorías.", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"ALEVIN\" data-min=\"2014\" data-max=\"2024\">Alevín · nacidos/as desde 2014</option>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Dni\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Reubicar\"", html, StringComparison.Ordinal);
+
+        var campos = Pareja();
+        campos.Remove("Jugador1.Dni");
+        campos.Remove("Jugador2.Dni");
+        campos["Categoria"] = "ALEVIN";
+        var pago = WebUtility.HtmlDecode(await PostAsync(cliente, "/inscribirse?torneo=31400", campos));
+        Assert.Contains("Las licencias y las fechas de nacimiento coinciden", pago, StringComparison.Ordinal);
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Contains("\"categoria\":\"ALEVIN\"", post.Cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task En_menores_sin_pasarela_lleva_a_la_web_del_circuito()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario",
+            Menores.Replace("\"abierta\":true,\"motivo\":null", "\"abierta\":false,\"motivo\":\"sin-pago\"", StringComparison.Ordinal));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/inscribirse?torneo=31400");
+        Assert.Contains("href=\"http://circuitomenores.padelfederacion.es/Campeonato?IdTorneo=31400\"", html, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -159,6 +202,7 @@ public sealed partial class InscribirseTests
     }
 
     [Theory]
+    [InlineData("cancelado", "Este torneo se ha cancelado")]
     [InlineData("cerrada", "La inscripción cerró el 20 de enero")]
     [InlineData("web-actual", "Inscribirme en la web actual")]
     [InlineData("sin-pago", "Inscribirme en la web actual")]
