@@ -175,7 +175,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         // El certificado sale después del sorteo, que la FEP hace en SFEP tras el cierre: sorteado = ya tiene cuadros (en
         // caché: la página los acaba de pedir).
         var sorteado = porPuntos && (await contenido.CuadrosAsync(id, ct)).Valor is { Count: > 0 };
-        var seccion = Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id), numero, "", id, porPuntos, firmaAbierta, sorteado, equiposAbiertos));
+        var seccion = Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id, torneo?.Modalidad ?? resumen?.Modalidad, tipo), numero, "", id, porPuntos, firmaAbierta, sorteado, equiposAbiertos));
         seccion.ViewData[ClavePreinscripcion] = PreinscripcionDe(torneo, contenido.Ahora.DateTime);   // Partial no hereda el de la página
         return seccion;
     }

@@ -331,6 +331,24 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("Torneos_Previo.asp?idtorneo=31320", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("MENORES", "PAREJAS", true)]
+    [InlineData("VETERANOS", "PAREJAS", false)]
+    public async Task En_menores_por_parejas_la_inscripcion_va_directa_al_circuito_de_menores(string modalidad, string tipo, bool circuito)
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos().Responde("/api/v1/competicion/torneos/29912", $$"""
+            {"id":29912,"federacion":0,"nombre":"Menores de prueba","fechaInicio":"2026-12-20","fechaFin":"2026-12-22","finInscripcion":"2026-12-12T12:00:00","tipo":"{{tipo}}","modalidad":"{{modalidad}}"}
+            """));
+        var (estado, html) = await GetAsync(web, "/torneo?id=29912");
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains(circuito
+            ? "href=\"http://circuitomenores.padelfederacion.es/Campeonato?IdTorneo=29912\">Inscribirme</a>"
+            : "href=\"https://www.padelfederacion.es/Torneos_Previo.asp?idtorneo=29912\">Inscribirme</a>", html, StringComparison.Ordinal);
+        Assert.Equal(circuito, html.Contains("La inscripción se hace en la web del circuito de menores.", StringComparison.Ordinal));
+        Assert.Equal(!circuito, html.Contains("Torneos_Previo.asp", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Un_torneo_que_no_existe_da_404()
     {

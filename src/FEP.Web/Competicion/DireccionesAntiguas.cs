@@ -22,6 +22,20 @@ public static class DireccionesAntiguas
         ["Empresas2"] = "torneos-empresas",
         ["Impulso"] = "programa-impulso",
         ["Programa_Impulso"] = "programa-impulso",
+        ["Archivos_Multimedia"] = "multimedia",
+        ["Documentos_Multimedia"] = "multimedia",
+        // Las de la web del circuito de menores (circuitomenores.padelfederacion.es), para cuando su dominio pase aquí.
+        ["Torneos"] = "circuito-menores",
+        ["Historial"] = "circuito-menores",
+        ["Presentacion"] = "circuito-menores",
+        ["Info-General"] = "circuito-menores#documentos",
+        ["2013-Info"] = "circuito-menores#documentos",
+        ["2014-Info"] = "circuito-menores#documentos",
+        ["2015-Info"] = "circuito-menores#documentos",
+        ["2016-Info"] = "circuito-menores#documentos",
+        ["2017-Info"] = "circuito-menores#documentos",
+        ["2018-Info"] = "circuito-menores#documentos",
+        ["Galeria-Multimedia"] = "multimedia?categoria=menores",
         ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
         ["Consulta_Tu_Licencia"] = "consultar-licencia",
         ["Licencias_TuLicencia"] = "consultar-licencia",
@@ -38,6 +52,9 @@ public static class DireccionesAntiguas
         ["Torneos_Previo"] = "",
         ["Camp_Parejas"] = "",
         ["Camp_Silla"] = "",
+        ["Campeonato"] = "",   // la ficha en la web del circuito de menores
+        ["Parejas-Inscritas"] = "#inscritos",
+        ["Coach-Inscritos"] = "#inscritos",
         ["Camp_Equipos"] = "",
         ["Empr_Equipos"] = "",   // la ficha de un torneo de empresas
         ["PrevioEquipos"] = "#datos",
@@ -51,6 +68,12 @@ public static class DireccionesAntiguas
         "EquiposAlineaciones", "Equipos-Alineaciones-Absoluto", "Equipos-Alineaciones-Menores", "Equipos-Alineaciones-Veteranos",
     };
 
+    /// <summary>Una galería, con su número en id: las de la web de la FEP y las de la web de menores.</summary>
+    private static readonly HashSet<string> Galerias = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Documentos_Multimedia_Previo", "Documentos_Multimedia_Fotos", "Documentos_Multimedia_Video", "Multimedia_Previo", "Videos",
+    };
+
     /// <summary>Adónde lleva una dirección antigua; <c>null</c> si no es una de ellas.</summary>
     public static string? Destino(PathString ruta, IQueryCollection consulta)
     {
@@ -62,6 +85,12 @@ public static class DireccionesAntiguas
         if (Fijas.TryGetValue(nombre, out var fija) && !string.Equals(ruta.Value?.Trim('/'), fija, StringComparison.OrdinalIgnoreCase))
         {
             return "/" + fija;
+        }
+        if (Galerias.Contains(nombre))
+        {
+            return int.TryParse(consulta["id"].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var g) && g > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"/galeria?id={g}")
+                : "/multimedia";
         }
         if (Alineaciones.Contains(nombre))
         {

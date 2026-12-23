@@ -1,0 +1,74 @@
+@page "/multimedia"
+@model FEP.Web.Pages.MultimediaModel
+@using FEP.Web.Pages
+@{
+    ViewData["Title"] = "Fotos y vídeos · FEP";
+    ViewData["Descripcion"] = "Galerías de fotos y vídeos de los campeonatos y actividades de la Federación Española de Pádel, por año y categoría.";
+    ViewData["ClaseBody"] = "page-cp";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/multimedia.css" asp-append-version="true">
+@if (Model.Pagina > 1) {<meta name="robots" content="noindex, follow">}
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-mm">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Actualidad</span><span aria-hidden="true">›</span><span aria-current="page">Fotos y vídeos</span></nav>
+    <span class="kicker">Actualidad</span>
+    <h1 class="tt" id="h-mm"><span>Multimedia</span><b>Fotos y vídeos</b></h1>
+    <p class="cp-lead">Las galerías de los campeonatos y las actividades de la federación.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+  <div class="cp-main">
+    <nav class="mm-atajos" aria-label="Categoría">
+      <a href="@MultimediaModel.Enlace(Model.Anio, null)" aria-current="@(Model.Categoria is null ? "true" : null)">Todas</a>
+      @foreach (var (clave, texto) in MultimediaModel.Categorias)
+      {
+        <a href="@MultimediaModel.Enlace(Model.Anio, clave)" aria-current="@(Model.Categoria == clave ? "true" : null)">@texto</a>
+      }
+    </nav>
+    <form class="cp-anio-in mm-anio" method="get" action="multimedia">
+      <input type="hidden" name="categoria" value="@Model.Categoria" disabled="@(Model.Categoria is null)">
+      <label for="mmAnio">Año</label>
+      <select id="mmAnio" name="anio" onchange="this.form.submit()">
+        <option value="">Todos</option>
+        @foreach (var a in Model.Anios) {<option value="@a" selected="@(a == Model.Anio)">@a</option>}
+      </select>
+      <noscript><button class="btn btn-line btn-sm" type="submit">Ver</button></noscript>
+    </form>
+    @if (Model.Galerias is not { } g)
+    {
+      <div class="cp-error" role="alert">
+        <h2>Las galerías no están disponibles ahora mismo</h2>
+        <p>Prueba de nuevo en unos minutos.</p>
+      </div>
+    }
+    else if (g.Items.Count == 0)
+    {
+      <p class="cp-empty">No hay galerías con estos filtros. <a href="multimedia">Ver todas</a></p>
+    }
+    else
+    {
+      <h2 class="sr">Galerías</h2>
+      @await Html.PartialAsync("_Galerias", g.Items)
+      @if (Model.Paginas > 1)
+      {
+        <nav class="mm-pag" aria-label="Páginas">
+          @if (Model.Pagina > 1) {<a class="btn btn-line btn-sm" rel="prev" href="@MultimediaModel.Enlace(Model.Anio, Model.Categoria, Model.Pagina - 1)">Anterior</a>}
+          <span>Página @Model.Pagina de @Model.Paginas</span>
+          @if (Model.Pagina < Model.Paginas) {<a class="btn btn-line btn-sm" rel="next" href="@MultimediaModel.Enlace(Model.Anio, Model.Categoria, Model.Pagina + 1)">Siguiente</a>}
+        </nav>
+      }
+    }
+  </div>
+</div>
+</div>
+</main>

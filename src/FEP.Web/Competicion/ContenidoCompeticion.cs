@@ -91,6 +91,13 @@ public sealed class ContenidoCompeticion(
     public Task<IReadOnlyList<TorneoResumenDto>?> TorneosImpulsoAsync(CancellationToken ct) =>
         DesdeCacheAsync("comp-torneos-impulso", api.TorneosImpulsoAsync, ct);
 
+    /// <summary>Galerías de una página; <c>null</c> si la API no responde.</summary>
+    public Task<PaginaDto<GaleriaDto>?> GaleriasAsync(int? anio, string? categoria, int pagina, int limite, CancellationToken ct) =>
+        DesdeCacheAsync($"mm-galerias-{anio}-{categoria}-{pagina}-{limite}", c => api.GaleriasAsync(anio, categoria, pagina, limite, c), ct);
+
+    /// <summary>Años con galerías; <c>null</c> si la API no responde.</summary>
+    public Task<IReadOnlyList<int>?> AniosGaleriasAsync(CancellationToken ct) => DesdeCacheAsync("mm-anios", api.AniosGaleriasAsync, ct);
+
     /// <summary>
     /// Ficha de un torneo. <see cref="ResultadoFicha.NoExiste"/> si la API dice que no existe; <see cref="ResultadoFicha.Error"/>
     /// si no responde o falla.

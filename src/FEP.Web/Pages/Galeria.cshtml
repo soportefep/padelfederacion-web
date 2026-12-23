@@ -1,0 +1,70 @@
+@page "/galeria"
+@model FEP.Web.Pages.GaleriaModel
+@using FEP.Web.Competicion
+@{
+    var g = Model.Galeria?.Galeria;
+    var titulo = g is null ? "Galería" : Formato.Texto(g.Titulo);
+    ViewData["Title"] = titulo + " · FEP";
+    ViewData["Descripcion"] = $"Fotos y vídeos de la Federación Española de Pádel: {titulo}.";
+    ViewData["ClaseBody"] = "page-cp";
+    var elementos = Model.Galeria?.Elementos.Where(e => !string.IsNullOrWhiteSpace(e.Url) || !string.IsNullOrWhiteSpace(e.YoutubeId)).ToList() ?? [];
+    var deMenores = g?.Categoria == "menores";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/multimedia.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-gal">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="@(deMenores ? "multimedia?categoria=menores" : "multimedia")">Fotos y vídeos</a><span aria-hidden="true">›</span><span aria-current="page">@titulo</span></nav>
+    <h1 class="cp-ficha-t" id="h-gal">@titulo</h1>
+    @if (g?.Fecha is { } f) {<p class="cp-lead">@f.ToString("d 'de' MMMM 'de' yyyy", Formato.Es)</p>}
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+  <div class="cp-main">
+    @if (g is null)
+    {
+      <div class="cp-error" role="alert">
+        <h2>La galería no está disponible ahora mismo</h2>
+        <p>Prueba de nuevo en unos minutos.</p>
+      </div>
+    }
+    else if (elementos.Count == 0)
+    {
+      <p class="cp-empty">Esta galería no tiene fotos ni vídeos.</p>
+    }
+    else
+    {
+      <ul class="mm-fotos">
+      @for (var i = 0; i < elementos.Count; i++)
+      {
+        var e = elementos[i];
+        var pie = Formato.Texto(e.Subtitulo ?? "");
+        @if (!string.IsNullOrWhiteSpace(e.YoutubeId))
+        {
+          <li><a class="mm-video" href="https://www.youtube.com/watch?v=@e.YoutubeId" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/@(e.YoutubeId)/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span>Ver el vídeo en YouTube@(pie.Length > 0 ? ": " + pie : "")</span></a></li>
+        }
+        else if (g.Tipo == "videos")
+        {
+          <li><a class="mm-video" href="@e.Url" target="_blank" rel="noopener"><span>Ver el vídeo@(pie.Length > 0 ? ": " + pie : "")</span></a></li>
+        }
+        else
+        {
+          <li><a href="@e.Url" target="_blank" rel="noopener"><img src="@e.Url" alt="@(pie.Length > 0 ? pie : $"Foto {i + 1} de {elementos.Count}")" loading="lazy" decoding="async" onerror="this.closest('li').remove()"></a></li>
+        }
+      }
+      </ul>
+    }
+    <p class="cp-nota"><a href="@(deMenores ? "multimedia?categoria=menores" : "multimedia")">Ver más galerías</a></p>
+  </div>
+</div>
+</div>
+</main>

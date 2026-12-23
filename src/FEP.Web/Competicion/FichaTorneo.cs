@@ -22,7 +22,11 @@ public sealed record FichaTorneo(
 {
     public (string Texto, string Clase) Etiqueta => Formato.Etiquetas[Cat];
 
-    public string EnlaceWebActual => Formato.EnlaceWebActual(Id);
+    /// <summary>La ficha en la web actual o, en los menores por parejas, en la del circuito de menores.</summary>
+    public string EnlaceWebActual => CircuitoMenores ? Formato.EnlaceWebActual(Id, "MENORES", "PAREJAS") : Formato.EnlaceWebActual(Id);
+
+    /// <summary>Menores por parejas: se inscriben en la web del circuito de menores.</summary>
+    public bool CircuitoMenores { get; init; }
 
     /// <summary>La pareja se inscribe (y paga) en esta web; si no, «Inscribirme» lleva a la web actual.</summary>
     public bool InscripcionWeb { get; init; }
@@ -102,6 +106,7 @@ public sealed record FichaTorneo(
             Mapa = MapaDe(t.Club, t.Ciudad),
             Notificaciones = NotificacionesDe(t.Notificaciones),
             InscripcionWeb = t.InscripcionWeb,
+            CircuitoMenores = Formato.EnCircuitoMenores(t.Modalidad, t.Tipo),
             Empresas = t.Empresas,
             Plazos = plazos,
             PlazoAbierto = plazo,
@@ -121,6 +126,7 @@ public sealed record FichaTorneo(
             t.FinInscripcion is { } fi ? Formato.Plazo(fi) : null, null,
             [], [], [], [], [], [], false, false, 0, Completa: false)
         {
+            CircuitoMenores = Formato.EnCircuitoMenores(t.Modalidad, t.Tipo),
             Mapa = MapaDe(null, string.Join(", ", new[] { t.Club, t.Ciudad }.Where(p => !string.IsNullOrWhiteSpace(p)))),
         };
     }

@@ -1,0 +1,97 @@
+@page "/circuito-menores"
+@model FEP.Web.Pages.CircuitoMenoresModel
+@using FEP.Web.Competicion
+@{
+    ViewData["Title"] = $"Circuito de menores {Model.AnioMostrado} · FEP";
+    ViewData["Descripcion"] = "Circuito Nacional de Menores de la Federación Española de Pádel: torneos TyC y TyC Premium, Campeonato de España y Máster, con sus inscritos, cuadros y campeones, galerías y documentos.";
+    ViewData["ClaseBody"] = "page-cp";
+    var cifras = new List<(string, string)>();
+    if (Model.Torneos is { Count: > 0 } lista)
+    {
+        cifras.Add((lista.Count.ToString(Formato.Es), lista.Count == 1 ? $"torneo en {Model.AnioMostrado}" : $"torneos en {Model.AnioMostrado}"));
+    }
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/multimedia.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/competicion.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+@await Html.PartialAsync("_CabeceraCompeticion", ("menores", "Circuito de menores", $"Temporada {Model.AnioMostrado}", "La FEP organiza dos tipos de torneos, los TyC y los TyC Premium, y se coordina con las federaciones autonómicas para incorporar sus pruebas al circuito.", (IReadOnlyList<(string, string)>)cifras))
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+  <div class="cp-main">
+    <nav class="mm-atajos" aria-label="Más sobre menores">
+      <a href="rankings?s=menores">Rankings</a>
+      <a href="calendario-menores-ffaa">Calendario de las federaciones</a>
+      <a href="noticias?tema=Menores">Noticias de menores</a>
+      <a href="multimedia?categoria=menores">Fotos y vídeos</a>
+      <a href="reglamentos">Reglamentos y normativas</a>
+      <a href="#documentos">Documentos del circuito</a>
+    </nav>
+
+    <section class="cp-sec" id="torneos" aria-labelledby="h-torneos">
+      <div class="cp-sec-h">
+        <h2 id="h-torneos">Torneos @Model.AnioMostrado @if (Model.Torneos is { Count: > 0 } n) {<small>@n.Count</small>}</h2>
+      </div>
+      <form class="cp-anio-in mm-anio" method="get" action="circuito-menores#torneos">
+        <label for="cmAnio">Temporada</label>
+        <select id="cmAnio" name="anio" onchange="this.form.submit()">
+        @foreach (var a in Model.Anios) {<option value="@a" selected="@(a == Model.AnioMostrado)">@a</option>}
+        </select>
+        <noscript><button class="btn btn-line btn-sm" type="submit">Ver</button></noscript>
+      </form>
+      @if (Model.Torneos is not { } torneos)
+      {
+        <div class="cp-error" role="alert">
+          <h3>Los torneos no están disponibles ahora mismo</h3>
+          <p>Prueba de nuevo en unos minutos.</p>
+        </div>
+      }
+      else if (torneos.Count == 0)
+      {
+        <p class="cp-empty">No hay torneos de menores publicados en @Model.AnioMostrado.</p>
+      }
+      else
+      {
+        <p class="cp-nota">En la ficha de cada torneo tienes los inscritos, los cuadros y, cuando termina, los campeones y campeonas.</p>
+        <div class="cp-grid">
+        @foreach (var t in torneos)
+        {
+          @await Html.PartialAsync("_TarjetaTorneo", t)
+        }
+        </div>
+      }
+    </section>
+
+    @if (Model.Galerias.Count > 0)
+    {
+      <section class="cp-sec" aria-labelledby="h-galerias">
+        <div class="cp-sec-h"><h2 id="h-galerias">Fotos y vídeos</h2></div>
+        @await Html.PartialAsync("_Galerias", Model.Galerias)
+        <p class="cp-nota"><a href="multimedia?categoria=menores">Ver todas las galerías de menores</a></p>
+      </section>
+    }
+
+    <section class="cp-sec" id="documentos" aria-labelledby="h-docs">
+      <div class="cp-sec-h"><h2 id="h-docs">Documentos del circuito</h2></div>
+      <p class="cp-nota">Informes, plazas y participación de los ciclos clasificatorios de 2013 a 2018. La normativa vigente está en <a href="reglamentos">Reglamentos y normativas</a>.</p>
+      @foreach (var g in DocumentosCircuitoMenores.Todos)
+      {
+        <details class="cp-det"><summary>@g.Titulo</summary>
+          <ul class="cp-docs cp-docs-fila">
+          @foreach (var (texto, url) in g.Documentos)
+          {
+            <li><a href="@url" target="_blank" rel="noopener"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>@texto</b></span></a></li>
+          }
+          </ul>
+        </details>
+      }
+    </section>
+  </div>
+</div>
+</div>
+</main>

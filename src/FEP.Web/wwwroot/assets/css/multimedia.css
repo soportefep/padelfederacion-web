@@ -1,0 +1,18 @@
+/* Galerías de fotos y vídeos: /multimedia, /galeria y /circuito-menores */
+.mm-atajos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.mm-atajos a{padding:9px 16px;border-radius:999px;border:1px solid var(--bd);background:#fff;font-size:14px;font-weight:600}
+.mm-atajos a:hover{border-color:var(--ink)}
+.mm-atajos a[aria-current="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.mm-anio{margin:14px 0 18px}
+.mm-lista,.mm-fotos{list-style:none;margin:0;padding:0;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.mm-g{display:block;height:100%;border:1px solid var(--bd);border-radius:16px;overflow:hidden;background:#fff}
+.mm-g:hover{border-color:var(--ink)}
+.mm-foto{position:relative;display:block;aspect-ratio:3/2;background:var(--ink)}
+.mm-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.mm-foto em{position:absolute;left:10px;bottom:10px;padding:3px 10px;border-radius:999px;background:var(--red);color:#fff;font-size:11.5px;font-style:normal;font-weight:700}
+.mm-g b{display:block;padding:12px 14px 0;line-height:1.3}
+.mm-g small{display:block;padding:4px 14px 14px;color:var(--muted)}
+.mm-fotos a{display:block;border-radius:12px;overflow:hidden;background:var(--surf);aspect-ratio:3/2;position:relative}
+.mm-fotos img{width:100%;height:100%;object-fit:cover;display:block}
+.mm-video span{position:absolute;inset:auto 0 0;padding:10px 12px;background:rgba(0,0,0,.72);color:#fff;font-size:14px;font-weight:600}
+.mm-pag{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:28px}
