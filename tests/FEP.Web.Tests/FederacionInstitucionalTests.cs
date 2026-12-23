@@ -58,6 +58,35 @@ public sealed class FederacionInstitucionalTests
         Assert.DoesNotContain("padelfederacion.es/Ley_De_Transparencia", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("/contacto")]
+    [InlineData("/Contacto")]   // la dirección de la web actual
+    public async Task El_contacto_tiene_los_correos_de_la_web_actual(string ruta)
+    {
+        var (estado, html) = await PedirAsync(ruta);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("<title>Contacto · FEP</title>", html, StringComparison.Ordinal);
+        foreach (var buzon in new[] { "info", "competicion", "formacion", "comunicacion", "contabilidad", "secretariageneral", "tics", "denuncias" })
+        {
+            Assert.Contains($"href=\"mailto:{buzon}@padelfederacion.es\"", html, StringComparison.Ordinal);
+        }
+        Assert.Contains("href=\"tel:+34915103400\"", html, StringComparison.Ordinal);
+        Assert.Contains("C/ Francisco Silvela 36 · 28028 Madrid", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fax", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/consultar-licencia")]
+    public async Task Los_enlaces_de_contacto_llevan_a_la_pagina_nueva(string ruta)
+    {
+        var (_, html) = await PedirAsync(ruta);
+
+        Assert.Contains("<a href=\"contacto\">Contacto</a>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("padelfederacion.es/Contacto", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Los_datos_estan_completos()
     {

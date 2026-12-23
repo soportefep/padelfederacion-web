@@ -37,6 +37,7 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/CEM-2021", "/circuito-menores?anio=2021#fases-previas")]
     [InlineData("/Torneos_Previo.asp?IdTorneo=19721", "/circuito-menores?anio=2021#fases-previas")]
     [InlineData("/Home", "/")]
+    [InlineData("/Contacto.asp", "/contacto")]
     [InlineData("/Bullpadel", "/circuito-menores")]
     [InlineData("/IVIE?Id=5&Num=1", "/circuito-menores")]
     [InlineData("/Listado_Marcadores?IdTorneo=28909", "/torneo?id=28909")]

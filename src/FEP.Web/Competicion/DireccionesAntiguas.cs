@@ -39,6 +39,7 @@ public static class DireccionesAntiguas
         ["DossierDePrensa"] = "circuito-menores#documentos",
         ["CEM-2021"] = FasesPreviasMenores.Pagina,
         ["Galeria-Multimedia"] = "multimedia?categoria=menores",
+        ["Contacto"] = "contacto",
         ["Home"] = "",   // en la web del circuito, a su página (Circuito)
         ["Bullpadel"] = "circuito-menores",   // solo llevaba a la web del patrocinador
         ["IVIE"] = "circuito-menores",   // una encuesta que ya no se hace

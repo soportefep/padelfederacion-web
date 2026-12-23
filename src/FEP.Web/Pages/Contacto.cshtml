@@ -1,0 +1,56 @@
+@page "/contacto"
+@* Contacto de la FEP (antes Contacto.asp): dirección, teléfono y un correo para cada cosa. La web actual tiene el formulario
+   desactivado y pide escribir a info@: aquí tampoco hay. El del circuito de menores es contacto-menores. *@
+@{
+    ViewData["Title"] = "Contacto · FEP";
+    ViewData["Descripcion"] = "Teléfono, dirección y correos de la Federación Española de Pádel: información general, competición, cursos, prensa y denuncias.";
+    ViewData["ClaseBody"] = "page-cp";
+    IReadOnlyList<(string, string)> indice = [("escribenos", "Escríbenos"), ("telefono", "Teléfono y dirección"), ("denuncias", "Denuncias")];
+    (string Nombre, string Email)[] correos =
+    [
+        ("Información general", "info@padelfederacion.es"),
+        ("Competición", "competicion@padelfederacion.es"),
+        ("Cursos", "formacion@padelfederacion.es"),
+        ("Comunicación y prensa", "comunicacion@padelfederacion.es"),
+        ("Contabilidad", "contabilidad@padelfederacion.es"),
+        ("Secretaría General", "secretariageneral@padelfederacion.es"),
+        ("Web y SFEP", "tics@padelfederacion.es"),
+    ];
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/legal.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/federacion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" tabindex="-1">
+@await Html.PartialAsync("_CabeceraFederacion", ("contacto", "Contacto", "Escríbenos con tu duda, tu sugerencia o tu petición y te responderemos lo antes posible."))
+
+<div class="band b-white">
+<div class="wrap lg">
+@await Html.PartialAsync("_LateralFederacion", indice)
+<article class="lg-doc">
+  <h2 id="escribenos">Escríbenos</h2>
+  <p>Elige el correo según tu consulta. Si no sabes cuál, usa el de información general.</p>
+  <ul class="fd-areas fd-correos">
+  @foreach (var c in correos)
+  {
+    <li><h3>@c.Nombre</h3><a href="mailto:@c.Email">@c.Email</a></li>
+  }
+  </ul>
+  <p>Para una consulta, una propuesta o un proyecto como federado/a, tienes el <a href="portal-federado">Portal de atención al federado/a</a>. Si es sobre los torneos de menores, el <a href="contacto-menores">contacto del circuito de menores</a>.</p>
+
+  <h2 id="telefono">Teléfono y dirección</h2>
+  <dl>
+    <dt>Teléfono</dt><dd><a href="tel:+34915103400">(+34) 91 510 34 00</a></dd>
+    <dt>Horario de atención</dt><dd>De 9:00 a 14:00</dd>
+    <dt>Dirección postal</dt><dd>C/ Francisco Silvela 36 · 28028 Madrid<br><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+de+Francisco+Silvela+36+28028+Madrid" target="_blank" rel="noopener">Ver en el mapa<span class="sr"> (se abre en una pestaña nueva)</span></a></dd>
+  </dl>
+
+  <h2 id="denuncias">Denuncias</h2>
+  <p>Para denunciar corrupción, dopaje, amaños o faltas al código disciplinario, escribe a <a href="mailto:denuncias@padelfederacion.es">denuncias@padelfederacion.es</a> o usa el <a href="https://canaldenunciasgfm.es/canal_front.aspx?uidcanal=628bbc21-5ba7-4916-8b4a-0adfcaec59fc&amp;lang=es-ES" target="_blank" rel="noopener">canal de denuncias<span class="sr"> (se abre en una pestaña nueva)</span></a>.</p>
+</article>
+</div>
+</div>
+</main>

@@ -24,6 +24,9 @@
 .lg-side .fd-contacto a:hover{background:none;text-decoration:underline}
 .lg-doc .fd-areas ul{list-style:none;padding-left:0;gap:2px;font-weight:600;color:var(--ink)}
 
+.lg-doc .fd-correos{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.lg-doc .fd-correos a{display:block;padding:4px 0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+
 .lg-doc .fd-funciones{grid-template-columns:1fr;gap:2px}
 .lg-doc .fd-funciones dd + dt{margin-top:10px}
 .lg-doc .fd-nota{font-size:14px;color:#5a5a5a}

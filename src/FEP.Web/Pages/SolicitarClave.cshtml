@@ -42,7 +42,7 @@
     {
       @if (Model.Error is { } error)
       {
-        <p class="bus-aviso" role="alert">@error@if (Model.SinEmail) {<text> <a href="https://www.padelfederacion.es/Contacto">Contacta con la federación</a> si necesitas ayuda.</text>}</p>
+        <p class="bus-aviso" role="alert">@error@if (Model.SinEmail) {<text> <a href="contacto">Contacta con la federación</a> si necesitas ayuda.</text>}</p>
       }
       <p class="cp-nota">Para comprobar que eres el titular de la licencia, escribe tu DNI y tu fecha de nacimiento tal como están en tu ficha. ¿No sabes tu número de licencia? <a href="buscar-licencia">Búscalo aquí</a>.</p>
       <form class="bus-form bp-form" method="post" action="solicitar-clave">@Html.AntiForgeryToken()
