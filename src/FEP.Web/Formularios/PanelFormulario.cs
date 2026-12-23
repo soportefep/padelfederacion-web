@@ -166,14 +166,6 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Listo", "El equipo queda como pagado."),
     ]);
 
-    /// <summary>Inscripción de una empresa.</summary>
-    public static PanelFormulario Empresa { get; } = new(
-    [
-        new("Empresa y jugadores", "Elige la modalidad y escribe el equipo."),
-        new("Paga", "Con tarjeta o por transferencia."),
-        new("Guarda tu número", "Con él modificas el equipo hasta el cierre."),
-    ]);
-
     /// <summary>Excel de posibles clasificados de la Copa.</summary>
     public static PanelFormulario ExcelCopa { get; } = new(
     [
@@ -190,7 +182,7 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Paga", "Con tarjeta o por transferencia."),
     ]);
 
-    /// <summary>Pago con tarjeta de una empresa y vuelta de la pasarela.</summary>
+    /// <summary>Pago con tarjeta y vuelta de la pasarela.</summary>
     public static PanelFormulario Pago { get; } = new(
     [
         new("Comprueba el importe", "Antes de ir a la pasarela."),

@@ -12,8 +12,7 @@
     var tipo = p?.Tipo ?? h?.Tipo ?? Model.Tipo;
     var esEquipo = tipo == FEP.Web.Pages.PagoEquiposModel.Equipo;
     var esCopa = tipo == "copa";
-    var esEmpresa = tipo == FEP.Web.Pages.PagoEquiposModel.Empresa;
-    var queEs = esEquipo ? "la cuota del equipo" : esEmpresa ? "la inscripción de la empresa" : $"la {Model.Alta.Inscripcion} del club";
+    var queEs = esEquipo ? "la cuota del equipo" : $"la {Model.Alta.Inscripcion} del club";
     var pend = Model.Pendiente;
     var t = Model.Transferencia;
     var idTorneo = p?.IdTorneo ?? h?.IdTorneo ?? pend?.IdTorneo ?? t?.IdTorneo;
@@ -88,10 +87,6 @@ else if (Model.EsVuelta && h is { Pagado: true })
     {
       <p class="bp-ok" role="status">La cuota del equipo consta como pagada. Puedes comprobarlo en «Equipos de mi @Model.Alta.Titular.Nombre».</p>
     }
-    else if (esEmpresa)
-    {
-      <p class="bp-ok" role="status">La inscripción de la empresa consta como pagada. Te esperamos en el torneo.</p>
-    }
     else
     {
       <p class="bp-ok" role="status">La @Model.Alta.Inscripcion consta como pagada. La federación revisa la autorización y manda la clave del club al email del responsable; con ella podrás crear los equipos.</p>
@@ -105,7 +100,7 @@ else if (Model.EsVuelta && h is not null)
     <h2>El pago no se ha completado</h2>
     <p>El banco no ha autorizado el pago de <b>@h.Concepto</b>. No se te ha cobrado nada.</p>
     @if (h.Motivo is { } motivoKo) {<p><b>Motivo:</b> @motivoKo</p>}
-    <p>@(esCopa && h.Eliminados is { Count: > 0 } ? "" : esCopa || esEmpresa ? "Puedes volver a intentarlo. " : "Puedes volver a intentarlo o elegir otra forma de pago. ")Si no sabes por qué ha fallado, pregunta a tu banco o llama a la federación: 915 103 400.</p>
+    <p>@(esCopa && h.Eliminados is { Count: > 0 } ? "" : esCopa ? "Puedes volver a intentarlo. " : "Puedes volver a intentarlo o elegir otra forma de pago. ")Si no sabes por qué ha fallado, pregunta a tu banco o llama a la federación: 915 103 400.</p>
     @if (esPreinscripcion) {<p>Mientras no esté pagada, la @Model.Alta.Inscripcion queda sin finalizar.</p>}
     @* Copa (norma del 22/12/2026): si el pago no se completa, sus equipos quedan eliminados; se avisa por email y se pueden
        volver a inscribir con una solicitud nueva hasta el cierre. *@
@@ -123,7 +118,7 @@ else if (Model.EsVuelta && h is not null)
       <form class="cp-t-cta" method="post" action="pago-equipos">
         <input type="hidden" name="Tipo" value="@h.Tipo"><input type="hidden" name="Id" value="@h.Id.ToString(inv)">
         <button class="btn btn-gold btn-sm" type="submit">Volver a intentarlo</button>
-        @if (!esEmpresa) {<a class="btn btn-line btn-sm" href="pago-equipos?@(esEquipo ? "equipo" : "preinscripcion")=@h.Id.ToString(inv)">Otras formas de pago</a>}
+        <a class="btn btn-line btn-sm" href="pago-equipos?@(esEquipo ? "equipo" : "preinscripcion")=@h.Id.ToString(inv)">Otras formas de pago</a>
       </form>
     }
   </div>
@@ -229,7 +224,7 @@ else if (Model.Tipo is not null && Model.Id is > 0)
     <form class="feq-opcion" method="post" action="pago-equipos">
       <span class="feq-opcion__ico" aria-hidden="true">@FEP.Web.Formularios.IconoFormulario.Svg("tarjeta")</span>
       <h3 id="h-pago-empezar">Pagar @queEs con tarjeta</h3>
-      <p>@(esEquipo ? "Equipo" : esEmpresa ? "Inscripción" : "Preinscripción") n.º <b>@Model.Id.Value.ToString(inv)</b>. En el siguiente paso verás el importe antes de ir a la pasarela segura de pago (Redsys).</p>
+      <p>@(esEquipo ? "Equipo" : "Preinscripción") n.º <b>@Model.Id.Value.ToString(inv)</b>. En el siguiente paso verás el importe antes de ir a la pasarela segura de pago (Redsys).</p>
       <input type="hidden" name="Tipo" value="@Model.Tipo"><input type="hidden" name="Id" value="@Model.Id.Value.ToString(inv)">
       <button class="btn btn-red" type="submit">Continuar</button>
     </form>

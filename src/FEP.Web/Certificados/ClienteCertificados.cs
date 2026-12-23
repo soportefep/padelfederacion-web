@@ -315,7 +315,7 @@ public sealed class ClienteCertificados(HttpClient http)
     /// <c>preinscripcion</c>) o de la cuota de un equipo (<c>equipo</c>), o por qué no.
     /// </summary>
     public Task<(PagoEquiposWeb? Datos, FalloCertificado? Fallo)> PagarEquiposAsync(string tipo, int id, string ip, CancellationToken ct) =>
-        PedirAsync<PagoEquiposWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/{(tipo switch { "equipo" => "equipos", "empresa" => "empresas", _ => "preinscripciones" })}/{id}"),
+        PedirAsync<PagoEquiposWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaPagosEquipos}/{(tipo == "equipo" ? "equipos" : "preinscripciones")}/{id}"),
             JsonContent.Create(new { }, options: Json), ip, ct, "Ahora mismo no se puede pagar con tarjeta.");
 
     /// <summary>
@@ -620,33 +620,6 @@ public sealed class ClienteCertificados(HttpClient http)
             form, ip, ct, "Ahora mismo no se puede hacer la preinscripción.", esperaLarga: true);
     }
 
-    /// <summary>Formulario de inscripción de empresas; <c>null</c> si no es un torneo de empresas. Lanza si la API falla.</summary>
-    public async Task<FormularioEmpresaWeb?> FormularioEmpresaAsync(int idTorneo, CancellationToken ct)
-    {
-        using var respuesta = await http.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{idTorneo}/empresas"), UriKind.Relative), ct).ConfigureAwait(false);
-        if (respuesta.StatusCode == HttpStatusCode.NotFound)
-        {
-            return null;
-        }
-
-        respuesta.EnsureSuccessStatusCode();
-        return await respuesta.Content.ReadFromJsonAsync<FormularioEmpresaWeb>(Json, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Inscribe una empresa (con el justificante si paga por transferencia), o por qué no. Lanza si la API no responde.</summary>
-    public Task<(InscripcionEmpresaHechaWeb? Datos, FalloCertificado? Fallo)> InscribirEmpresaAsync(
-        int idTorneo, InscribirEmpresaWeb datos, byte[]? justificante, string? nombreArchivo, string ip, CancellationToken ct)
-    {
-        var form = new MultipartFormDataContent { { new StringContent(JsonSerializer.Serialize(datos, Json), System.Text.Encoding.UTF8), "datos" } };
-        if (justificante is { Length: > 0 })
-        {
-            form.Add(new ByteArrayContent(justificante), "justificante", string.IsNullOrWhiteSpace(nombreArchivo) ? "justificante" : nombreArchivo);
-        }
-
-        return PedirAsync<InscripcionEmpresaHechaWeb>(string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/torneos/{idTorneo}/empresas"),
-            form, ip, ct, "Ahora mismo no se puede hacer la inscripción.");
-    }
-
     /// <summary>La licencia de jugador y si se puede renovar (con la clave personal), o por qué no. Lanza si la API no responde.</summary>
     public Task<(LicenciaRenovableWeb? Datos, FalloCertificado? Fallo)> LicenciaRenovableAsync(int licencia, string? clave, string ip, CancellationToken ct) =>
         PedirAsync<LicenciaRenovableWeb>("api/v1/licencias/renovacion/consulta", JsonContent.Create(new { licencia, clave }, options: Json), ip, ct,
@@ -888,29 +861,6 @@ public static class CertificadosExtensions
         return services;
     }
 }
-
-/// <summary>Formulario de inscripción de empresas (<c>FormularioEmpresaDto</c>).</summary>
-public sealed record FormularioEmpresaWeb(
-    int IdTorneo, string Torneo, DateTime? Cierre, bool Abierta, bool PagoConTarjeta, decimal Iva,
-    IReadOnlyList<ModalidadEmpresaWeb> Modalidades, string? Cuenta);
-
-/// <summary>Modalidad de un torneo de empresas (<c>ModalidadEmpresaDto</c>).</summary>
-public sealed record ModalidadEmpresaWeb(string Genero, string Nombre, bool PorParejas, int Minimo, int Maximo, decimal PrecioBase, decimal PrecioPorUnidad);
-
-/// <summary>Inscripción de una empresa (<c>InscribirEmpresaDto</c>).</summary>
-public sealed record InscribirEmpresaWeb(
-    string? Empresa, string? Cif, string? Domicilio, string? Cp, string? Localidad, string? Responsable, string? Email,
-    string? Telefono, string? Genero, string? FormaPago, bool AceptaCondiciones, IReadOnlyList<JugadorEmpresaWeb> Jugadores);
-
-/// <summary>Jugador de la empresa (<c>JugadorEmpresaDto</c>).</summary>
-public sealed record JugadorEmpresaWeb(
-    int? Licencia, string? Dni, string? Nombre, string? Apellido1, string? Apellido2, DateOnly? FechaNacimiento,
-    string? Telefono, string? Email, string? Talla, bool Vinculado, bool Publicidad, int? Pareja = null);
-
-/// <summary>Inscripción de empresa hecha (<c>InscripcionEmpresaHechaDto</c>).</summary>
-public sealed record InscripcionEmpresaHechaWeb(
-    int IdEquipo, int IdAcceso, string Codigo, string Empresa, int Jugadores, decimal Precio, decimal Importe, string FormaPago,
-    string? UrlPago, bool EmailEnviado);
 
 /// <summary>Licencia de jugador renovable (<c>LicenciaRenovableDto</c>).</summary>
 public sealed record LicenciaRenovableWeb(

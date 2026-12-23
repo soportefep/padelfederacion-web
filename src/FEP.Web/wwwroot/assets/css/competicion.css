@@ -1366,13 +1366,6 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .cdr-coach__nom small.cdr-coach__aviso{color:#b42318;font-weight:600}
 @media (max-width:760px){.cdr-eqcoach__tit{display:block;width:100%;box-sizing:border-box;white-space:nowrap}}
 
-/* Inscripción de empresas (inscribir-empresa) */
-.emp-jug{padding:12px 0;border-top:1px solid var(--bd,#e6e8eb)}
-.emp-jug__n{font-weight:700;margin:0 0 8px}
-.meq-campos--4{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-.emp-total{font-size:1.1rem;margin:0 0 10px}
-.emp-jug .firma-check{display:flex;align-items:center;gap:8px;align-self:end;min-height:44px}
-.emp-jug .firma-check input{margin:0}
 
 /* Alineaciones de los equipos (alineaciones) y su aviso en los cuadros */
 .ali-aviso{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:0 0 18px;padding:14px 18px;border-left:4px solid var(--red);border-radius:14px;background:var(--gray-bg);font-size:14.5px;line-height:1.45;color:var(--text)}

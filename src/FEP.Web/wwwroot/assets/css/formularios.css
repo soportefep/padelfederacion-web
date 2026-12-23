@@ -137,13 +137,8 @@
 .fm .feq-opcion__ico .i{width:26px;height:26px}
 .fm .feq-codigo__fila{gap:14px}
 
-/* ---------- Jugadores de la empresa ---------- */
-.fm .emp-jug{margin-bottom:14px;padding:18px;border:1px solid var(--g200);border-radius:16px;background:#fafafa}
-.fm .emp-jug__n{margin-bottom:12px;font-family:"Saira Condensed",sans-serif;font-size:19px;font-weight:800;text-transform:uppercase}
-.fm .meq-campos--4{gap:14px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-.fm .emp-jug .firma-check{align-items:center;align-self:end;min-height:50px;margin:0}
-.fm :is(.emp-total,.copa-total){display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 18px;padding:14px 18px;border-radius:14px;background:var(--ink);color:#fff;font-size:15px}
-.fm :is(.emp-total,.copa-total) b{margin-left:auto;font-family:"Saira Condensed",sans-serif;font-size:28px;line-height:1;color:var(--gold)}
+.fm .copa-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 18px;padding:14px 18px;border-radius:14px;background:var(--ink);color:#fff;font-size:15px}
+.fm .copa-total b{margin-left:auto;font-family:"Saira Condensed",sans-serif;font-size:28px;line-height:1;color:var(--gold)}
 
 /* ---------- Buscadores ---------- */
 .fm .bus-res{margin-top:30px;padding-top:24px;border-top:1px solid var(--g200)}
