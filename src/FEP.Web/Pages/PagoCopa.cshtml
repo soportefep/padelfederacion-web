@@ -169,7 +169,7 @@ else
           }
           else if (!d.Disponible)
           {
-            <p class="meq-msg meq-msg--aviso" role="status">Este pago no se puede hacer desde la web. Ponte en contacto con la FEP.</p>
+            <p class="meq-msg meq-msg--aviso" role="status">@(FEP.Web.Competicion.Formato.SinCancelado(d.Torneo).Cancelado ? "Este torneo se ha cancelado: no admite pagos. Si ya has pagado, ponte en contacto con la FEP." : "Este pago no se puede hacer desde la web. Ponte en contacto con la FEP.")</p>
           }
           else
           {
@@ -183,7 +183,7 @@ else
       {
         <div class="copa-elim" role="status">
           <h3 class="eqh-tit">Equipos eliminados</h3>
-          <p class="meq-nota">El pago con tarjeta de estos equipos no se completó, así que han quedado eliminados.@(d.InscripcionAbierta ? " Hasta el cierre de la inscripción puedes volver a inscribirlos con una solicitud nueva y pagarlos después." : " El plazo de inscripción ya está cerrado.")</p>
+          <p class="meq-nota">El pago con tarjeta de estos equipos no se completó, así que han quedado eliminados.@(d.InscripcionAbierta ? " Hasta el cierre de la inscripción puedes volver a inscribirlos con una solicitud nueva y pagarlos después." : FEP.Web.Competicion.Formato.SinCancelado(d.Torneo).Cancelado ? " El torneo se ha cancelado." : " El plazo de inscripción ya está cerrado.")</p>
           <ul class="copa-elim__l">
             @foreach (var e in eliminados)
             {

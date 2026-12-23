@@ -97,9 +97,13 @@
   {
     // Lo pone la ficha (TorneoModel.PreinscripcionDe): si se ofrece preinscribir el club y, si ya no, cuándo terminó.
     var (preinscribir, finPreinscripcion, alta) = ViewData[FEP.Web.Pages.TorneoModel.ClavePreinscripcion] as (bool, DateTime?, FEP.Web.Competicion.AltaClub)? ?? (true, null, FEP.Web.Competicion.AltaClub.ConPreinscripcion);
+    var cancelado = ViewData[FEP.Web.Pages.TorneoModel.ClaveCancelado] is true;
     <div class="eqh-zona">
-      @await Html.PartialAsync("_QueDeseasHacer", FEP.Web.Competicion.MenuEquipos.De(Model.IdTorneo, preinscribir, finPreinscripcion, alta))
-      @await Html.PartialAsync("_EquiposInscritos", new FEP.Web.Competicion.ListaEquipos(Model.IdTorneo, d, Model.Resultado is null or FEP.Web.Competicion.ResultadoFicha.Ok, alta))
+      @if (!cancelado)
+      {
+        @await Html.PartialAsync("_QueDeseasHacer", FEP.Web.Competicion.MenuEquipos.De(Model.IdTorneo, preinscribir, finPreinscripcion, alta))
+      }
+      @await Html.PartialAsync("_EquiposInscritos", new FEP.Web.Competicion.ListaEquipos(Model.IdTorneo, d, Model.Resultado is null or FEP.Web.Competicion.ResultadoFicha.Ok, alta, cancelado))
     </div>
   }
   else if (Model.Pendiente)

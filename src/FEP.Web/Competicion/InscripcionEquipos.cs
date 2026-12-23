@@ -182,7 +182,8 @@ public sealed record MenuEquipos(IReadOnlyList<OpcionEquipos> Opciones, DateTime
 /// <summary>Lista de equipos con la inscripción abierta (organismo <c>_EquiposInscritos</c>): qué equipos hay, sin jugadores ni puntos.</summary>
 /// <param name="Disponible">La API ha respondido; si no, una lista vacía no quiere decir que no haya equipos.</param>
 /// <param name="Alta">De quién son los equipos y cómo se pagan.</param>
-public sealed record ListaEquipos(int IdTorneo, DatosTorneo Datos, bool Disponible, AltaClub Alta)
+/// <param name="Cancelado">Torneo cancelado: la lista se queda, pero ya no se admiten equipos ni pagos.</param>
+public sealed record ListaEquipos(int IdTorneo, DatosTorneo Datos, bool Disponible, AltaClub Alta, bool Cancelado = false)
 {
     public TitularEquipos Titular => Alta.Titular;
 }

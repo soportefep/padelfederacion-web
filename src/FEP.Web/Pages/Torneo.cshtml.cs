@@ -122,6 +122,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         FirmaAbierta = CertificadoModel.FirmaAbierta(torneo?.FechaInicio ?? r?.FechaInicio, ahora);
         ArbitrosFirman = DeEquipos && (torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion) is { } cierreEquipos && cierreEquipos <= ahora;
         ViewData[ClavePreinscripcion] = PreinscripcionDe(torneo, ahora);
+        ViewData[ClaveCancelado] = Ficha?.Estado == "cancelado";
         // «Clubes preinscritos», solo mientras sigue abierta la inscripción (la de equipos o, si no la hay, la preinscripción).
         Alta = AltaClub.De(torneo);
         ClubesVisibles = DeEquipos && Alta.ConListado && EquiposAbiertosHasta(torneo?.FinInscripcionJugadores ?? torneo?.FinInscripcion ?? r?.FinInscripcion, torneo?.FechaInicio ?? r?.FechaInicio, ahora);
@@ -177,6 +178,7 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
         var sorteado = porPuntos && (await contenido.CuadrosAsync(id, ct)).Valor is { Count: > 0 };
         var seccion = Partial("_InscritosTorneo", (datos, false, (ResultadoFicha?)resultado, Formato.EnlaceWebActual(id, torneo?.Modalidad ?? resumen?.Modalidad, tipo), numero, "", id, porPuntos, firmaAbierta, sorteado, equiposAbiertos));
         seccion.ViewData[ClavePreinscripcion] = PreinscripcionDe(torneo, contenido.Ahora.DateTime);   // Partial no hereda el de la página
+        seccion.ViewData[ClaveCancelado] = Formato.SinCancelado(torneo?.Nombre ?? resumen?.Nombre).Cancelado;
         return seccion;
     }
 
@@ -234,13 +236,17 @@ public sealed class TorneoModel(ContenidoCompeticion contenido) : PageModel
     /// <summary>Dónde va en <c>ViewData</c> lo que «¿Qué deseas hacer?» sabe de la preinscripción (<see cref="PreinscripcionDe"/>).</summary>
     internal const string ClavePreinscripcion = "PreinscripcionClub";
 
+    /// <summary>Torneo cancelado: de los equipos queda la lista (para eliminar el suyo), sin «¿Qué deseas hacer?».</summary>
+    internal const string ClaveCancelado = "TorneoCancelado";
+
     /// <summary>
     /// Si «¿Qué deseas hacer?» ofrece preinscribir el club: como Camp_Equipos.asp, solo en los torneos por clubes y dentro de
     /// su plazo. Cerrado, <c>Fin</c> dice cuándo terminó. Si la API no dice la clase de equipos (versión anterior), se
     /// ofrece: la página de la preinscripción lo comprueba igual.
     /// </summary>
     internal static (bool Ofrecer, DateTime? Fin, AltaClub Alta) PreinscripcionDe(FEP.Web.Api.TorneoDetalleDto? torneo, DateTime ahora) =>
-        string.IsNullOrWhiteSpace(torneo?.ClaseEquipos) ? (true, null, AltaClub.De(torneo))
+        Formato.SinCancelado(torneo?.Nombre).Cancelado ? (false, null, AltaClub.De(torneo))
+        : string.IsNullOrWhiteSpace(torneo?.ClaseEquipos) ? (true, null, AltaClub.De(torneo))
         : (torneo.FinPreinscripcionClub is { } fin && fin > ahora, torneo.FinPreinscripcionClub, AltaClub.De(torneo));
 
     private static bool EquiposAbiertosHasta(DateTime? cierre, DateOnly? inicio, DateTime ahora) => Formato.InscripcionAbierta(cierre, inicio, ahora);

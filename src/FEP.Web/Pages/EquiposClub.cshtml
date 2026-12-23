@@ -125,7 +125,11 @@ else
         </div>
       }
     }
-    @if (d.Abierta && alta.EnWebActual)
+    @if (FEP.Web.Competicion.Formato.SinCancelado(d.Torneo).Cancelado)
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Este torneo se ha cancelado: no admite equipos nuevos ni pagos.</p>
+    }
+    else if (d.Abierta && alta.EnWebActual)
     {
       <p class="eqc-nuevo"><a class="btn btn-red" href="@FEP.Web.Competicion.Formato.EnlaceCrearEquipoWebActual(d.IdTorneo)">Crear un equipo en la web actual <span aria-hidden="true">↗</span></a></p>
     }

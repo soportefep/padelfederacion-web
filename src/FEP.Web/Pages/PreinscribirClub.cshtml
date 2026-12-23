@@ -106,6 +106,7 @@ else if (!d.Abierta)
     <h2 class="feq-que" id="h-pre-cerrada">@d.Torneo</h2>
     <p class="meq-msg meq-msg--aviso" role="status">@(d.Motivo == "cerrada"
         ? (d.FinPreinscripcion is { } fin ? $"El plazo de {alta.Inscripcion} terminó el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : $"El plazo de {alta.Inscripcion} ya ha terminado.")
+        : d.Motivo == "cancelado" ? "Este torneo se ha cancelado: no admite inscripciones."
         : "Este torneo no tiene preinscripción de clubes.")</p>
     <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
   </section>

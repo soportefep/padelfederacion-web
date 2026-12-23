@@ -203,4 +203,16 @@ public sealed class PagoEquiposTests
         Assert.Contains("Volver a intentarlo", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Tipo\" value=\"preinscripcion\"", html, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task En_un_torneo_cancelado_lo_dice_y_no_ofrece_ninguna_forma_de_pago()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Base + "/preinscripciones/7", Pendiente("cancelado", tarjeta: false)));
+
+        var html = await TextoAsync(await web.CreateClient().GetAsync(new Uri("/pago-equipos?preinscripcion=7", UriKind.Relative)));
+
+        Assert.Contains("Este torneo se ha cancelado: no admite pagos.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("con tarjeta</button>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Justificante\"", html, StringComparison.Ordinal);
+    }
 }
