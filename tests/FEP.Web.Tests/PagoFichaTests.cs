@@ -21,4 +21,15 @@ public class PagoFichaTests
 
         Assert.Equal(esperado, ficha.Pago);
     }
+
+    [Theory]
+    [InlineData("20 €", Instrucciones)]   // Camp_Parejas_Inclusivo_intro.asp no pasa por la pasarela
+    [InlineData(null, null)]
+    public void En_un_torneo_inclusivo_no_se_anuncia_el_pago_con_tarjeta(string? cuota, string? esperado)
+    {
+        var ficha = new FichaTorneo(1, "Torneo", "Parejas", "parejas", "abs", "", null, null, null, null, "abierta", null, null, null,
+            [new CategoriaFila("Inclusivo", "Mixto", cuota, null, null, false)], [], [], [], [], [], true, false, 0, true) { Inclusivo = true };
+
+        Assert.Equal(esperado, ficha.Pago);
+    }
 }

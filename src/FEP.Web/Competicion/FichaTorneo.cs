@@ -26,13 +26,17 @@ public sealed record FichaTorneo(
     public string EnlaceWebActual => CircuitoMenores ? Formato.EnlaceWebActual(Id, "MENORES", "PAREJAS") : Formato.EnlaceWebActual(Id);
 
     /// <summary>
-    /// Cómo se paga, para «Datos clave»; <c>null</c> si el torneo no tiene cuota. En silla por parejas (<c>Camp_Silla_intro.asp</c>)
-    /// la inscripción se guarda sin pasar por la pasarela, aunque el torneo tenga marcado el pago con tarjeta.
+    /// Cómo se paga, para «Datos clave»; <c>null</c> si el torneo no tiene cuota. En silla por parejas
+    /// (<c>Camp_Silla_intro.asp</c>) y en inclusivo (<c>Camp_Parejas_Inclusivo_intro.asp</c>) la inscripción se guarda sin
+    /// pasar por la pasarela, aunque el torneo tenga marcado el pago con tarjeta.
     /// </summary>
     public string? Pago =>
         Categorias.Count > 0 && Categorias.All(c => c.Cuota is null) && PagoTpv ? null
-        : PagoTpv && !(Cat == "sil" && TipoClave != "equipos") ? "Con tarjeta al inscribirte"
+        : PagoTpv && !Inclusivo && !(Cat == "sil" && TipoClave != "equipos") ? "Con tarjeta al inscribirte"
         : "Según las instrucciones de la inscripción";
+
+    /// <summary>Circuito inclusivo por parejas.</summary>
+    public bool Inclusivo { get; init; }
 
     /// <summary>Menores por parejas: se inscriben en la web del circuito de menores.</summary>
     public bool CircuitoMenores { get; init; }
@@ -117,6 +121,7 @@ public sealed record FichaTorneo(
             InscripcionWeb = t.InscripcionWeb,
             CircuitoMenores = Formato.EnCircuitoMenores(t.Modalidad, t.Tipo),
             Empresas = t.Empresas,
+            Inclusivo = t.Inclusivo,
             Plazos = plazos,
             PlazoAbierto = plazo,
         };
