@@ -20,6 +20,8 @@ public static class DireccionesAntiguas
         ["Campeonatos"] = "campeonatos",
         ["Empresas"] = "torneos-empresas",   // ya no se organizan: queda el histórico
         ["Empresas2"] = "torneos-empresas",
+        ["Impulso"] = "programa-impulso",
+        ["Programa_Impulso"] = "programa-impulso",
         ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
         ["Consulta_Tu_Licencia"] = "consultar-licencia",
         ["Licencias_TuLicencia"] = "consultar-licencia",

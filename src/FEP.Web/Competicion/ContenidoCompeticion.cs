@@ -87,6 +87,10 @@ public sealed class ContenidoCompeticion(
     public Task<IReadOnlyList<TorneoResumenDto>?> TorneosEmpresasAsync(CancellationToken ct) =>
         DesdeCacheAsync("comp-torneos-empresas", api.TorneosEmpresasAsync, ct);
 
+    /// <summary>Torneos del Programa Impulso, de todos los años; <c>null</c> si la API no responde.</summary>
+    public Task<IReadOnlyList<TorneoResumenDto>?> TorneosImpulsoAsync(CancellationToken ct) =>
+        DesdeCacheAsync("comp-torneos-impulso", api.TorneosImpulsoAsync, ct);
+
     /// <summary>
     /// Ficha de un torneo. <see cref="ResultadoFicha.NoExiste"/> si la API dice que no existe; <see cref="ResultadoFicha.Error"/>
     /// si no responde o falla.

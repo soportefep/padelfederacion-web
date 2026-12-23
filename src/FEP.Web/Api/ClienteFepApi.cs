@@ -193,6 +193,10 @@ public sealed class ClienteFepApi(HttpClient http)
     public async Task<IReadOnlyList<TorneoResumenDto>> TorneosEmpresasAsync(CancellationToken ct) =>
         await GetAsync<List<TorneoResumenDto>>("api/v1/competicion/torneos/empresas", ct).ConfigureAwait(false);
 
+    /// <summary>Torneos del Programa Impulso, de todos los años (<c>GET /api/v1/competicion/torneos/impulso</c>).</summary>
+    public async Task<IReadOnlyList<TorneoResumenDto>> TorneosImpulsoAsync(CancellationToken ct) =>
+        await GetAsync<List<TorneoResumenDto>>("api/v1/competicion/torneos/impulso", ct).ConfigureAwait(false);
+
     /// <summary>Cursos de formación con la inscripción abierta (<c>GET /api/v1/formacion/convocatorias</c>).</summary>
     public async Task<IReadOnlyList<ConvocatoriaDto>> ConvocatoriasAsync(CancellationToken ct) =>
         await GetAsync<List<ConvocatoriaDto>>("api/v1/formacion/convocatorias", ct).ConfigureAwait(false);

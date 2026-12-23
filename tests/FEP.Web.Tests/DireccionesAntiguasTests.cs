@@ -24,6 +24,8 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Campeonatos.asp", "/campeonatos")]
     [InlineData("/Empresas", "/torneos-empresas")]
     [InlineData("/Empresas.asp?ano=2017", "/torneos-empresas")]
+    [InlineData("/Programa_Impulso", "/programa-impulso")]
+    [InlineData("/Impulso.asp", "/programa-impulso")]
     [InlineData("/Empr_Equipos.asp?IdTorneo=14412", "/torneo?id=14412")]
     [InlineData("/Torneos_Previo.asp?idtorneo=31320", "/torneo?id=31320")]
     [InlineData("/Torneos_Previo.asp?IdTorneo=31320", "/torneo?id=31320")]

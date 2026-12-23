@@ -1,0 +1,69 @@
+@page "/programa-impulso"
+@model FEP.Web.Pages.ProgramaImpulsoModel
+@using FEP.Web.Competicion
+@using FEP.Web.Pages
+@{
+    var anios = Model.Anios;
+    ViewData["Title"] = "Programa Impulso · FEP";
+    ViewData["Descripcion"] = "Programa Impulso de la Federación Española de Pádel: información y calendario del circuito, y los torneos de cada año.";
+    ViewData["ClaseBody"] = "page-cp";
+    var cifras = new List<(string, string)>();
+    if (anios is { Count: > 0 })
+    {
+        var total = anios.Sum(g => g.Count());
+        cifras.Add((total.ToString(Formato.Es), total == 1 ? "torneo" : "torneos"));
+        cifras.Add((anios.Count == 1 ? $"{anios[0].Key}" : $"{anios[^1].Key}–{anios[0].Key}", "años"));
+    }
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/competicion.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+@await Html.PartialAsync("_CabeceraCompeticion", ("impulso", "Programa Impulso", "Circuito", "La información y el calendario del circuito, y los torneos de cada año. La inscripción y los cuadros de casi todos están en la web de su federación o de quien los organiza.", (IReadOnlyList<(string, string)>)cifras))
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+  <div class="cp-main">
+    <section class="cp-sec" aria-labelledby="h-docs">
+      <div class="cp-sec-h"><h2 id="h-docs">Documentos</h2></div>
+      <ul class="cp-docs cp-docs-fila">
+        <li><a href="@ProgramaImpulsoModel.Informacion" target="_blank" rel="noopener"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Información Circuito Impulso @ProgramaImpulsoModel.AnioDocumentos</b></span></a></li>
+        <li><a href="@ProgramaImpulsoModel.Calendario" target="_blank" rel="noopener"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Calendario tentativo Circuito Impulso @ProgramaImpulsoModel.AnioDocumentos</b></span></a></li>
+      </ul>
+    </section>
+    @if (anios is null)
+    {
+      <div class="cp-error" role="alert">
+        <h2>Los torneos no están disponibles ahora mismo</h2>
+        <p>Prueba de nuevo en unos minutos.</p>
+      </div>
+    }
+    else
+    {
+      @if (anios.Count == 0)
+      {
+        <p class="cp-empty">No hay torneos del Programa Impulso publicados.</p>
+      }
+      @foreach (var anio in anios)
+      {
+        <section class="cp-sec" id="a@(anio.Key)" aria-labelledby="h-@anio.Key">
+          <div class="cp-sec-h">
+            <h2 id="h-@anio.Key">@anio.Key <small>@anio.Count()</small></h2>
+          </div>
+          <div class="cp-grid">
+          @foreach (var t in anio)
+          {
+            @await Html.PartialAsync("_TarjetaTorneo", t)
+          }
+          </div>
+        </section>
+      }
+    }
+    <p class="cp-nota">Los demás torneos de la FEP están en <a href="campeonatos">Campeonatos</a>.</p>
+  </div>
+</div>
+</div>
+</main>

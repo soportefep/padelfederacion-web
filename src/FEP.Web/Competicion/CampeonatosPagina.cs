@@ -18,23 +18,24 @@ namespace FEP.Web.Competicion;
 /// Por equipos, con la preinscripción aún abierta: <paramref name="Cierre"/> es el de la preinscripción, que es lo primero que
 /// vence, y aquí va hasta cuándo se inscriben los equipos.
 /// </param>
+/// <param name="Externo">Página del torneo fuera de la FEP (Programa Impulso): la tarjeta lleva allí en vez de a la ficha.</param>
 public sealed record TorneoTarjeta(
     int Id, string Nombre, string Tipo, string TipoClave, string Cat, string Dias, string Mes, string Fechas, string? Lugar,
     string? Cartel, string Estado, string? Cierre, string? CierreTexto, DateOnly Inicio, DateOnly Fin, string? CerroEl = null,
-    string? PrimerPartido = null, bool Empezado = false, string? DespuesHasta = null)
+    string? PrimerPartido = null, bool Empezado = false, string? DespuesHasta = null, string? Externo = null)
 {
     public (string Texto, string Clase) Etiqueta => Formato.Etiquetas[Cat];
 
-    public string Enlace => Formato.EnlaceFicha(Id);
+    public string Enlace => Externo ?? Formato.EnlaceFicha(Id);
 
     /// <summary>Accesos a inscritos, cuadros, horarios o resultados de la ficha, según el momento del torneo.</summary>
-    public IReadOnlyList<(string Texto, string Enlace)> Accesos => Formato.AccesosFicha(Enlace, Estado);
+    public IReadOnlyList<(string Texto, string Enlace)> Accesos => Externo is null ? Formato.AccesosFicha(Enlace, Estado) : [];
 
     /// <summary>
     /// La ficha: su «Inscribirme» lleva al formulario de esta web o al de la web actual, según el torneo. En los torneos por
     /// equipos, directamente a «¿Qué deseas hacer?».
     /// </summary>
-    public string EnlaceInscripcion => TipoClave == "equipos" ? Enlace + Formato.AnclaEquipos : Enlace;
+    public string EnlaceInscripcion => Externo is null && TipoClave == "equipos" ? Enlace + Formato.AnclaEquipos : Enlace;
 }
 
 /// <summary>
@@ -77,7 +78,8 @@ public sealed record CampeonatosPagina(
                     abierta ? Formato.Plazo(pre ?? t.FinInscripcion!.Value) : null,
                     inicio, fin,
                     !abierta && !cancelado && fin >= hoy && t.FinInscripcion is { } cerro ? cerro.ToString("d 'de' MMMM", Formato.Es) : null,
-                    DespuesHasta: pre is null ? null : Formato.Plazo(t.FinInscripcion!.Value));
+                    DespuesHasta: pre is null ? null : Formato.Plazo(t.FinInscripcion!.Value),
+                    Externo: string.IsNullOrWhiteSpace(t.Enlace) ? null : t.Enlace);
             })
             .ToList();
 
