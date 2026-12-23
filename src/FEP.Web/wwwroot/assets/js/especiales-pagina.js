@@ -86,7 +86,7 @@
         ${v.entrevistas.length ? `<div class="ed-igrid">${v.entrevistas.map(entrevista).join('')}</div>` : vacio('Aquí irán las entrevistas a jugadores, jugadoras y seleccionadores. Aún no hay ninguna publicada para este especial.')}
       </section>
       <section class="ed-sec" id="ed-not" aria-labelledby="h-not">
-        <h3 class="ed-h" id="h-not">Todas las noticias <a href="https://www.padelfederacion.es/Archivos_Multimedia">Galería de fotos →</a></h3>
+        <h3 class="ed-h" id="h-not">Todas las noticias <a href="multimedia">Galería de fotos →</a></h3>
         <div class="ed-ngrid">${v.noticias.concat(v.trayectoria.filter(t => t.noticia).map(t => ({ id: t.noticia, fecha: t.fecha, img: t.img, titulo: `${t.fase}: ${t.texto}` })))
           .sort((a, b) => b.fecha.localeCompare(a.fecha))
           .map(n => `<a class="ed-n" href="${noticia(n.id)}"><img src="${n.img}" alt="" loading="lazy"><span><time>${fecha(n.fecha)}</time><b>${e(n.titulo)}</b></span></a>`).join('')}</div>

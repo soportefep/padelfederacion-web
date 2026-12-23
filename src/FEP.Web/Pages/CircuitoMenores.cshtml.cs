@@ -1,0 +1,58 @@
+using FEP.Web.Api;
+using FEP.Web.Competicion;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace FEP.Web.Pages;
+
+/// <summary>
+/// Circuito de menores (antes circuitomenores.padelfederacion.es): qué es, los torneos de cada temporada (en su ficha están
+/// los inscritos, los cuadros y los campeones, que sustituyen al «Historial deportivo»), las galerías y los documentos.
+/// </summary>
+public sealed class CircuitoMenoresModel(ContenidoCompeticion contenido) : PageModel
+{
+    /// <summary>Primera temporada que tenía la web del circuito.</summary>
+    public const int PrimerAnio = 2013;
+
+    /// <summary>Temporada pedida (<c>?anio=</c>; la web del circuito usaba <c>?ano=</c>).</summary>
+    [BindProperty(SupportsGet = true)] public int? Anio { get; set; }
+
+    [BindProperty(SupportsGet = true, Name = "ano")] public int? Ano { get; set; }
+
+    public int AnioMostrado { get; private set; }
+
+    public IReadOnlyList<int> Anios { get; private set; } = [];
+
+    /// <summary>Los torneos de menores de la temporada, primero los abiertos; <c>null</c> si la API no responde.</summary>
+    public IReadOnlyList<TorneoTarjeta>? Torneos { get; private set; }
+
+    /// <summary>Últimas galerías de menores; vacía si no hay o la API no responde.</summary>
+    public IReadOnlyList<GaleriaDto> Galerias { get; private set; } = [];
+
+    public async Task OnGetAsync(CancellationToken ct)
+    {
+        var ahora = contenido.Ahora;
+        // Como la web del circuito, la temporada más alta que tenga torneos de menores.
+        var ultimo = await DeMenoresAsync(ahora.Year + 1, ahora.DateTime, ct) is { Count: > 0 } ? ahora.Year + 1 : ahora.Year;
+        Anios = [.. Enumerable.Range(PrimerAnio, ultimo - PrimerAnio + 1).Reverse()];
+        AnioMostrado = (Anio ?? Ano) is { } p && Anios.Contains(p) ? p : ultimo;
+        Torneos = await DeMenoresAsync(AnioMostrado, ahora.DateTime, ct);
+        if ((Anio ?? Ano) is null && ultimo == ahora.Year && Torneos is { Count: 0 })
+        {
+            // En enero, hasta que se publiquen los primeros, la temporada anterior.
+            AnioMostrado = ultimo - 1;
+            Torneos = await DeMenoresAsync(AnioMostrado, ahora.DateTime, ct);
+        }
+        Galerias = (await contenido.GaleriasAsync(null, "menores", 1, 6, ct))?.Items ?? [];
+    }
+
+    private async Task<IReadOnlyList<TorneoTarjeta>?> DeMenoresAsync(int anio, DateTime ahora, CancellationToken ct)
+    {
+        if (await contenido.TorneosAsync(anio, ct) is not { } torneos)
+        {
+            return null;
+        }
+        var p = CampeonatosPagina.Construir(anio, [], torneos, ahora);
+        return [.. p.Abiertos.Concat(p.Proximos).Concat(p.Jugados).Where(t => t.Cat == "men")];
+    }
+}

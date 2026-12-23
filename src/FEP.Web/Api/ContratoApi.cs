@@ -313,3 +313,14 @@ public sealed record DocumentosCategoriaDto(string Categoria, IReadOnlyList<Docu
 
 /// <summary>Circular de la FEP (<c>CircularDto</c>).</summary>
 public sealed record CircularDto(int Id, string Referencia, string? Asunto, DateTime? Fecha, string? Url);
+
+/// <summary>Galería de fotos o vídeos (<c>GaleriaDto</c>).</summary>
+/// <param name="Tipo">fotos o videos.</param>
+/// <param name="Categoria">absoluto, menores, veteranos, mujer o varios.</param>
+public sealed record GaleriaDto(int Id, string Titulo, DateTime? Fecha, string? Tipo, string? Categoria, string? PortadaUrl, string? UrlExterna);
+
+/// <summary>Foto o vídeo de una galería (<c>ElementoGaleriaDto</c>).</summary>
+public sealed record ElementoGaleriaDto(string? Url, string? Subtitulo, string? YoutubeId);
+
+/// <summary>Galería con sus fotos o vídeos (<c>GaleriaDetalleDto</c>).</summary>
+public sealed record GaleriaDetalleDto(GaleriaDto Galeria, IReadOnlyList<ElementoGaleriaDto> Elementos);

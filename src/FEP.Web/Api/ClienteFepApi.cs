@@ -197,6 +197,20 @@ public sealed class ClienteFepApi(HttpClient http)
     public async Task<IReadOnlyList<TorneoResumenDto>> TorneosImpulsoAsync(CancellationToken ct) =>
         await GetAsync<List<TorneoResumenDto>>("api/v1/competicion/torneos/impulso", ct).ConfigureAwait(false);
 
+    /// <summary>Galerías de fotos y vídeos, de la más reciente a la más antigua (<c>GET /api/v1/contenidos/multimedia/galerias</c>).</summary>
+    /// <param name="categoria">absoluto, menores o veteranos; <c>null</c>, todas.</param>
+    public Task<PaginaDto<GaleriaDto>> GaleriasAsync(int? anio, string? categoria, int pagina, int limite, CancellationToken ct) =>
+        GetAsync<PaginaDto<GaleriaDto>>(string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/multimedia/galerias?pagina={pagina}&limite={limite}")
+            + (anio is { } a ? string.Create(CultureInfo.InvariantCulture, $"&anio={a}") : null) + (categoria is null ? null : "&categoria=" + Uri.EscapeDataString(categoria)), ct);
+
+    /// <summary>Años con galerías (<c>GET /api/v1/contenidos/multimedia/galerias/anios</c>).</summary>
+    public async Task<IReadOnlyList<int>> AniosGaleriasAsync(CancellationToken ct) =>
+        await GetAsync<List<int>>("api/v1/contenidos/multimedia/galerias/anios", ct).ConfigureAwait(false);
+
+    /// <summary>Una galería con sus fotos o vídeos; <c>null</c> si no existe o no se publica (404).</summary>
+    public Task<GaleriaDetalleDto?> GaleriaAsync(int id, CancellationToken ct) =>
+        GetONullAsync<GaleriaDetalleDto>(string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/multimedia/galerias/{id}"), ct);
+
     /// <summary>Cursos de formación con la inscripción abierta (<c>GET /api/v1/formacion/convocatorias</c>).</summary>
     public async Task<IReadOnlyList<ConvocatoriaDto>> ConvocatoriasAsync(CancellationToken ct) =>
         await GetAsync<List<ConvocatoriaDto>>("api/v1/formacion/convocatorias", ct).ConfigureAwait(false);

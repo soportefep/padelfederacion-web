@@ -1,0 +1,13 @@
+@* Tarjetas de galerías de fotos y vídeos (circuito de menores y Multimedia). *@
+@model IReadOnlyList<FEP.Web.Api.GaleriaDto>
+<ul class="mm-lista">
+@foreach (var g in Model)
+{
+  var video = g.Tipo == "videos";
+  <li><a class="mm-g" href="@(string.IsNullOrWhiteSpace(g.UrlExterna) ? $"galeria?id={g.Id}" : g.UrlExterna)">
+    <span class="mm-foto">@if (!string.IsNullOrWhiteSpace(g.PortadaUrl)) {<img src="@g.PortadaUrl" alt="" loading="lazy" onerror="this.remove()">}<em>@(video ? "Vídeo" : "Fotos")</em></span>
+    <b>@FEP.Web.Competicion.Formato.Texto(g.Titulo)</b>
+    @if (g.Fecha is { } f) {<small>@f.ToString("d 'de' MMMM 'de' yyyy", FEP.Web.Competicion.Formato.Es)</small>}
+  </a></li>
+}
+</ul>

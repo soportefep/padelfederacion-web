@@ -120,6 +120,18 @@ internal static partial class Formato
     internal static string EnlaceWebActual(int id) =>
         string.Create(CultureInfo.InvariantCulture, $"{WebActual}Torneos_Previo.asp?idtorneo={id}");
 
+    /// <summary>Menores por parejas: su ficha y su inscripción están en la web del circuito de menores.</summary>
+    internal static bool EnCircuitoMenores(string? modalidad, string? tipo) =>
+        string.Equals(modalidad?.Trim(), "MENORES", StringComparison.OrdinalIgnoreCase) && string.Equals(tipo?.Trim(), "PAREJAS", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Como la de arriba, con los menores por parejas directos al circuito, que es adonde los manda Torneos_Previo.asp: cuando
+    /// esta web ocupe el dominio, esa dirección volverá a la ficha. Va por http porque el circuito no responde por https.
+    /// </summary>
+    internal static string EnlaceWebActual(int id, string? modalidad, string? tipo) => EnCircuitoMenores(modalidad, tipo)
+        ? string.Create(CultureInfo.InvariantCulture, $"http://circuitomenores.padelfederacion.es/Campeonato?IdTorneo={id}")
+        : EnlaceWebActual(id);
+
     /// <summary>Crear un equipo en la web actual, con la clave (los torneos con un formulario que aquí no está).</summary>
     /// <summary>Plantilla del Excel de posibles clasificados de la Copa, en la web actual.</summary>
     internal const string PlantillaExcelCopa = WebActual + "refs/docs/Plantilla_Equipos_Kopa.xls";
