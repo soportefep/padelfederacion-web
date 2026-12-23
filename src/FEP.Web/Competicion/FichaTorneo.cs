@@ -25,6 +25,15 @@ public sealed record FichaTorneo(
     /// <summary>La ficha en la web actual o, en los menores por parejas, en la del circuito de menores.</summary>
     public string EnlaceWebActual => CircuitoMenores ? Formato.EnlaceWebActual(Id, "MENORES", "PAREJAS") : Formato.EnlaceWebActual(Id);
 
+    /// <summary>
+    /// Cómo se paga, para «Datos clave»; <c>null</c> si el torneo no tiene cuota. En silla por parejas (<c>Camp_Silla_intro.asp</c>)
+    /// la inscripción se guarda sin pasar por la pasarela, aunque el torneo tenga marcado el pago con tarjeta.
+    /// </summary>
+    public string? Pago =>
+        Categorias.Count > 0 && Categorias.All(c => c.Cuota is null) && PagoTpv ? null
+        : PagoTpv && !(Cat == "sil" && TipoClave != "equipos") ? "Con tarjeta al inscribirte"
+        : "Según las instrucciones de la inscripción";
+
     /// <summary>Menores por parejas: se inscriben en la web del circuito de menores.</summary>
     public bool CircuitoMenores { get; init; }
 

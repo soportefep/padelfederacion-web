@@ -200,7 +200,7 @@ else
               @if (f.Plazos.Count == 0 && f.CierreTexto is { } ct) {<dt>@(f.TipoClave == "equipos" ? "Preinscripción" : "Fin de la inscripción")</dt><dd>@ct</dd>}
               <dt>Modalidad</dt><dd>@f.Tipo · @f.Etiqueta.Texto</dd>
               @if (f.Completa && f.Entrenadores > 0) {<dt>Entrenadores</dt><dd>Hasta @f.Entrenadores por @(f.TipoClave == "equipos" ? "equipo" : "pareja")</dd>}
-              @if (f.Completa) {<dt>Pago</dt><dd>@(f.PagoTpv ? "Con tarjeta al inscribirte" : "Según las instrucciones de la inscripción")</dd>}
+              @if (f.Completa && f.Pago is { } pago) {<dt>Pago</dt><dd>@pago</dd>}
               @if (f.Wildcard) {<dt>Invitaciones</dt><dd>Se pueden solicitar wildcards</dd>}
             </dl>
           </div>
