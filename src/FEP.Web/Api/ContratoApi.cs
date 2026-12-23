@@ -99,7 +99,8 @@ public sealed record DocumentoTorneoDto(string Nombre, string Url);
 /// <param name="Modalidad">ABSOLUTO, MENORES, VETERANOS o SEL_* (selecciones autonómicas).</param>
 public sealed record TorneoResumenDto(
     int Id, string Nombre, DateOnly? FechaInicio, DateOnly? FechaFin, DateTime? FinInscripcion, string? Ciudad,
-    string? Club = null, string? Tipo = null, string? CartelUrl = null, IReadOnlyList<string>? Grupos = null, string? Modalidad = null);
+    string? Club = null, string? Tipo = null, string? CartelUrl = null, IReadOnlyList<string>? Grupos = null, string? Modalidad = null,
+    DateTime? FinPreinscripcion = null);
 
 /// <summary>Licencia encontrada por el buscador (<c>LicenciaEncontradaDto</c>): solo número y nombre.</summary>
 /// <param name="Numero">Número tal como se muestra («PS» delante en las de silla).</param>

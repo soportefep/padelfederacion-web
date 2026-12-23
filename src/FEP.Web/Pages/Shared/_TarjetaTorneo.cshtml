@@ -35,7 +35,8 @@
       <div class="cp-cd" data-cierre="@cierre">
         <span>Cierra en</span><b data-u="d">–</b><small>d</small><b data-u="h">–</b><small>h</small><b data-u="m">–</b><small>min</small>
       </div>
-      <p class="cp-t-plazo">Hasta el @Model.CierreTexto</p>
+      <p class="cp-t-plazo">@(Model.DespuesHasta is null ? "Hasta" : "Preinscripción hasta") el @Model.CierreTexto</p>
+      @if (Model.DespuesHasta is { } despues) {<p class="cp-t-plazo">Inscripción de equipos hasta el @despues</p>}
       <div class="cp-t-cta">
         <a class="btn btn-red btn-sm" href="@Model.EnlaceInscripcion">Inscribirme</a>
         <a class="btn btn-line btn-sm" href="@Model.Enlace">Ver la ficha</a>

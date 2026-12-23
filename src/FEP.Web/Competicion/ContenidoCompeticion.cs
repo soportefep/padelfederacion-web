@@ -70,12 +70,15 @@ public sealed class ContenidoCompeticion(
     }
 
     /// <summary>
-    /// Torneos de la FEP de una temporada (los de parejas y los campeonatos por equipos; las ligas, aparte, no entran);
+    /// Torneos de la FEP de una temporada (los de parejas, los campeonatos por equipos y las ligas por equipos, que la API da aparte);
     /// <c>null</c> si la API no responde.
     /// </summary>
     public Task<IReadOnlyList<TorneoResumenDto>?> TorneosAsync(int anio, CancellationToken ct) =>
         DesdeCacheAsync<IReadOnlyList<TorneoResumenDto>>($"comp-torneos-{anio}", async c =>
-            (await api.TorneosAsync(0, anio, liga: false, c).ConfigureAwait(false)).Items, ct);
+        {
+            var paginas = await Task.WhenAll(api.TorneosAsync(0, anio, liga: false, c), api.TorneosAsync(0, anio, liga: true, c)).ConfigureAwait(false);
+            return [.. paginas.SelectMany(p => p.Items)];
+        }, ct);
 
     /// <summary>Histórico de los torneos de empresas, de todos los años; <c>null</c> si la API no responde.</summary>
     public Task<IReadOnlyList<TorneoResumenDto>?> TorneosEmpresasAsync(CancellationToken ct) =>

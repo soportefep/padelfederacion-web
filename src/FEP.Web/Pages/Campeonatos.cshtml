@@ -15,7 +15,7 @@
     }
     var secciones = p is null ? [] : new (string Id, string Titulo, string Texto, IReadOnlyList<TorneoTarjeta> Lista)[]
     {
-        ("abiertos", "Inscripción abierta", "Apúntate antes de que cierre el plazo. La inscripción se hace en la web actual.", p.Abiertos),
+        ("abiertos", "Inscripción abierta", "Apúntate antes de que cierre el plazo.", p.Abiertos),
         ("proximos", "Próximos y en juego", "Con la inscripción ya cerrada, por orden de fecha.", p.Proximos),
         ("jugados", "Ya jugados", "Por meses, del más reciente al más antiguo. En la ficha tienes los cuadros y resultados.", p.Jugados),
     };
@@ -72,6 +72,10 @@ else
         <input type="search" data-f-q placeholder="Torneo o ciudad" autocomplete="off"></label>
     </div>
     <p class="cp-status" role="status" data-f-status></p>
+    @if (Model.Adelantada)
+    {
+      <p class="cp-nota cp-nota-anio">Esta es la temporada con la inscripción abierta. Los torneos de este año están en la <a href="campeonatos?anio=@Model.AnioEnCurso">temporada @Model.AnioEnCurso</a>.</p>
+    }
 
     @if (p.Total == 0)
     {

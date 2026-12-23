@@ -205,6 +205,7 @@ a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .cp-link{color:var(--red);font-weight:700;text-decoration:underline}
 .cp-nota{font-size:13.5px;color:var(--muted);margin-top:26px}
 .cp-nota a{color:var(--red);font-weight:600}
+.cp-nota-anio{margin:0 0 14px}
 .cp-error{max-width:640px;padding:30px;border-radius:20px;background:var(--surf);border:1px solid var(--bd)}
 .cp-error h2{font-family:"Saira Condensed",sans-serif;font-size:30px;font-weight:800;text-transform:uppercase;margin-bottom:8px}
 .cp-error p{color:var(--muted);margin-bottom:16px}

@@ -14,10 +14,14 @@ namespace FEP.Web.Competicion;
 /// esa hora (como la cuenta atrás de Eventos FEP en la portada); sin horarios visibles no sale.
 /// </param>
 /// <param name="Empezado">Si a la hora de pintar la página ya ha llegado el primer partido.</param>
+/// <param name="DespuesHasta">
+/// Por equipos, con la preinscripción aún abierta: <paramref name="Cierre"/> es el de la preinscripción, que es lo primero que
+/// vence, y aquí va hasta cuándo se inscriben los equipos.
+/// </param>
 public sealed record TorneoTarjeta(
     int Id, string Nombre, string Tipo, string TipoClave, string Cat, string Dias, string Mes, string Fechas, string? Lugar,
     string? Cartel, string Estado, string? Cierre, string? CierreTexto, DateOnly Inicio, DateOnly Fin, string? CerroEl = null,
-    string? PrimerPartido = null, bool Empezado = false)
+    string? PrimerPartido = null, bool Empezado = false, string? DespuesHasta = null)
 {
     public (string Texto, string Clase) Etiqueta => Formato.Etiquetas[Cat];
 
@@ -59,6 +63,8 @@ public sealed record CampeonatosPagina(
                 var tipo = t.Tipo?.Trim().ToUpperInvariant();
                 var (nombre, cancelado) = Formato.SinCancelado(t.Nombre);
                 abierta &= !cancelado;
+                // Como Campeonatos.asp: mientras se pueda, la fecha tope que se enseña es la de la preinscripción.
+                var pre = abierta && t.FinPreinscripcion is { } p && p > ahoraMadrid && p < t.FinInscripcion ? t.FinPreinscripcion : null;
                 return new TorneoTarjeta(
                     t.Id, nombre, Formato.TipoTexto(t.Tipo),
                     tipo is "PAREJAS" ? "parejas" : tipo is "EQUIPOS" ? "equipos" : "otro",
@@ -67,10 +73,11 @@ public sealed record CampeonatosPagina(
                     Lugar(t.Ciudad, t.Club),
                     string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
                     cancelado ? "cancelado" : abierta ? "abierta" : fin < hoy ? "finalizada" : inicio <= hoy ? "en-juego" : "proxima",
-                    abierta ? Formato.ConZona(t.FinInscripcion!.Value) : null,
-                    abierta ? Formato.Plazo(t.FinInscripcion!.Value) : null,
+                    abierta ? Formato.ConZona(pre ?? t.FinInscripcion!.Value) : null,
+                    abierta ? Formato.Plazo(pre ?? t.FinInscripcion!.Value) : null,
                     inicio, fin,
-                    !abierta && !cancelado && fin >= hoy && t.FinInscripcion is { } cerro ? cerro.ToString("d 'de' MMMM", Formato.Es) : null);
+                    !abierta && !cancelado && fin >= hoy && t.FinInscripcion is { } cerro ? cerro.ToString("d 'de' MMMM", Formato.Es) : null,
+                    DespuesHasta: pre is null ? null : Formato.Plazo(t.FinInscripcion!.Value));
             })
             .ToList();
 

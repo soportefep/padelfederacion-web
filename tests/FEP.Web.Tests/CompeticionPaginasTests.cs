@@ -124,6 +124,74 @@ public sealed class CompeticionPaginasTests
         Assert.DoesNotContain("Inscripción cerrada", jugados, StringComparison.Ordinal);
     }
 
+    private const string SinTorneos = """{"total":0,"pagina":1,"limite":100,"items":[]}""";
+
+    /// <summary>2026 solo con uno en juego; 2027 con uno abierto (con preinscripción) y una liga por equipos.</summary>
+    private static ApiFalsa FinDeAnio() => ConCompeticion()
+        .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2026&liga=false&limite=100", """
+            {"total":1,"pagina":1,"limite":100,"items":[
+              {"id":4,"federacion":0,"nombre":"Torneo en juego","fechaInicio":"2026-12-01","fechaFin":"2026-12-06","finInscripcion":"2026-11-25T12:00:00","tipo":"EQUIPOS","grupos":["veteranos"]}]}
+            """)
+        .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2026&liga=true&limite=100", SinTorneos)
+        .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=false&limite=100", """
+            {"total":2,"pagina":1,"limite":100,"items":[
+              {"id":5,"federacion":0,"nombre":"Clubes con preinscripción","fechaInicio":"2027-01-22","fechaFin":"2027-01-24","finInscripcion":"2027-01-12T23:59:00","finPreinscripcion":"2027-01-02T23:59:00","tipo":"EQUIPOS","grupos":["absoluto"]},
+              {"id":6,"federacion":0,"nombre":"Clubes ya preinscritos","fechaInicio":"2027-01-22","fechaFin":"2027-01-24","finInscripcion":"2027-01-12T23:59:00","finPreinscripcion":"2026-12-01T23:59:00","tipo":"EQUIPOS","grupos":["absoluto"]}]}
+            """)
+        .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100", """
+            {"total":1,"pagina":1,"limite":100,"items":[
+              {"id":7,"federacion":0,"nombre":"Liga por equipos","fechaInicio":"2027-02-01","fechaFin":"2027-03-01","finInscripcion":"2027-01-20T23:59:00","tipo":"EQUIPOS","grupos":["absoluto"]}]}
+            """);
+
+    [Theory]
+    [InlineData("/campeonatos", 2027, true)]   // sin inscripciones abiertas este año y sí en la siguiente temporada
+    [InlineData("/campeonatos?anio=2026", 2026, false)]
+    [InlineData("/campeonatos?ano=2027", 2027, false)]
+    public async Task Los_campeonatos_abren_la_temporada_con_la_inscripcion_abierta(string ruta, int anio, bool aviso)
+    {
+        using var web = new FabricaWeb(FinDeAnio());
+        var (_, html) = await GetAsync(web, ruta);
+
+        Assert.Contains($"<option value=\"{anio}\" selected=\"selected\">", html, StringComparison.Ordinal);
+        Assert.Equal(anio == 2026, html.Contains("Torneo en juego", StringComparison.Ordinal));
+        Assert.Equal(aviso, html.Contains("href=\"campeonatos?anio=2026\">temporada 2026</a>", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Sin_inscripciones_abiertas_en_ninguna_temporada_se_abre_la_del_anio()
+    {
+        using var web = new FabricaWeb(FinDeAnio()
+            .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=false&limite=100", SinTorneos)
+            .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100", SinTorneos));
+        var (_, html) = await GetAsync(web, "/campeonatos");
+
+        Assert.Contains("<option value=\"2026\" selected=\"selected\">", html, StringComparison.Ordinal);
+        Assert.Contains("Torneo en juego", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Los_campeonatos_ensenan_las_ligas_por_equipos_y_primero_el_cierre_de_la_preinscripcion()
+    {
+        using var web = new FabricaWeb(FinDeAnio());
+        var (_, html) = await GetAsync(web, "/campeonatos");
+        string Tarjeta(string nombre)
+        {
+            var i = html.IndexOf($">{nombre}</a></h3>", StringComparison.Ordinal);
+            return html[i..html.IndexOf("</article>", i, StringComparison.Ordinal)];
+        }
+
+        Assert.Contains("href=\"torneo?id=7#que-hacer\">Inscribirme</a>", Tarjeta("Liga por equipos"), StringComparison.Ordinal);
+        var con = Tarjeta("Clubes con preinscripción");
+        Assert.Contains("data-cierre=\"2027-01-02T23:59:00", con, StringComparison.Ordinal);
+        Assert.Contains("Preinscripción hasta el sábado 2 de enero de 2027", con, StringComparison.Ordinal);
+        Assert.Contains("Inscripción de equipos hasta el martes 12 de enero de 2027", con, StringComparison.Ordinal);
+        // Pasada la preinscripción, solo la de los equipos.
+        var ya = Tarjeta("Clubes ya preinscritos");
+        Assert.Contains("data-cierre=\"2027-01-12T23:59:00", ya, StringComparison.Ordinal);
+        Assert.DoesNotContain("reinscripción", ya[(ya.IndexOf("</h3>", StringComparison.Ordinal))..], StringComparison.Ordinal);
+        Assert.DoesNotContain("La inscripción se hace en la web actual", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task En_campeonatos_en_juego_solo_sale_desde_el_primer_partido_con_los_horarios_visibles()
     {

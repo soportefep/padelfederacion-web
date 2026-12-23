@@ -20,19 +20,45 @@ public sealed class CampeonatosModel(ContenidoCompeticion contenido) : PageModel
 
     public int AnioMostrado { get; private set; }
 
+    public int AnioEnCurso { get; private set; }
+
+    /// <summary>Sin pedir temporada, se ha abierto una posterior a la del año porque es la que tiene la inscripción abierta.</summary>
+    public bool Adelantada { get; private set; }
+
     public async Task OnGetAsync(CancellationToken ct)
     {
         var ahora = contenido.Ahora;
         // Las temporadas son las del calendario (la API no da los años de los torneos), más la actual.
-        var anios = (await contenido.AniosAsync(ct) ?? []).Append(ahora.Year).Distinct().OrderDescending().ToList();
+        // La siguiente también, si ya tiene torneos aunque su calendario no esté publicado.
+        AnioEnCurso = ahora.Year;
+        var siguiente = await contenido.TorneosAsync(ahora.Year + 1, ct) is { Count: > 0 } ? new[] { ahora.Year + 1 } : [];
+        var anios = (await contenido.AniosAsync(ct) ?? []).Append(ahora.Year).Concat(siguiente).Distinct().OrderDescending().ToList();
         var pedido = Anio ?? Ano;
-        AnioMostrado = pedido is { } p && anios.Contains(p) ? p : ahora.Year;
+        AnioMostrado = pedido is { } p && anios.Contains(p) ? p : await PorDefectoAsync(ahora, siguiente, ct);
+        Adelantada = AnioMostrado > ahora.Year && AnioMostrado != pedido;
 
         if (await contenido.TorneosAsync(AnioMostrado, ct) is { } torneos)
         {
             var pagina = CampeonatosPagina.Construir(AnioMostrado, anios, torneos, ahora.DateTime);
             Pagina = pagina with { Proximos = await Task.WhenAll(pagina.Proximos.Select(t => ConPrimerPartidoAsync(t, ahora, ct))) };
         }
+    }
+
+    /// <summary>
+    /// La temporada que se abre sin pedir ninguna: la del año, salvo que no le quede ninguna inscripción abierta y la siguiente
+    /// sí tenga (a final de año, los torneos a los que apuntarse ya son del que viene).
+    /// </summary>
+    private async Task<int> PorDefectoAsync(DateTimeOffset ahora, int[] siguiente, CancellationToken ct)
+    {
+        foreach (var anio in siguiente.Prepend(ahora.Year))
+        {
+            if (await contenido.TorneosAsync(anio, ct) is { } torneos
+                && CampeonatosPagina.Construir(anio, [], torneos, ahora.DateTime).Abiertos.Count > 0)
+            {
+                return anio;
+            }
+        }
+        return ahora.Year;
     }
 
     /// <summary>
