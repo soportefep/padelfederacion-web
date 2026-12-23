@@ -18,6 +18,8 @@ public static class DireccionesAntiguas
         ["Calendario_Menores_FFAA"] = "calendario-menores-ffaa",
         ["Calendario_Veteranos_FFAA"] = "calendario-veteranos-ffaa",
         ["Campeonatos"] = "campeonatos",
+        ["Empresas"] = "torneos-empresas",   // ya no se organizan: queda el histórico
+        ["Empresas2"] = "torneos-empresas",
         ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
         ["Consulta_Tu_Licencia"] = "consultar-licencia",
         ["Licencias_TuLicencia"] = "consultar-licencia",
@@ -35,6 +37,7 @@ public static class DireccionesAntiguas
         ["Camp_Parejas"] = "",
         ["Camp_Silla"] = "",
         ["Camp_Equipos"] = "",
+        ["Empr_Equipos"] = "",   // la ficha de un torneo de empresas
         ["PrevioEquipos"] = "#datos",
         ["EquiposEnfrentamientos"] = "#cuadros",   // los partidos de un cruce: ahora se abren en el propio cuadro
         ["Camp_Equipos_Modificar"] = "#que-hacer",   // la lista de equipos para entrar en uno con su código

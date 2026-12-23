@@ -1,0 +1,38 @@
+using System.Net;
+
+namespace FEP.Web.Tests;
+
+/// <summary>Histórico de los torneos de empresas (<c>/torneos-empresas</c>, antes Empresas.asp): solo consulta, por años.</summary>
+public sealed class TorneosEmpresasTests
+{
+    private const string Ruta = "/api/v1/competicion/torneos/empresas";
+
+    private static async Task<string> PaginaAsync(ApiFalsa api)
+    {
+        using var web = new FabricaWeb(api);
+        using var r = await web.CreateClient().GetAsync(new Uri("/torneos-empresas", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        return await r.Content.ReadAsStringAsync();
+    }
+
+    [Fact]
+    public async Task Salen_por_anios_del_mas_reciente_al_mas_antiguo_y_llevan_a_su_ficha_sin_inscripcion()
+    {
+        var html = await PaginaAsync(new ApiFalsa().Responde(Ruta, """
+            [{"id":14412,"nombre":"MÁSTER FINAL 2018","fechaInicio":"2018-11-30","fechaFin":"2018-12-02","finInscripcion":"2018-11-20T20:00:00","ciudad":"Fuengirola","tipo":"EQUIPOS","modalidad":"ABSOLUTO"},
+             {"id":13988,"nombre":"FASE NACIONAL MURCIA","fechaInicio":"2018-11-09","fechaFin":"2018-11-11","ciudad":"Murcia","tipo":"EQUIPOS","modalidad":"ABSOLUTO"},
+             {"id":9806,"nombre":"FASE FINAL","fechaInicio":"2015-11-27","fechaFin":"2015-11-29","ciudad":"MALAGA","tipo":"EQUIPOS","modalidad":"ABSOLUTO"}]
+            """));
+
+        Assert.Contains("<h2 id=\"h-2018\">2018 <small>2</small></h2>", html, StringComparison.Ordinal);
+        Assert.True(html.IndexOf("id=\"a2018\"", StringComparison.Ordinal) < html.IndexOf("id=\"a2015\"", StringComparison.Ordinal));
+        Assert.Contains("href=\"torneo?id=14412\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"torneo?id=9806#cuadros\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Inscribirme", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("inscribir-empresa", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Si_la_API_no_responde_lo_dice() =>
+        Assert.Contains("El histórico no está disponible", await PaginaAsync(new ApiFalsa()), StringComparison.Ordinal);
+}

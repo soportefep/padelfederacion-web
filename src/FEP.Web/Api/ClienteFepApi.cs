@@ -189,6 +189,10 @@ public sealed class ClienteFepApi(HttpClient http)
         GetAsync<PaginaDto<TorneoResumenDto>>(string.Create(CultureInfo.InvariantCulture,
             $"api/v1/competicion/torneos?federacion={federacion}&temporada={temporada}&liga={(liga ? "true" : "false")}&limite=100"), ct);
 
+    /// <summary>Histórico de los torneos de empresas, de todos los años (<c>GET /api/v1/competicion/torneos/empresas</c>).</summary>
+    public async Task<IReadOnlyList<TorneoResumenDto>> TorneosEmpresasAsync(CancellationToken ct) =>
+        await GetAsync<List<TorneoResumenDto>>("api/v1/competicion/torneos/empresas", ct).ConfigureAwait(false);
+
     /// <summary>Cursos de formación con la inscripción abierta (<c>GET /api/v1/formacion/convocatorias</c>).</summary>
     public async Task<IReadOnlyList<ConvocatoriaDto>> ConvocatoriasAsync(CancellationToken ct) =>
         await GetAsync<List<ConvocatoriaDto>>("api/v1/formacion/convocatorias", ct).ConfigureAwait(false);

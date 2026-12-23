@@ -39,7 +39,6 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/PreinscribirClub", "Camp_Equipos_InscPrevia.asp");
     o.Conventions.AddPageRoute("/ClubesPreinscritos", "Camp_Equipos_Clubes.asp");
     o.Conventions.AddPageRoute("/PagoCopa", "Copa_AbonoFed.asp");
-    o.Conventions.AddPageRoute("/InscribirEmpresa", "Empr_Equipos.asp");
     // La Federación: las direcciones de la web actual (con y sin .asp).
     o.Conventions.AddPageRoute("/OrganosGobierno", "Organos_De_Gobierno");
     o.Conventions.AddPageRoute("/OrganosGobierno", "Organos_Gobierno.asp");

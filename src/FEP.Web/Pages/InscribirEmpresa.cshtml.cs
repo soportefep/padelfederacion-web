@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace FEP.Web.Pages;
 
 /// <summary>
-/// Inscripción de una empresa en un torneo de empresas: sustituye a Empr_Equipos.asp (que sigue funcionando como dirección),
+/// Inscripción de una empresa en un torneo de empresas: sustituye a Empr_Equipos.asp (que ahora lleva a la ficha),
 /// Empr_Equipos_IntroPrevia, _Jugadores, _IntroJug, _Intro, Empr_Parejas_* y Empr_Equipos_Resumen.asp. En una sola página:
 /// la empresa, la modalidad (masculina por equipo de jugadores, femenina por parejas), los jugadores (con su licencia o, si
 /// no tienen, con sus datos) y la forma de pago (tarjeta, en pago-equipos, o transferencia con justificante). FEP.Api lo
@@ -43,9 +43,6 @@ public sealed class InscribirEmpresaModel(ClienteCertificados api, LimiteCertifi
 
     [BindProperty(SupportsGet = true)] public int? Torneo { get; set; }
 
-    /// <summary>El torneo en la dirección antigua (<c>Empr_Equipos.asp?idtorneo=</c>).</summary>
-    [BindProperty(SupportsGet = true)] public int? IdTorneo { get; set; }
-
     [BindProperty] public string? Empresa { get; set; }
     [BindProperty] public string? Cif { get; set; }
     [BindProperty] public string? Domicilio { get; set; }
@@ -71,14 +68,12 @@ public sealed class InscribirEmpresaModel(ClienteCertificados api, LimiteCertifi
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
-        Torneo ??= IdTorneo;
         await CargarAsync(ct);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        Torneo ??= IdTorneo;
         if (Torneo is not > 0)
         {
             return Page();

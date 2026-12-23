@@ -1,0 +1,60 @@
+@page "/torneos-empresas"
+@model FEP.Web.Pages.TorneosEmpresasModel
+@using FEP.Web.Competicion
+@{
+    var anios = Model.Anios;
+    ViewData["Title"] = "Torneos de empresas · FEP";
+    ViewData["Descripcion"] = "Histórico del Campeonato de España de Pádel de Empresas: fases nacionales y máster final de cada año, con sus cuadros y resultados.";
+    ViewData["ClaseBody"] = "page-cp";
+    var cifras = new List<(string, string)>();
+    if (anios is { Count: > 0 })
+    {
+        var total = anios.Sum(g => g.Count());
+        cifras.Add((total.ToString(Formato.Es), total == 1 ? "torneo" : "torneos"));
+        cifras.Add((anios.Count == 1 ? $"{anios[0].Key}" : $"{anios[^1].Key}–{anios[0].Key}", "años"));
+    }
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+@await Html.PartialAsync("_CabeceraCompeticion", ("empresas", "Torneos de empresas", "Histórico", "Campeonato de España de Empresas: los torneos que se jugaron cada año. En la ficha de cada uno tienes sus cuadros y resultados. Estos torneos ya no se organizan.", (IReadOnlyList<(string, string)>)cifras))
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1">
+@if (anios is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>El histórico no está disponible ahora mismo</h2>
+    <p>Prueba de nuevo en unos minutos.</p>
+  </div>
+}
+else
+{
+  <div class="cp-main">
+    @if (anios.Count == 0)
+    {
+      <p class="cp-empty">No hay torneos de empresas publicados.</p>
+    }
+    @foreach (var anio in anios)
+    {
+      <section class="cp-sec cp-sec-jugados" id="a@(anio.Key)" aria-labelledby="h-@anio.Key">
+        <div class="cp-sec-h">
+          <h2 id="h-@anio.Key">@anio.Key <small>@anio.Count()</small></h2>
+        </div>
+        <div class="cp-grid">
+        @foreach (var t in anio)
+        {
+          @await Html.PartialAsync("_TarjetaTorneo", t)
+        }
+        </div>
+      </section>
+    }
+    <p class="cp-nota">Los demás torneos de la FEP están en <a href="campeonatos">Campeonatos</a>.</p>
+  </div>
+}
+</div>
+</div>
+</main>

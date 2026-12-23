@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace FEP.Web.Tests;
 
-/// <summary>Inscripción de una empresa en un torneo de empresas (<c>/inscribir-empresa</c>, antes Empr_Equipos.asp).</summary>
+/// <summary>Inscripción de una empresa en un torneo de empresas (<c>/inscribir-empresa</c>).</summary>
 public sealed partial class InscribirEmpresaTests
 {
     private const string Ruta = "/api/v1/competicion/torneos/40001/empresas";
@@ -21,10 +21,10 @@ public sealed partial class InscribirEmpresaTests
         """;
 
     [Fact]
-    public async Task Ensena_el_formulario_y_la_direccion_antigua_lleva_a_el()
+    public async Task Ensena_el_formulario()
     {
         using var web = new FabricaWeb(new ApiFalsa().Responde(Ruta, Formulario));
-        var html = await (await web.CreateClient().GetAsync(new Uri("/Empr_Equipos.asp?idtorneo=40001", UriKind.Relative))).Content.ReadAsStringAsync();
+        var html = await (await web.CreateClient().GetAsync(new Uri("/inscribir-empresa?torneo=40001", UriKind.Relative))).Content.ReadAsStringAsync();
 
         Assert.Contains("Inscripción de la empresa", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Masculina[15].Licencia\"", html, StringComparison.Ordinal);
