@@ -21,7 +21,7 @@
 
 /* Tarjeta del formulario */
 .pf-carta{min-width:0;padding:34px 36px;border:1px solid var(--g200);border-radius:var(--r);background:#fff;box-shadow:0 24px 60px -36px rgba(0,0,0,.35);scroll-margin-top:calc(var(--nav-h,76px) + 20px)}
-.pf-form{display:grid;gap:32px}
+.pf-form{display:grid;grid-template-columns:minmax(0,1fr);gap:32px}
 .pf-bloque{border:0;min-width:0}
 .pf-bloque legend{display:block;margin-bottom:14px;font-size:24px}
 .pf-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}

@@ -18,6 +18,9 @@ public sealed class NoticiasModel(ClienteFepApi api, ILogger<NoticiasModel> log)
     /// <summary>Noticias por página.</summary>
     public const int PorPagina = 12;
 
+    /// <summary>Sección de las noticias del circuito de menores.</summary>
+    public const string Menores = "menores";
+
     private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
 
     /// <summary>Texto a buscar.</summary>
@@ -31,6 +34,9 @@ public sealed class NoticiasModel(ClienteFepApi api, ILogger<NoticiasModel> log)
     [BindProperty(SupportsGet = true)] public string? Tema { get; set; }
 
     [BindProperty(SupportsGet = true)] public int Pagina { get; set; } = 1;
+
+    /// <summary><c>menores</c>: las de la web del circuito de menores; si no, <c>null</c> (las de la FEP).</summary>
+    [BindProperty(SupportsGet = true)] public string? Seccion { get; set; }
 
     /// <summary>Filtros de la dirección de la web actual (Noticias.asp?anonoti=&amp;mesnoti=&amp;tematica=).</summary>
     [BindProperty(SupportsGet = true, Name = "anonoti")] public int? AnioAntiguo { get; set; }
@@ -63,13 +69,14 @@ public sealed class NoticiasModel(ClienteFepApi api, ILogger<NoticiasModel> log)
         Anio ??= AnioAntiguo;
         Mes ??= MesAntiguo is >= 1 and <= 12 ? MesAntiguo : null;   // la web actual usaba 13 para «todos»
         Tema ??= TemaAntiguo;
+        Seccion = string.Equals(Seccion?.Trim(), Menores, StringComparison.OrdinalIgnoreCase) ? Menores : null;
         Q = string.IsNullOrWhiteSpace(Q) ? null : Q.Trim();
         Tema = string.IsNullOrWhiteSpace(Tema) ? null : Tema.Trim();
         if (Anio is < 1900 or > 2100) { Anio = null; }
         if (Mes is < 1 or > 12 || Anio is null) { Mes = null; }   // el mes va con un año, como en la API
         Pagina = Math.Clamp(Pagina, 1, 10_000);
 
-        var anios = Filtro(() => api.AniosNoticiasAsync(ct), "años");
+        var anios = Filtro(() => api.AniosNoticiasAsync(ct, Seccion), "años");
         var temas = Filtro(() => api.EtiquetasNoticiasAsync(ct), "temáticas");
         if (Q is { Length: < 2 or > 100 } || (Q is not null && !Q.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(p => p.Length >= 2)))
         {
@@ -79,9 +86,9 @@ public sealed class NoticiasModel(ClienteFepApi api, ILogger<NoticiasModel> log)
         {
             try
             {
-                var pagina = await api.ListadoNoticiasAsync(Q, Anio, Mes, Tema, Pagina, PorPagina, ct);
+                var pagina = await api.ListadoNoticiasAsync(Q, Anio, Mes, Tema, Pagina, PorPagina, ct, Seccion);
                 Total = pagina.Total;
-                Noticias = [.. pagina.Items.Select(TarjetaListado.De)];
+                Noticias = [.. pagina.Items.Select(n => TarjetaListado.De(n, Seccion is not null))];
             }
             catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) && !ct.IsCancellationRequested)
             {
@@ -123,7 +130,7 @@ public sealed class NoticiasModel(ClienteFepApi api, ILogger<NoticiasModel> log)
     public bool EsTema(string? tema) => string.Equals(tema, Tema, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Dirección del listado con estos filtros (los vacíos, fuera) en la página indicada.</summary>
-    public static string Enlace(string? q, int? anio, int? mes, string? tema, int pagina = 1)
+    public static string Enlace(string? q, int? anio, int? mes, string? tema, int pagina = 1, string? seccion = null)
     {
         var partes = new List<string>();
         void Poner(string nombre, string? valor)
@@ -134,21 +141,22 @@ public sealed class NoticiasModel(ClienteFepApi api, ILogger<NoticiasModel> log)
         Poner("anio", anio?.ToString(CultureInfo.InvariantCulture));
         Poner("mes", anio is null ? null : mes?.ToString(CultureInfo.InvariantCulture));
         Poner("tema", tema);
+        Poner("seccion", seccion);
         if (pagina > 1) { partes.Add("pagina=" + pagina.ToString(CultureInfo.InvariantCulture)); }
         return partes.Count == 0 ? "noticias" : "noticias?" + string.Join("&", partes);
     }
 
     /// <summary>Dirección de una página del listado con los filtros actuales.</summary>
-    public string EnlacePagina(int pagina) => Enlace(Q, Anio, Mes, Tema, pagina);
+    public string EnlacePagina(int pagina) => Enlace(Q, Anio, Mes, Tema, pagina, Seccion);
 
     /// <summary>Los filtros actuales con otra temática (o ninguna), desde la primera página.</summary>
-    public string EnlaceTema(string? tema) => Enlace(Q, Anio, Mes, tema);
+    public string EnlaceTema(string? tema) => Enlace(Q, Anio, Mes, tema, 1, Seccion);
 
     /// <summary>Los filtros actuales sin el texto.</summary>
-    public string EnlaceSinTexto() => Enlace(null, Anio, Mes, Tema);
+    public string EnlaceSinTexto() => Enlace(null, Anio, Mes, Tema, 1, Seccion);
 
     /// <summary>Los filtros actuales sin el año ni el mes.</summary>
-    public string EnlaceSinFecha() => Enlace(Q, null, null, Tema);
+    public string EnlaceSinFecha() => Enlace(Q, null, null, Tema, 1, Seccion);
 
     /// <summary>
     /// El texto con las palabras buscadas (de dos letras o más) dentro de &lt;mark&gt;, sin distinguir mayúsculas ni
@@ -210,11 +218,14 @@ public sealed record TarjetaListado(string Url, string Img, string Titulo, strin
 {
     private const string ImagenPorDefecto = "assets/img/logo-fep-negativo.svg";
 
-    public static TarjetaListado De(NoticiaResumenDto n)
+    public static TarjetaListado De(NoticiaResumenDto n) => De(n, false);
+
+    /// <param name="circuito">Es del circuito de menores: su categoría es siempre Menores.</param>
+    public static TarjetaListado De(NoticiaResumenDto n, bool circuito)
     {
         var url = NoticiaWeb.EnlaceDe(n.Id, n.Enlace);
         return new(url, string.IsNullOrWhiteSpace(n.ImagenUrl) ? ImagenPorDefecto : n.ImagenUrl, n.Titulo,
-            string.IsNullOrWhiteSpace(n.Resumen) ? null : n.Resumen.Trim(), n.Fecha, NoticiaWeb.Categoria(n.Etiquetas, n.Titulo),
+            string.IsNullOrWhiteSpace(n.Resumen) ? null : n.Resumen.Trim(), n.Fecha, circuito ? "Menores" : NoticiaWeb.Categoria(n.Etiquetas, n.Titulo),
             n.Externo && url.StartsWith("http", StringComparison.OrdinalIgnoreCase));
     }
 }

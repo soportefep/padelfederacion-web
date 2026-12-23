@@ -16,6 +16,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AddPageRoute("/PoliticaPrivacidad", "Politica_Privacidad");
     o.Conventions.AddPageRoute("/PoliticaCookies", "Politica_Cookies");
     o.Conventions.AddPageRoute("/Noticia", "noticia.asp");   // noticia.asp?Idnoticia=N (la ruta no distingue mayúsculas)
+    o.Conventions.AddPageRoute("/Noticia", "Post");   // Post?Id=N, la de la web del circuito de menores
     o.Conventions.AddPageRoute("/Noticias", "Noticias.asp");   // ?anonoti=&mesnoti=&tematica= (los filtros de la web actual)
     o.Conventions.AddPageRoute("/Noticias", "News.asp");
     o.Conventions.AddPageRoute("/Buscar", "busqueda.asp");   // en la web actual da 404; sus formularios mandaban «textobusqueda»

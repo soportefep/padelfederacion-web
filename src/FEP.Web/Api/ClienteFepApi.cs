@@ -26,19 +26,20 @@ public sealed class ClienteFepApi(HttpClient http)
     /// (<c>q</c>), año, mes y temática (<c>etiqueta</c>), de la más reciente a la más antigua.
     /// </summary>
     public Task<PaginaDto<NoticiaResumenDto>> ListadoNoticiasAsync(
-        string? texto, int? anio, int? mes, string? etiqueta, int pagina, int limite, CancellationToken ct)
+        string? texto, int? anio, int? mes, string? etiqueta, int pagina, int limite, CancellationToken ct, string? seccion = null)
     {
         var ruta = new System.Text.StringBuilder(string.Create(CultureInfo.InvariantCulture, $"api/v1/contenidos/noticias?pagina={pagina}&limite={limite}"));
         if (!string.IsNullOrWhiteSpace(texto)) { ruta.Append("&q=").Append(Uri.EscapeDataString(texto.Trim())); }
         if (anio is { } a) { ruta.Append(CultureInfo.InvariantCulture, $"&anio={a}"); }
         if (mes is { } m) { ruta.Append(CultureInfo.InvariantCulture, $"&mes={m}"); }
         if (!string.IsNullOrWhiteSpace(etiqueta)) { ruta.Append("&etiqueta=").Append(Uri.EscapeDataString(etiqueta.Trim())); }
+        if (seccion is not null) { ruta.Append("&seccion=").Append(Uri.EscapeDataString(seccion)); }
         return GetAsync<PaginaDto<NoticiaResumenDto>>(ruta.ToString(), ct);
     }
 
     /// <summary>Años con noticias, del más reciente al más antiguo (<c>GET /api/v1/contenidos/noticias/anios</c>).</summary>
-    public async Task<IReadOnlyList<int>> AniosNoticiasAsync(CancellationToken ct) =>
-        await GetAsync<List<int>>("api/v1/contenidos/noticias/anios", ct).ConfigureAwait(false);
+    public async Task<IReadOnlyList<int>> AniosNoticiasAsync(CancellationToken ct, string? seccion = null) =>
+        await GetAsync<List<int>>("api/v1/contenidos/noticias/anios" + (seccion is null ? null : "?seccion=" + Uri.EscapeDataString(seccion)), ct).ConfigureAwait(false);
 
     /// <summary>Temáticas de las noticias (<c>GET /api/v1/contenidos/noticias/etiquetas</c>).</summary>
     public async Task<IReadOnlyList<string>> EtiquetasNoticiasAsync(CancellationToken ct) =>

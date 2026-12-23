@@ -72,8 +72,13 @@ public sealed partial class NoticiaModel(ClienteFepApi api, ContenidoPortada por
             Response.StatusCode = StatusCodes.Status404NotFound;
             return Page();
         }
-        Categoria = NoticiaWeb.Categoria(Noticia.Etiquetas, Noticia.Titulo);
+        Categoria = Noticia.CircuitoMenores ? "Menores" : NoticiaWeb.Categoria(Noticia.Etiquetas, Noticia.Titulo);
         Cuerpo = RutasAbsolutas(Noticia.CuerpoHtml);
+        if (Noticia.CircuitoMenores)
+        {
+            Tarjetas = [.. (Noticia.Relacionadas ?? []).Take(5).Select(TarjetaNoticia.De)];   // las del circuito no salen en la portada
+            return Page();
+        }
 
         // Las últimas noticias van con la caché de la portada (5 min); si la API no las da, quedan las relacionadas.
         var ultimas = await portada.NoticiasAsync(ct);

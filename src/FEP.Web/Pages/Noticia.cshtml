@@ -15,7 +15,7 @@
     // Noticias de la misma categoría: la portada abre esa pestaña de «Noticias», con todas, en /#noticias-{categoría}
     // (main.js). El número es el de esa pestaña. Si la categoría no sale en la portada, se va a «Noticias» sin más.
     var deSuCategoria = Model.DeSuCategoria ?? 0;
-    var urlCategoria = deSuCategoria > 0 ? "/#noticias-" + Uri.EscapeDataString(Model.Categoria) : "noticias";
+    var urlCategoria = deSuCategoria > 0 ? "/#noticias-" + Uri.EscapeDataString(Model.Categoria) : Model.Noticia?.CircuitoMenores == true ? "noticias?seccion=menores" : "noticias";
 }
 @section Scripts {
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
