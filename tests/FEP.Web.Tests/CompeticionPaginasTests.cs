@@ -141,13 +141,19 @@ public sealed class CompeticionPaginasTests
         .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100", """
             {"total":1,"pagina":1,"limite":100,"items":[
               {"id":7,"federacion":0,"nombre":"Liga por equipos","fechaInicio":"2027-02-01","fechaFin":"2027-03-01","finInscripcion":"2027-01-20T23:59:00","tipo":"EQUIPOS","grupos":["absoluto"]}]}
+            """)
+        // La 7 repetida: es lo que contesta una API que aún no mira el tipo en las ligas.
+        .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100&tipo=PAREJAS", """
+            {"total":2,"pagina":1,"limite":100,"items":[
+              {"id":8,"federacion":0,"nombre":"Liga por parejas","fechaInicio":"2027-02-01","fechaFin":"2027-03-01","finInscripcion":"2027-01-20T23:59:00","tipo":"PAREJAS","grupos":["absoluto"]},
+              {"id":7,"federacion":0,"nombre":"Liga por equipos","fechaInicio":"2027-02-01","fechaFin":"2027-03-01","finInscripcion":"2027-01-20T23:59:00","tipo":"EQUIPOS","grupos":["absoluto"]}]}
             """);
 
     [Theory]
-    [InlineData("/campeonatos", 2027, true)]   // sin inscripciones abiertas este año y sí en la siguiente temporada
+    [InlineData("/campeonatos", 2027, true)]   // como la web actual: el año más alto con torneos
     [InlineData("/campeonatos?anio=2026", 2026, false)]
     [InlineData("/campeonatos?ano=2027", 2027, false)]
-    public async Task Los_campeonatos_abren_la_temporada_con_la_inscripcion_abierta(string ruta, int anio, bool aviso)
+    public async Task Los_campeonatos_abren_la_temporada_mas_alta_con_torneos(string ruta, int anio, bool aviso)
     {
         using var web = new FabricaWeb(FinDeAnio());
         var (_, html) = await GetAsync(web, ruta);
@@ -158,11 +164,12 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
-    public async Task Sin_inscripciones_abiertas_en_ninguna_temporada_se_abre_la_del_anio()
+    public async Task Sin_torneos_en_la_siguiente_temporada_se_abre_la_del_anio()
     {
         using var web = new FabricaWeb(FinDeAnio()
             .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=false&limite=100", SinTorneos)
-            .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100", SinTorneos));
+            .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100", SinTorneos)
+            .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100&tipo=PAREJAS", SinTorneos));
         var (_, html) = await GetAsync(web, "/campeonatos");
 
         Assert.Contains("<option value=\"2026\" selected=\"selected\">", html, StringComparison.Ordinal);
@@ -170,7 +177,38 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
-    public async Task Los_campeonatos_ensenan_las_ligas_por_equipos_y_primero_el_cierre_de_la_preinscripcion()
+    public async Task Con_inscripciones_abiertas_en_las_dos_temporadas_se_abre_la_siguiente()
+    {
+        // En 2026, el 31320 con el plazo abierto; en 2027, una liga.
+        using var web = new FabricaWeb(ConCompeticion().Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100", """
+            {"total":1,"pagina":1,"limite":100,"items":[
+              {"id":7,"federacion":0,"nombre":"Liga por equipos","fechaInicio":"2027-02-01","fechaFin":"2027-03-01","finInscripcion":"2027-01-20T23:59:00","tipo":"EQUIPOS","grupos":["absoluto"]}]}
+            """));
+        var (_, html) = await GetAsync(web, "/campeonatos");
+
+        Assert.Contains("<option value=\"2027\" selected=\"selected\">", html, StringComparison.Ordinal);
+        Assert.Contains("Liga por equipos", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Si_el_anio_aun_no_tiene_torneos_se_abre_el_anterior()
+    {
+        const string Ruta = "/api/v1/competicion/torneos?federacion=0&temporada=";
+        using var web = new FabricaWeb(ConCompeticion()
+            .Responde(Ruta + "2026&liga=false&limite=100", SinTorneos).Responde(Ruta + "2026&liga=true&limite=100", SinTorneos)
+            .Responde(Ruta + "2025&liga=false&limite=100", """
+                {"total":1,"pagina":1,"limite":100,"items":[
+                  {"id":9,"federacion":0,"nombre":"Torneo de 2025","fechaInicio":"2025-11-01","fechaFin":"2025-11-03","finInscripcion":"2025-10-20T12:00:00","tipo":"PAREJAS","grupos":["absoluto"]}]}
+                """)
+            .Responde(Ruta + "2025&liga=true&limite=100", SinTorneos).Responde(Ruta + "2025&liga=true&limite=100&tipo=PAREJAS", SinTorneos));
+        var (_, html) = await GetAsync(web, "/campeonatos");
+
+        Assert.Contains("Torneo de 2025", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"2025\" selected=\"selected\">", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Los_campeonatos_ensenan_las_ligas_y_primero_el_cierre_de_la_preinscripcion()
     {
         using var web = new FabricaWeb(FinDeAnio());
         var (_, html) = await GetAsync(web, "/campeonatos");
@@ -181,6 +219,8 @@ public sealed class CompeticionPaginasTests
         }
 
         Assert.Contains("href=\"torneo?id=7#que-hacer\">Inscribirme</a>", Tarjeta("Liga por equipos"), StringComparison.Ordinal);
+        Assert.Contains("href=\"torneo?id=8\">Inscribirme</a>", Tarjeta("Liga por parejas"), StringComparison.Ordinal);
+        Assert.Equal(2, html.Split(">Liga por equipos</a></h3>").Length);
         var con = Tarjeta("Clubes con preinscripción");
         Assert.Contains("data-cierre=\"2027-01-02T23:59:00", con, StringComparison.Ordinal);
         Assert.Contains("Preinscripción hasta el sábado 2 de enero de 2027", con, StringComparison.Ordinal);

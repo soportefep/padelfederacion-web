@@ -74,7 +74,7 @@ else
     <p class="cp-status" role="status" data-f-status></p>
     @if (Model.Adelantada)
     {
-      <p class="cp-nota cp-nota-anio">Esta es la temporada con la inscripción abierta. Los torneos de este año están en la <a href="campeonatos?anio=@Model.AnioEnCurso">temporada @Model.AnioEnCurso</a>.</p>
+      <p class="cp-nota cp-nota-anio">Estos son los torneos de @Model.AnioMostrado. Los de este año están en la <a href="campeonatos?anio=@Model.AnioEnCurso">temporada @Model.AnioEnCurso</a>.</p>
     }
 
     @if (p.Total == 0)

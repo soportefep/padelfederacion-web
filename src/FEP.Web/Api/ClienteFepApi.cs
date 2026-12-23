@@ -183,11 +183,11 @@ public sealed class ClienteFepApi(HttpClient http)
 
     /// <summary>
     /// Torneos visibles de una temporada (<c>GET /api/v1/competicion/torneos</c>): con <paramref name="liga"/>, solo las
-    /// ligas por equipos; sin ella, el resto. Hasta 100.
+    /// ligas por equipos (o las de <paramref name="tipo"/>); sin ella, el resto. Hasta 100.
     /// </summary>
-    public Task<PaginaDto<TorneoResumenDto>> TorneosAsync(int federacion, int temporada, bool liga, CancellationToken ct) =>
+    public Task<PaginaDto<TorneoResumenDto>> TorneosAsync(int federacion, int temporada, bool liga, CancellationToken ct, string? tipo = null) =>
         GetAsync<PaginaDto<TorneoResumenDto>>(string.Create(CultureInfo.InvariantCulture,
-            $"api/v1/competicion/torneos?federacion={federacion}&temporada={temporada}&liga={(liga ? "true" : "false")}&limite=100"), ct);
+            $"api/v1/competicion/torneos?federacion={federacion}&temporada={temporada}&liga={(liga ? "true" : "false")}&limite=100{(tipo is null ? null : "&tipo=" + tipo)}"), ct);
 
     /// <summary>Histórico de los torneos de empresas, de todos los años (<c>GET /api/v1/competicion/torneos/empresas</c>).</summary>
     public async Task<IReadOnlyList<TorneoResumenDto>> TorneosEmpresasAsync(CancellationToken ct) =>

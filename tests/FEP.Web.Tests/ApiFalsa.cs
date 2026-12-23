@@ -131,6 +131,10 @@ public sealed class ApiFalsa : HttpMessageHandler
             """)
         .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=false&limite=100",
             """{"total":0,"pagina":1,"limite":100,"items":[]}""")
+        .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2026&liga=true&limite=100&tipo=PAREJAS",
+            """{"total":0,"pagina":1,"limite":100,"items":[]}""")
+        .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100&tipo=PAREJAS",
+            """{"total":0,"pagina":1,"limite":100,"items":[]}""")
         .Responde("/api/v1/competicion/torneos?federacion=0&temporada=2027&liga=true&limite=100",
             """{"total":0,"pagina":1,"limite":100,"items":[]}""")
         // Patrocinadores con su nivel (columna Nivel ya creada y rellenada).
