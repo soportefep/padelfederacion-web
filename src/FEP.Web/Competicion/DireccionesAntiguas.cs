@@ -51,6 +51,12 @@ public static class DireccionesAntiguas
     };
 
     /// <summary>
+    /// Clasificatorios de menores: el torneo que los agrupa va en IdTorneo y, en fed, el de la federación elegida (su número de
+    /// torneo, no el de la federación).
+    /// </summary>
+    private const string Clasificatorio = "Camp_Clasificatorio";
+
+    /// <summary>
     /// Fichas de un torneo, con su número en idtorneo o IdTorneo: Torneos_Previo.asp lleva a Camp_Parejas, Camp_Silla o
     /// Camp_Equipos según el torneo, y PrevioEquipos.asp son los cuadros y horarios de una categoría de los de equipos.
     /// </summary>
@@ -60,6 +66,7 @@ public static class DireccionesAntiguas
         ["Camp_Parejas"] = "",
         ["Camp_Parejas_Veteranos"] = "",
         ["Camp_Silla"] = "",
+        [Clasificatorio] = "",   // sin federación elegida, la ficha del torneo que los agrupa
         ["Campeonato"] = "",   // la ficha en la web del circuito de menores
         ["Parejas-Inscritas"] = "#inscritos",
         ["Coach-Inscritos"] = "#inscritos",
@@ -208,6 +215,10 @@ public static class DireccionesAntiguas
             return int.TryParse(consulta["idtorneo"].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var t) && t > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"/alineaciones?torneo={t}")
                 : "/campeonatos";
+        }
+        if (string.Equals(nombre, Clasificatorio, StringComparison.OrdinalIgnoreCase) && Numero(consulta, "fed") is { } elegido)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"/torneo?id={elegido}");
         }
         if (Fichas.TryGetValue(nombre, out var ancla))
         {

@@ -361,6 +361,25 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
+    public async Task La_ficha_que_agrupa_los_clasificatorios_enlaza_el_de_cada_federacion()
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos().Responde("/api/v1/competicion/torneos/21708", """
+            {"id":21708,"federacion":0,"nombre":"Clasificatorio territorial","fechaInicio":"2023-01-09","fechaFin":"2023-01-22","finInscripcion":"2023-01-09T12:00:00","tipo":"PAREJAS","modalidad":"MENORES",
+             "clasificatorios":[{"id":21709,"federacion":1,"nombreFederacion":"MADRID","nombre":"Clasificatorio A","fechaInicio":"2023-01-20","fechaFin":"2023-01-22","ciudad":"MADRID"},
+              {"id":21712,"federacion":6,"nombreFederacion":"ANDALUZA","nombre":"Clasificatorio B","fechaInicio":null,"fechaFin":null,"ciudad":null}]}
+            """));
+        var (_, html) = await GetAsync(web, "/torneo?id=21708");
+
+        Assert.Contains("Clasificatorios por federación", html, StringComparison.Ordinal);
+        var andalucia = html.IndexOf("<a href=\"torneo?id=21712\"><b>Andalucía</b>", StringComparison.Ordinal);
+        var madrid = html.IndexOf("<a href=\"torneo?id=21709\"><b>Madrid</b>", StringComparison.Ordinal);
+        Assert.True(andalucia > 0 && madrid > andalucia);
+
+        using var otra = new FabricaWeb(ConCompeticion());
+        Assert.DoesNotContain("id=\"clasificatorios\"", (await GetAsync(otra, "/torneo?id=31320")).Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Un_torneo_que_no_existe_da_404()
     {
         using var web = new FabricaWeb(ConCompeticion());

@@ -62,6 +62,7 @@ public sealed record PruebaCalendarioDto(
 /// <param name="Copa">Copa de España de Ligas Autonómicas: los equipos los crea y los paga cada federación.</param>
 /// <param name="Liga">Liga por equipos.</param>
 /// <param name="Inclusivo">Circuito inclusivo por parejas: su inscripción no se cobra por la web.</param>
+/// <param name="Clasificatorios">Clasificatorios de menores de cada federación que cuelgan de este torneo; <c>null</c> si la API es anterior.</param>
 public sealed record TorneoDetalleDto(
     int Id, int Federacion, string Nombre, DateOnly? FechaInicio, DateOnly? FechaFin, DateTime? FinInscripcion,
     DateTime? FinInscripcionJugadores, string? Tipo, string? Modalidad, string? Ciudad, ClubTorneoDto? Club, string? CartelUrl,
@@ -70,7 +71,11 @@ public sealed record TorneoDetalleDto(
     string? VideoUrl = null, IReadOnlyList<MarcadorTorneoDto>? Marcadores = null, IReadOnlyList<VideoPartidoDto>? Videos = null,
     IReadOnlyList<int>? Retransmitidos = null, string? Notificaciones = null, bool InscripcionWeb = false, bool Empresas = false,
     string? ClaseEquipos = null, DateTime? FinPreinscripcionClub = null, bool Copa = false, bool Liga = false,
-    bool Inclusivo = false);
+    bool Inclusivo = false, IReadOnlyList<ClasificatorioDto>? Clasificatorios = null);
+
+/// <summary>Clasificatorio de menores de una federación (<c>ClasificatorioDto</c>), con su propia ficha.</summary>
+public sealed record ClasificatorioDto(
+    int Id, int Federacion, string? NombreFederacion, string Nombre, DateOnly? FechaInicio, DateOnly? FechaFin, string? Ciudad);
 
 /// <summary>Marcador on-line de un partido (<c>MarcadorTorneoDto</c>): página del marcador en directo para un iframe.</summary>
 public sealed record MarcadorTorneoDto(int? IdPartido, string Url, bool? EnJuego = null);

@@ -6,6 +6,10 @@ namespace FEP.Web.Competicion;
 /// <summary>Categoría de inscripción lista para la tabla.</summary>
 public sealed record CategoriaFila(string Nombre, string? Genero, string? Cuota, string? Nacidos, string? Ranking, bool LicenciaRenovada);
 
+/// <summary>Clasificatorio de una federación en la ficha del torneo que los agrupa.</summary>
+/// <param name="Federacion">Territorio («Andalucía»).</param>
+public sealed record ClasificatorioFicha(int Id, string Federacion, string Nombre, string Fechas, string? Ciudad);
+
 /// <summary>
 /// Ficha de un torneo (la antigua <c>Torneos_Previo.asp</c> → <c>Camp_Parejas</c>, <c>Camp_Silla</c> o <c>Camp_Equipos</c>):
 /// datos, plazo de inscripción, sede, categorías, documentos y jueces. Inscripción, inscritos y cuadros siguen en la web
@@ -34,6 +38,23 @@ public sealed record FichaTorneo(
         Categorias.Count > 0 && Categorias.All(c => c.Cuota is null) && PagoTpv ? null
         : PagoTpv && !Inclusivo && !(Cat == "sil" && TipoClave != "equipos") ? "Con tarjeta al inscribirte"
         : "Según las instrucciones de la inscripción";
+
+    /// <summary>
+    /// Clasificatorios de menores que agrupa este torneo, por federación (el selector de <c>Camp_Clasificatorio.asp</c>): los
+    /// inscritos y los cuadros están en la ficha de cada uno. Vacío en los demás torneos.
+    /// </summary>
+    public IReadOnlyList<ClasificatorioFicha> Clasificatorios { get; init; } = [];
+
+    private static IReadOnlyList<ClasificatorioFicha> ClasificatoriosDe(IReadOnlyList<ClasificatorioDto>? clasificatorios) =>
+        [.. (clasificatorios ?? [])
+            .Select(c => (Dto: c, Territorio: Federaciones.NombreCorto(new FederacionDto(c.Federacion, c.NombreFederacion ?? c.Nombre, null, null, null))))
+            .OrderBy(c => c.Territorio, StringComparer.Create(Formato.Es, ignoreCase: true)).ThenBy(c => c.Dto.FechaInicio).ThenBy(c => c.Dto.Id)
+            .Select(c =>
+            {
+                var (inicio, fin) = Fechas_(c.Dto.FechaInicio, c.Dto.FechaFin);
+                return new ClasificatorioFicha(c.Dto.Id, c.Territorio, Formato.Texto(c.Dto.Nombre), Formato.FechasLargas(inicio, fin),
+                    string.IsNullOrWhiteSpace(c.Dto.Ciudad) ? null : Federaciones.SinMayusculas(Formato.Texto(c.Dto.Ciudad)));
+            })];
 
     /// <summary>Circuito inclusivo por parejas.</summary>
     public bool Inclusivo { get; init; }
@@ -122,6 +143,7 @@ public sealed record FichaTorneo(
             CircuitoMenores = Formato.EnCircuitoMenores(t.Modalidad, t.Tipo),
             Empresas = t.Empresas,
             Inclusivo = t.Inclusivo,
+            Clasificatorios = ClasificatoriosDe(t.Clasificatorios),
             Plazos = plazos,
             PlazoAbierto = plazo,
         };

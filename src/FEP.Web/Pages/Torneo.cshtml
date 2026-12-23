@@ -173,6 +173,23 @@ else
         </section>
     }
 
+    // Torneo que agrupa los clasificatorios de menores (antes, el selector de federación de Camp_Clasificatorio.asp): va lo
+    // primero, porque los inscritos y los cuadros están en la ficha de cada uno.
+    void Clasificatorios()
+    {
+        if (f.Clasificatorios.Count == 0) { return; }
+        <section class="cp-sec" id="clasificatorios" aria-labelledby="h-clasif">
+          <h2 class="cp-h" id="h-clasif"><span>@(Num())</span>Clasificatorios por federación</h2>
+          <p class="cp-nota">Los inscritos, los cuadros y los resultados están en la ficha de cada clasificatorio.</p>
+          <ul class="cp-clasif">
+          @foreach (var c in f.Clasificatorios)
+          {
+            <li><a href="@Formato.EnlaceFicha(c.Id)"><b>@c.Federacion</b><span>@c.Nombre</span><small>@c.Fechas@(c.Ciudad is null ? "" : " · " + c.Ciudad)</small></a></li>
+          }
+          </ul>
+        </section>
+    }
+
     void ListaDocumentos(string clase)
     {
         <ul class="@clase">
@@ -250,7 +267,7 @@ if (!cuadrosPrimero)
   @* Con cuadros o inscritos, sin columna lateral: sus cajas van en fila bajo las categorías y los cuadros empiezan justo después. *@
   <div class="wrap cp-body cp-ficha-body@(Model.Datos.HayAlgo ? " cp-ficha-body-datos" : "")">
     <div class="cp-main">
-      @{ Aviso(); Notificaciones(); Categorias(); Informacion(); }
+      @{ Aviso(); Notificaciones(); Clasificatorios(); Categorias(); Informacion(); }
       @if (Model.BuscoPareja is { } bp)
       {
         <section class="cp-sec" aria-labelledby="h-bp" id="busco-pareja">
@@ -286,7 +303,7 @@ else
      inscritos) y al final las categorías y la información del torneo. *@
   <div class="band b-white">
   <div class="wrap cp-ficha-top">
-    @{ Aviso(); if (f.Estado != "finalizada") { Notificaciones(); } }
+    @{ Aviso(); if (f.Estado != "finalizada") { Notificaciones(); } Clasificatorios(); }
     @if (Model.Datos.ConCampeon.Count > 0)
     {
       @await Html.PartialAsync("_CuadroHonor", (Model.Datos.ConCampeon, f.Id, Num()))
