@@ -47,7 +47,7 @@
       else if (historial === 'replace') history.replaceState(null, '', destino);
       // El buscador de la cabecera lleva los filtros que se acaban de poner.
       const p = destino.searchParams;
-      for (const k of ['anio', 'mes', 'tema']) buscar.elements[k].value = p.get(k) || '';
+      for (const k of ['anio', 'mes', 'tema', 'seccion']) buscar.elements[k].value = p.get(k) || '';
       if (document.activeElement !== q) q.value = p.get('q') || '';
       if (subir) vivo.scrollIntoView({ behavior: sinAnimar.matches ? 'auto' : 'smooth', block: 'start' });
     } catch (e) {

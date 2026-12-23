@@ -14,6 +14,7 @@
 @section Scripts {
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/multimedia.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/noticias.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
 <script src="assets/js/competicion.js" asp-append-version="true" defer></script>
 }
@@ -27,10 +28,11 @@
     <nav class="mm-atajos" aria-label="Más sobre menores">
       <a href="rankings?s=menores">Rankings</a>
       <a href="calendario-menores-ffaa">Calendario de las federaciones</a>
-      <a href="noticias?tema=Menores">Noticias de menores</a>
+      <a href="noticias?seccion=menores">Noticias del circuito</a>
       <a href="multimedia?categoria=menores">Fotos y vídeos</a>
       <a href="reglamentos">Reglamentos y normativas</a>
       <a href="#documentos">Documentos del circuito</a>
+      <a href="contacto-menores">Contacto</a>
     </nav>
 
     <section class="cp-sec" id="torneos" aria-labelledby="h-torneos">
@@ -66,6 +68,20 @@
         </div>
       }
     </section>
+
+    @if (Model.Noticias.Count > 0)
+    {
+      <section class="cp-sec" aria-labelledby="h-noticias">
+        <div class="cp-sec-h"><h2 id="h-noticias">Noticias</h2></div>
+        <ul class="ntl-grid">
+        @foreach (var (noticia, i) in Model.Noticias.Select((x, i) => (x, i)))
+        {
+          @await Html.PartialAsync("_TarjetaNoticia", (noticia, (string?)null, false, i + 3))
+        }
+        </ul>
+        <p class="cp-nota"><a href="noticias?seccion=menores">Ver todas las noticias del circuito</a></p>
+      </section>
+    }
 
     @if (Model.Galerias.Count > 0)
     {

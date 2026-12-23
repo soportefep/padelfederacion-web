@@ -18,10 +18,11 @@ public sealed record NoticiaResumenDto(
 /// <param name="FechaModificacion">Última modificación (la que enseñaba la web antigua).</param>
 /// <param name="ImagenCuerpoUrl">Imagen sobre el cuerpo, solo en la plantilla que la usa.</param>
 /// <param name="Relacionadas">Hasta 6 noticias del mismo tema.</param>
+/// <param name="CircuitoMenores">Es de la web del circuito de menores, no de la de la FEP.</param>
 public sealed record NoticiaDto(
     int Id, string Titulo, string? Resumen, string? CuerpoHtml, DateTime? Fecha, DateTime? FechaModificacion, string? ImagenUrl,
     string? ImagenCuerpoUrl, IReadOnlyList<string>? Etiquetas, IReadOnlyList<AdjuntoNoticiaDto>? Adjuntos,
-    IReadOnlyList<NoticiaResumenDto>? Relacionadas);
+    IReadOnlyList<NoticiaResumenDto>? Relacionadas, bool CircuitoMenores = false);
 
 /// <summary>Adjunto de una noticia (<c>AdjuntoNoticiaDto</c>).</summary>
 /// <param name="Tipo"><c>pdf</c>, <c>web</c>, <c>you</c>… si lo tiene.</param>

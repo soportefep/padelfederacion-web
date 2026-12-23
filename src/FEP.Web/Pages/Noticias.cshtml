@@ -7,7 +7,7 @@
 @model FEP.Web.Pages.NoticiasModel
 @using FEP.Web.Pages
 @{
-    ViewData["Title"] = Model.Q is { } bq ? $"«{bq}» en las noticias · FEP" : Model.Pagina > 1 ? $"Noticias (página {Model.Pagina}) · FEP" : "Noticias · FEP";
+    ViewData["Title"] = Model.Q is { } bq ? $"«{bq}» en las noticias · FEP" : Model.Pagina > 1 ? $"Noticias (página {Model.Pagina}) · FEP" : Model.Seccion is not null ? "Noticias del circuito de menores · FEP" : "Noticias · FEP";
     ViewData["Descripcion"] = "Todas las noticias de la Federación Española de Pádel: competiciones, selección, menores, veteranos, formación y la federación.";
     ViewData["ClaseBody"] = "page-cp";
     var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -37,6 +37,7 @@
       <input type="hidden" name="anio" value="@Model.Anio?.ToString(inv)">
       <input type="hidden" name="mes" value="@Model.Mes?.ToString(inv)">
       <input type="hidden" name="tema" value="@Model.Tema">
+      <input type="hidden" name="seccion" value="@Model.Seccion">
       <button class="btn btn-red" type="submit">Buscar</button>
     </form>
     <p class="ntl-ayuda">Busca en el titular, la entradilla y el texto, sin importar tildes ni mayúsculas.</p>
@@ -47,18 +48,20 @@
 <div class="band b-white">
 <div class="wrap ntl" id="resultados" data-ntl-vivo aria-busy="false">
   <div class="cp-tools ntl-tools">
-    @if (Model.Temas.Count > 0)
+    @if (Model.Temas.Count > 0 || Model.Seccion is not null)
     {
       <nav class="cp-chips ntl-temas" aria-label="Temática">
-        <a href="@Model.EnlaceTema(null)" aria-current="@(Model.Tema is null ? "true" : null)">Todas</a>
+        <a href="@NoticiasModel.Enlace(Model.Q, Model.Anio, Model.Mes, null)" aria-current="@(Model.Tema is null && Model.Seccion is null ? "true" : null)">Todas</a>
         @foreach (var (tema, texto, clase) in Model.TemasDestacados)
         {
-          <a href="@Model.EnlaceTema(tema)" aria-current="@(Model.EsTema(tema) ? "true" : null)"><i class="dot @clase" aria-hidden="true"></i>@texto</a>
+          <a href="@NoticiasModel.Enlace(Model.Q, Model.Anio, Model.Mes, tema)" aria-current="@(Model.Seccion is null && Model.EsTema(tema) ? "true" : null)"><i class="dot @clase" aria-hidden="true"></i>@texto</a>
         }
+        <a href="@NoticiasModel.Enlace(Model.Q, Model.Anio, Model.Mes, null, 1, NoticiasModel.Menores)" aria-current="@(Model.Seccion is not null ? "true" : null)"><i class="dot c-men" aria-hidden="true"></i>Circuito de menores</a>
       </nav>
     }
     <form class="ntl-fil" method="get" action="noticias" data-ntl-filtros>
       <input type="hidden" name="q" value="@Model.Q">
+      <input type="hidden" name="seccion" value="@Model.Seccion">
       <label class="ntl-f"><span>Año</span>
         <select name="anio">
           <option value="">Todos</option>
@@ -70,7 +73,7 @@
           <option value="">Todos</option>
           @for (var m = 1; m <= 12; m++){<option value="@m.ToString(inv)" selected="@(m == Model.Mes)">@NoticiasModel.NombreMes(m)</option>}
         </select></label>
-      @if (Model.Temas.Count > 0 || Model.Tema is not null)
+      @if (Model.Seccion is null && (Model.Temas.Count > 0 || Model.Tema is not null))
       {
         <label class="ntl-f ntl-f--tema"><span>Temática</span>
           <select name="tema">

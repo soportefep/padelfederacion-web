@@ -46,7 +46,7 @@ public sealed partial record NoticiaWeb(int Id, string Fecha, string Cat, string
     internal static string EnlaceDe(int id, string? enlace) =>
         string.IsNullOrWhiteSpace(enlace) || NoticiaAntigua().IsMatch(enlace) ? Enlace(id) : enlace;
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"(^|/)noticia\.asp\?idnoticia=\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    [System.Text.RegularExpressions.GeneratedRegex(@"(^|/)(noticia\.asp\?idnoticia|(post|noticia\.asp)\?id)=\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex NoticiaAntigua();
 
     /// <summary>

@@ -29,6 +29,9 @@ public sealed class CircuitoMenoresModel(ContenidoCompeticion contenido) : PageM
     /// <summary>Últimas galerías de menores; vacía si no hay o la API no responde.</summary>
     public IReadOnlyList<GaleriaDto> Galerias { get; private set; } = [];
 
+    /// <summary>Últimas noticias del circuito; vacía si no hay o la API no responde.</summary>
+    public IReadOnlyList<TarjetaListado> Noticias { get; private set; } = [];
+
     public async Task OnGetAsync(CancellationToken ct)
     {
         var ahora = contenido.Ahora;
@@ -44,6 +47,7 @@ public sealed class CircuitoMenoresModel(ContenidoCompeticion contenido) : PageM
             Torneos = await DeMenoresAsync(AnioMostrado, ahora.DateTime, ct);
         }
         Galerias = (await contenido.GaleriasAsync(null, "menores", 1, 6, ct))?.Items ?? [];
+        Noticias = [.. ((await contenido.NoticiasCircuitoAsync(3, ct))?.Items ?? []).Select(n => TarjetaListado.De(n, true))];
     }
 
     private async Task<IReadOnlyList<TorneoTarjeta>?> DeMenoresAsync(int anio, DateTime ahora, CancellationToken ct)

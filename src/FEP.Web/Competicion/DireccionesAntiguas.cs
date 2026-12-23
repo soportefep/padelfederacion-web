@@ -35,6 +35,9 @@ public static class DireccionesAntiguas
         ["2016-Info"] = "circuito-menores#documentos",
         ["2017-Info"] = "circuito-menores#documentos",
         ["2018-Info"] = "circuito-menores#documentos",
+        ["2019-Info"] = "circuito-menores#documentos",
+        ["DossierDePrensa"] = "circuito-menores#documentos",
+        ["CEM-2021"] = "circuito-menores?anio=2021",
         ["Galeria-Multimedia"] = "multimedia?categoria=menores",
         ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
         ["Consulta_Tu_Licencia"] = "consultar-licencia",
@@ -72,7 +75,7 @@ public static class DireccionesAntiguas
     /// <summary>Una galería, con su número en id: las de la web de la FEP y las de la web de menores.</summary>
     private static readonly HashSet<string> Galerias = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Documentos_Multimedia_Previo", "Documentos_Multimedia_Fotos", "Documentos_Multimedia_Video", "Multimedia_Previo", "Videos",
+        "Documentos_Multimedia_Previo", "Documentos_Multimedia_Fotos", "Documentos_Multimedia_Video", "Multimedia_Previo", "Videos", "Fotos",
     };
 
     /// <summary>Adónde lleva una dirección antigua; <c>null</c> si no es una de ellas.</summary>

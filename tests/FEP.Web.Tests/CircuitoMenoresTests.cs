@@ -55,6 +55,81 @@ public sealed class CircuitoMenoresTests
     }
 
     [Fact]
+    public async Task Enlaza_el_contacto_y_enseña_las_ultimas_noticias_del_circuito()
+    {
+        var api = Api().Responde("/api/v1/contenidos/noticias?pagina=1&limite=3&seccion=menores", """
+            {"total":1,"pagina":1,"limite":3,"items":[
+              {"id":2713,"titulo":"Noticia del circuito","resumen":null,"fecha":"2025-06-01T10:00:00","imagenUrl":null,"enlace":null,"externo":false,"visitas":0,"etiquetas":[]}]}
+            """);
+        var (estado, html) = await GetAsync(api, "/circuito-menores?anio=2026");
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("href=\"noticia?id=2713\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"noticias?seccion=menores\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"contacto-menores\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task El_listado_del_circuito_conserva_la_seccion_al_filtrar_y_paginar()
+    {
+        var api = new ApiFalsa()
+            .Responde("/api/v1/contenidos/noticias/anios?seccion=menores", "[2025]")
+            .Responde("/api/v1/contenidos/noticias/etiquetas", """["Absoluto"]""")
+            .Responde("/api/v1/contenidos/noticias?pagina=1&limite=12&anio=2025&seccion=menores", """
+                {"total":20,"pagina":1,"limite":12,"items":[
+                  {"id":2713,"titulo":"Noticia del circuito","resumen":null,"fecha":"2025-06-01T10:00:00","imagenUrl":null,"enlace":null,"externo":false,"visitas":0,"etiquetas":[]}]}
+                """);
+        var (estado, html) = await GetAsync(api, "/noticias?seccion=Menores&anio=2025");
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("href=\"noticia?id=2713\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"seccion\" value=\"menores\"", html, StringComparison.Ordinal);
+        Assert.Matches("pagina=2[^\"]*seccion=menores|seccion=menores[^\"]*pagina=2", html);
+        Assert.Matches("aria-current=\"true\"><i class=\"dot c-men\" aria-hidden=\"true\"></i>Circuito de menores", html);
+    }
+
+    [Theory]
+    [InlineData("/noticia?id=2713")]
+    [InlineData("/Post?Id=2713")]   // la dirección de la web del circuito
+    public async Task Una_noticia_del_circuito_se_abre_tambien_desde_su_direccion(string ruta)
+    {
+        var api = new ApiFalsa().Responde("/api/v1/contenidos/noticias/2713", """
+            {"id":2713,"titulo":"Noticia del circuito","resumen":null,"cuerpoHtml":"<p>Texto</p>","fecha":"2025-06-01T10:00:00","fechaModificacion":null,
+             "imagenUrl":null,"imagenCuerpoUrl":null,"visitas":0,"etiquetas":[],"adjuntos":[],"circuitoMenores":true,
+             "relacionadas":[{"id":2712,"titulo":"Otra del circuito","resumen":null,"fecha":"2025-05-01T10:00:00","imagenUrl":null,"enlace":null,"externo":false,"visitas":0,"etiquetas":[]}]}
+            """);
+        var (estado, html) = await GetAsync(api, ruta);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("Noticia del circuito", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"noticias?seccion=menores\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"noticia?id=2712\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task El_contacto_se_manda_con_el_destino_de_menores()
+    {
+        const string rutaApi = "/api/v1/federacion/portal-federado/consultas";
+        var api = new ApiFalsa().Responde(HttpMethod.Post, rutaApi, "", HttpStatusCode.Accepted);
+        using var web = new FabricaWeb(api);
+        using var cliente = web.CreateClient();
+        var html = await cliente.GetStringAsync(new Uri("/contacto-menores", UriKind.Relative));
+        Assert.Contains("mailto:competicion@padelfederacion.es", html, StringComparison.Ordinal);
+        var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        using var cuerpo = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Nombre"] = "Rosa Prueba", ["Email"] = "rosa.prueba@example.test", ["Asunto"] = "Cuadros", ["Consulta"] = "¿Cuándo salen?",
+            ["AceptaPrivacidad"] = "true", ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token),
+        });
+        using var r = await cliente.PostAsync(new Uri("/contacto-menores", UriKind.Relative), cuerpo);
+
+        Assert.Contains("Tu mensaje se ha enviado correctamente", await r.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var json = System.Text.Json.JsonDocument.Parse(Assert.Single(api.Peticiones, p => p.Ruta == rutaApi).Cuerpo!).RootElement;
+        Assert.Equal("menores", json.GetProperty("destino").GetString());
+        Assert.Equal("Cuadros", json.GetProperty("asunto").GetString());
+    }
+
+    [Fact]
     public void Estan_los_53_documentos_sin_repetir()
     {
         var urls = DocumentosCircuitoMenores.Todos.SelectMany(g => g.Documentos).Select(d => d.Url).ToList();

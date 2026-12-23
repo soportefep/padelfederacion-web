@@ -95,6 +95,10 @@ public sealed class ContenidoCompeticion(
     public Task<PaginaDto<GaleriaDto>?> GaleriasAsync(int? anio, string? categoria, int pagina, int limite, CancellationToken ct) =>
         DesdeCacheAsync($"mm-galerias-{anio}-{categoria}-{pagina}-{limite}", c => api.GaleriasAsync(anio, categoria, pagina, limite, c), ct);
 
+    /// <summary>Últimas noticias del circuito de menores; <c>null</c> si la API no responde.</summary>
+    public Task<PaginaDto<NoticiaResumenDto>?> NoticiasCircuitoAsync(int limite, CancellationToken ct) =>
+        DesdeCacheAsync($"mm-noticias-menores-{limite}", c => api.ListadoNoticiasAsync(null, null, null, null, 1, limite, c, "menores"), ct);
+
     /// <summary>Años con galerías; <c>null</c> si la API no responde.</summary>
     public Task<IReadOnlyList<int>?> AniosGaleriasAsync(CancellationToken ct) => DesdeCacheAsync("mm-anios", api.AniosGaleriasAsync, ct);
 

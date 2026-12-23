@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace FEP.Web.Federacion;
 
 /// <summary>Consulta del formulario (<c>ConsultaFederadoDto</c> de FEP.Api).</summary>
-public sealed record ConsultaFederadoWeb(string? Nombre, string? Telefono, string? Email, string? Asunto, string? Consulta, bool AceptaPrivacidad);
+public sealed record ConsultaFederadoWeb(string? Nombre, string? Telefono, string? Email, string? Asunto, string? Consulta, bool AceptaPrivacidad, string? Destino = null);
 
 /// <summary>Respuesta de la API: si ha ido bien y, si no, el mensaje para quien escribe y el campo con el error (400).</summary>
 public sealed record RespuestaConsultaWeb(bool Ok, string? Mensaje = null, string? Campo = null);

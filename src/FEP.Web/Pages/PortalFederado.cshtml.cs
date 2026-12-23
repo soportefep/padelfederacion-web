@@ -10,7 +10,7 @@ namespace FEP.Web.Pages;
 /// cuántas consultas manda cada visitante y se descartan los envíos de robots (campo trampa «Web»).
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class PortalFederadoModel(ClientePortalFederado api, LimitePortalFederado limite, ILogger<PortalFederadoModel> log) : PageModel
+public class PortalFederadoModel(ClientePortalFederado api, LimitePortalFederado limite, ILogger<PortalFederadoModel> log) : PageModel
 {
     /// <summary>Qué manda: Consulta, Propuesta o Proyecto. Va delante del asunto del correo.</summary>
     [BindProperty] public string? Tipo { get; set; }
@@ -29,6 +29,9 @@ public sealed class PortalFederadoModel(ClientePortalFederado api, LimitePortalF
 
     /// <summary>Campo trampa, oculto: solo lo rellenan los robots.</summary>
     [BindProperty] public string? Web { get; set; }
+
+    /// <summary>A quién va, si no es al portal del federado/a (<c>destino</c> de la API).</summary>
+    protected virtual string? Destino => null;
 
     public bool Enviada { get; private set; }
 
@@ -72,7 +75,7 @@ public sealed class PortalFederadoModel(ClientePortalFederado api, LimitePortalF
         var asunto = Tipo is "Consulta" or "Propuesta" or "Proyecto" ? $"{Tipo}: {Asunto.Trim()}" : Asunto;
         try
         {
-            var r = await api.EnviarAsync(new ConsultaFederadoWeb(Nombre, Telefono, Email, asunto, Consulta, AceptaPrivacidad),
+            var r = await api.EnviarAsync(new ConsultaFederadoWeb(Nombre, Telefono, Email, asunto, Consulta, AceptaPrivacidad, Destino),
                 BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             if (r.Ok)
             {
