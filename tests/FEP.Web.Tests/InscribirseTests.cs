@@ -202,6 +202,7 @@ public sealed partial class InscribirseTests
     }
 
     [Theory]
+    [InlineData("cancelado", "Este torneo se ha cancelado")]
     [InlineData("cerrada", "La inscripción cerró el 20 de enero")]
     [InlineData("web-actual", "Inscribirme en la web actual")]
     [InlineData("sin-pago", "Inscribirme en la web actual")]

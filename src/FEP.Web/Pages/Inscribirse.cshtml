@@ -84,7 +84,12 @@ else if (!d.Abierta)
 {
   <section class="cp-sec feq-pag" aria-labelledby="h-ins-cerrada">
     <h2 class="feq-que" id="h-ins-cerrada">@d.Torneo</h2>
-    @if (d.Motivo == "cerrada")
+    @if (d.Motivo == "cancelado")
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Este torneo se ha cancelado: no admite inscripciones.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else if (d.Motivo == "cerrada")
     {
       <p class="meq-msg meq-msg--aviso" role="status">@(d.FinInscripcion is { } fin ? $"La inscripción cerró el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : "La inscripción ya está cerrada.")</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
