@@ -70,10 +70,11 @@ else
           </div>
           <p>Hasta el @f.CierreTexto (hora peninsular).</p>
           @if (f.CircuitoMenores && !f.InscripcionWeb) {<p>La inscripción se hace en la web del circuito de menores.</p>}
+          @if (f.LigaParejas) {<p>Para inscribirte, escribe a <a class="cp-link" href="mailto:competicion@@padelfederacion.es">competicion@@padelfederacion.es</a>.</p>}
         </div>
       }
       <div class="cp-t-cta">
-        @if (!f.Empresas && f.Estado != "cancelado" && (f.Estado == "abierta" || Model.EquiposAbiertos)) {<a class="btn btn-gold" href="@f.EnlaceInscripcion">Inscribirme</a>}
+        @if (!f.Empresas && !f.LigaParejas && f.Estado != "cancelado" && (f.Estado == "abierta" || Model.EquiposAbiertos)) {<a class="btn btn-gold" href="@f.EnlaceInscripcion">Inscribirme</a>}
         @if (Model.Directo.HayAlgo) {<a class="btn btn-red" href="#directo">@if (!Model.Directo.Finalizado) {<span class="cp-live" aria-hidden="true"></span>}@Model.Directo.Titulo</a>}
         @if (Model.Datos.HayAlgo || Model.InscritosPendientes)
         {

@@ -94,6 +94,11 @@ else if (!d.Abierta)
       <p class="meq-msg meq-msg--aviso" role="status">@(d.FinInscripcion is { } fin ? $"La inscripción cerró el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : "La inscripción ya está cerrada.")</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
     }
+    else if (d.Motivo == "liga")
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">Este torneo no se inscribe por la web. Para inscribirte, escribe a <a href="mailto:competicion@@padelfederacion.es">competicion@@padelfederacion.es</a>.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
     else
     {
       <p class="meq-msg meq-msg--aviso" role="status">La inscripción de este torneo se hace en la web @(d.Menores ? "del circuito de menores" : "actual de la federación").</p>

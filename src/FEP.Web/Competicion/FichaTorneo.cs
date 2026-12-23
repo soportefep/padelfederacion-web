@@ -36,7 +36,7 @@ public sealed record FichaTorneo(
     /// </summary>
     public string? Pago =>
         Categorias.Count > 0 && Categorias.All(c => c.Cuota is null) && PagoTpv ? null
-        : PagoTpv && !Inclusivo && !(Cat == "sil" && TipoClave != "equipos") ? "Con tarjeta al inscribirte"
+        : PagoTpv && !Inclusivo && !LigaParejas && !(Cat == "sil" && TipoClave != "equipos") ? "Con tarjeta al inscribirte"
         : "Según las instrucciones de la inscripción";
 
     /// <summary>
@@ -58,6 +58,12 @@ public sealed record FichaTorneo(
 
     /// <summary>Circuito inclusivo por parejas.</summary>
     public bool Inclusivo { get; init; }
+
+    /// <summary>
+    /// Liga por parejas de la FEP: no se inscribe por la web (el formulario de la actual, Camp_Liga.asp, es el de una jornada de
+    /// madres e hijas de 2022). En lugar de «Inscribirme», la ficha dice que se escriba a competición.
+    /// </summary>
+    public bool LigaParejas { get; init; }
 
     /// <summary>Menores por parejas: se inscriben en la web del circuito de menores.</summary>
     public bool CircuitoMenores { get; init; }
@@ -144,6 +150,7 @@ public sealed record FichaTorneo(
             Empresas = t.Empresas,
             Inclusivo = t.Inclusivo,
             Clasificatorios = ClasificatoriosDe(t.Clasificatorios),
+            LigaParejas = t.Liga && t.Federacion == 0 && tipo == "PAREJAS",
             Plazos = plazos,
             PlazoAbierto = plazo,
         };
