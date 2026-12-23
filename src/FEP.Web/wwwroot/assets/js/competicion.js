@@ -12,6 +12,11 @@
   // vacío. El estado de los filtros se guarda en la dirección (?cat=&tipo=&fed=&q=&pend=1) para poder compartirla.
   const zona = document.querySelector('[data-filtrable]');
   if (zona) {
+    // Al cambiar de temporada se conservan los filtros puestos (están en la dirección), como en la web antigua.
+    $$('form', zona).forEach(fo => fo.addEventListener('formdata', e => {
+      const puestos = new URLSearchParams(location.search);
+      ['cat', 'tipo', 'fed', 'q', 'pend'].forEach(k => { if (puestos.get(k) && !e.formData.has(k)) e.formData.set(k, puestos.get(k)); });
+    }));
     // se vuelven a leer cuando llega contenido nuevo (los inscritos de la ficha se cargan aparte)
     let items = [], grupos = [];
     const leer = () => {
