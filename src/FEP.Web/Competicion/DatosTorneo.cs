@@ -562,6 +562,7 @@ public sealed partial record DatosTorneo(
                     prefijo += c.Nivel is > 0 and < 20 ? $"{c.Nivel}.ª categoría · " : "";   // el título de la API («3y4») no dice de cuál
                     titulo = prefijo + "3.º y 4.º puesto";
                 }
+                if (ParteCuadro(fase) is { } parte) { titulo += " " + parte; }   // «FinalA» y «FinalB» llegan con el mismo título
                 var grupo = fase.StartsWith("LIG", StringComparison.OrdinalIgnoreCase) || fase.StartsWith("GRU", StringComparison.OrdinalIgnoreCase);
                 var id = Clave($"{c.Categoria} {c.Genero} {c.Nivel} {fase}", null);
                 for (var n = 2; !ids.Add(id); n++)
@@ -789,6 +790,7 @@ public sealed partial record DatosTorneo(
         var f = fase switch
         {
             _ when fase.Equals("Final", StringComparison.OrdinalIgnoreCase) => "Cuadro final",
+            _ when ParteCuadro(fase) is { } parte => (fase.StartsWith("Final", StringComparison.OrdinalIgnoreCase) ? "Cuadro final " : "Consolación ") + parte,
             _ when fase.StartsWith("Consola", StringComparison.OrdinalIgnoreCase) => "Consolación",
             _ when EsTercerPuesto(fase) => "3.º y 4.º puesto",
             "" => "Cuadro",
@@ -798,6 +800,10 @@ public sealed partial record DatosTorneo(
         var n = nivel switch { 21 => "Previa", 31 => "Pre-previa", > 0 => $"{nivel}.ª categoría", _ => null };
         return n is null ? f : $"{n} · {f}";
     }
+
+    /// <summary>Letra de un cuadro partido en dos (menores: «FinalA», «FinalB», «ConsolaA», «ConsolaB»); si no lo está, nulo.</summary>
+    private static string? ParteCuadro(string fase) =>
+        Regex.Match(fase, @"^(?:final|consola)([a-h])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) is { Success: true } m ? m.Groups[1].Value.ToUpperInvariant() : null;
 
     /// <summary>Fases que la gestión guarda pegadas: «GrupoA» se escribe «Grupo A» y «DescensoC», «Consolación del descenso»; si no, nulo.</summary>
     private static string? NombreFase(string texto) =>
