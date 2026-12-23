@@ -247,12 +247,15 @@ public sealed record FirmaWeb(int? Licencia, string? Clave, bool AceptaLopd, boo
 public sealed record FormularioInscripcionWeb(
     int IdTorneo, string Torneo, DateTime? FinInscripcion, bool Abierta, string? Motivo, bool SoloUnJugador, int MaxObservaciones,
     int? AnioMin, int? AnioMax, string? Informacion, string? Condiciones, IReadOnlyList<CuotaInscripcionWeb> Cuotas,
-    bool Veteranos = false)
+    bool Veteranos = false, bool Menores = false)
 {
-    /// <summary>Categorías de edad de un torneo de veteranos, con los años de nacimiento que admiten entre todos sus géneros.</summary>
+    /// <summary>Se elige la categoría de edad: veteranos y menores.</summary>
+    public bool PorEdad => Veteranos || Menores;
+
+    /// <summary>Categorías de edad de un torneo de veteranos o de menores, con los años de nacimiento que admiten entre todos sus géneros.</summary>
     public IReadOnlyList<CategoriaEdadWeb> Edades =>
         [.. Cuotas.Where(c => !string.IsNullOrWhiteSpace(c.Categoria)).GroupBy(c => c.Categoria!, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new CategoriaEdadWeb(g.Key, FEP.Web.Competicion.DatosTorneo.NombreEdad(g.Key) ?? g.Key,
+            .Select(g => new CategoriaEdadWeb(g.Key, FEP.Web.Competicion.DatosTorneo.NombreEdad(g.Key) ?? FEP.Web.Rankings.SeccionesRanking.TextoDeCategoria(g.Key.ToUpperInvariant()),
                 g.Any(c => c.AnioMin is null) ? null : g.Min(c => c.AnioMin), g.Any(c => c.AnioMax is null) ? null : g.Max(c => c.AnioMax)))];
 }
 

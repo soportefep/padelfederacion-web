@@ -31,7 +31,7 @@
     addEventListener('pageshow', soltar);
   });
 
-  // Veteranos: solo las categorías en las que caben los años de nacimiento escritos. Al enviar lo comprueba el servidor.
+  // Veteranos y menores: solo las categorías en las que caben los años de nacimiento escritos. Al enviar lo comprueba el servidor.
   zona.querySelectorAll("[data-categorias-edad]").forEach((bloque) => {
     const lista = bloque.querySelector("select"), aviso = bloque.querySelector("[data-categorias-aviso]");
     const fechas = [...bloque.closest("form").querySelectorAll("input[type=date]")];
