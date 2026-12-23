@@ -56,7 +56,7 @@ public sealed class ClienteConsultaLicencia(HttpClient http)
     private const string Ruta = "api/v1/licencias/consulta";
     private const string Generico = "Ahora mismo no se puede consultar la licencia.";
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = JsonApi.Opciones;
 
     /// <summary>La ficha, o el mensaje de por qué no. Lanza si la API no responde.</summary>
     public Task<(FichaLicenciaWeb? Ficha, string? Error)> ConsultarAsync(int licencia, string clave, string ip, CancellationToken ct) =>

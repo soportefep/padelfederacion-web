@@ -373,7 +373,7 @@ public sealed class ClienteCertificados(HttpClient http)
 
     private sealed record PaginaClubes(IReadOnlyList<ClubBuscadoWeb>? Items);
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = JsonApi.Opciones;
 
     /// <summary>Los datos con la clave personal, o por qué no. Lanza si la API no responde o falla (5xx salvo 503).</summary>
     public Task<(CertificadoWeb? Datos, FalloCertificado? Fallo)> EquiposAsync(int id, string? clave, string ip, CancellationToken ct) =>

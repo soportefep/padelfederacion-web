@@ -120,6 +120,21 @@ public sealed partial class InscribirseTests
         Assert.Contains("\"categoria\":\"Cat40\",\"aceptaReubicacion\":false", post.Cuerpo, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task El_nombre_del_torneo_no_ensena_entidades_HTML(bool abierta)
+    {
+        const string guardado = "&#128226;CANCELADO  &#10060; CIRCUITO & CIA (cÓRDOBA)";
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario",
+            Formulario(abierta, abierta ? null : "cerrada").Replace("Open de prueba", guardado, StringComparison.Ordinal));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/inscribirse?torneo=31400");
+
+        Assert.DoesNotContain("&amp;#", html, StringComparison.Ordinal);
+        Assert.Contains("📢CANCELADO  ❌ CIRCUITO & CIA (cÓRDOBA)", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task En_un_torneo_absoluto_no_se_pide_categoria_ni_reubicacion()
     {

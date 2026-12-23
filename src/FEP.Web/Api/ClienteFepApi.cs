@@ -11,7 +11,7 @@ namespace FEP.Web.Api;
 /// </summary>
 public sealed class ClienteFepApi(HttpClient http)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = JsonApi.Opciones;
 
     /// <summary>Cliente con el tiempo de espera largo (<see cref="OpcionesFepApi.TiempoInscritosSegundos"/>) para los inscritos.</summary>
     public const string Lento = "FepApiLento";

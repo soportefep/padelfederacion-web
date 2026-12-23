@@ -81,7 +81,7 @@ public sealed record QuienResponsable(string Rol, int Id, int Hueco = 0)
 /// </summary>
 public sealed class ClienteResponsables(HttpClient http)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = JsonApi.Opciones;
 
     /// <summary>El responsable; <c>null</c> si no existe. Lanza si la API no responde o falla.</summary>
     public async Task<ResponsableWeb?> ConsultarAsync(QuienResponsable quien, CancellationToken ct)
