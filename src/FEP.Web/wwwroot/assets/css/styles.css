@@ -1276,3 +1276,29 @@ a.patro-tile:focus-visible{outline-color:var(--red)}
 /* Accesos /#noticias-{categoría} (buscador, noticia): bajan hasta «Por categoría», sin quedar bajo la barra fija */
 #nw-cat{scroll-margin-top:calc(var(--nav-h,72px) + 24px)}
 .nw-todas{justify-self:start;margin-top:6px}
+
+/* ===== Anuncio flotante de la tienda oficial de la selección (portada, main.js): abajo a la izquierda =====
+   z-index 83: por debajo de FEPi (85) y del aviso de cookies (110) */
+.tda{position:fixed;left:24px;bottom:24px;z-index:83;display:flex;width:440px;overflow:hidden;color:#fff;background:#141414;
+  border:1px solid rgba(255,255,255,.16);border-radius:var(--r);box-shadow:0 24px 60px -20px rgba(0,0,0,.9);animation:tda-in .4s ease-out}
+.tda[hidden]{display:none}
+@keyframes tda-in{from{opacity:0;translate:0 24px}}
+.tda-img{flex:none;width:132px;height:auto;object-fit:cover;object-position:46% 50%;border-right:4px solid var(--red)}
+.tda-in{flex:1;min-width:0;padding:14px 16px 16px}
+.tda-k{font-size:12px;font-weight:600;color:var(--gold)}
+.tda-k,.tda-t{padding-right:32px}
+.tda-t{margin:4px 0 6px;font-family:"Saira Condensed";font-size:22px;font-weight:800;line-height:1;text-transform:uppercase;text-wrap:balance}
+.tda-d{margin-bottom:12px;font-size:13px;line-height:1.4;color:#cfcfcf}
+.tda .btn{width:100%;padding:10px 12px;font-size:14px}
+.tda-x{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff;cursor:pointer;transition:background-color .15s}
+.tda-x:hover{background:var(--red)}
+.tda-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* Móvil (o ventana baja): sin foto ni texto y sin llegar a la burbuja de FEPi */
+@media (max-width:640px),(max-height:560px){
+  .tda{left:12px;bottom:16px;width:min(300px,calc(100% - 108px));border-left:4px solid var(--red);border-radius:16px}
+  .tda-img,.tda-d{display:none}
+  .tda-in{padding:12px 14px 14px}
+  .tda-t{font-size:20px;margin-bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){.tda{animation:none}}
+@media print{.tda{display:none}}

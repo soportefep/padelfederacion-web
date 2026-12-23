@@ -597,3 +597,17 @@ else
 </div>
 
 </main>
+
+@* Anuncio flotante de la tienda oficial de la selección (PadelPROShop, patrocinador). Sale oculto: lo muestra main.js
+   cuando ya se ha elegido en el aviso de cookies (ocupan el mismo sitio) y, si se cierra, no vuelve a salir en 7 días.
+   Ventana no modal: no bloquea la página. Para retirarlo basta con quitar este bloque. *@
+<aside class="tda" id="tienda" aria-labelledby="tdaT" hidden>
+  <img class="tda-img" src="assets/img/tienda/seleccion-camiseta-oficial.jpg" width="760" height="400" alt="" loading="lazy">
+  <div class="tda-in">
+    <p class="tda-k">Patrocinador · Tienda oficial online</p>
+    <h2 class="tda-t" id="tdaT">Viste la camiseta de la selección</h2>
+    <p class="tda-d">La equipación oficial de España y la colección de la Federación, en PadelPROShop.</p>
+    <a class="btn btn-red btn-sm" id="tdaIr" href="https://padelproshop.com/pages/seleccion-espanola-federacion-espanola-padel" target="_blank" rel="noopener sponsored">Ver la tienda<span class="sr"> oficial de la selección (se abre en otra pestaña)</span></a>
+  </div>
+  <button type="button" class="tda-x" id="tdaX" aria-label="Cerrar el anuncio de la tienda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</aside>

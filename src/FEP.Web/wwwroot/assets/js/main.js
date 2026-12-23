@@ -867,3 +867,33 @@
     else img.addEventListener('error', () => quitar(img), { once: true });
   });
 })();
+
+/* ---------- Anuncio flotante de la tienda oficial (Index.cshtml): cerrado, no vuelve a salir en 7 días ---------- */
+(() => {
+  const tda = document.getElementById('tienda');
+  if (!tda) return;
+  const CLAVE = 'fep_tienda_cerrada', DIAS = 7, ESPERA = 1500;
+  let cerrada = 0;
+  try { cerrada = Number(localStorage.getItem(CLAVE)) || 0; } catch { /* sin almacenamiento */ }
+  if (Date.now() - cerrada < DIAS * 864e5) return;
+
+  const mostrar = () => setTimeout(() => { tda.hidden = false; }, ESPERA);
+  const cerrar = () => {
+    const conFoco = tda.contains(document.activeElement);
+    tda.hidden = true;
+    try { localStorage.setItem(CLAVE, Date.now()); } catch { /* sin almacenamiento */ }
+    // el foco no se pierde al ocultar el anuncio
+    if (conFoco) document.querySelector('main')?.focus({ preventScroll: true });
+  };
+  document.getElementById('tdaX').addEventListener('click', cerrar);
+  document.getElementById('tdaIr').addEventListener('click', () => setTimeout(cerrar));
+  tda.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+
+  // Comparte esquina con el aviso de cookies: si está abierto, espera a que se elija.
+  // Se mira en DOMContentLoaded porque cookies.js se ejecuta después que este archivo.
+  document.addEventListener('DOMContentLoaded', () => {
+    const ck = document.getElementById('ck');
+    if (ck && !ck.hidden) document.addEventListener('fep:cookies', mostrar, { once: true });
+    else mostrar();
+  }, { once: true });
+})();
