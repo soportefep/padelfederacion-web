@@ -55,7 +55,7 @@ public sealed record PruebaCalendarioDto(
 /// <param name="InfoAdicional">Texto de la gestión, que puede traer HTML.</param>
 /// <param name="Notificaciones">Notificaciones de la gestión, en HTML ya saneado por la API (lista blanca).</param>
 /// <param name="InscripcionWeb">La pareja se inscribe y paga en esta web (formulario «inscribirse»); si no, en la web actual.</param>
-/// <param name="Empresas">Torneo de empresas: las empresas se inscriben en «inscribir-empresa».</param>
+/// <param name="Empresas">Torneo de empresas: ya no se organizan, solo queda su histórico.</param>
 /// <param name="ClaseEquipos">De quién son los equipos (CLUBES, AUTONOMICA…); <c>null</c> si no es por equipos o la API es anterior.</param>
 /// <param name="FinPreinscripcionClub">Hasta cuándo puede un club preinscribirse; <c>null</c> si aquí no se preinscriben clubes.</param>
 /// <param name="Copa">Copa de España de Ligas Autonómicas: los equipos los crea y los paga cada federación.</param>

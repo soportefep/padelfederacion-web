@@ -33,6 +33,19 @@ public sealed class TorneosEmpresasTests
     }
 
     [Fact]
+    public async Task El_formulario_de_inscribir_empresas_y_su_pago_ya_no_existen()
+    {
+        using var web = new FabricaWeb(new ApiFalsa());
+        using var formulario = await web.CreateClient().GetAsync(new Uri("/inscribir-empresa?torneo=14412", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.NotFound, formulario.StatusCode);
+
+        using var pago = await web.CreateClient().GetAsync(new Uri("/pago-equipos?empresa=7", UriKind.Relative));
+        var html = await pago.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("la empresa", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("n.º <b>7</b>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Si_la_API_no_responde_lo_dice() =>
         Assert.Contains("El histórico no está disponible", await PaginaAsync(new ApiFalsa()), StringComparison.Ordinal);
 }

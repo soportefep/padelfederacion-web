@@ -33,11 +33,8 @@ public sealed record FichaTorneo(
     /// <summary>El plazo que corre ahora (el de la cuenta atrás); <c>null</c> si la inscripción está cerrada.</summary>
     public PlazoFicha? PlazoAbierto { get; init; }
 
-    /// <summary>Torneo de empresas: las empresas se inscriben en «inscribir-empresa» (antes Empr_Equipos.asp).</summary>
+    /// <summary>Torneo de empresas: ya no se organizan, así que no tiene inscripción.</summary>
     public bool Empresas { get; init; }
-
-    /// <summary>Página de inscripción de empresas del torneo.</summary>
-    public string EnlaceEmpresa => string.Create(CultureInfo.InvariantCulture, $"inscribir-empresa?torneo={Id}");
 
     /// <summary>Torneo por equipos con la inscripción de equipos abierta: en la ficha sale «¿Qué deseas hacer?».</summary>
     public bool EquiposAbiertos { get; init; }
