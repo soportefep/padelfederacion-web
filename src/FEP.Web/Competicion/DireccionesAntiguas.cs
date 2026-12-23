@@ -39,6 +39,9 @@ public static class DireccionesAntiguas
         ["DossierDePrensa"] = "circuito-menores#documentos",
         ["CEM-2021"] = FasesPreviasMenores.Pagina,
         ["Galeria-Multimedia"] = "multimedia?categoria=menores",
+        ["Home"] = "",   // en la web del circuito, a su página (Circuito)
+        ["Bullpadel"] = "circuito-menores",   // solo llevaba a la web del patrocinador
+        ["IVIE"] = "circuito-menores",   // una encuesta que ya no se hace
         ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
         ["Consulta_Tu_Licencia"] = "consultar-licencia",
         ["Licencias_TuLicencia"] = "consultar-licencia",
@@ -78,14 +81,115 @@ public static class DireccionesAntiguas
         "Documentos_Multimedia_Previo", "Documentos_Multimedia_Fotos", "Documentos_Multimedia_Video", "Multimedia_Previo", "Videos", "Fotos",
     };
 
+    /// <summary>El principio del dominio de la web del circuito de menores.</summary>
+    private const string DominioCircuito = "circuitomenores.";
+
+    /// <summary>
+    /// Direcciones que también tiene la web principal: solo llevan a las de menores si se entra por el dominio del circuito.
+    /// </summary>
+    private static readonly Dictionary<string, string> Circuito = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [""] = "circuito-menores",
+        ["Home"] = "circuito-menores",
+        ["Contacto"] = "contacto-menores",
+    };
+
+    /// <summary>Páginas de un torneo de la web del circuito, con su número en IdTorneo: a la ficha; sin él, a la del circuito.</summary>
+    private static readonly Dictionary<string, string> FichasCircuito = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Acceso-Inscripcion"] = "#inscritos",
+        ["Modificar-Inscripcion"] = "#inscritos",
+        ["Modificar-Foto"] = "#inscritos",
+        ["Pagar-Inscripcion"] = "#inscritos",
+        ["Acreditaciones"] = "",
+        ["Acreditacion_PDF"] = "",
+        ["Listado_Marcadores"] = "",
+        ["Marcador_Cat"] = "",
+        // Las del coach y del juez-árbitro llevaban su licencia: en la nueva se entra desde su nombre en la ficha.
+        ["Autorizaciones-Coach-Acceso"] = "#coach",
+        ["Autorizaciones-Coach-Firmar"] = "#coach",
+        ["Certificado-Coach-Acceso"] = "#coach",
+        ["Certificado-Coach-Descargar"] = "#coach",
+        ["Autorizaciones-Arbitro-Acceso"] = "",
+        ["Autorizaciones-Arbitro-Firmar"] = "",
+        ["Certificado-Arbitro-Acceso"] = "",
+        ["Certificado-Arbitro-Descargar"] = "",
+    };
+
+    /// <summary>
+    /// Las que aún no tienen página propia en la nueva: la redirección es temporal (302), porque los navegadores guardan la
+    /// permanente y seguirían yendo a la ficha cuando la tengan.
+    /// </summary>
+    private static readonly HashSet<string> Provisionales = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Acceso-Inscripcion", "Modificar-Inscripcion", "Modificar-Foto", "Pagar-Inscripcion", "Acreditaciones", "Acreditacion_PDF",
+    };
+
+    /// <summary>Firma y certificado de una pareja del circuito: su inscripción va en Id (y el torneo, en IdTorneo).</summary>
+    private static readonly Dictionary<string, string> DeUnaPareja = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Autorizaciones-Acceso"] = "firmar-autorizaciones",
+        ["Autorizaciones-Firmar"] = "firmar-autorizaciones",
+        ["Certificado-Acceso"] = "certificado",
+        ["Certificado-Descargar"] = "certificado",
+    };
+
+    /// <summary>«Busco pareja» del circuito: el alta va en Id; el torneo solo iba en alguna.</summary>
+    private static readonly Dictionary<string, string> BuscoPareja = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Acceso-BuscoPareja"] = "modificar",
+        ["Modificar-BuscoPareja"] = "modificar",
+        ["Contactar-BuscoPareja"] = "contactar",
+    };
+
     private static readonly string TorneoPrevias = FasesPreviasMenores.TorneoPadre.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Adónde lleva una dirección antigua; <c>null</c> si no es una de ellas.</summary>
-    public static string? Destino(PathString ruta, IQueryCollection consulta)
+    /// <summary>El nombre de la página pedida, sin «/» ni «.asp»; <c>null</c> si va en una carpeta.</summary>
+    private static string? Nombre(PathString ruta)
     {
         var nombre = ruta.Value?.Trim('/') ?? "";
         if (nombre.Contains('/', StringComparison.Ordinal)) { return null; }
-        if (nombre.EndsWith(".asp", StringComparison.OrdinalIgnoreCase)) { nombre = nombre[..^4]; }
+        return nombre.EndsWith(".asp", StringComparison.OrdinalIgnoreCase) ? nombre[..^4] : nombre;
+    }
+
+    /// <summary>Un número mayor que cero de la consulta (las claves no distinguen mayúsculas), o <c>null</c>.</summary>
+    private static int? Numero(IQueryCollection consulta, string clave) =>
+        int.TryParse(consulta[clave].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
+
+    /// <summary>Si la redirección es permanente (301) o, en las que tendrán página propia, temporal (302).</summary>
+    public static bool EsPermanente(PathString ruta) => !Provisionales.Contains(Nombre(ruta) ?? "");
+
+    /// <summary>
+    /// Adónde lleva una dirección antigua; <c>null</c> si no es una de ellas. El dominio solo cuenta en las que tienen
+    /// también la web principal (<see cref="Circuito"/>).
+    /// </summary>
+    public static string? Destino(PathString ruta, IQueryCollection consulta, string? dominio = null)
+    {
+        if (Nombre(ruta) is not { } nombre) { return null; }
+
+        if (dominio?.StartsWith(DominioCircuito, StringComparison.OrdinalIgnoreCase) == true && Circuito.TryGetValue(nombre, out var propia))
+        {
+            return "/" + propia;
+        }
+        if (FichasCircuito.TryGetValue(nombre, out var parte))
+        {
+            return Numero(consulta, "idtorneo") is { } f
+                ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={f}{parte}")
+                : "/circuito-menores";
+        }
+        if (DeUnaPareja.TryGetValue(nombre, out var tramite))
+        {
+            var torneo = Numero(consulta, "idtorneo");
+            return Numero(consulta, "id") is { } pareja
+                ? string.Create(CultureInfo.InvariantCulture, $"/{tramite}?pareja={pareja}") + (torneo is { } p ? string.Create(CultureInfo.InvariantCulture, $"&torneo={p}") : "")
+                : torneo is { } s ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={s}#inscritos") : "/circuito-menores";
+        }
+        if (BuscoPareja.TryGetValue(nombre, out var accion))
+        {
+            return Numero(consulta, "idtorneo") is not { } b ? "/circuito-menores"
+                : Numero(consulta, "id") is { } alta ? string.Create(CultureInfo.InvariantCulture, $"/busco-pareja?id={b}&jugador={alta}&accion={accion}")
+                : string.Create(CultureInfo.InvariantCulture, $"/busco-pareja?id={b}");
+        }
 
         // «Campeonatos» ya es la página nueva (la ruta no distingue mayúsculas): solo se redirige Campeonatos.asp.
         if (Fijas.TryGetValue(nombre, out var fija) && !string.Equals(ruta.Value?.Trim('/'), fija, StringComparison.OrdinalIgnoreCase))
@@ -119,9 +223,9 @@ public static class DireccionesAntiguas
     public static IApplicationBuilder UseDireccionesAntiguas(this IApplicationBuilder app) => app.Use(async (contexto, siguiente) =>
     {
         if ((HttpMethods.IsGet(contexto.Request.Method) || HttpMethods.IsHead(contexto.Request.Method))
-            && Destino(contexto.Request.Path, contexto.Request.Query) is { } destino)
+            && Destino(contexto.Request.Path, contexto.Request.Query, contexto.Request.Host.Host) is { } destino)
         {
-            contexto.Response.Redirect(contexto.Request.PathBase + destino, permanent: true);
+            contexto.Response.Redirect(contexto.Request.PathBase + destino, EsPermanente(contexto.Request.Path));
             return;
         }
         await siguiente(contexto);

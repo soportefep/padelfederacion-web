@@ -6,11 +6,12 @@ namespace FEP.Web.Tests;
 /// <summary>Direcciones de competición de la web actual que se redirigen (301) a las páginas nuevas.</summary>
 public sealed class DireccionesAntiguasTests
 {
-    private static async Task<(HttpStatusCode Estado, string? Destino)> PedirAsync(string ruta, HttpMethod? metodo = null)
+    private static async Task<(HttpStatusCode Estado, string? Destino)> PedirAsync(string ruta, HttpMethod? metodo = null, string? dominio = null)
     {
         using var web = new FabricaWeb(new ApiFalsa());
         using var cliente = web.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         using var peticion = new HttpRequestMessage(metodo ?? HttpMethod.Get, new Uri(ruta, UriKind.Relative));
+        if (dominio is not null) { peticion.Headers.Host = dominio; }
         using var r = await cliente.SendAsync(peticion);
         return (r.StatusCode, r.Headers.Location?.OriginalString);
     }
@@ -35,6 +36,19 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/DossierDePrensa", "/circuito-menores#documentos")]
     [InlineData("/CEM-2021", "/circuito-menores?anio=2021#fases-previas")]
     [InlineData("/Torneos_Previo.asp?IdTorneo=19721", "/circuito-menores?anio=2021#fases-previas")]
+    [InlineData("/Home", "/")]
+    [InlineData("/Bullpadel", "/circuito-menores")]
+    [InlineData("/IVIE?Id=5&Num=1", "/circuito-menores")]
+    [InlineData("/Listado_Marcadores?IdTorneo=28909", "/torneo?id=28909")]
+    [InlineData("/Autorizaciones-Acceso?Id=1234&IdTorneo=28909", "/firmar-autorizaciones?pareja=1234&torneo=28909")]
+    [InlineData("/Autorizaciones-Firmar?id=1234&jugador=99", "/firmar-autorizaciones?pareja=1234")]
+    [InlineData("/Certificado-Acceso.asp?Id=1234&IdTorneo=28909", "/certificado?pareja=1234&torneo=28909")]
+    [InlineData("/Certificado-Acceso?IdTorneo=28909", "/torneo?id=28909#inscritos")]
+    [InlineData("/Certificado-Acceso?Id=abc", "/circuito-menores")]
+    [InlineData("/Autorizaciones-Coach-Acceso?Id=77&IdTorneo=28909", "/torneo?id=28909#coach")]
+    [InlineData("/Certificado-Arbitro-Acceso.asp?Id=77&IdTorneo=28909", "/torneo?id=28909")]
+    [InlineData("/Contactar-BuscoPareja?Id=8&IdTorneo=28909", "/busco-pareja?id=28909&jugador=8&accion=contactar")]
+    [InlineData("/Acceso-BuscoPareja?Id=8", "/circuito-menores")]
     [InlineData("/Fotos?id=733", "/galeria?id=733")]
     [InlineData("/Galeria-Multimedia", "/multimedia?categoria=menores")]
     [InlineData("/Multimedia_Previo.asp?id=733", "/galeria?id=733")]
@@ -63,7 +77,39 @@ public sealed class DireccionesAntiguasTests
         Assert.Equal(nueva, destino);
     }
 
+    /// <summary>Las que tendrán página propia: temporal, para que el navegador no se la guarde.</summary>
     [Theory]
+    [InlineData("/Acceso-Inscripcion?Id=1234&IdTorneo=28909", "/torneo?id=28909#inscritos")]
+    [InlineData("/Pagar-Inscripcion?Id=1234&IdTorneo=28909", "/torneo?id=28909#inscritos")]
+    [InlineData("/Modificar-Foto?idtorneo=28909", "/torneo?id=28909#inscritos")]
+    [InlineData("/Acreditaciones.asp?IdTorneo=28909", "/torneo?id=28909")]
+    [InlineData("/Acceso-Inscripcion", "/circuito-menores")]
+    public async Task Las_que_tendran_pagina_propia_se_redirigen_de_forma_temporal(string antigua, string nueva)
+    {
+        var (estado, destino) = await PedirAsync(antigua);
+
+        Assert.Equal(HttpStatusCode.Found, estado);
+        Assert.Equal(nueva, destino);
+    }
+
+    [Theory]
+    [InlineData("/", "/circuito-menores")]
+    [InlineData("/Home", "/circuito-menores")]
+    [InlineData("/Contacto", "/contacto-menores")]
+    [InlineData("/Campeonato?IdTorneo=28909", "/torneo?id=28909")]
+    public async Task Por_el_dominio_del_circuito_van_a_las_de_menores(string antigua, string nueva)
+    {
+        var (estado, destino) = await PedirAsync(antigua, dominio: "circuitomenores.padelfederacion.es");
+
+        Assert.Equal(HttpStatusCode.MovedPermanently, estado);
+        Assert.Equal(nueva, destino);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/Contacto")]   // en la web principal es el contacto general, no el de menores
+    [InlineData("/circuito-menores")]
+    [InlineData("/contacto-menores")]
     [InlineData("/campeonatos")]   // la página nueva (y «Campeonatos», que es la misma ruta) no se redirige
     [InlineData("/Campeonatos")]
     [InlineData("/calendario")]
