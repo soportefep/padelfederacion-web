@@ -42,6 +42,9 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/IVIE?Id=5&Num=1", "/circuito-menores")]
     [InlineData("/Listado_Marcadores?IdTorneo=28909", "/torneo?id=28909")]
     [InlineData("/Autorizaciones-Acceso?Id=1234&IdTorneo=28909", "/firmar-autorizaciones?pareja=1234&torneo=28909")]
+    [InlineData("/Acceso-Inscripcion?Id=1234&IdTorneo=28909", "/eliminar-inscripcion?pareja=1234&torneo=28909")]
+    [InlineData("/Modificar-Inscripcion?idinsc=1234&idtorneo=28909", "/eliminar-inscripcion?pareja=1234&torneo=28909")]
+    [InlineData("/Modificar-Foto?idtorneo=28909", "/torneo?id=28909#inscritos")]
     [InlineData("/Autorizaciones-Firmar?id=1234&jugador=99", "/firmar-autorizaciones?pareja=1234")]
     [InlineData("/Certificado-Acceso.asp?Id=1234&IdTorneo=28909", "/certificado?pareja=1234&torneo=28909")]
     [InlineData("/Certificado-Acceso?IdTorneo=28909", "/torneo?id=28909#inscritos")]
@@ -80,11 +83,9 @@ public sealed class DireccionesAntiguasTests
 
     /// <summary>Las que tendrán página propia: temporal, para que el navegador no se la guarde.</summary>
     [Theory]
-    [InlineData("/Acceso-Inscripcion?Id=1234&IdTorneo=28909", "/torneo?id=28909#inscritos")]
     [InlineData("/Pagar-Inscripcion?Id=1234&IdTorneo=28909", "/torneo?id=28909#inscritos")]
-    [InlineData("/Modificar-Foto?idtorneo=28909", "/torneo?id=28909#inscritos")]
     [InlineData("/Acreditaciones.asp?IdTorneo=28909", "/torneo?id=28909")]
-    [InlineData("/Acceso-Inscripcion", "/circuito-menores")]
+    [InlineData("/Pagar-Inscripcion", "/circuito-menores")]
     public async Task Las_que_tendran_pagina_propia_se_redirigen_de_forma_temporal(string antigua, string nueva)
     {
         var (estado, destino) = await PedirAsync(antigua);

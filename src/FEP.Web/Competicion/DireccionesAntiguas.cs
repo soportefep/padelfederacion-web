@@ -98,9 +98,7 @@ public static class DireccionesAntiguas
     /// <summary>Páginas de un torneo de la web del circuito, con su número en IdTorneo: a la ficha; sin él, a la del circuito.</summary>
     private static readonly Dictionary<string, string> FichasCircuito = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Acceso-Inscripcion"] = "#inscritos",
-        ["Modificar-Inscripcion"] = "#inscritos",
-        ["Modificar-Foto"] = "#inscritos",
+        ["Modificar-Foto"] = "#inscritos",   // solo se ofrecía en un torneo (16694): no se ha pasado
         ["Pagar-Inscripcion"] = "#inscritos",
         ["Acreditaciones"] = "",
         ["Acreditacion_PDF"] = "",
@@ -123,16 +121,21 @@ public static class DireccionesAntiguas
     /// </summary>
     private static readonly HashSet<string> Provisionales = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Acceso-Inscripcion", "Modificar-Inscripcion", "Modificar-Foto", "Pagar-Inscripcion", "Acreditaciones", "Acreditacion_PDF",
+        "Pagar-Inscripcion", "Acreditaciones", "Acreditacion_PDF",
     };
 
-    /// <summary>Firma y certificado de una pareja del circuito: su inscripción va en Id (y el torneo, en IdTorneo).</summary>
+    /// <summary>
+    /// Firma, certificado y cambios de una pareja del circuito: su inscripción va en Id o, en Modificar-Inscripcion, en idinsc
+    /// (y el torneo, en IdTorneo).
+    /// </summary>
     private static readonly Dictionary<string, string> DeUnaPareja = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Autorizaciones-Acceso"] = "firmar-autorizaciones",
         ["Autorizaciones-Firmar"] = "firmar-autorizaciones",
         ["Certificado-Acceso"] = "certificado",
         ["Certificado-Descargar"] = "certificado",
+        ["Acceso-Inscripcion"] = "eliminar-inscripcion",
+        ["Modificar-Inscripcion"] = "eliminar-inscripcion",
     };
 
     /// <summary>«Busco pareja» del circuito: el alta va en Id; el torneo solo iba en alguna.</summary>
@@ -181,7 +184,7 @@ public static class DireccionesAntiguas
         if (DeUnaPareja.TryGetValue(nombre, out var tramite))
         {
             var torneo = Numero(consulta, "idtorneo");
-            return Numero(consulta, "id") is { } pareja
+            return (Numero(consulta, "id") ?? Numero(consulta, "idinsc")) is { } pareja
                 ? string.Create(CultureInfo.InvariantCulture, $"/{tramite}?pareja={pareja}") + (torneo is { } p ? string.Create(CultureInfo.InvariantCulture, $"&torneo={p}") : "")
                 : torneo is { } s ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={s}#inscritos") : "/circuito-menores";
         }

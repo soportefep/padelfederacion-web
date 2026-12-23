@@ -29,7 +29,11 @@ public sealed record JugadorAutorizacionesWeb(string Nombre, bool Firmado);
 
 /// <summary>Pareja inscrita, para eliminar su inscripción (<c>InscripcionParejaDto</c> de FEP.Api; sin el código).</summary>
 public sealed record InscripcionParejaWeb(
-    int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, IReadOnlyList<string> Jugadores);
+    int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, IReadOnlyList<string> Jugadores,
+    bool Menores = false, IReadOnlyList<CoachParejaWeb>? Coach = null);
+
+/// <summary>Coach de una pareja de menores, con su licencia de técnico (<c>CoachParejaDto</c>).</summary>
+public sealed record CoachParejaWeb(int Licencia, string? Nombre);
 
 /// <summary>Equipo inscrito, para eliminarlo (<c>InscripcionEquipoDto</c> de FEP.Api; sin el código ni el contacto).</summary>
 public sealed record InscripcionEquipoWeb(
@@ -435,6 +439,11 @@ public sealed class ClienteCertificados(HttpClient http)
     public async Task<FalloCertificado?> EliminarInscripcionAsync(int id, string? codigo, string ip, CancellationToken ct) =>
         (await PedirAsync<JsonElement>(RutaPareja(id) + "/eliminar", JsonContent.Create(new { codigo }, options: Json), ip, ct,
             "Ahora mismo no se puede eliminar la inscripción.").ConfigureAwait(false)).Fallo;
+
+    /// <summary>Menores: cambia los coach de la pareja con su código (sin licencia, se quita); <c>null</c> si se ha cambiado, o por qué no.</summary>
+    public async Task<FalloCertificado?> CambiarCoachAsync(int id, string? codigo, int? coach, int? coach2, string ip, CancellationToken ct) =>
+        (await PedirAsync<JsonElement>(RutaPareja(id) + "/coach", JsonContent.Create(new { codigo, coach, coach2 }, options: Json), ip, ct,
+            "Ahora mismo no se puede cambiar el coach.").ConfigureAwait(false)).Fallo;
 
     /// <summary>El equipo inscrito; <c>null</c> si no existe o ya se eliminó. Lanza si la API no responde o falla.</summary>
     public async Task<InscripcionEquipoWeb?> EquipoInscritoAsync(int id, CancellationToken ct)
