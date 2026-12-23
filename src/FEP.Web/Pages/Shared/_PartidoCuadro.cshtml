@@ -49,9 +49,10 @@
     <p class="cdr-match__ctx">@p.Cuadro · @p.Ronda</p>
   }
   @{ Fila(p.Pareja1, 1, p.Juegos1); Fila(p.Pareja2, 2, p.Juegos2); }
-  @if (p.Eliminatoria is not null)
+  @if (p.Eliminatoria is not null || (modo == "cuadro" && p.SinResultados))
   {
-    <div class="cdr-match__elim">@await Html.PartialAsync("_Eliminatoria", (p, ViewData["VistaElim"] as string ?? modo))</div>
+    <div class="cdr-match__elim">@if (modo == "cuadro" && p.SinResultados) {<span class="cdr-elim-nota">Aún no hay resultados</span>}
+      @await Html.PartialAsync("_Eliminatoria", (p, ViewData["VistaElim"] as string ?? modo))</div>
   }
   @{
       var hayMeta = p.Nota is not null || p.Streaming || (p.Jugado && !conSets && p.Resultado is not null) || p.Incidencia is not null

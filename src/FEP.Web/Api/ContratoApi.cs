@@ -245,7 +245,8 @@ public sealed record PartidoDto(
 
 /// <summary>Partido de una eliminatoria por equipos: la pareja de cada equipo, el ganador y los sets («7/6-6/2», de arriba/abajo).</summary>
 public sealed record PartidoEliminatoriaDto(
-    int Numero, IReadOnlyList<string>? Jugadores1, IReadOnlyList<string>? Jugadores2, int? Ganador, string? Resultado, string? Incidencia);
+    int Numero, IReadOnlyList<string>? Jugadores1, IReadOnlyList<string>? Jugadores2, int? Ganador, string? Resultado, string? Incidencia,
+    string? Incidencia1 = null, string? Incidencia2 = null);
 
 /// <summary>Pareja en un cuadro: nombres de los jugadores y su cabeza de serie.</summary>
 public sealed record ParejaCuadroDto(int? IdPareja, IReadOnlyList<string>? Jugadores, int? CabezaDeSerie);

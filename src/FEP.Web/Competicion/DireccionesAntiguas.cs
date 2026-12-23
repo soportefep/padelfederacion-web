@@ -36,6 +36,7 @@ public static class DireccionesAntiguas
         ["Camp_Silla"] = "",
         ["Camp_Equipos"] = "",
         ["PrevioEquipos"] = "#datos",
+        ["EquiposEnfrentamientos"] = "#cuadros",   // los partidos de un cruce: ahora se abren en el propio cuadro
         ["Camp_Equipos_Modificar"] = "#que-hacer",   // la lista de equipos para entrar en uno con su código
     };
 

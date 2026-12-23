@@ -382,6 +382,7 @@ public sealed class CompeticionPaginasTests
                      "ganador":1,"resultado":"2/1","horario":null,"lugar":null,"pista":null,"streamingUrl":null,"incidencia":null,
                      "enfrentamiento":[
                        {"numero":2,"jugadores1":["EVA CINCO","FE SEIS"],"jugadores2":["GEMA SIETE","HELENA OCHO"],"ganador":2,"resultado":"3/6-4/6","incidencia":"Abandono"},
+                       {"numero":3,"jugadores1":["INES NUEVE","JANA DIEZ"],"jugadores2":["KIRA ONCE","LARA DOCE"],"ganador":null,"resultado":null,"incidencia":"WO","incidencia1":"WO","incidencia2":"Ren"},
                        {"numero":1,"jugadores1":["ANA UNO","BEA DOS"],"jugadores2":["CARLA TRES","DIANA CUATRO"],"ganador":1,"resultado":"7/6-6/2","incidencia":null}]}]}],
                   "campeon":null,"finalista":null}]
                 """);
@@ -392,7 +393,7 @@ public sealed class CompeticionPaginasTests
         var ids = System.Text.RegularExpressions.Regex.Matches(html, "class=\"cdr-elim\" id=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
         Assert.NotEmpty(ids);
         Assert.Equal(ids.Count, ids.Distinct().Count());
-        Assert.Contains($"popovertarget=\"{ids[0]}\" aria-haspopup=\"dialog\">Ver los 2 partidos</button>", html, StringComparison.Ordinal);
+        Assert.Contains($"popovertarget=\"{ids[0]}\" aria-haspopup=\"dialog\">Ver los 3 partidos</button>", html, StringComparison.Ordinal);
 
         var panel = html[html.IndexOf($"id=\"{ids[0]}\"", StringComparison.Ordinal)..];
         panel = panel[..panel.IndexOf("</ol>", StringComparison.Ordinal)];
@@ -403,6 +404,11 @@ public sealed class CompeticionPaginasTests
         Assert.Contains("<span class=\"cdr-elim__s\"><span class=\"is-won\">7</span><span class=\"is-won\">6</span></span>", panel, StringComparison.Ordinal);
         Assert.Contains("<span class=\"cdr-elim__s\"><span>6</span><span>2</span></span>", panel, StringComparison.Ordinal);
         Assert.Contains("<span class=\"cdr-badge\">Abandono</span>", panel, StringComparison.Ordinal);
+        // Si la API dice de qué equipo es cada observación, va en su línea y no se repite debajo.
+        var tercero = panel[panel.IndexOf("Partido 3", StringComparison.Ordinal)..];
+        Assert.True(tercero.IndexOf("<b class=\"cdr-badge\">WO</b>", StringComparison.Ordinal) < tercero.IndexOf("Kira Once", StringComparison.Ordinal));
+        Assert.True(tercero.IndexOf("<b class=\"cdr-badge\">Ren</b>", StringComparison.Ordinal) > tercero.IndexOf("Kira Once", StringComparison.Ordinal));
+        Assert.DoesNotContain("<span class=\"cdr-badge\">", tercero, StringComparison.Ordinal);
     }
 
     [Fact]

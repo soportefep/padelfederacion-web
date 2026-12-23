@@ -20,17 +20,18 @@
       </div>
       <button type="button" class="cdr-elim__x" popovertarget="@id" popovertargetaction="hide" aria-label="Cerrar">✕</button>
     </div>
+    @if (p.SinResultados) {<p class="cdr-elim__aviso">Aún no hay resultados. Estas son las parejas que han puesto los equipos.</p>}
     <ol class="cdr-elim__list">
       @foreach (var m in partidos)
       {
         <li class="cdr-elim__m">
           <span class="cdr-elim__n">Partido @m.Numero</span>
-          @foreach (var (pareja, juegos, lado, equipo) in new[] { (m.Pareja1, m.Juegos1, 1, e1), (m.Pareja2, m.Juegos2, 2, e2) })
+          @foreach (var (pareja, juegos, lado, equipo, obs) in new[] { (m.Pareja1, m.Juegos1, 1, e1, m.Incidencia1), (m.Pareja2, m.Juegos2, 2, e2, m.Incidencia2) })
           {
             <div class="cdr-elim__p@(m.Ganador == lado ? " is-winner" : m.Ganador is not null ? " is-loser" : "")">
               <span class="cdr-elim__eq">@equipo</span>
               <span class="cdr-elim__j">@if (pareja.Count == 0) {<em>Sin alinear</em>} else {@string.Join(" / ", pareja)}</span>
-              <span class="cdr-elim__s">@foreach (var j in juegos) {<span class="@(j.Gana ? "is-won" : null)">@j.Valor</span>}</span>
+              <span class="cdr-elim__s">@foreach (var j in juegos) {<span class="@(j.Gana ? "is-won" : null)">@j.Valor</span>}@if (obs is not null) {<b class="cdr-badge">@obs</b>}</span>
               @if (m.Ganador == lado) {<span class="sr"> (gana)</span>}
             </div>
           }

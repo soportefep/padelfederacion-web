@@ -112,6 +112,10 @@ public sealed record PartidoFila(
     /// <summary>Por jugar y con las dos parejas ya conocidas.</summary>
     public bool Pendiente => !Jugado && Pareja1 is { Real: true } && Pareja2 is { Real: true };
 
+    /// <summary>Cruce por equipos con los dos equipos puestos y sin ningún resultado, ni en directo: se dice que aún no hay resultados.</summary>
+    public bool SinResultados => DeEquipos && Pendiente && !Marcador
+        && (Eliminatoria is null || Eliminatoria.All(p => p.Ganador is null && p.Juegos1.Count == 0));
+
     /// <summary>Una de las plazas es un exento: pasa la otra sin jugar.</summary>
     public bool Exento => Pareja1?.Hueco == "Exento" || Pareja2?.Hueco == "Exento";
 
@@ -173,9 +177,12 @@ public sealed record PartidoFila(
 
 /// <summary>Partido de una eliminatoria por equipos: la pareja de cada equipo y sus sets (de arriba/abajo).</summary>
 /// <param name="Ganador">1 (el equipo de arriba), 2 o <c>null</c>.</param>
+/// <param name="Incidencia">Observación sin equipo: solo si la API no dice de cuál es.</param>
+/// <param name="Incidencia1">Observación del equipo de arriba («WO», «Ren»…).</param>
+/// <param name="Incidencia2">La del equipo de abajo.</param>
 public sealed record PartidoEliminatoria(
     int Numero, IReadOnlyList<string> Pareja1, IReadOnlyList<string> Pareja2, int? Ganador, IReadOnlyList<Juego> Juegos1,
-    IReadOnlyList<Juego> Juegos2, string? Incidencia)
+    IReadOnlyList<Juego> Juegos2, string? Incidencia, string? Incidencia1 = null, string? Incidencia2 = null)
 {
     internal static IReadOnlyList<PartidoEliminatoria>? De(IReadOnlyList<PartidoEliminatoriaDto>? partidos)
     {
@@ -190,10 +197,12 @@ public sealed record PartidoEliminatoria(
             var sets = Regex.Matches(p.Resultado ?? "", @"(\d+)\s*/\s*(\d+)")
                 .Select(m => (A: int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), B: int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
                 .ToList();
+            static string? Obs(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : Formato.Texto(texto);
+            var (obs1, obs2) = (Obs(p.Incidencia1), Obs(p.Incidencia2));
             return new PartidoEliminatoria(
                 p.Numero, Nombres(p.Jugadores1), Nombres(p.Jugadores2), p.Ganador is 1 or 2 ? p.Ganador : null,
                 [.. sets.Select(s => new Juego(s.A, s.A > s.B))], [.. sets.Select(s => new Juego(s.B, s.B > s.A))],
-                string.IsNullOrWhiteSpace(p.Incidencia) ? null : Formato.Texto(p.Incidencia));
+                obs1 is null && obs2 is null ? Obs(p.Incidencia) : null, obs1, obs2);
         })];
     }
 }

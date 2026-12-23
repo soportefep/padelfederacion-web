@@ -28,6 +28,7 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Camp_Equipos_Modificar.asp?idtorneo=28212", "/torneo?id=28212#que-hacer")]
     [InlineData("/Camp_Parejas.asp?IdTorneo=28127", "/torneo?id=28127")]
     [InlineData("/PrevioEquipos.asp?IdTorneo=28212&Genero=X&Nivel=1&Cat=CADETE&Cuadro=Final", "/torneo?id=28212#datos")]
+    [InlineData("/EquiposEnfrentamientos.asp?idtorneo=28922&genero=M&cat=INFANTIL&Nivel=1&Cuadro=Final&Avance=2&Posicion=1", "/torneo?id=28922#cuadros")]
     [InlineData("/EquiposAlineaciones?idtorneo=28212&genero=M&cat=1", "/alineaciones?torneo=28212")]
     [InlineData("/Equipos-Alineaciones-Veteranos.asp?idtorneo=28212", "/alineaciones?torneo=28212")]
     [InlineData("/Consulta_Tu_Licencia", "/consultar-licencia")]
