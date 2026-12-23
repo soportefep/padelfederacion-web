@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace FEP.Web.Pages;
 
 /// <summary>
-/// Inscripción de una pareja en un torneo, con pago con tarjeta en Redsys. Sustituye a Camp_Parejas.asp (formulario),
+/// Inscripción de una pareja en un torneo, con pago con tarjeta en Redsys. Sustituye a Camp_Parejas.asp y
+/// Camp_Parejas_Veteranos.asp (formularios; en veteranos se elige la categoría de edad y si se acepta la reubicación),
 /// Camp_Parejas_intro.asp (comprobaciones y alta) y Camp_Parejas_TPV.asp (paso a la pasarela). FEP.Api lo comprueba todo
 /// (licencias del año, DNI y fecha de nacimiento de la ficha, restricciones del torneo), guarda la inscripción pendiente de
 /// pago y firma el pago; aquí solo se pinta el formulario y, después, el botón que lleva a Redsys. La inscripción no cuenta
@@ -25,6 +26,12 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
     [BindProperty] public int? LicenciaCoach { get; set; }
     [BindProperty] public string? Observaciones { get; set; }
     [BindProperty] public bool AceptaPrivacidad { get; set; }
+
+    /// <summary>Veteranos: la categoría de edad.</summary>
+    [BindProperty] public string? Categoria { get; set; }
+
+    /// <summary>Veteranos: si aceptan que se les cambie de categoría cuando en la suya no hay mínimo.</summary>
+    [BindProperty] public bool? Reubicar { get; set; }
 
     public FormularioInscripcionWeb? Datos { get; private set; }
 
@@ -88,7 +95,8 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
         try
         {
             var pareja = new InscribirParejaWeb(Jugador1.Dto(), Datos.SoloUnJugador ? null : Jugador2.Dto(), LicenciaCoach is > 0 ? LicenciaCoach : null,
-                Datos.MaxObservaciones > 0 ? Observaciones?.Trim() : null, AceptaPrivacidad);
+                Datos.MaxObservaciones > 0 ? Observaciones?.Trim() : null, AceptaPrivacidad,
+                Datos.Veteranos ? Categoria?.Trim() : null, Datos.Veteranos ? Reubicar : null);
             var (creada, fallo) = await api.InscribirParejaAsync(Torneo.Value, pareja, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             if (creada is not null)
             {

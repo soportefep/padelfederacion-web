@@ -112,7 +112,14 @@ else
 
     @if (d.Cuotas.Count > 0)
     {
-      <p class="meq-nota">Cuota por jugador/a: @string.Join(" · ", d.Cuotas.Select(q => $"{q.Nombre} {Euros(q.Cuota)}")). La categoría sale del género de la pareja.</p>
+      if (d.Veteranos && d.Cuotas.Select(q => q.Cuota).Distinct().Count() == 1)
+      {
+      <p class="meq-nota">Cuota por jugador/a: @Euros(d.Cuotas[0].Cuota), en todas las categorías.</p>
+      }
+      else
+      {
+      <p class="meq-nota">Cuota por jugador/a: @string.Join(" · ", d.Cuotas.Select(q => $"{q.Nombre} {Euros(q.Cuota)}")). @(d.Veteranos ? "" : "La categoría sale del género de la pareja.")</p>
+      }
     }
 
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
@@ -130,6 +137,31 @@ else
             <label><span>Móvil@(n == 1 ? "" : " (opcional)")</span><input name="@(p).Movil" value="@j.Movil" type="tel" maxlength="20" required="@(n == 1)" autocomplete="@(n == 1 ? "tel" : "off")"></label>
             <label class="meq-campos__todo"><span>Email@(n == 1 ? " (aquí llega el resguardo)" : " (opcional)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required="@(n == 1)" autocomplete="@(n == 1 ? "email" : "off")"></label>
           </div>
+        </fieldset>
+      }
+
+      @if (d.Veteranos)
+      {
+        <fieldset class="meq-bloque" data-categorias-edad>
+          <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">3</span>Categoría</legend>
+          <div class="meq-campos meq-campos--2">
+            <label class="meq-campos__todo"><span>Categoría en la que vais a jugar</span><select name="Categoria" required>
+              <option value="">Elige la categoría</option>
+              @foreach (var e in d.Edades)
+              {
+                <option value="@e.Clave" data-min="@e.AnioMin?.ToString(inv)" data-max="@e.AnioMax?.ToString(inv)" selected="@(string.Equals(Model.Categoria, e.Clave, StringComparison.OrdinalIgnoreCase))">@e.Nombre@(e.AnioMax is { } hasta ? $" · nacidos/as hasta {hasta.ToString(inv)}" : "")</option>
+              }
+            </select></label>
+            <div class="meq-campos__todo" role="radiogroup" aria-labelledby="ins-reubicar">
+              <span class="meq-campos__et" id="ins-reubicar">Si en vuestra categoría no hay suficientes parejas, ¿aceptáis que os cambiemos a otra?</span>
+              <div class="firma-radios">
+                <label><input type="radio" name="Reubicar" value="true" required checked="@(Model.Reubicar == true)"> Sí, aceptamos</label>
+                <label><input type="radio" name="Reubicar" value="false" checked="@(Model.Reubicar == false)"> No</label>
+              </div>
+            </div>
+          </div>
+          <p class="meq-nota">Masculina, femenina o mixta sale de vuestras licencias.</p>
+          <p class="meq-nota" role="status" data-categorias-aviso hidden>Con esas fechas de nacimiento no podéis jugar juntos en ninguna categoría de este torneo.</p>
         </fieldset>
       }
 

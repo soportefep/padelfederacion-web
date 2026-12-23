@@ -246,16 +246,28 @@ public sealed record FirmaWeb(int? Licencia, string? Clave, bool AceptaLopd, boo
 /// </summary>
 public sealed record FormularioInscripcionWeb(
     int IdTorneo, string Torneo, DateTime? FinInscripcion, bool Abierta, string? Motivo, bool SoloUnJugador, int MaxObservaciones,
-    int? AnioMin, int? AnioMax, string? Informacion, string? Condiciones, IReadOnlyList<CuotaInscripcionWeb> Cuotas);
+    int? AnioMin, int? AnioMax, string? Informacion, string? Condiciones, IReadOnlyList<CuotaInscripcionWeb> Cuotas,
+    bool Veteranos = false)
+{
+    /// <summary>Categorías de edad de un torneo de veteranos, con los años de nacimiento que admiten entre todos sus géneros.</summary>
+    public IReadOnlyList<CategoriaEdadWeb> Edades =>
+        [.. Cuotas.Where(c => !string.IsNullOrWhiteSpace(c.Categoria)).GroupBy(c => c.Categoria!, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new CategoriaEdadWeb(g.Key, FEP.Web.Competicion.DatosTorneo.NombreEdad(g.Key) ?? g.Key,
+                g.Any(c => c.AnioMin is null) ? null : g.Min(c => c.AnioMin), g.Any(c => c.AnioMax is null) ? null : g.Max(c => c.AnioMax)))];
+}
 
-/// <summary>Cuota por jugador/a de un género.</summary>
-public sealed record CuotaInscripcionWeb(string Genero, string Nombre, decimal Cuota);
+/// <summary>Categoría de edad que se puede elegir: su clave («Cat40»), cómo se lee («+40») y sus años de nacimiento.</summary>
+public sealed record CategoriaEdadWeb(string Clave, string Nombre, int? AnioMin, int? AnioMax);
+
+/// <summary>Cuota por jugador/a de un género; en veteranos, de una categoría de edad y un género.</summary>
+public sealed record CuotaInscripcionWeb(string Genero, string Nombre, decimal Cuota, string? Categoria = null, int? AnioMin = null, int? AnioMax = null);
 
 /// <summary>Jugador/a que se inscribe (<c>JugadorAltaDto</c>).</summary>
 public sealed record JugadorAltaWeb(int? Licencia, string? Dni, DateOnly? FechaNacimiento, string? Movil, string? Email);
 
 /// <summary>Inscripción que se manda a FEP.Api (<c>InscribirParejaDto</c>).</summary>
-public sealed record InscribirParejaWeb(JugadorAltaWeb Jugador1, JugadorAltaWeb? Jugador2, int? LicenciaCoach, string? Observaciones, bool AceptaPrivacidad);
+public sealed record InscribirParejaWeb(JugadorAltaWeb Jugador1, JugadorAltaWeb? Jugador2, int? LicenciaCoach, string? Observaciones, bool AceptaPrivacidad,
+    string? Categoria = null, bool? AceptaReubicacion = null);
 
 /// <summary>Inscripción guardada, pendiente de pago (<c>InscripcionParejaCreadaDto</c>).</summary>
 public sealed record InscripcionCreadaWeb(

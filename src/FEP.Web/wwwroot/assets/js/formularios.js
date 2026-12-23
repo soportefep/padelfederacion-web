@@ -31,6 +31,27 @@
     addEventListener('pageshow', soltar);
   });
 
+  // Veteranos: solo las categorías en las que caben los años de nacimiento escritos. Al enviar lo comprueba el servidor.
+  zona.querySelectorAll("[data-categorias-edad]").forEach((bloque) => {
+    const lista = bloque.querySelector("select"), aviso = bloque.querySelector("[data-categorias-aviso]");
+    const fechas = [...bloque.closest("form").querySelectorAll("input[type=date]")];
+    const filtrar = () => {
+      const anios = fechas.map((f) => Number(f.value.slice(0, 4))).filter((a) => a > 1900);
+      let quedan = 0;
+      [...lista.options].forEach((o) => {
+        if (!o.value) return;
+        const cabe = anios.every((a) => (!o.dataset.min || a >= Number(o.dataset.min)) && (!o.dataset.max || a <= Number(o.dataset.max)));
+        o.hidden = o.disabled = !cabe;
+        if (cabe) quedan++;
+      });
+      if (lista.selectedOptions[0]?.disabled) lista.value = "";
+      aviso.hidden = quedan > 0;
+    };
+    fechas.forEach((f) => f.addEventListener("change", filtrar));
+    addEventListener("pageshow", filtrar);
+    filtrar();
+  });
+
   // Alineaciones: la suma de la pareja (años o puntos) al elegir a cada jugador/a. Al guardar lo comprueba el servidor.
   zona.querySelectorAll("[data-pareja]").forEach((pareja) => {
     const texto = pareja.querySelector(".ali-suma"), salida = texto?.querySelector("output");

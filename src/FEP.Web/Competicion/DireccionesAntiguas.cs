@@ -51,6 +51,7 @@ public static class DireccionesAntiguas
     {
         ["Torneos_Previo"] = "",
         ["Camp_Parejas"] = "",
+        ["Camp_Parejas_Veteranos"] = "",
         ["Camp_Silla"] = "",
         ["Campeonato"] = "",   // la ficha en la web del circuito de menores
         ["Parejas-Inscritas"] = "#inscritos",

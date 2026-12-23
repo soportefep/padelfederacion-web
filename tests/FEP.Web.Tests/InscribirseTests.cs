@@ -89,6 +89,47 @@ public sealed partial class InscribirseTests
         Assert.Contains("value=\"1990-05-03\"", html, StringComparison.Ordinal);
     }
 
+    private const string Veteranos = """
+        {"idTorneo":31400,"torneo":"Veteranos de prueba","finInscripcion":"2031-01-20T23:45:00","abierta":true,"motivo":null,
+         "soloUnJugador":false,"maxObservaciones":0,"anioMin":1920,"anioMax":1991,"informacion":null,"condiciones":null,"veteranos":true,
+         "cuotas":[{"genero":"M","nombre":"Categoría +35 años masculina","cuota":23,"categoria":"Cat35","anioMin":1920,"anioMax":1991},
+                   {"genero":"F","nombre":"Categoría +35 años femenina","cuota":23,"categoria":"Cat35","anioMin":1920,"anioMax":1991},
+                   {"genero":"M","nombre":"Categoría +40 años masculina","cuota":23,"categoria":"Cat40","anioMin":1920,"anioMax":1986}]}
+        """;
+
+    [Fact]
+    public async Task En_veteranos_se_elige_la_categoria_y_si_se_acepta_la_reubicacion()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Veteranos)
+            .Responde(HttpMethod.Post, Base + "torneos/31400", Creada, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        var (_, html) = await GetAsync(cliente, "/inscribirse?torneo=31400");
+        html = WebUtility.HtmlDecode(html);
+
+        Assert.Contains("Cuota por jugador/a: 23 €, en todas las categorías.", html, StringComparison.Ordinal);
+        Assert.Equal(1, html.Split("value=\"Cat35\"").Length - 1);   // una vez, aunque haya masculina y femenina
+        Assert.Contains("data-max=\"1986\">+40 · nacidos/as hasta 1986</option>", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Reubicar\"", html, StringComparison.Ordinal);
+
+        var campos = Pareja();
+        campos["Categoria"] = "Cat40";
+        campos["Reubicar"] = "false";
+        await PostAsync(cliente, "/inscribirse?torneo=31400", campos);
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Contains("\"categoria\":\"Cat40\",\"aceptaReubicacion\":false", post.Cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task En_un_torneo_absoluto_no_se_pide_categoria_ni_reubicacion()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Formulario());
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/inscribirse?torneo=31400");
+        Assert.DoesNotContain("name=\"Categoria\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Reubicar\"", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Sin_aceptar_la_privacidad_no_llama_a_la_api()
     {
