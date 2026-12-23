@@ -130,11 +130,22 @@ public sealed class CircuitoMenoresTests
     }
 
     [Fact]
-    public void Estan_los_53_documentos_sin_repetir()
+    public async Task En_2021_salen_las_17_fases_previas_y_en_los_demas_no()
+    {
+        var (_, html) = await GetAsync(Temporada(Api(), 2021, Vacia), "/circuito-menores?anio=2021");
+        Assert.Equal(17, FasesPreviasMenores.Todas.Select(f => f.Id).Distinct().Count());
+        Assert.All(FasesPreviasMenores.Todas, f => Assert.Contains($"href=\"torneo?id={f.Id}\"", html, StringComparison.Ordinal));
+
+        var (_, otro) = await GetAsync(Api(), "/circuito-menores?anio=2026");
+        Assert.DoesNotContain("fases-previas", otro, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Estan_los_56_documentos_sin_repetir()
     {
         var urls = DocumentosCircuitoMenores.Todos.SelectMany(g => g.Documentos).Select(d => d.Url).ToList();
-        Assert.Equal(53, urls.Count);
-        Assert.Equal(53, urls.Distinct().Count());
+        Assert.Equal(56, urls.Count);
+        Assert.Equal(56, urls.Distinct().Count());
         Assert.All(urls, u => Assert.True(Uri.TryCreate(u, UriKind.Absolute, out _) && u.EndsWith(".pdf", StringComparison.Ordinal), u));
     }
 

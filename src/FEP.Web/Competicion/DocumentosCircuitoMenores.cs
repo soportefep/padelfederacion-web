@@ -1,7 +1,7 @@
 namespace FEP.Web.Competicion;
 
 /// <summary>
-/// Documentos de la web del circuito de menores (Info-General y las páginas de cada año, de 2013 a 2018), que ya no se
+/// Documentos de la web del circuito de menores (Info-General y las páginas de cada año, de 2013 a 2019, y el dosier de prensa), que ya no se
 /// actualizaban. Solo se enlazan: llevan nombres de jugadores y jugadoras menores, así que no se copian a este repositorio.
 /// Al apagar aquella web hay que pasar los archivos a otra carpeta del servidor y cambiar <see cref="Circuito"/>.
 /// </summary>
@@ -11,6 +11,8 @@ public static class DocumentosCircuitoMenores
     private const string Circuito = "http://circuitomenores.padelfederacion.es/docs/";
 
     private const string Microsites = "https://www.padelfederacion.es/Paginas/Microsites/";
+
+    private const string Noticias = "https://www.padelfederacion.es/Paginas/Noticias/";
 
     /// <summary>Documentos de un apartado (un año o la normativa).</summary>
     public sealed record Grupo(string Titulo, IReadOnlyList<(string Texto, string Url)> Documentos);
@@ -22,6 +24,15 @@ public static class DocumentosCircuitoMenores
             ("Modificaciones de la Normativa Técnica de Menores (Comisión Delegada, 21/03/2016)", Circuito + "Modificaciones%20NT%20Menores%20C%20D%20marzo%202016.pdf"),
             ("Modificaciones aprobadas en la Comisión Delegada del 15/12/2014", Circuito + "cambiosmenores2015aprobadosCD.pdf"),
             ("Apartado 18 de la Normativa Técnica de la FEP", Circuito + "cAPITULO18Normativa.pdf"),
+        ]),
+        new("Dosier y nota de prensa",
+        [
+            ("Dosier del Circuito Nacional de Menores adidas", Noticias + "Dosier%20Circuito%20Nacional%20de%20Menores%20adidas.pdf"),
+            ("Nota de prensa del Circuito Nacional de Menores adidas", Noticias + "NP%20Circuito%20Nacional%20de%20Menores%20adidas.pdf"),
+        ]),
+        new("2019",
+        [
+            ("Informe del ciclo 1 y plazas del ciclo 2", Circuito + "Informe%20ciclo1%202019%20y%20plazas%20ciclo%202.pdf"),
         ]),
         new("2018",
         [

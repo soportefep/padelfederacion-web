@@ -37,7 +37,7 @@ public static class DireccionesAntiguas
         ["2018-Info"] = "circuito-menores#documentos",
         ["2019-Info"] = "circuito-menores#documentos",
         ["DossierDePrensa"] = "circuito-menores#documentos",
-        ["CEM-2021"] = "circuito-menores?anio=2021",
+        ["CEM-2021"] = FasesPreviasMenores.Pagina,
         ["Galeria-Multimedia"] = "multimedia?categoria=menores",
         ["licencia-silla"] = "renovar-licencia",   // las de silla las tramita cada federación autonómica
         ["Consulta_Tu_Licencia"] = "consultar-licencia",
@@ -78,6 +78,8 @@ public static class DireccionesAntiguas
         "Documentos_Multimedia_Previo", "Documentos_Multimedia_Fotos", "Documentos_Multimedia_Video", "Multimedia_Previo", "Videos", "Fotos",
     };
 
+    private static readonly string TorneoPrevias = FasesPreviasMenores.TorneoPadre.ToString(CultureInfo.InvariantCulture);
+
     /// <summary>Adónde lleva una dirección antigua; <c>null</c> si no es una de ellas.</summary>
     public static string? Destino(PathString ruta, IQueryCollection consulta)
     {
@@ -105,6 +107,7 @@ public static class DireccionesAntiguas
         if (Fichas.TryGetValue(nombre, out var ancla))
         {
             var id = consulta["idtorneo"].FirstOrDefault();   // las claves de la consulta no distinguen mayúsculas
+            if (id == TorneoPrevias) { return "/" + FasesPreviasMenores.Pagina; }   // Torneos_Previo.asp lo mandaba a CEM-2021
             return int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={n}{ancla}")
                 : "/campeonatos";

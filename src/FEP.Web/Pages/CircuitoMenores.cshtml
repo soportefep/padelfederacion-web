@@ -69,6 +69,19 @@
       }
     </section>
 
+    @if (Model.AnioMostrado == FasesPreviasMenores.Anio)
+    {
+      <section class="cp-sec" id="fases-previas" aria-labelledby="h-previas">
+        <div class="cp-sec-h"><h2 id="h-previas">Fases previas del Campeonato de España <small>@FasesPreviasMenores.Todas.Count</small></h2></div>
+        <ul class="cp-docs cp-docs-fila">
+        @foreach (var (id, nombre, lugar, fechas) in FasesPreviasMenores.Todas)
+        {
+          <li><a href="@Formato.EnlaceFicha(id)"><span class="cp-doc-ic" aria-hidden="true">CEM</span><span><b>@nombre</b><small>@lugar · @fechas</small></span></a></li>
+        }
+        </ul>
+      </section>
+    }
+
     @if (Model.Noticias.Count > 0)
     {
       <section class="cp-sec" aria-labelledby="h-noticias">
@@ -94,7 +107,7 @@
 
     <section class="cp-sec" id="documentos" aria-labelledby="h-docs">
       <div class="cp-sec-h"><h2 id="h-docs">Documentos del circuito</h2></div>
-      <p class="cp-nota">Informes, plazas y participación de los ciclos clasificatorios de 2013 a 2018. La normativa vigente está en <a href="reglamentos">Reglamentos y normativas</a>.</p>
+      <p class="cp-nota">Informes, plazas y participación de los ciclos clasificatorios de 2013 a 2019. La normativa vigente está en <a href="reglamentos">Reglamentos y normativas</a>.</p>
       @foreach (var g in DocumentosCircuitoMenores.Todos)
       {
         <details class="cp-det"><summary>@g.Titulo</summary>
