@@ -93,11 +93,11 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Recibid el resguardo", "Por email, con el código de la inscripción."),
     ], Licencia: true);
 
-    /// <summary>La misma inscripción cuando no hay nada que pagar aquí (silla).</summary>
+    /// <summary>La misma inscripción cuando no hay nada que pagar aquí (silla o 0 €).</summary>
     private static PanelFormulario InscripcionSinPago { get; } = new(
     [
         new("Datos de la pareja", "Tal como están en vuestra licencia."),
-        new("Inscripción hecha", "Con el código de la inscripción, que también os mandamos por email."),
+        new("Inscripción hecha", "Cuenta al momento y os mandamos el resguardo por email."),
     ], Licencia: true);
 
     /// <summary>Los pasos de la inscripción de una pareja, con pago o sin él.</summary>
@@ -110,6 +110,17 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Elimina la inscripción", "Si estaba pagada, la federación devuelve el importe."),
         new("Inscribíos de nuevo", "Solo si queréis jugar. Si se paga, se paga otra vez."),
     ]);
+
+    /// <summary>Lo mismo en silla y en los torneos de 0 €, que no llevan código.</summary>
+    public static PanelFormulario EliminarLlamando { get; } = new(
+    [
+        new("Llama a la federación", "91 510 34 00. Ten a mano el torneo y vuestras licencias."),
+        new("La federación la elimina", "En estos torneos no se puede hacer desde la web."),
+        new("Inscribíos de nuevo", "Solo si queréis jugar, antes del cierre."),
+    ]);
+
+    /// <summary>Los pasos para eliminar una pareja, con código o sin él.</summary>
+    public static PanelFormulario EliminarParejaDe(bool sinCodigo) => sinCodigo ? EliminarLlamando : EliminarPareja;
 
     /// <summary>Modificar o eliminar un equipo.</summary>
     public static PanelFormulario Equipo { get; } = new(

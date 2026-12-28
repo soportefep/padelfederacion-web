@@ -27,14 +27,14 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Eliminar o modificar la inscripción</span></nav>
     <span class="kicker">Competición · Parejas</span>
     <h1 class="tt" id="h-elim"><span>Eliminar o modificar</span><b>la inscripción</b></h1>
-    <p class="cp-lead">@(d?.Menores == true ? "Con el código de inscripción puedes cambiar el coach. Para cualquier otro cambio" : "Para modificar la inscripción") (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse. Se puede hasta el cierre de la inscripción.</p>
+    <p class="cp-lead">@if (d?.SinCodigo == true) {<text>En este torneo la inscripción se cambia o se elimina llamando a la federación.</text>} else {<text>@(d?.Menores == true ? "Con el código de inscripción puedes cambiar el coach. Para cualquier otro cambio" : "Para modificar la inscripción") (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse. Se puede hasta el cierre de la inscripción.</text>}</p>
   </div>
 </section>
 </div>
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.EliminarPareja)
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.EliminarParejaDe(d?.SinCodigo == true))
 <div class="fm-carta">
 @if (Model.Eliminada)
 {
@@ -69,7 +69,12 @@ else
       @if (cierre is not null) {<p>La inscripción @(d.Abierta ? "cierra" : "cerró") el @cierre.</p>}
     </div>
 
-    @if (!d.Abierta)
+    @if (d.SinCodigo)
+    {
+      <p class="bus-aviso" role="status">Para eliminar la inscripción o hacer cualquier cambio (cambio de pareja o lesión de alguno de la pareja), llama a la federación: <a href="tel:+34915103400">91 510 34 00</a>.</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else if (!d.Abierta)
     {
       <p class="bus-aviso" role="status">La inscripción del torneo ya está cerrada y no se puede eliminar desde la web. Si es por una lesión, ponte en contacto con la federación.</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>

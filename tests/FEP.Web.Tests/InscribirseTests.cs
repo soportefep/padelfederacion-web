@@ -137,14 +137,14 @@ public sealed partial class InscribirseTests
 
     private const string CreadaSilla = """
         {"idInscripcion":5002,"idTorneo":31400,"torneo":"Open en silla","categoria":"Absoluta mixta","jugadores":["ANA PRUEBA","BEA PRUEBA"],
-         "importe":0,"pago":null,"codigo":"31400-5002-4321"}
+         "importe":0,"pago":null}
         """;
 
     /// <summary>Como en la web actual: en silla no se cobra, tenga cuota o no.</summary>
     [Theory]
     [InlineData(25, true)]
     [InlineData(0, false)]
-    public async Task En_silla_queda_hecha_y_ensena_el_codigo_sin_pago(int cuota, bool avisa)
+    public async Task En_silla_queda_hecha_sin_pago_ni_codigo(int cuota, bool avisa)
     {
         var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Silla(cuota))
             .Responde(HttpMethod.Post, Base + "torneos/31400", CreadaSilla, HttpStatusCode.Created);
@@ -157,12 +157,34 @@ public sealed partial class InscribirseTests
 
         var hecha = await PostAsync(cliente, "/inscribirse?torneo=31400", ParejaSilla());
         Assert.Contains("Inscripción hecha", hecha, StringComparison.Ordinal);
-        Assert.Contains("31400-5002-4321", hecha, StringComparison.Ordinal);
+        Assert.DoesNotContain("ódigo", hecha[hecha.IndexOf("h-ins-hecha", StringComparison.Ordinal)..hecha.IndexOf("Volver al torneo", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("tel:+34915103400", hecha, StringComparison.Ordinal);
         Assert.Equal(avisa, hecha.Contains("La cuota no se paga en esta web", StringComparison.Ordinal));
         Assert.DoesNotContain("data-pago-redsys", hecha, StringComparison.Ordinal);
         Assert.DoesNotContain("Falta el pago", hecha, StringComparison.Ordinal);
     }
 
+    /// <summary>Torneo sin cuota: el mismo formulario que los de pago, sin pasar por el banco.</summary>
+    [Fact]
+    public async Task Con_cuota_0_queda_hecha_con_el_formulario_de_siempre()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Silla(0).Replace("\"silla\":true", "\"silla\":false", StringComparison.Ordinal))
+            .Responde(HttpMethod.Post, Base + "torneos/31400", CreadaSilla, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        var (_, html) = await GetAsync(cliente, "/inscribirse?torneo=31400");
+        Assert.Contains("en vuestra licencia. La inscripción queda hecha al enviarla", html, StringComparison.Ordinal);
+        Assert.Contains("Comprobar e inscribir", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("licencia de silla", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Jugador1.Clasificacion", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Redsys", html, StringComparison.Ordinal);
+
+        var hecha = await PostAsync(cliente, "/inscribirse?torneo=31400", Pareja());
+        Assert.Contains("Inscripción hecha", hecha, StringComparison.Ordinal);
+        Assert.DoesNotContain("ódigo", hecha[hecha.IndexOf("h-ins-hecha", StringComparison.Ordinal)..hecha.IndexOf("Volver al torneo", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("tel:+34915103400", hecha, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-pago-redsys", hecha, StringComparison.Ordinal);
+    }
 
     [Theory]
     [InlineData("""{"renovada":true,"nombre":"ANA PRUEBA UNO"}""", false, "\"bien\":true", "Ana Prueba Uno")]

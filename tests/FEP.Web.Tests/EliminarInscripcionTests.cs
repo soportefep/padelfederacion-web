@@ -58,6 +58,24 @@ public sealed partial class EliminarInscripcionTests
         Assert.NotNull(post.Ip);
     }
 
+    /// <summary>Silla y torneos de 0 €: ni código ni formulario, solo el teléfono de la federación.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Sin_codigo_solo_ensena_el_telefono_de_la_federacion(bool abierta)
+    {
+        var api = new ApiFalsa().Responde(Ruta, Pareja(abierta).Replace("\"id\":555", "\"id\":555,\"menores\":true,\"sinCodigo\":true", StringComparison.Ordinal));
+        using var web = new FabricaWeb(api);
+        var (estado, html) = await GetAsync(web.CreateClient(), "/eliminar-inscripcion?pareja=555");
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("ANA PRUEBA y LUIS PRUEBA", html, StringComparison.Ordinal);
+        Assert.Contains("tel:+34915103400", html, StringComparison.Ordinal);
+        Assert.Contains("Llama a la federaci", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Codigo\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Confirmo\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Coach\"", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Sin_confirmar_no_llama_a_la_api()
     {
