@@ -643,7 +643,7 @@ public sealed partial record DatosTorneo(
                 ? [.. listaEquipos.SelectMany(c => c.Equipos).SelectMany(e => (e.Coaches ?? []).Select(c => new CoachFila(c.Nombre, c.Firmado, e.Nombre, c.PuedeEjercer)))
                     .OrderBy(c => c.Nombre, StringComparer.CurrentCulture).ThenBy(c => c.Equipo, StringComparer.CurrentCulture)]
                 : [.. (inscritos?.Coaches ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
-                    .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas, Insc: c.Insc))],
+                    .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas, Insc: c.Insc, Puesto: c.Puesto == 2 ? 2 : 1))],
         };
     }
 
@@ -831,6 +831,7 @@ public sealed partial record DatosTorneo(
 /// <summary>
 /// Coach inscrito en un torneo: nombre y si ha aceptado las cláusulas (en equipos, si ha firmado las autorizaciones del
 /// equipo). En equipos, también su equipo y si puede ejercer (licencia de técnico del año y Registro Nacional de Técnicos).
-/// En parejas, <paramref name="Insc"/> es una inscripción en la que es coach, para firmar las cláusulas.
+/// En parejas, <paramref name="Insc"/> es una inscripción en la que es coach, para firmar las cláusulas, y
+/// <paramref name="Puesto"/>, si en ella es el primero (1) o el segundo (2, torneos de menores).
 /// </summary>
-public sealed record CoachFila(string Nombre, bool AceptaClausulas, string? Equipo = null, bool PuedeEjercer = true, int? Insc = null);
+public sealed record CoachFila(string Nombre, bool AceptaClausulas, string? Equipo = null, bool PuedeEjercer = true, int? Insc = null, int Puesto = 1);
