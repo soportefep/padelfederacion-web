@@ -69,6 +69,12 @@ public static class DireccionesAntiguas
         ["Torneos_Previo"] = "",
         ["Camp_Parejas"] = "",
         ["Camp_Parejas_Veteranos"] = "",
+        // El formulario de menores de la web de la FEP (ahora, inscribirse) y la página de los errores, que llevaba a él también
+        // a las parejas absolutas con «Volver a intentar»: a la ficha, que abre la inscripción que toca en cada torneo.
+        ["Camp_Parejas_Menores"] = "",
+        ["Camp_Parejas_Menores_intro"] = "",
+        ["Camp_Parejas_intro"] = "",
+        ["Camp_Parejas_Error"] = "",
         ["Camp_Parejas_Copa"] = "",
         ["Camp_Parejas_Copa_intro"] = "",
         ["Camp_Parejas_Copa_OK"] = "",
