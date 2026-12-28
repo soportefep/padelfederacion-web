@@ -203,9 +203,16 @@ else
       <p class="meq-nota">Hace falta la licencia de silla del año del torneo, no la de jugador/a. Si no sabéis el número, <a href="buscar-licencia" target="_blank">buscadlo aquí</a>.</p>
     }
 
-    @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
+    @* El formulario vuelve a #aviso: con un error, la página se abre en él y no arriba del todo, donde no se ve. *@
+    @if (Model.Error is { } error)
+    {
+      <div class="meq-msg meq-msg--mal ins-aviso" id="aviso" role="alert" tabindex="-1">
+        <p>@error</p>
+        <p class="ins-aviso__ayuda">¿Necesitas ayuda? Llama al <a href="tel:+34915103400">915 103 400</a> o escribe a <a href="mailto:competicion@@padelfederacion.es">competicion@@padelfederacion.es</a> antes de que se cierre la inscripción.</p>
+      </div>
+    }
 
-    <form class="meq-form" method="post" action="@Model.EnlacePagina" data-nombres="inscribirse?handler=Nombre&amp;torneo=@d.IdTorneo.ToString(inv)@(d.Silla ? "&silla=true" : "")">@Html.AntiForgeryToken()
+    <form class="meq-form" method="post" action="@(Model.EnlacePagina)#aviso" data-nombres="inscribirse?handler=Nombre&amp;torneo=@d.IdTorneo.ToString(inv)@(d.Silla ? "&silla=true" : "")">@Html.AntiForgeryToken()
       @if (d.PorFederacion)
       {
         <fieldset class="meq-bloque">

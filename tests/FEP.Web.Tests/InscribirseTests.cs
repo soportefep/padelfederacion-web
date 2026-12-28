@@ -197,6 +197,9 @@ public sealed partial class InscribirseTests
         var html = await PostAsync(web.CreateClient(), "/inscribirse?torneo=31400", Pareja());
 
         Assert.Contains("Jugador/a 2: el DNI no coincide con el de su licencia.", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"aviso\" role=\"alert\"", html, StringComparison.Ordinal);
+        Assert.Contains("action=\"inscribirse?torneo=31400#aviso\"", html, StringComparison.Ordinal);   // la página se abre en el aviso
+        Assert.Contains("href=\"tel:+34915103400\">915 103 400</a> o escribe a <a href=\"mailto:competicion@padelfederacion.es\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"X1234567L\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"1990-05-03\"", html, StringComparison.Ordinal);
     }
