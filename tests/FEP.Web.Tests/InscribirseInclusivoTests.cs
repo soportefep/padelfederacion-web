@@ -15,7 +15,7 @@ public sealed partial class InscribirseInclusivoTests
         """;
 
     private const string Hecha = """
-        {"idInscripcion":901,"idTorneo":31500,"torneo":"Inclusivo de prueba","jugador":"NURIA PRUEBA","codigo":"31500-901-1234","licenciaNueva":true,"resguardo":false}
+        {"idInscripcion":901,"idTorneo":31500,"torneo":"Inclusivo de prueba","jugador":"NURIA PRUEBA","licenciaNueva":true,"resguardo":false}
         """;
 
     private static async Task<string> PostAsync(HttpClient cliente, string ruta, Dictionary<string, string> campos)
@@ -51,7 +51,7 @@ public sealed partial class InscribirseInclusivoTests
     }
 
     [Fact]
-    public async Task En_silla_manda_los_datos_y_ensena_el_codigo_y_que_la_licencia_queda_pedida()
+    public async Task En_silla_manda_los_datos_y_dice_sin_codigo_que_la_licencia_queda_pedida()
     {
         var api = new ApiFalsa().Responde(Ruta + "/formulario", Formulario()).Responde(HttpMethod.Post, Ruta, Hecha, HttpStatusCode.Created);
         using var web = new FabricaWeb(api);
@@ -60,9 +60,12 @@ public sealed partial class InscribirseInclusivoTests
             ["Dni"] = "00000023T", ["FechaNacimiento"] = "1995-04-03", ["Nombre"] = "Nuria", ["Apellido1"] = "Prueba", ["Genero"] = "F", ["Comunidad"] = "13", ["AceptaPrivacidad"] = "true",
         });
 
-        Assert.Contains("31500-901-1234", html, StringComparison.Ordinal);
+        Assert.Contains("Inscripción hecha", html, StringComparison.Ordinal);
+        Assert.Contains("llama a la federación: <a href=\"tel:+34915103400\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Código de inscripción", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("eliminar-inscripcion", html, StringComparison.Ordinal);
         Assert.Contains("falta que la tramite tu federación", html, StringComparison.Ordinal);
-        Assert.Contains("no te llegará por email", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("resguardo por email", html, StringComparison.Ordinal);   // no se ha mandado
         var cuerpo = Assert.Single(api.Peticiones, p => p.Metodo == "POST").Cuerpo;
         Assert.Contains("\"tipo\":\"silla\"", cuerpo, StringComparison.Ordinal);
         Assert.Contains("\"idComunidad\":13", cuerpo, StringComparison.Ordinal);

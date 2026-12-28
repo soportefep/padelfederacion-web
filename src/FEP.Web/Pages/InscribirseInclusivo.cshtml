@@ -12,7 +12,7 @@
     [
         new("Elige cómo te inscribes", "En silla de ruedas o como jugador/a federado/a."),
         new("Rellena tus datos", "Tal como están en tu DNI o en tu licencia."),
-        new("Guarda el código", "Sirve para eliminar la inscripción hasta el cierre."),
+        new("Inscripción hecha", "Cuenta al momento. No se paga en esta web."),
     ], Actual: h is not null ? 3 : d is not { Abierta: true } ? null : Model.Elegido ? 2 : 1);
 }
 @section Scripts {
@@ -60,8 +60,11 @@ else if (h is not null)
   <section class="cp-sec feq-pag" aria-labelledby="h-ins-hecha">
     <h2 class="feq-que" id="h-ins-hecha">Inscripción hecha</h2>
     <p class="bp-ok" role="status">@FEP.Web.Competicion.Formato.Nombre(h.Jugador) ya está en la lista de @h.Torneo.</p>
-    <p>Código de inscripción: <b>@h.Codigo</b></p>
-    <p>@(h.Resguardo ? "Te lo hemos mandado también por email." : "Apúntalo: no te llegará por email.") Con él puedes <a href="eliminar-inscripcion?pareja=@h.IdInscripcion.ToString(inv)">eliminar la inscripción</a> hasta el cierre.</p>
+    @if (h.Resguardo)
+    {
+    <p>Te hemos mandado el resguardo por email.</p>
+    }
+    <p>Para eliminar o cambiar la inscripción, llama a la federación: <a href="tel:+34915103400">91 510 34 00</a>.</p>
     @if (h.LicenciaNueva)
     {
     <p class="meq-msg meq-msg--aviso">No tenías licencia en la FEP: la hemos dejado pedida y falta que la tramite tu federación autonómica.</p>
@@ -145,7 +148,7 @@ else
         <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">2</span>Contacto</legend>
         <div class="meq-campos meq-campos--2">
           <label><span>Móvil (opcional)</span><input name="Movil" value="@Model.Movil" type="tel" maxlength="20" autocomplete="tel"></label>
-          <label><span>Email (opcional, aquí llega el código)</span><input name="Email" value="@Model.Email" type="email" maxlength="150" autocomplete="email"></label>
+          <label><span>Email (opcional, aquí llega el resguardo)</span><input name="Email" value="@Model.Email" type="email" maxlength="150" autocomplete="email"></label>
         </div>
       </fieldset>
 

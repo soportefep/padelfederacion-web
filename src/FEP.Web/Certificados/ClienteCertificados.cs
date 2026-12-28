@@ -327,7 +327,7 @@ public sealed record InscribirInclusivoWeb(string? Tipo, int? Licencia, string? 
     string? Apellido2, string? Genero, int? IdComunidad, string? Movil, string? Email, bool AceptaPrivacidad);
 
 /// <summary>Inscripción hecha en un torneo inclusivo (<c>InscripcionInclusivaDto</c>).</summary>
-public sealed record InscripcionInclusivaWeb(int IdInscripcion, int IdTorneo, string Torneo, string Jugador, string Codigo, bool LicenciaNueva, bool Resguardo);
+public sealed record InscripcionInclusivaWeb(int IdInscripcion, int IdTorneo, string Torneo, string Jugador, bool LicenciaNueva, bool Resguardo);
 
 /// <summary>De quién es una licencia, al escribirla en el formulario (<c>NombreLicenciaDto</c>).</summary>
 public sealed record NombreLicenciaWeb(bool Renovada, string? Nombre);
