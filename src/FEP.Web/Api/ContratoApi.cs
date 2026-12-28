@@ -60,7 +60,7 @@ public sealed record PruebaCalendarioDto(
 /// <param name="ClaseEquipos">De quién son los equipos (CLUBES, AUTONOMICA…); <c>null</c> si no es por equipos o la API es anterior.</param>
 /// <param name="FinPreinscripcionClub">Hasta cuándo puede un club preinscribirse; <c>null</c> si aquí no se preinscriben clubes.</param>
 /// <param name="Copa">Copa de España de Ligas Autonómicas: los equipos los crea y los paga cada federación.</param>
-/// <param name="Liga">Liga por equipos.</param>
+/// <param name="Liga">Liga, por equipos o por parejas.</param>
 /// <param name="Inclusivo">Circuito inclusivo por parejas: su inscripción no se cobra por la web.</param>
 /// <param name="Clasificatorios">Clasificatorios de menores de cada federación que cuelgan de este torneo; <c>null</c> si la API es anterior.</param>
 public sealed record TorneoDetalleDto(

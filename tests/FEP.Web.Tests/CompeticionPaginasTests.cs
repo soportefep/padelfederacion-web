@@ -387,6 +387,34 @@ public sealed class CompeticionPaginasTests
 
         Assert.Equal(HttpStatusCode.NotFound, estado);
         Assert.Contains("No encontramos este torneo", html, StringComparison.Ordinal);
+        Assert.Contains("No hay ningún torneo con el número 99999.", html, StringComparison.Ordinal);
+        // La web actual se para con un error 500: no se manda allí a quien se ha equivocado de número.
+        Assert.DoesNotContain("Torneos_Previo.asp", html, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"btn btn-red btn-sm\" href=\"campeonatos\">Todos los campeonatos</a>", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/torneo?id=abc")]
+    [InlineData("/torneo?id=")]
+    [InlineData("/torneo")]
+    [InlineData("/torneo?id=99999999999")]
+    public async Task Sin_un_numero_de_torneo_valido_lo_dice(string ruta)
+    {
+        using var web = new FabricaWeb(ConCompeticion());
+        var (estado, html) = await GetAsync(web, ruta);
+
+        Assert.Equal(HttpStatusCode.NotFound, estado);
+        Assert.Contains("El enlace no lleva un número de torneo válido.", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Si_la_api_falla_la_ficha_se_puede_ver_en_la_web_actual()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde("/api/v1/competicion/torneos/31320", "", HttpStatusCode.InternalServerError));
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        Assert.Contains("Prueba de nuevo en unos minutos", html, StringComparison.Ordinal);
+        Assert.Contains("Ver en la web actual", html, StringComparison.Ordinal);
     }
 
     /// <summary>Ficha del 31320 con dos categorías inscritas y el cuadro absoluto masculino ya jugado (final incluida).</summary>

@@ -126,6 +126,7 @@
 .fm :is(.bus-aviso,.meq-msg)[role=alert]{background:#fdecec;color:#8d0610}
 .fm .bp-ok{background:#e3f5ea;color:#0f5132}
 .fm .bp-ficha{margin:0 0 24px;padding:16px 18px;border:0;border-radius:14px;background:#f5f5f5}
+.fm .firma-form + .cp-h{margin-top:40px}
 .fm .pre-pasos{gap:14px}
 .fm .pre-paso{border-radius:16px}
 .fm .pre-paso--ahora{background:#fff5f5}

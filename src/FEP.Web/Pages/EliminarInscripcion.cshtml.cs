@@ -1,3 +1,4 @@
+using System.Globalization;
 using FEP.Web.Certificados;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -9,7 +10,8 @@ namespace FEP.Web.Pages;
 /// Camp_Parejas_ModInscripcion.asp?id=… y Camp_Parejas_ModInscripcionOK.asp?Id=…, que siguen funcionando como dirección
 /// (la segunda ya no elimina sin código: lleva a este mismo formulario). Se pide el código de inscripción que se mandó
 /// por email; FEP.Api comprueba que es el de esa pareja y pone el límite de códigos equivocados. Para cambiar de pareja se
-/// elimina y se vuelve a inscribir, pagando de nuevo; la devolución la gestiona la FEP.
+/// elimina y se vuelve a inscribir, pagando de nuevo; la devolución la gestiona la FEP. En los torneos de menores, con el
+/// mismo código también se cambian los coach (antes Acceso-Inscripcion y Modificar-Inscripcion de la web del circuito).
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class EliminarInscripcionModel(
@@ -25,6 +27,17 @@ public sealed class EliminarInscripcionModel(
 
     /// <summary>Confirma que quiere eliminar la inscripción.</summary>
     [BindProperty] public bool Confirmo { get; set; }
+
+    /// <summary>Menores: licencias de técnico de los dos coach. Como texto, para no quitar a nadie si se escribe mal.</summary>
+    [BindProperty] public string? Coach { get; set; }
+
+    [BindProperty] public string? Coach2 { get; set; }
+
+    /// <summary>Se acaban de cambiar los coach.</summary>
+    public bool CoachCambiado { get; private set; }
+
+    /// <summary>Por qué no se han podido cambiar los coach.</summary>
+    public string? ErrorCoach { get; private set; }
 
     public InscripcionParejaWeb? Datos { get; private set; }
 
@@ -92,6 +105,64 @@ public sealed class EliminarInscripcionModel(
 
         await CargarAsync(ct);
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostCoachAsync(CancellationToken ct)
+    {
+        if (Pareja is not > 0)
+        {
+            return Page();
+        }
+
+        if (string.IsNullOrWhiteSpace(Codigo))
+        {
+            ErrorCoach = "Escribe el código de inscripción.";
+        }
+        else if (!Licencia(Coach, out var coach) || !Licencia(Coach2, out var coach2))
+        {
+            ErrorCoach = "La licencia del coach es un número, sin letras ni espacios.";
+        }
+        else if (!limite.Permitir(HttpContext))
+        {
+            ErrorCoach = "Has hecho muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.";
+        }
+        else
+        {
+            try
+            {
+                var fallo = await api.CambiarCoachAsync(Pareja.Value, Codigo, coach, coach2, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
+                CoachCambiado = fallo is null;
+                ErrorCoach = fallo?.Mensaje;
+                if (CoachCambiado && Torneo is > 0)
+                {
+                    contenido.OlvidarInscritos(Torneo.Value);   // la lista de coach de la ficha
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+            {
+                log.LogWarning(ex, "FEP.Api no ha respondido al cambiar los coach de una inscripción.");
+                ErrorCoach = "Ahora mismo no se puede cambiar el coach. Prueba en unos minutos.";
+            }
+        }
+
+        await CargarAsync(ct);
+        return Page();
+    }
+
+    /// <summary>Una licencia escrita: vacía (sin coach) o un número mayor que cero.</summary>
+    private static bool Licencia(string? texto, out int? licencia)
+    {
+        licencia = null;
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return true;
+        }
+        if (!int.TryParse(texto.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n < 1)
+        {
+            return false;
+        }
+        licencia = n;
+        return true;
     }
 
     private async Task CargarAsync(CancellationToken ct)

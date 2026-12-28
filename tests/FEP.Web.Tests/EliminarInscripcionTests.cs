@@ -94,6 +94,67 @@ public sealed partial class EliminarInscripcionTests
         Assert.DoesNotContain("name=\"Codigo\"", html, StringComparison.Ordinal);
     }
 
+    private const string Menores = """
+        {"id":555,"idTorneo":31321,"torneo":"Menores de prueba","fechaInicio":"2027-01-27","finInscripcion":"2027-01-20T23:45:00",
+         "abierta":true,"jugadores":["ANA PRUEBA","LUIS PRUEBA"],"menores":true,"coach":[{"licencia":701,"nombre":"COACH PRUEBA"}]}
+        """;
+
+    [Fact]
+    public async Task En_menores_se_cambian_los_coach_con_el_codigo()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Menores).Responde(HttpMethod.Post, Ruta + "/coach", "", HttpStatusCode.NoContent);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+
+        var (_, html) = await GetAsync(cliente, "/eliminar-inscripcion?pareja=555");
+        Assert.Contains("Ahora: <strong>COACH PRUEBA</strong>", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Coach\" value=\"701\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Confirmo\"", html, StringComparison.Ordinal);   // y también se puede eliminar
+
+        var (_, ok) = await PostAsync(cliente, "/eliminar-inscripcion?handler=coach&pareja=555",
+            new() { ["Codigo"] = "ABC-1234", ["Coach"] = "701", ["Coach2"] = "702", ["Torneo"] = "31321" });
+        Assert.Contains("Los datos del coach se han guardado", ok, StringComparison.Ordinal);
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Equal(Ruta + "/coach", post.Ruta);
+        Assert.Contains("\"coach\":701,\"coach2\":702", post.Cuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Una_licencia_de_coach_mal_escrita_no_llega_a_la_api_y_no_se_pierde()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Menores);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await PostAsync(web.CreateClient(), "/eliminar-inscripcion?handler=coach&pareja=555",
+            new() { ["Codigo"] = "ABC-1234", ["Coach"] = "70x" });
+
+        Assert.Contains("La licencia del coach es un número", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"Coach\" value=\"70x\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [Fact]
+    public async Task Si_la_api_no_cambia_el_coach_dice_por_que()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Menores)
+            .Responde(HttpMethod.Post, Ruta + "/coach", """{"detail":"La licencia 799 no es de un técnico/a con la licencia renovada este año."}""", HttpStatusCode.BadRequest);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await PostAsync(web.CreateClient(), "/eliminar-inscripcion?handler=coach&pareja=555",
+            new() { ["Codigo"] = "ABC-1234", ["Coach"] = "799" });
+
+        Assert.Contains("La licencia 799 no es de un t", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("se han guardado", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fuera_de_menores_no_se_ofrece_cambiar_el_coach()
+    {
+        var api = new ApiFalsa().Responde(Ruta, Pareja());
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/eliminar-inscripcion?pareja=555");
+
+        Assert.DoesNotContain("Cambiar el coach", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Una_inscripcion_que_no_existe_da_404()
     {

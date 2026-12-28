@@ -6,6 +6,9 @@
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    // Los coach de ahora o, tras un error, lo que se acaba de escribir.
+    string? LicenciaCoach(int n, string? escrita) =>
+        Model.ErrorCoach is not null ? escrita : d?.Coach?.ElementAtOrDefault(n)?.Licencia.ToString(System.Globalization.CultureInfo.InvariantCulture);
     var cierre = d?.FinInscripcion?.ToString("d 'de' MMMM 'a las' HH:mm", es);
 }
 @section Scripts {
@@ -24,7 +27,7 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Eliminar o modificar la inscripción</span></nav>
     <span class="kicker">Competición · Parejas</span>
     <h1 class="tt" id="h-elim"><span>Eliminar o modificar</span><b>la inscripción</b></h1>
-    <p class="cp-lead">Para modificar la inscripción (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse. Se puede hasta el cierre de la inscripción.</p>
+    <p class="cp-lead">@(d?.Menores == true ? "Con el código de inscripción puedes cambiar el coach. Para cualquier otro cambio" : "Para modificar la inscripción") (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse. Se puede hasta el cierre de la inscripción.</p>
   </div>
 </section>
 </div>
@@ -73,11 +76,38 @@ else
     }
     else
     {
+      @if (d.Menores)
+      {
+        <h3 class="cp-h" id="coach">Cambiar el coach</h3>
+        @if (Model.CoachCambiado)
+        {
+          <p class="bp-ok" role="status">@(d.Coach is { Count: > 0 } ? "Los datos del coach se han guardado." : "La pareja se ha quedado sin coach.")</p>
+        }
+        @if (Model.ErrorCoach is { } errorCoach)
+        {
+          <p class="bus-aviso" role="alert">@errorCoach</p>
+        }
+        <p class="bp-ficha">@if (d.Coach is { Count: > 0 } actuales) {<text>Ahora: <strong>@string.Join(" y ", actuales.Select(c => c.Nombre ?? $"licencia {c.Licencia}"))</strong>.</text>} else {<text>Ahora mismo no lleváis coach.</text>}</p>
+        <form class="firma-form" method="post" action="eliminar-inscripcion?handler=coach&amp;pareja=@d.Id#coach">@Html.AntiForgeryToken()
+          <input type="hidden" name="Torneo" value="@d.IdTorneo">
+          <fieldset class="firma-bloque">
+            <legend>Coach de la pareja</legend>
+            <p class="cp-nota">Escribe su licencia de técnico, renovada este año. Para quitar a un coach, deja su casilla vacía.</p>
+            <div class="bus-form bp-form">
+              <label><span>Licencia del coach</span><input name="Coach" value="@LicenciaCoach(0, Model.Coach)" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off"></label>
+              <label><span>Licencia del segundo coach (opcional)</span><input name="Coach2" value="@LicenciaCoach(1, Model.Coach2)" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off"></label>
+              <label><span>Código de inscripción</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            </div>
+          </fieldset>
+          <div><button class="btn btn-red" type="submit">Guardar el coach</button></div>
+        </form>
+        <h3 class="cp-h">Eliminar la inscripción</h3>
+      }
       @if (Model.Error is { } error)
       {
         <p class="bus-aviso" role="alert">@error</p>
       }
-      <p class="bus-aviso">Para modificar la inscripción (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse desde la ficha del torneo, pagando de nuevo la inscripción completa. La federación devuelve el importe de la inscripción eliminada.</p>
+      <p class="bus-aviso">Para @(d.Menores ? "cualquier otro cambio" : "modificar la inscripción") (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse desde la ficha del torneo, pagando de nuevo la inscripción completa. La federación devuelve el importe de la inscripción eliminada.</p>
       <form class="firma-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
         <input type="hidden" name="Torneo" value="@d.IdTorneo">
         <fieldset class="firma-bloque">

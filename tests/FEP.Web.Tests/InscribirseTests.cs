@@ -204,6 +204,7 @@ public sealed partial class InscribirseTests
     [Theory]
     [InlineData("cancelado", "Este torneo se ha cancelado")]
     [InlineData("cerrada", "La inscripción cerró el 20 de enero")]
+    [InlineData("liga", "mailto:competicion@padelfederacion.es")]
     [InlineData("web-actual", "Inscribirme en la web actual")]
     [InlineData("sin-pago", "Inscribirme en la web actual")]
     public async Task Si_no_esta_abierta_aqui_no_hay_formulario(string motivo, string texto)
