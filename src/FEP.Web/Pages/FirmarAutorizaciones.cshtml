@@ -108,7 +108,7 @@ else
           </div>
         </fieldset>
 
-        @if (d.Menores && !Model.EsPareja)
+        @if (d.Menores)
         {
           <fieldset class="firma-bloque">
             <legend>Padre, madre o tutor legal</legend>
@@ -122,7 +122,7 @@ else
 
         <fieldset class="firma-bloque">
           <legend>Tu clave personal</legend>
-          <p class="cp-nota">@(Model.EsPareja ? "Escribe tu número de licencia y su clave personal: firmas solo por ti, tu compañero o compañera firma por su cuenta." : "Escribe la clave personal de la licencia del jugador.") Si no la sabes o no la recuerdas, <a href="solicitar-clave" target="_blank" rel="noopener">pídela aquí</a> y te la mandamos al email de tu licencia.</p>
+          <p class="cp-nota">@(Model.EsPareja && d.Menores ? "Escribe el número de licencia del menor por el que firmas y su clave personal: por su compañero o compañera firma su propio tutor." : Model.EsPareja ? "Escribe tu número de licencia y su clave personal: firmas solo por ti, tu compañero o compañera firma por su cuenta." : "Escribe la clave personal de la licencia del jugador.") Si no la sabes o no la recuerdas, <a href="solicitar-clave" target="_blank" rel="noopener">pídela aquí</a> y te la mandamos al email de tu licencia.</p>
           <div class="bus-form bp-form">
             @if (Model.EsPareja)
             {

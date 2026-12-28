@@ -74,6 +74,27 @@ public sealed partial class FirmarAutorizacionesTests
         Assert.Contains("name=\"DniTutor\"", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task En_una_pareja_de_menores_tambien_pide_el_tutor_y_lo_manda()
+    {
+        var api = new ApiFalsa().Responde(Pareja, Inscripcion("parejas", menores: true))
+            .Responde(HttpMethod.Post, Pareja, Inscripcion("parejas", menores: true, firmado: true));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await PostAsync(web.CreateClient(), "/firmar-autorizaciones?pareja=555&torneo=31321", new()
+        {
+            ["Licencia"] = "990206", ["Clave"] = "ClaveM6", ["Lopd"] = "true", ["Imagenes"] = "S", ["Tutor"] = "Ana Tutora", ["DniTutor"] = "00000009X",
+        });
+
+        Assert.Contains("Autorizaciones firmadas", html, StringComparison.Ordinal);
+        var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Contains("\"tutor\":\"Ana Tutora\"", post.Cuerpo, StringComparison.Ordinal);
+        Assert.Contains("\"dniTutor\":\"00000009X\"", post.Cuerpo, StringComparison.Ordinal);
+
+        var (_, formulario) = await GetAsync(web.CreateClient(), "/firmar-autorizaciones?pareja=555&torneo=31321");
+        Assert.Contains("name=\"Tutor\"", formulario, StringComparison.Ordinal);
+        Assert.Contains("por el que firmas", formulario, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("/firmar-autorizaciones?pareja=555&torneo=31321")]
     [InlineData("/Camp_Parejas_AccesoClausulas.asp?id=31321&idinscripcion=555")]   // la dirección de la web actual
