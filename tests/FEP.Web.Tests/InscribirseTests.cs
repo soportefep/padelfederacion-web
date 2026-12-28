@@ -188,6 +188,7 @@ public sealed partial class InscribirseTests
 
     [Theory]
     [InlineData("""{"renovada":true,"nombre":"ANA PRUEBA UNO"}""", false, "\"bien\":true", "Ana Prueba Uno")]
+    [InlineData("""{"renovada":true,"nombre":"ANA PRUEBA UNO","genero":"F"}""", false, "\"genero\":\"F\"", "Ana Prueba Uno")]   // veteranos: filtra las categorías
     [InlineData("""{"renovada":false,"nombre":null}""", false, "\"bien\":false", "No encontramos esa licencia de jugador/a renovada")]
     [InlineData("""{"renovada":true,"nombre":null}""", true, "\"bien\":false", "Registro Nacional de T")]
     public async Task Al_escribir_la_licencia_dice_de_quien_es(string respuesta, bool tecnico, string bien, string texto)
@@ -246,7 +247,8 @@ public sealed partial class InscribirseTests
 
         Assert.Contains("Cuota por jugador/a: 23 €, en todas las categorías.", html, StringComparison.Ordinal);
         Assert.Equal(1, html.Split("value=\"Cat35\"").Length - 1);   // una vez, aunque haya masculina y femenina
-        Assert.Contains("data-max=\"1986\">+40 · nacidos/as hasta 1986</option>", html, StringComparison.Ordinal);
+        Assert.Contains("data-rangos=\"M:1920:1986\">+40 · nacidos/as hasta 1986</option>", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"Cat35\" data-rangos=\"M:1920:1991 F:1920:1991\"", html, StringComparison.Ordinal);
         Assert.Contains("name=\"Reubicar\"", html, StringComparison.Ordinal);
 
         var campos = Pareja();
@@ -276,7 +278,7 @@ public sealed partial class InscribirseTests
         html = WebUtility.HtmlDecode(html);
 
         Assert.Contains("Cuota por jugador/a: 19 €, en todas las categorías.", html, StringComparison.Ordinal);
-        Assert.Contains("value=\"ALEVIN\" data-min=\"2014\" data-max=\"2024\">Alevín · nacidos/as desde 2014</option>", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"ALEVIN\" data-rangos=\"M:2014:2024 F:2014:2024\">Alevín · nacidos/as desde 2014</option>", html, StringComparison.Ordinal);
         Assert.DoesNotContain(".Dni\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"Reubicar\"", html, StringComparison.Ordinal);
 

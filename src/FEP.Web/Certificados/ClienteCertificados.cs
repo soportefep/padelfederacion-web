@@ -269,14 +269,18 @@ public sealed record FormularioInscripcionWeb(
     public IReadOnlyList<CategoriaEdadWeb> Edades =>
         [.. Cuotas.Where(c => !string.IsNullOrWhiteSpace(c.Categoria)).GroupBy(c => c.Categoria!, StringComparer.OrdinalIgnoreCase)
             .Select(g => new CategoriaEdadWeb(g.Key, FEP.Web.Competicion.DatosTorneo.NombreEdad(g.Key) ?? FEP.Web.Rankings.SeccionesRanking.TextoDeCategoria(g.Key.ToUpperInvariant()),
-                g.Any(c => c.AnioMin is null) ? null : g.Min(c => c.AnioMin), g.Any(c => c.AnioMax is null) ? null : g.Max(c => c.AnioMax)))];
+                g.Any(c => c.AnioMin is null) ? null : g.Min(c => c.AnioMin), g.Any(c => c.AnioMax is null) ? null : g.Max(c => c.AnioMax),
+                string.Join(' ', g.Select(c => FormattableString.Invariant($"{c.Genero}:{c.AnioMin}:{c.AnioMax}")))))];
 }
 
 /// <summary>Federación que puede inscribir en una Copa por parejas (<c>FederacionCopaDto</c>).</summary>
 public sealed record FederacionInscribeWeb(int Id, string Nombre);
 
-/// <summary>Categoría de edad que se puede elegir: su clave («Cat40»), cómo se lee («+40») y sus años de nacimiento.</summary>
-public sealed record CategoriaEdadWeb(string Clave, string Nombre, int? AnioMin, int? AnioMax);
+/// <summary>
+/// Categoría de edad que se puede elegir: su clave («Cat40»), cómo se lee («+40»), sus años de nacimiento y, para filtrarla en
+/// el navegador, los de cada género que tiene («M:1920:1986 F:1920:1986»).
+/// </summary>
+public sealed record CategoriaEdadWeb(string Clave, string Nombre, int? AnioMin, int? AnioMax, string Rangos);
 
 /// <summary>Cuota por jugador/a de un género; en veteranos, de una categoría de edad y un género.</summary>
 public sealed record CuotaInscripcionWeb(string Genero, string Nombre, decimal Cuota, string? Categoria = null, int? AnioMin = null, int? AnioMax = null);
@@ -330,7 +334,7 @@ public sealed record InscribirInclusivoWeb(string? Tipo, int? Licencia, string? 
 public sealed record InscripcionInclusivaWeb(int IdInscripcion, int IdTorneo, string Torneo, string Jugador, bool LicenciaNueva, bool Resguardo);
 
 /// <summary>De quién es una licencia, al escribirla en el formulario (<c>NombreLicenciaDto</c>).</summary>
-public sealed record NombreLicenciaWeb(bool Renovada, string? Nombre);
+public sealed record NombreLicenciaWeb(bool Renovada, string? Nombre, string? Genero = null);
 
 /// <summary>Opción de una lista del formulario de certificados (<c>OpcionCertificadoDto</c>).</summary>
 public sealed record OpcionCertificadoWeb(string Clave, string Texto);

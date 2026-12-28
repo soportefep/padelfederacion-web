@@ -106,7 +106,7 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
             return await api.NombreLicenciaAsync(Torneo.Value, licencia, tecnico, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct) switch
             {
                 null => new NoContentResult(),
-                { Nombre: { } nombre } => new JsonResult(new { bien = true, texto = Competicion.Formato.Nombre(nombre) }),
+                { Nombre: { } nombre } n => new JsonResult(new { bien = true, texto = Competicion.Formato.Nombre(nombre), genero = n.Genero }),   // el género, solo en veteranos: filtra las categorías
                 { Renovada: true } => new JsonResult(new { bien = false, texto = tecnico ? "No está en el Registro Nacional de Técnicos." : "No tenemos su nombre en la FEP." }),
                 _ => new JsonResult(new { bien = false, texto = $"No encontramos esa licencia de {(tecnico ? "técnico/a" : silla ? "silla" : "jugador/a")} renovada. Revisa el número." }),
             };

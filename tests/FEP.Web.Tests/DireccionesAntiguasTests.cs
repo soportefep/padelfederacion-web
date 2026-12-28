@@ -31,6 +31,18 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Campeonato?IdTorneo=28909", "/torneo?id=28909")]
     [InlineData("/Parejas-Inscritas?IdTorneo=28909", "/torneo?id=28909#inscritos")]
     [InlineData("/Torneos", "/circuito-menores")]
+    [InlineData("/index.asp", "/")]
+    [InlineData("/Torneo.asp?IdTorneo=9346", "/torneo?id=9346")]   // los .asp del circuito con otro nombre
+    [InlineData("/Torneo_Inscritos.asp?IdTorneo=28909", "/torneo?id=28909#inscritos")]
+    [InlineData("/Torneo_BuscoPareja.asp?IdTorneo=28909", "/busco-pareja?id=28909")]
+    [InlineData("/Torneo_BuscoPareja_Contactar.asp?Id=8&IdTorneo=28909", "/busco-pareja?id=28909&jugador=8&accion=contactar")]
+    [InlineData("/Torneo_AccesoInscripcion.asp?Id=1234&IdTorneo=28909", "/eliminar-inscripcion?pareja=1234&torneo=28909")]
+    [InlineData("/Informacion2015.asp", "/circuito-menores#documentos")]
+    [InlineData("/CEM2021.asp", "/circuito-menores?anio=2021#fases-previas")]
+    [InlineData("/Multimedia_Fotos.asp?id=733", "/galeria?id=733")]
+    [InlineData("/Multimedia.asp", "/multimedia?categoria=menores")]
+    [InlineData("/TPV-OK?Id=1234", "/circuito-menores")]
+    [InlineData("/Torneo_ok.asp?Id=1234&IdTorneo=28909", "/torneo?id=28909#inscritos")]
     [InlineData("/2018-Info", "/circuito-menores#documentos")]
     [InlineData("/2019-Info", "/circuito-menores#documentos")]
     [InlineData("/DossierDePrensa", "/circuito-menores#documentos")]
@@ -113,6 +125,8 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Home", "/circuito-menores")]
     [InlineData("/Contacto", "/contacto-menores")]
     [InlineData("/Campeonato?IdTorneo=28909", "/torneo?id=28909")]
+    [InlineData("/index.asp", "/circuito-menores")]
+    [InlineData("/docs/Resumen%20de%20prueba.pdf", "/circuito-menores#documentos")]
     public async Task Por_el_dominio_del_circuito_van_a_las_de_menores(string antigua, string nueva)
     {
         var (estado, destino) = await PedirAsync(antigua, dominio: "circuitomenores.padelfederacion.es");
@@ -123,6 +137,8 @@ public sealed class DireccionesAntiguasTests
 
     [Theory]
     [InlineData("/")]
+    [InlineData("/torneo?id=28909")]   // Torneo.asp sí, pero /torneo es la página nueva
+    [InlineData("/docs/otro.pdf")]   // solo por el dominio del circuito
     [InlineData("/Contacto")]   // en la web principal es el contacto general, no el de menores
     [InlineData("/circuito-menores")]
     [InlineData("/contacto-menores")]

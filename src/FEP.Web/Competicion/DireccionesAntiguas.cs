@@ -135,6 +135,11 @@ public static class DireccionesAntiguas
         ["Acreditacion_PDF"] = "",
         ["Listado_Marcadores"] = "",
         ["Marcador_Cat"] = "",
+        // El final de la inscripción o del pago: llevaban la inscripción, no el torneo.
+        ["Ok-Inscripcion"] = "#inscritos",
+        ["Error-Inscripcion"] = "",
+        ["TPV-OK"] = "#inscritos",
+        ["TPV-KO"] = "",
         // Las del coach y del juez-árbitro llevaban su licencia: en la nueva se entra desde su nombre en la ficha.
         ["Autorizaciones-Coach-Acceso"] = "#coach",
         ["Autorizaciones-Coach-Firmar"] = "#coach",
@@ -175,16 +180,57 @@ public static class DireccionesAntiguas
         ["Acceso-BuscoPareja"] = "modificar",
         ["Modificar-BuscoPareja"] = "modificar",
         ["Contactar-BuscoPareja"] = "contactar",
+        ["Torneo_BuscoPareja"] = "",   // la lista; con su otro nombre, Busco-Pareja, es ya la página nueva
     };
 
     private static readonly string TorneoPrevias = FasesPreviasMenores.TorneoPadre.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Los archivos .asp de la web del circuito que se abrían también con otro nombre (sus reglas de web.config): hay enlaces a
+    /// los dos. Solo con .asp: /torneo es la página nueva.
+    /// </summary>
+    private static readonly Dictionary<string, string> ArchivosCircuito = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["index"] = "Home",
+        ["Torneo"] = "Campeonato",
+        ["Torneo_Inscritos"] = "Parejas-Inscritas",
+        ["Torneo_Coach_Inscritos"] = "Coach-Inscritos",
+        ["Torneo_BuscoPareja_Acceso"] = "Acceso-BuscoPareja",
+        ["Torneo_BuscoPareja_Modificar"] = "Modificar-BuscoPareja",
+        ["Torneo_BuscoPareja_Contactar"] = "Contactar-BuscoPareja",
+        ["Torneo_AccesoInscripcion"] = "Acceso-Inscripcion",
+        ["Torneo_CambiarInscripcion"] = "Modificar-Inscripcion",
+        ["Torneo_CambiarFoto"] = "Modificar-Foto",
+        ["Torneo_intro"] = "Campeonato",   // el formulario de inscripción: se abre desde la ficha
+        ["Torneo_ok"] = "Ok-Inscripcion",
+        ["Torneo_Error"] = "Error-Inscripcion",
+        ["Torneo_TPV_OK"] = "TPV-OK",
+        ["Torneo_TPV_KO"] = "TPV-KO",
+        ["Marcadores"] = "Marcador_Cat",
+        ["Marcadores_Listado"] = "Listado_Marcadores",
+        ["CEM2021"] = "CEM-2021",
+        ["Informacion"] = "Info-General",
+        ["InformacionGeneral"] = "Info-General",
+        ["Informacion2013"] = "2013-Info",
+        ["Informacion2014"] = "2014-Info",
+        ["Informacion2015"] = "2015-Info",
+        ["Informacion2016"] = "2016-Info",
+        ["Informacion2017"] = "2017-Info",
+        ["Informacion2018"] = "2018-Info",
+        ["Informacion2019"] = "2019-Info",
+        ["Multimedia"] = "Galeria-Multimedia",
+        ["Multimedia_Fotos"] = "Fotos",
+        ["Multimedia_Videos"] = "Videos",
+    };
 
     /// <summary>El nombre de la página pedida, sin «/» ni «.asp»; <c>null</c> si va en una carpeta.</summary>
     private static string? Nombre(PathString ruta)
     {
         var nombre = ruta.Value?.Trim('/') ?? "";
         if (nombre.Contains('/', StringComparison.Ordinal)) { return null; }
-        return nombre.EndsWith(".asp", StringComparison.OrdinalIgnoreCase) ? nombre[..^4] : nombre;
+        if (!nombre.EndsWith(".asp", StringComparison.OrdinalIgnoreCase)) { return nombre; }
+        nombre = nombre[..^4];
+        return ArchivosCircuito.GetValueOrDefault(nombre, nombre);
     }
 
     /// <summary>Un número mayor que cero de la consulta (las claves no distinguen mayúsculas), o <c>null</c>.</summary>
@@ -200,9 +246,12 @@ public static class DireccionesAntiguas
     /// </summary>
     public static string? Destino(PathString ruta, IQueryCollection consulta, string? dominio = null)
     {
+        var circuito = dominio?.StartsWith(DominioCircuito, StringComparison.OrdinalIgnoreCase) == true;
+        // Sus PDF: a la lista, que enlaza cada uno donde esté.
+        if (circuito && ruta.StartsWithSegments("/docs", StringComparison.OrdinalIgnoreCase)) { return "/circuito-menores#documentos"; }
         if (Nombre(ruta) is not { } nombre) { return null; }
 
-        if (dominio?.StartsWith(DominioCircuito, StringComparison.OrdinalIgnoreCase) == true && Circuito.TryGetValue(nombre, out var propia))
+        if (circuito && Circuito.TryGetValue(nombre, out var propia))
         {
             return "/" + propia;
         }
@@ -222,7 +271,7 @@ public static class DireccionesAntiguas
         if (BuscoPareja.TryGetValue(nombre, out var accion))
         {
             return Numero(consulta, "idtorneo") is not { } b ? "/circuito-menores"
-                : Numero(consulta, "id") is { } alta ? string.Create(CultureInfo.InvariantCulture, $"/busco-pareja?id={b}&jugador={alta}&accion={accion}")
+                : accion.Length > 0 && Numero(consulta, "id") is { } alta ? string.Create(CultureInfo.InvariantCulture, $"/busco-pareja?id={b}&jugador={alta}&accion={accion}")
                 : string.Create(CultureInfo.InvariantCulture, $"/busco-pareja?id={b}");
         }
 

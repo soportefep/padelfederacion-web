@@ -31,23 +31,31 @@
     addEventListener('pageshow', soltar);
   });
 
-  // Veteranos y menores: solo las categorías en las que caben los años de nacimiento escritos. Al enviar lo comprueba el servidor.
+  // Veteranos y menores: solo las categorías en las que caben los años de nacimiento escritos y, en veteranos, que tiene el
+  // torneo para el género de las dos licencias. Al enviar lo comprueba el servidor.
   zona.querySelectorAll("[data-categorias-edad]").forEach((bloque) => {
     const lista = bloque.querySelector("select"), aviso = bloque.querySelector("[data-categorias-aviso]");
-    const fechas = [...bloque.closest("form").querySelectorAll("input[type=date]")];
+    const form = bloque.closest("form"), porFechas = aviso.textContent;
+    const fechas = [...form.querySelectorAll("input[type=date]")], licencias = [...form.querySelectorAll("[data-licencia]:not([data-tecnico])")];
     const filtrar = () => {
       const anios = fechas.map((f) => Number(f.value.slice(0, 4))).filter((a) => a > 1900);
-      let quedan = 0;
+      const generos = licencias.map((l) => l.dataset.genero).filter(Boolean);
+      const genero = generos.length < 2 ? "" : generos[0] === generos[1] ? generos[0] : "X";   // hasta tener los dos, no se sabe
+      let quedan = 0, delGenero = 0;
       [...lista.options].forEach((o) => {
         if (!o.value) return;
-        const cabe = anios.every((a) => (!o.dataset.min || a >= Number(o.dataset.min)) && (!o.dataset.max || a <= Number(o.dataset.max)));
+        const rangos = o.dataset.rangos.split(" ").map((r) => r.split(":")).filter(([g]) => !genero || g === genero);
+        const cabe = rangos.some(([, min, max]) => anios.every((a) => (!min || a >= Number(min)) && (!max || a <= Number(max))));
+        if (rangos.length) delGenero++;
         o.hidden = o.disabled = !cabe;
         if (cabe) quedan++;
       });
       if (lista.selectedOptions[0]?.disabled) lista.value = "";
+      aviso.textContent = delGenero ? porFechas : `Este torneo no tiene ninguna categoría ${{ M: "masculina", F: "femenina" }[genero] ?? "mixta"}.`;
       aviso.hidden = quedan > 0;
     };
     fechas.forEach((f) => f.addEventListener("change", filtrar));
+    form.addEventListener("licencia-leida", filtrar);
     addEventListener("pageshow", filtrar);
     filtrar();
   });
@@ -63,6 +71,8 @@
         if (licencia === ultima) return;
         ultima = licencia;
         salida.textContent = "";
+        const leida = (genero) => { campo.dataset.genero = genero ?? ""; form.dispatchEvent(new Event("licencia-leida")); };
+        leida();
         if (!/^[1-9][0-9]{0,8}$/.test(licencia)) return;
         try {
           const r = await fetch(`${form.dataset.nombres}&licencia=${licencia}&tecnico=${"tecnico" in campo.dataset}`);
@@ -70,6 +80,7 @@
           if (!d || licencia !== ultima) return;   // mientras respondía se ha escrito otra
           salida.textContent = d.texto;
           salida.classList.toggle("is-mal", !d.bien);
+          leida(d.genero);
         } catch { /* sin nombre: al enviar se comprueba todo */ }
       };
       campo.addEventListener("change", buscar);
