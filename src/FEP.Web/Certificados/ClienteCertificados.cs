@@ -251,8 +251,11 @@ public sealed record FirmaWeb(int? Licencia, string? Clave, bool AceptaLopd, boo
 public sealed record FormularioInscripcionWeb(
     int IdTorneo, string Torneo, DateTime? FinInscripcion, bool Abierta, string? Motivo, bool SoloUnJugador, int MaxObservaciones,
     int? AnioMin, int? AnioMax, string? Informacion, string? Condiciones, IReadOnlyList<CuotaInscripcionWeb> Cuotas,
-    bool Veteranos = false, bool Menores = false)
+    bool Veteranos = false, bool Menores = false, IReadOnlyList<FederacionInscribeWeb>? Federaciones = null)
 {
+    /// <summary>Copa por parejas: inscribe la federación, con su clave en el torneo.</summary>
+    public bool PorFederacion => Federaciones is { Count: > 0 };
+
     /// <summary>Se elige la categoría de edad: veteranos y menores.</summary>
     public bool PorEdad => Veteranos || Menores;
 
@@ -262,6 +265,9 @@ public sealed record FormularioInscripcionWeb(
             .Select(g => new CategoriaEdadWeb(g.Key, FEP.Web.Competicion.DatosTorneo.NombreEdad(g.Key) ?? FEP.Web.Rankings.SeccionesRanking.TextoDeCategoria(g.Key.ToUpperInvariant()),
                 g.Any(c => c.AnioMin is null) ? null : g.Min(c => c.AnioMin), g.Any(c => c.AnioMax is null) ? null : g.Max(c => c.AnioMax)))];
 }
+
+/// <summary>Federación que puede inscribir en una Copa por parejas (<c>FederacionCopaDto</c>).</summary>
+public sealed record FederacionInscribeWeb(int Id, string Nombre);
 
 /// <summary>Categoría de edad que se puede elegir: su clave («Cat40»), cómo se lee («+40») y sus años de nacimiento.</summary>
 public sealed record CategoriaEdadWeb(string Clave, string Nombre, int? AnioMin, int? AnioMax);
@@ -274,11 +280,12 @@ public sealed record JugadorAltaWeb(int? Licencia, string? Dni, DateOnly? FechaN
 
 /// <summary>Inscripción que se manda a FEP.Api (<c>InscribirParejaDto</c>).</summary>
 public sealed record InscribirParejaWeb(JugadorAltaWeb Jugador1, JugadorAltaWeb? Jugador2, int? LicenciaCoach, string? Observaciones, bool AceptaPrivacidad,
-    string? Categoria = null, bool? AceptaReubicacion = null);
+    string? Categoria = null, bool? AceptaReubicacion = null, int? IdFederacion = null, string? ClaveFederacion = null);
 
 /// <summary>Inscripción guardada, pendiente de pago (<c>InscripcionParejaCreadaDto</c>).</summary>
 public sealed record InscripcionCreadaWeb(
-    int IdInscripcion, int IdTorneo, string Torneo, string Categoria, IReadOnlyList<string> Jugadores, decimal Importe, PagoRedsysWeb Pago);
+    int IdInscripcion, int IdTorneo, string Torneo, string Categoria, IReadOnlyList<string> Jugadores, decimal Importe, PagoRedsysWeb Pago,
+    bool AvisoPago = false);
 
 /// <summary>Pareja de un TyC Premium de menores que está en la lista y aún no ha pagado (<c>InscripcionPendienteDto</c>).</summary>
 public sealed record InscripcionPendienteWeb(
@@ -326,6 +333,11 @@ public sealed class ClienteCertificados(HttpClient http)
     /// <summary>Comprueba y guarda la solicitud (pendiente de pago) y da el pago de Redsys, o por qué no.</summary>
     public Task<(CertificadoSolicitadoWeb? Datos, FalloCertificado? Fallo)> SolicitarCertificadoAsync(SolicitarCertificadoWeb solicitud, string ip, CancellationToken ct) =>
         PedirAsync<CertificadoSolicitadoWeb>(RutaCertificados, JsonContent.Create(solicitud, options: Json), ip, ct, "Ahora mismo no se puede pedir el certificado.");
+
+    /// <summary>Copa por parejas: prepara el pago de una pareja que inscribió su federación, con el código del email, o por qué no.</summary>
+    public Task<(InscripcionCreadaWeb? Datos, FalloCertificado? Fallo)> PagarConCodigoAsync(int idTorneo, string codigo, string ip, CancellationToken ct) =>
+        PedirAsync<InscripcionCreadaWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaAlta}torneos/{idTorneo}/pago"),
+            JsonContent.Create(new { codigo }, options: Json), ip, ct, "Ahora mismo no se puede pagar la inscripción.");
 
     /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago de un certificado, o por qué no vale.</summary>
     public Task<(PagoCertificadoWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoCertificadoAsync(
