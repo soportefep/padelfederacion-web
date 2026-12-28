@@ -12,6 +12,8 @@ namespace FEP.Web.Pages;
 /// (licencias del año, DNI y fecha de nacimiento de la ficha, restricciones del torneo), guarda la inscripción pendiente de
 /// pago y firma el pago; aquí solo se pinta el formulario y, después, el botón que lleva a Redsys. La inscripción no cuenta
 /// hasta que Redsys confirma el pago (<see cref="InscripcionPagoModel"/>).
+/// <para>Silla de ruedas (antes Camp_Silla.asp y Camp_Silla_intro.asp): con la licencia de silla y la clasificación funcional de
+/// cada uno. Como allí, no se cobra aunque haya cuota: queda hecha al mandarla y aquí sale ya el código.</para>
 /// <para>Copa por parejas (antes Camp_Parejas_Copa.asp): inscribe la federación, con su clave en el torneo, y los jugadores
 /// pagan con el enlace del email, que trae aquí con el código de la inscripción (<see cref="Codigo"/>).</para>
 /// </summary>
@@ -48,9 +50,6 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
     /// <summary>Se ha entrado a pagar con el código.</summary>
     public bool APagar => !string.IsNullOrWhiteSpace(Codigo);
 
-    /// <summary>La pareja no ha dado ningún email: el resguardo no llega y el código solo sale al terminar el pago.</summary>
-    public bool SinEmail => !APagar && string.IsNullOrWhiteSpace(Jugador1.Email) && string.IsNullOrWhiteSpace(Jugador2.Email);
-
     public FormularioInscripcionWeb? Datos { get; private set; }
 
     /// <summary>Inscripción guardada, pendiente de pago: se pinta el botón de pago.</summary>
@@ -71,7 +70,10 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
         public string? Movil { get; set; }
         public string? Email { get; set; }
 
-        internal JugadorAltaWeb Dto() => new(Licencia, Dni?.Trim(), FechaNacimiento, Movil?.Trim(), Email?.Trim());
+        /// <summary>Silla: de 1 a 4.</summary>
+        public int? Clasificacion { get; set; }
+
+        internal JugadorAltaWeb Dto(bool silla) => new(Licencia, Dni?.Trim(), FechaNacimiento, Movil?.Trim(), Email?.Trim(), silla ? Clasificacion : null);
     }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
@@ -92,7 +94,7 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
     /// De quién es una licencia, al escribirla (antes datonombre.asp, datoape1.asp, datoape2.asp y datotecnico.asp). El texto
     /// ya va escrito para la página; sin contenido si no se puede saber: el formulario se rellena igual.
     /// </summary>
-    public async Task<IActionResult> OnGetNombreAsync(int licencia, bool tecnico, [FromServices] Buscadores.LimiteBusquedas busquedas, CancellationToken ct)
+    public async Task<IActionResult> OnGetNombreAsync(int licencia, bool tecnico, bool silla, [FromServices] Buscadores.LimiteBusquedas busquedas, CancellationToken ct)
     {
         if (Torneo is not > 0 || licencia < 1 || !busquedas.Permitir(HttpContext))
         {
@@ -106,7 +108,7 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
                 null => new NoContentResult(),
                 { Nombre: { } nombre } => new JsonResult(new { bien = true, texto = Competicion.Formato.Nombre(nombre) }),
                 { Renovada: true } => new JsonResult(new { bien = false, texto = tecnico ? "No está en el Registro Nacional de Técnicos." : "No tenemos su nombre en la FEP." }),
-                _ => new JsonResult(new { bien = false, texto = $"No encontramos esa licencia de {(tecnico ? "técnico/a" : "jugador/a")} renovada. Revisa el número." }),
+                _ => new JsonResult(new { bien = false, texto = $"No encontramos esa licencia de {(tecnico ? "técnico/a" : silla ? "silla" : "jugador/a")} renovada. Revisa el número." }),
             };
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
@@ -144,7 +146,7 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
 
         try
         {
-            var pareja = new InscribirParejaWeb(Jugador1.Dto(), Datos.SoloUnJugador ? null : Jugador2.Dto(), LicenciaCoach is > 0 ? LicenciaCoach : null,
+            var pareja = new InscribirParejaWeb(Jugador1.Dto(Datos.Silla), Datos.SoloUnJugador ? null : Jugador2.Dto(Datos.Silla), LicenciaCoach is > 0 ? LicenciaCoach : null,
                 Datos.MaxObservaciones > 0 ? Observaciones?.Trim() : null, AceptaPrivacidad,
                 Datos.PorEdad ? Categoria?.Trim() : null, Datos.Veteranos ? Reubicar : null,
                 Datos.PorFederacion ? Federacion : null, Datos.PorFederacion ? ClaveFederacion?.Trim() : null);

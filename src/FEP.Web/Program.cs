@@ -123,6 +123,8 @@ FEP.Web.Federacion.PortalFederadoExtensions.AddPortalFederado(builder.Services);
 
 var app = builder.Build();
 
+FEP.Web.Infraestructura.VisitanteCloudflare.UseVisitanteCloudflare(app);   // la IP del visitante, no la de Cloudflare
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");

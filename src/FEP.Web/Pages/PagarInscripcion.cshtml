@@ -82,7 +82,7 @@ else
         <li class="pre-paso pre-paso--ahora">
           <b>Paga la inscripción: @Euros(c.Importe)</b>
           <span>Con tarjeta, en la pasarela segura de pago (Redsys). Hasta que no se complete el pago, la inscripción no cuenta.</span>
-          <form method="post" action="@c.Pago.Url" data-pago-redsys>
+          <form method="post" action="@c.Pago!.Url" data-pago-redsys>
             <input type="hidden" name="Ds_SignatureVersion" value="@c.Pago.VersionFirma">
             <input type="hidden" name="Ds_MerchantParameters" value="@c.Pago.Parametros">
             <input type="hidden" name="Ds_Signature" value="@c.Pago.Firma">

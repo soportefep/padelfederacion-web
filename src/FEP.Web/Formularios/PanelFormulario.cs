@@ -93,6 +93,16 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
         new("Recibid el resguardo", "Por email, con el código de la inscripción."),
     ], Licencia: true);
 
+    /// <summary>La misma inscripción cuando no hay nada que pagar aquí (silla).</summary>
+    private static PanelFormulario InscripcionSinPago { get; } = new(
+    [
+        new("Datos de la pareja", "Tal como están en vuestra licencia."),
+        new("Inscripción hecha", "Con el código de la inscripción, que también os mandamos por email."),
+    ], Licencia: true);
+
+    /// <summary>Los pasos de la inscripción de una pareja, con pago o sin él.</summary>
+    public static PanelFormulario InscripcionDe(bool sinPago) => sinPago ? InscripcionSinPago : Inscripcion;
+
     /// <summary>Eliminar o modificar la inscripción de una pareja.</summary>
     public static PanelFormulario EliminarPareja { get; } = new(
     [
