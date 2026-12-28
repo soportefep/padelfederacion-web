@@ -268,7 +268,7 @@ else
               <option value="">Elige la categoría</option>
               @foreach (var e in d.Edades)
               {
-                <option value="@e.Clave" data-min="@e.AnioMin?.ToString(inv)" data-max="@e.AnioMax?.ToString(inv)" selected="@(string.Equals(Model.Categoria, e.Clave, StringComparison.OrdinalIgnoreCase))">@e.Nombre@(d.Menores ? e.AnioMin is { } desde ? $" · nacidos/as desde {desde.ToString(inv)}" : "" : e.AnioMax is { } hasta ? $" · nacidos/as hasta {hasta.ToString(inv)}" : "")</option>
+                <option value="@e.Clave" data-rangos="@e.Rangos" selected="@(string.Equals(Model.Categoria, e.Clave, StringComparison.OrdinalIgnoreCase))">@e.Nombre@(d.Menores ? e.AnioMin is { } desde ? $" · nacidos/as desde {desde.ToString(inv)}" : "" : e.AnioMax is { } hasta ? $" · nacidos/as hasta {hasta.ToString(inv)}" : "")</option>
               }
             </select></label>
             @if (d.Veteranos)
