@@ -63,6 +63,7 @@ public sealed record PruebaCalendarioDto(
 /// <param name="Liga">Liga, por equipos o por parejas.</param>
 /// <param name="Inclusivo">Circuito inclusivo por parejas: su inscripción no se cobra por la web.</param>
 /// <param name="Clasificatorios">Clasificatorios de menores de cada federación que cuelgan de este torneo; <c>null</c> si la API es anterior.</param>
+/// <param name="Grupos">Grupo del torneo, como en el listado (los de silla tienen la modalidad ABSOLUTO); <c>null</c> si la API es anterior.</param>
 public sealed record TorneoDetalleDto(
     int Id, int Federacion, string Nombre, DateOnly? FechaInicio, DateOnly? FechaFin, DateTime? FinInscripcion,
     DateTime? FinInscripcionJugadores, string? Tipo, string? Modalidad, string? Ciudad, ClubTorneoDto? Club, string? CartelUrl,
@@ -71,7 +72,8 @@ public sealed record TorneoDetalleDto(
     string? VideoUrl = null, IReadOnlyList<MarcadorTorneoDto>? Marcadores = null, IReadOnlyList<VideoPartidoDto>? Videos = null,
     IReadOnlyList<int>? Retransmitidos = null, string? Notificaciones = null, bool InscripcionWeb = false, bool Empresas = false,
     string? ClaseEquipos = null, DateTime? FinPreinscripcionClub = null, bool Copa = false, bool Liga = false,
-    bool Inclusivo = false, IReadOnlyList<ClasificatorioDto>? Clasificatorios = null);
+    bool Inclusivo = false, IReadOnlyList<ClasificatorioDto>? Clasificatorios = null,
+    IReadOnlyList<string>? Grupos = null);
 
 /// <summary>Clasificatorio de menores de una federación (<c>ClasificatorioDto</c>), con su propia ficha.</summary>
 public sealed record ClasificatorioDto(

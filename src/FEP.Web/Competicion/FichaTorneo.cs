@@ -127,7 +127,7 @@ public sealed record FichaTorneo(
         ? (w.Trim().StartsWith("http", StringComparison.OrdinalIgnoreCase) ? w.Trim() : "https://" + w.Trim())
         : null;
 
-    /// <param name="grupos">Grupos de su prueba del calendario (la ficha no los trae; salen del listado si está en él).</param>
+    /// <param name="grupos">Los del listado, si está en él: solo se usan si la ficha no los trae.</param>
     internal static FichaTorneo DesdeDetalle(TorneoDetalleDto t, IReadOnlyList<string>? grupos, DateTime ahoraMadrid)
     {
         var (inicio, fin) = Fechas_(t.FechaInicio, t.FechaFin);
@@ -137,7 +137,7 @@ public sealed record FichaTorneo(
         var abierta = plazo is not null;
         var tipo = t.Tipo?.Trim().ToUpperInvariant();
         return new FichaTorneo(
-            t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(tipo), Formato.CatDeTorneo(t.Modalidad, grupos),
+            t.Id, Formato.SinCancelado(t.Nombre).Nombre, Formato.TipoTexto(t.Tipo), ClaveTipo(tipo), Formato.CatDeTorneo(t.Modalidad, t.Grupos is { Count: > 0 } ? t.Grupos : grupos),
             Formato.FechasLargas(inicio, fin), Bloque(inicio, fin).Dias, Bloque(inicio, fin).Mes,
             LugarDe(t.Ciudad, t.Club?.Nombre), string.IsNullOrWhiteSpace(t.CartelUrl) ? null : t.CartelUrl,
             EstadoDe(abierta, inicio, fin, ahoraMadrid, Formato.SinCancelado(t.Nombre).Cancelado),
