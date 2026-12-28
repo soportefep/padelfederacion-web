@@ -41,6 +41,14 @@ public class PagoFichaTests
         Assert.Equal(pago, ficha.Pago);
     }
 
+    [Fact]
+    public void En_silla_por_parejas_no_se_paga_con_tarjeta_aunque_se_inscriba_en_esta_web()
+    {
+        var torneo = JsonSerializer.Deserialize<TorneoDetalleDto>("""{"id":1,"nombre":"Open Nacional","tipo":"PAREJAS","modalidad":"ABSOLUTO","pagoTpv":true,"inscripcionWeb":true,"grupos":["silla"],"categorias":[{"id":"1","nombre":"ABSOLUTO","genero":"X","cuota":25}]}""", JsonSerializerOptions.Web)!;
+
+        Assert.Equal(Instrucciones, FichaTorneo.DesdeDetalle(torneo, null, new DateTime(2026, 12, 23)).Pago);
+    }
+
     /// <summary>Sin el listado (no responde o el torneo es de hace años), el grupo sale de la propia ficha.</summary>
     [Fact]
     public void Un_torneo_en_silla_se_reconoce_aunque_no_este_en_el_listado()

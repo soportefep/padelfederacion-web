@@ -32,6 +32,10 @@
     {
     <p class="cp-lead">En este torneo inscribe la federación autonómica, con su clave. La inscripción cuenta en cuanto se completa el pago.</p>
     }
+    else if (d is { SinPago: true })
+    {
+    <p class="cp-lead">Rellena los datos de la pareja tal y como están en vuestra licencia de silla. La inscripción queda hecha al enviarla: en esta web no se paga nada.</p>
+    }
     else
     {
     <p class="cp-lead">Rellena los datos de la pareja tal y como están en vuestra licencia y paga la inscripción con tarjeta. La inscripción cuenta en cuanto se completa el pago.</p>
@@ -42,7 +46,7 @@
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Inscripcion with { Actual = c is not null ? 2 : Model.APagar ? 2 : d is { Abierta: true } ? 1 : null })
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.InscripcionDe(d is { SinPago: true }) with { Actual = c is not null ? 2 : Model.APagar ? 2 : d is { Abierta: true } ? 1 : null })
 <div class="fm-carta">
 @if (Model.Torneo is not > 0 || (d is null && !Model.ApiCaida))
 {
@@ -58,6 +62,25 @@ else if (d is null)
     <h2>No disponible</h2>
     <p>Ahora mismo no se puede hacer la inscripción. Prueba en unos minutos.</p>
   </div>
+}
+else if (c is { Pago: null })
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-ins-hecha">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">✓</span>
+      <div>
+        <span class="feq__torneo">@c.Torneo</span>
+        <h2 class="eqc-cab__club" id="h-ins-hecha">Inscripción hecha</h2>
+        <p class="eqc-cab__resumen"><b>@string.Join(" y ", c.Jugadores)</b> · @c.Categoria</p>
+      </div>
+    </header>
+    <p class="bp-ok" role="status">La inscripción ya cuenta. Os mandamos el resguardo por email.@(d.Cuotas.Any(q => q.Cuota > 0) ? " La cuota no se paga en esta web: seguid las instrucciones del torneo." : "")</p>
+    <div class="bp-ficha">
+      <p>Código de inscripción: <strong class="ins-codigo">@c.Codigo</strong></p>
+      <p class="cp-nota">Guardadlo: sirve para eliminar o modificar la inscripción hasta el cierre.</p>
+    </div>
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+  </section>
 }
 else if (c is not null)
 {
@@ -93,14 +116,7 @@ else if (c is not null)
           <button class="btn btn-red" type="submit">Pagar @Euros(c.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
         </form>
       </li>
-      @if (Model.SinEmail)
-      {
-      <li class="pre-paso"><b>Guardad el código de inscripción</b><span>No habéis dado ningún email, así que solo sale en pantalla al terminar el pago. Sirve para eliminarla o modificarla hasta el cierre.</span></li>
-      }
-      else
-      {
       <li class="pre-paso"><b>Recibiréis el resguardo por email</b><span>Con el código de inscripción, que sirve para eliminarla o modificarla hasta el cierre.</span></li>
-      }
     </ol>
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
   </section>
@@ -158,7 +174,14 @@ else
 
     @if (d.Informacion is { } info) {<div class="cp-texto ins-info">@Html.Raw(info)</div>}
 
-    @if (d.Cuotas.Count > 0)
+    @if (d.SinPago)
+    {
+      if (d.Cuotas.Where(q => q.Cuota > 0).ToList() is { Count: > 0 } conCuota)
+      {
+      <p class="meq-nota">Cuota por jugador/a: @string.Join(" · ", conCuota.Select(q => $"{q.Nombre} {Euros(q.Cuota)}")). No se paga en esta web: seguid las instrucciones del torneo.</p>
+      }
+    }
+    else if (d.Cuotas.Count > 0)
     {
       if (d.PorEdad && d.Cuotas.Select(q => q.Cuota).Distinct().Count() == 1)
       {
@@ -175,9 +198,14 @@ else
       <p class="meq-nota">Puede rellenarla el padre, la madre o el tutor/a legal. Si no sabéis el número de licencia, <a href="buscar-licencia" target="_blank">búscalo aquí</a>. Quien no tenga nacionalidad española necesita la autorización de la FEP: <a href="https://www.padelfederacion.es/refs/docs/licencias-habilitadas-estatalmente-y-participacion-de-personas-extranjeras-en-competiciones-FEP.pdf" target="_blank" rel="noopener">normativa (PDF)</a>.</p>
     }
 
+    @if (d.Silla)
+    {
+      <p class="meq-nota">Hace falta la licencia de silla del año del torneo, no la de jugador/a. Si no sabéis el número, <a href="buscar-licencia" target="_blank">buscadlo aquí</a>.</p>
+    }
+
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
 
-    <form class="meq-form" method="post" action="@Model.EnlacePagina" data-nombres="inscribirse?handler=Nombre&amp;torneo=@d.IdTorneo.ToString(inv)">@Html.AntiForgeryToken()
+    <form class="meq-form" method="post" action="@Model.EnlacePagina" data-nombres="inscribirse?handler=Nombre&amp;torneo=@d.IdTorneo.ToString(inv)@(d.Silla ? "&silla=true" : "")">@Html.AntiForgeryToken()
       @if (d.PorFederacion)
       {
         <fieldset class="meq-bloque">
@@ -198,18 +226,28 @@ else
       @foreach (var (n, j) in d.SoloUnJugador ? new[] { (1, Model.Jugador1) } : new[] { (1, Model.Jugador1), (2, Model.Jugador2) })
       {
         var p = $"Jugador{n}";
-        // Como en la web actual: en absolutos y veteranos, ni el móvil ni el email son obligatorios.
+        // El email es obligatorio para los dos (28/12/2026; en la web actual no). El móvil, solo el del primero en menores y en la Copa.
         var contacto = n == 1 && (d.Menores || d.PorFederacion);
         <fieldset class="meq-bloque">
           <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@n</span>@(d.SoloUnJugador ? "Jugador/a" : $"Jugador/a {n}")</legend>
           <div class="meq-campos meq-campos--2">
-            <label><span>Nº de licencia</span><input name="@(p).Licencia" value="@j.Licencia" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off" data-licencia="ins-nombre-@n"></label>
+            <label><span>@(d.Silla ? "Nº de licencia de silla (sin «PS»)" : "Nº de licencia")</span><input name="@(p).Licencia" value="@j.Licencia" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off" data-licencia="ins-nombre-@n"></label>
             @if (!d.Menores) {<label><span>DNI o NIE</span><input name="@(p).Dni" value="@j.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
             <p class="meq-campos__todo ins-nombre" id="ins-nombre-@n" role="status"></p>}
             <label><span>Fecha de nacimiento</span><input name="@(p).FechaNacimiento" type="date" value="@j.FechaNacimiento?.ToString("yyyy-MM-dd", inv)" min="@minNac" max="@maxNac" required></label>
             @if (d.Menores) {<p class="meq-campos__todo ins-nombre" id="ins-nombre-@n" role="status"></p>}
+            @if (d.Silla)
+            {
+            <label><span>Clasificación funcional</span><select name="@(p).Clasificacion" required>
+              <option value="">Elige de 1 a 4</option>
+              @for (var k = 1; k <= 4; k++)
+              {
+                <option value="@k" selected="@(j.Clasificacion == k)">@k</option>
+              }
+            </select></label>
+            }
             <label><span>Móvil@(contacto ? "" : " (opcional)")</span><input name="@(p).Movil" value="@j.Movil" type="tel" maxlength="20" required="@contacto" autocomplete="@(n == 1 ? "tel" : "off")"></label>
-            <label class="meq-campos__todo"><span>Email@(n == 1 ? " " + (d.PorFederacion ? "(aquí llegan el enlace para pagar y el resguardo)" : d.Menores ? "(aquí llega el resguardo)" : "(opcional, aquí llega el resguardo con el código)") : d.PorFederacion ? " (también le llega el enlace)" : " (opcional)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required="@(contacto || d.PorFederacion)" autocomplete="@(n == 1 ? "email" : "off")"></label>
+            <label class="meq-campos__todo"><span>Email@(n == 1 ? " " + (d.PorFederacion ? "(aquí llegan el enlace para pagar y el resguardo)" : "(aquí llega el resguardo con el código)") : d.PorFederacion ? " (también le llega el enlace)" : " (también le llega el resguardo)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required autocomplete="@(n == 1 ? "email" : "off")"></label>
           </div>
         </fieldset>
       }
@@ -259,7 +297,7 @@ else
 
       <div class="meq-barra">
         <a class="meq-barra__volver" href="torneo?id=@d.IdTorneo">Volver al torneo</a>
-        <span class="meq-barra__acc"><button class="btn btn-red" type="submit">Comprobar y pasar al pago</button></span>
+        <span class="meq-barra__acc"><button class="btn btn-red" type="submit">@(d.SinPago ? "Comprobar e inscribir" : "Comprobar y pasar al pago")</button></span>
       </div>
     </form>
   </section>

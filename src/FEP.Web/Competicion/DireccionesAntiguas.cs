@@ -85,6 +85,7 @@ public static class DireccionesAntiguas
         ["Camp_Parejas_Liga_Inscritos"] = "#inscritos",
         ["Camp_Parejas_CoachInscritos"] = "#inscritos",
         ["Camp_Silla"] = "",
+        ["Camp_Silla_intro"] = "",
         [Clasificatorio] = "",   // sin federación elegida, la ficha del torneo que los agrupa
         ["Campeonato"] = "",   // la ficha en la web del circuito de menores
         ["Parejas-Inscritas"] = "#inscritos",
