@@ -48,6 +48,9 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
     /// <summary>Se ha entrado a pagar con el código.</summary>
     public bool APagar => !string.IsNullOrWhiteSpace(Codigo);
 
+    /// <summary>La pareja no ha dado ningún email: el resguardo no llega y el código solo sale al terminar el pago.</summary>
+    public bool SinEmail => !APagar && string.IsNullOrWhiteSpace(Jugador1.Email) && string.IsNullOrWhiteSpace(Jugador2.Email);
+
     public FormularioInscripcionWeb? Datos { get; private set; }
 
     /// <summary>Inscripción guardada, pendiente de pago: se pinta el botón de pago.</summary>
@@ -83,6 +86,34 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
             }
         }
         return Page();
+    }
+
+    /// <summary>
+    /// De quién es una licencia, al escribirla (antes datonombre.asp, datoape1.asp, datoape2.asp y datotecnico.asp). El texto
+    /// ya va escrito para la página; sin contenido si no se puede saber: el formulario se rellena igual.
+    /// </summary>
+    public async Task<IActionResult> OnGetNombreAsync(int licencia, bool tecnico, [FromServices] Buscadores.LimiteBusquedas busquedas, CancellationToken ct)
+    {
+        if (Torneo is not > 0 || licencia < 1 || !busquedas.Permitir(HttpContext))
+        {
+            return new NoContentResult();
+        }
+
+        try
+        {
+            return await api.NombreLicenciaAsync(Torneo.Value, licencia, tecnico, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct) switch
+            {
+                null => new NoContentResult(),
+                { Nombre: { } nombre } => new JsonResult(new { bien = true, texto = Competicion.Formato.Nombre(nombre) }),
+                { Renovada: true } => new JsonResult(new { bien = false, texto = tecnico ? "No está en el Registro Nacional de Técnicos." : "No tenemos su nombre en la FEP." }),
+                _ => new JsonResult(new { bien = false, texto = $"No encontramos esa licencia de {(tecnico ? "técnico/a" : "jugador/a")} renovada. Revisa el número." }),
+            };
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(ex, "FEP.Api no ha respondido al nombre de una licencia.");
+            return new NoContentResult();
+        }
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)

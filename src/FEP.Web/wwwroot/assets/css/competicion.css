@@ -1346,6 +1346,9 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 /* Inscripción de parejas (inscribirse, inscripcion-pago) */
 .ins-info{margin:0 0 18px;padding:14px 16px;border-left:3px solid var(--gold,#c9a227);background:#faf8f2;border-radius:6px;font-size:.95rem}
 .ins-info:empty{display:none}
+.ins-nombre{margin:0;font-weight:600;color:#0f5132}
+.ins-nombre.is-mal{color:var(--red-dark,#b30510)}
+.ins-nombre:empty{margin-top:-18px}
 .ins-codigo{font-family:ui-monospace,Consolas,monospace;font-size:1.15rem;letter-spacing:.04em;user-select:all}
 
 /* Pago con tarjeta en «Equipos de mi club» (pago-equipos) */

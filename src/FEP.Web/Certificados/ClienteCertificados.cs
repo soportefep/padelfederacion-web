@@ -296,7 +296,11 @@ public sealed record PagoRedsysWeb(string Url, string VersionFirma, string Param
 
 /// <summary>Estado del pago tras volver de Redsys (<c>PagoInscripcionParejaDto</c>).</summary>
 public sealed record PagoInscripcionWeb(
-    int IdInscripcion, int IdTorneo, string Torneo, bool Pagada, string? Codigo, IReadOnlyList<string> Jugadores, string? Categoria, decimal? Importe);
+    int IdInscripcion, int IdTorneo, string Torneo, bool Pagada, string? Codigo, IReadOnlyList<string> Jugadores, string? Categoria, decimal? Importe,
+    bool ConEmail = true);
+
+/// <summary>De quién es una licencia, al escribirla en el formulario (<c>NombreLicenciaDto</c>).</summary>
+public sealed record NombreLicenciaWeb(bool Renovada, string? Nombre);
 
 /// <summary>Opción de una lista del formulario de certificados (<c>OpcionCertificadoDto</c>).</summary>
 public sealed record OpcionCertificadoWeb(string Clave, string Texto);
@@ -761,6 +765,25 @@ public sealed class ClienteCertificados(HttpClient http)
 
         respuesta.EnsureSuccessStatusCode();
         return await respuesta.Content.ReadFromJsonAsync<FormularioInscripcionWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// De quién es una licencia de jugador/a o de técnico, para el formulario de un torneo con la inscripción abierta;
+    /// <c>null</c> si no lo está. Lanza si la API no responde o falla.
+    /// </summary>
+    public async Task<NombreLicenciaWeb?> NombreLicenciaAsync(int idTorneo, int licencia, bool tecnico, string ip, CancellationToken ct)
+    {
+        using var peticion = new HttpRequestMessage(HttpMethod.Get, new Uri(string.Create(CultureInfo.InvariantCulture,
+            $"{RutaAlta}torneos/{idTorneo}/licencias/{licencia}?tecnico={(tecnico ? "true" : "false")}"), UriKind.Relative));
+        peticion.Headers.TryAddWithoutValidation("X-Forwarded-For", ip);
+        using var respuesta = await http.SendAsync(peticion, ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<NombreLicenciaWeb>(Json, ct).ConfigureAwait(false);
     }
 
     /// <summary>Comprueba y guarda la inscripción (pendiente de pago) y da el pago de Redsys, o por qué no.</summary>

@@ -69,11 +69,72 @@ public sealed partial class InscribirseTests
         Assert.Contains("action=\"https://sis-t.redsys.es:25443/sis/realizarPago\"", pago, StringComparison.Ordinal);
         Assert.Contains("name=\"Ds_Signature\" value=\"FIRMA&#x2B;/=\"", pago, StringComparison.Ordinal);
         Assert.Contains("Pagar 50 € con tarjeta", pago, StringComparison.Ordinal);
+        Assert.Contains("Recibiréis el resguardo por email", pago, StringComparison.Ordinal);
 
         var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
         Assert.Contains("\"jugador1\":{\"licencia\":1001,\"dni\":\"12345678Z\",\"fechaNacimiento\":\"1990-05-03\"", post.Cuerpo, StringComparison.Ordinal);
         Assert.Contains("\"licenciaCoach\":777", post.Cuerpo, StringComparison.Ordinal);
         Assert.NotNull(post.Ip);
+    }
+
+    [Fact]
+    public async Task Como_en_la_web_actual_ni_el_movil_ni_el_email_son_obligatorios_salvo_en_menores()
+    {
+        async Task<string> Html(string formulario)
+        {
+            using var web = new FabricaWeb(new ApiFalsa().Responde(Base + "torneos/31400/formulario", formulario));
+            return (await GetAsync(web.CreateClient(), "/inscribirse?torneo=31400")).Html;
+        }
+
+        static string Campo(string html, string nombre) => Regex.Match(html, $"<input name=\"{Regex.Escape(nombre)}\"[^>]*>").Value;
+
+        var absoluto = await Html(Formulario());
+        var menores = await Html(Menores);
+        foreach (var campo in new[] { "Jugador1.Movil", "Jugador1.Email" })
+        {
+            Assert.NotEmpty(Campo(absoluto, campo));
+            Assert.DoesNotContain("required", Campo(absoluto, campo), StringComparison.Ordinal);
+            Assert.Contains("required", Campo(menores, campo), StringComparison.Ordinal);
+        }
+        Assert.Contains("required", Campo(absoluto, "Jugador1.Licencia"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Sin_ningun_email_avisa_de_que_hay_que_guardar_el_codigo()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Formulario())
+            .Responde(HttpMethod.Post, Base + "torneos/31400", Creada, HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var campos = Pareja();
+        campos.Remove("Jugador1.Movil");
+        campos.Remove("Jugador1.Email");
+        var pago = await PostAsync(web.CreateClient(), "/inscribirse?torneo=31400", campos);
+        Assert.Contains("Guardad el código de inscripción", pago, StringComparison.Ordinal);
+        Assert.DoesNotContain("Recibiréis el resguardo", pago, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"renovada":true,"nombre":"ANA PRUEBA UNO"}""", false, "\"bien\":true", "Ana Prueba Uno")]
+    [InlineData("""{"renovada":false,"nombre":null}""", false, "\"bien\":false", "No encontramos esa licencia de jugador/a renovada")]
+    [InlineData("""{"renovada":true,"nombre":null}""", true, "\"bien\":false", "Registro Nacional de T")]
+    public async Task Al_escribir_la_licencia_dice_de_quien_es(string respuesta, bool tecnico, string bien, string texto)
+    {
+        var t = tecnico ? "true" : "false";
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/licencias/1001?tecnico=" + t, respuesta);
+        using var web = new FabricaWeb(api);
+        var (estado, json) = await GetAsync(web.CreateClient(), "/inscribirse?handler=Nombre&torneo=31400&licencia=1001&tecnico=" + t);
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains(bien, json, StringComparison.Ordinal);
+        Assert.Contains(texto, json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Si_no_se_puede_saber_de_quien_es_la_licencia_no_dice_nada()
+    {
+        using var web = new FabricaWeb(new ApiFalsa());
+        var cliente = web.CreateClient();
+        Assert.Equal(HttpStatusCode.NoContent, (await GetAsync(cliente, "/inscribirse?handler=Nombre&torneo=31400&licencia=1001")).Estado);
+        Assert.Equal(HttpStatusCode.NoContent, (await GetAsync(cliente, "/inscribirse?handler=Nombre&torneo=31400")).Estado);
     }
 
     [Fact]

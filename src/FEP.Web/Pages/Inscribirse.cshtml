@@ -93,7 +93,14 @@ else if (c is not null)
           <button class="btn btn-red" type="submit">Pagar @Euros(c.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
         </form>
       </li>
+      @if (Model.SinEmail)
+      {
+      <li class="pre-paso"><b>Guardad el código de inscripción</b><span>No habéis dado ningún email, así que solo sale en pantalla al terminar el pago. Sirve para eliminarla o modificarla hasta el cierre.</span></li>
+      }
+      else
+      {
       <li class="pre-paso"><b>Recibiréis el resguardo por email</b><span>Con el código de inscripción, que sirve para eliminarla o modificarla hasta el cierre.</span></li>
+      }
     </ol>
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
   </section>
@@ -170,7 +177,7 @@ else
 
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
 
-    <form class="meq-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+    <form class="meq-form" method="post" action="@Model.EnlacePagina" data-nombres="inscribirse?handler=Nombre&amp;torneo=@d.IdTorneo.ToString(inv)">@Html.AntiForgeryToken()
       @if (d.PorFederacion)
       {
         <fieldset class="meq-bloque">
@@ -191,14 +198,18 @@ else
       @foreach (var (n, j) in d.SoloUnJugador ? new[] { (1, Model.Jugador1) } : new[] { (1, Model.Jugador1), (2, Model.Jugador2) })
       {
         var p = $"Jugador{n}";
+        // Como en la web actual: en absolutos y veteranos, ni el móvil ni el email son obligatorios.
+        var contacto = n == 1 && (d.Menores || d.PorFederacion);
         <fieldset class="meq-bloque">
           <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">@n</span>@(d.SoloUnJugador ? "Jugador/a" : $"Jugador/a {n}")</legend>
           <div class="meq-campos meq-campos--2">
-            <label><span>Nº de licencia</span><input name="@(p).Licencia" value="@j.Licencia" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off"></label>
-            @if (!d.Menores) {<label><span>DNI o NIE</span><input name="@(p).Dni" value="@j.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>}
+            <label><span>Nº de licencia</span><input name="@(p).Licencia" value="@j.Licencia" inputmode="numeric" pattern="[0-9]*" maxlength="9" required autocomplete="off" data-licencia="ins-nombre-@n"></label>
+            @if (!d.Menores) {<label><span>DNI o NIE</span><input name="@(p).Dni" value="@j.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <p class="meq-campos__todo ins-nombre" id="ins-nombre-@n" role="status"></p>}
             <label><span>Fecha de nacimiento</span><input name="@(p).FechaNacimiento" type="date" value="@j.FechaNacimiento?.ToString("yyyy-MM-dd", inv)" min="@minNac" max="@maxNac" required></label>
-            <label><span>Móvil@(n == 1 ? "" : " (opcional)")</span><input name="@(p).Movil" value="@j.Movil" type="tel" maxlength="20" required="@(n == 1)" autocomplete="@(n == 1 ? "tel" : "off")"></label>
-            <label class="meq-campos__todo"><span>Email@(n == 1 ? " " + (d.PorFederacion ? "(aquí llegan el enlace para pagar y el resguardo)" : "(aquí llega el resguardo)") : d.PorFederacion ? " (también le llega el enlace)" : " (opcional)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required="@(n == 1 || d.PorFederacion)" autocomplete="@(n == 1 ? "email" : "off")"></label>
+            @if (d.Menores) {<p class="meq-campos__todo ins-nombre" id="ins-nombre-@n" role="status"></p>}
+            <label><span>Móvil@(contacto ? "" : " (opcional)")</span><input name="@(p).Movil" value="@j.Movil" type="tel" maxlength="20" required="@contacto" autocomplete="@(n == 1 ? "tel" : "off")"></label>
+            <label class="meq-campos__todo"><span>Email@(n == 1 ? " " + (d.PorFederacion ? "(aquí llegan el enlace para pagar y el resguardo)" : d.Menores ? "(aquí llega el resguardo)" : "(opcional, aquí llega el resguardo con el código)") : d.PorFederacion ? " (también le llega el enlace)" : " (opcional)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required="@(contacto || d.PorFederacion)" autocomplete="@(n == 1 ? "email" : "off")"></label>
           </div>
         </fieldset>
       }
@@ -234,7 +245,8 @@ else
       <fieldset class="meq-bloque">
         <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">+</span>Coach y observaciones</legend>
         <div class="meq-campos meq-campos--2">
-          <label><span>Licencia de técnico del coach (opcional)</span><input name="LicenciaCoach" value="@Model.LicenciaCoach" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off"></label>
+          <label><span>Licencia de técnico del coach (opcional)</span><input name="LicenciaCoach" value="@Model.LicenciaCoach" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" data-licencia="ins-nombre-coach" data-tecnico></label>
+          <p class="meq-campos__todo ins-nombre" id="ins-nombre-coach" role="status"></p>
           @if (d.MaxObservaciones > 0)
           {
             <label class="meq-campos__todo"><span>Observaciones (opcional, @d.MaxObservaciones.ToString(inv) caracteres como mucho)</span><textarea name="Observaciones" maxlength="@d.MaxObservaciones" rows="3">@Model.Observaciones</textarea></label>

@@ -40,7 +40,7 @@
         <p class="eqc-cab__resumen"><b>@string.Join(" y ", p.Jugadores)</b>@if (p.Categoria is { } cat) {<text> · @cat</text>}@if (p.Importe is { } imp) {<text> · @Euros(imp)</text>}</p>
       </div>
     </header>
-    <p class="bp-ok" role="status">El pago se ha completado y la inscripción ya cuenta. Os hemos mandado el resguardo por email.</p>
+    <p class="bp-ok" role="status">El pago se ha completado y la inscripción ya cuenta.@(p.ConEmail ? " Os hemos mandado el resguardo por email." : " No nos habéis dado ningún email, así que no os llegará el resguardo.")</p>
     @if (p.Codigo is { } codigo)
     {
       <div class="bp-ficha">

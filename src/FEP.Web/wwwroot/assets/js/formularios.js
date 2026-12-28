@@ -52,6 +52,31 @@
     filtrar();
   });
 
+  // Inscripción de parejas: de quién es la licencia que se acaba de escribir. Si no responde, el formulario sigue igual.
+  zona.querySelectorAll("form[data-nombres]").forEach((form) => {
+    form.querySelectorAll("[data-licencia]").forEach((campo) => {
+      const salida = document.getElementById(campo.dataset.licencia);
+      if (!salida) return;
+      let ultima = "";
+      const buscar = async () => {
+        const licencia = campo.value.trim();
+        if (licencia === ultima) return;
+        ultima = licencia;
+        salida.textContent = "";
+        if (!/^[1-9][0-9]{0,8}$/.test(licencia)) return;
+        try {
+          const r = await fetch(`${form.dataset.nombres}&licencia=${licencia}&tecnico=${"tecnico" in campo.dataset}`);
+          const d = r.status === 200 ? await r.json() : null;
+          if (!d || licencia !== ultima) return;   // mientras respondía se ha escrito otra
+          salida.textContent = d.texto;
+          salida.classList.toggle("is-mal", !d.bien);
+        } catch { /* sin nombre: al enviar se comprueba todo */ }
+      };
+      campo.addEventListener("change", buscar);
+      addEventListener("pageshow", buscar);
+    });
+  });
+
   // Alineaciones: la suma de la pareja (años o puntos) al elegir a cada jugador/a. Al guardar lo comprueba el servidor.
   zona.querySelectorAll("[data-pareja]").forEach((pareja) => {
     const texto = pareja.querySelector(".ali-suma"), salida = texto?.querySelector("output");
