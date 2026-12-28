@@ -1037,6 +1037,36 @@ public sealed class CompeticionPaginasTests
         Assert.DoesNotContain("pareja=62", seccion, StringComparison.Ordinal);   // a esa hay que llamar
     }
 
+    [Theory]
+    [InlineData("2026-12-31T23:45:00", true)]
+    [InlineData("2026-07-31T23:45:00", false)]   // cerrada: solo quedan las pagadas, como en Camp_Parejas_Copa_Inscritos.asp
+    public async Task Las_parejas_de_la_Copa_sin_pagar_salen_en_los_inscritos_con_su_federacion(string cierre, bool salen)
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31322", $$"""
+                {"id":31322,"federacion":0,"nombre":"Copa de prueba","fechaInicio":"2027-01-27","fechaFin":"2027-01-29",
+                 "finInscripcion":"{{cierre}}","finInscripcionJugadores":null,"tipo":"PAREJAS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":true,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[],"inscripcionWeb":true,"copaParejas":true}
+                """)
+            .Responde("/api/v1/competicion/torneos/31322/inscritos", """{"idTorneo":31322,"categorias":[]}""")
+            .Responde("/api/v1/competicion/inscripciones/parejas/torneos/31322/pendientes", """
+                [{"idInscripcion":71,"categoria":"Absoluta masculina","jugadores":["HUGO PRUEBA","IVAN PRUEBA"],"plaza":null,"importe":44,"llamar":false,"federacion":"FEDERACION DE PRUEBA"}]
+                """);
+        using var web = new FabricaWeb(api);
+        var (_, ficha) = await GetAsync(web, "/torneo?id=31322");
+        Assert.Equal(salen, ficha.Contains("podéis pagar desde <a class=\"cp-link\" href=\"#inscritos\">", StringComparison.Ordinal));
+        Assert.Contains("id=\"inscritos\"", ficha, StringComparison.Ordinal);
+        var (_, seccion) = await GetAsync(web, "/torneo?id=31322&handler=inscritos&n=2");
+
+        Assert.Equal(salen, seccion.Contains("A estas parejas las ha inscrito su federación", StringComparison.Ordinal));
+        Assert.Equal(salen, seccion.Contains("La inscribe: FEDERACION DE PRUEBA", StringComparison.Ordinal));
+        Assert.Equal(salen, seccion.Contains("href=\"pagar-inscripcion?torneo=31322&amp;pareja=71\"", StringComparison.Ordinal));
+        Assert.Equal(salen, seccion.Contains("ninguna pareja con la inscripción pagada", StringComparison.Ordinal));
+        Assert.DoesNotContain("tienen plaza", seccion, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task En_un_torneo_por_equipos_cada_equipo_lleva_sus_coach_y_hay_acceso_y_tabla_de_coach()
     {

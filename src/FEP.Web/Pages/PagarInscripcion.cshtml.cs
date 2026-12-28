@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace FEP.Web.Pages;
 
 /// <summary>
-/// Pago de una pareja que ya está en la lista de un TyC Premium de menores y aún no ha pagado. Sustituye a
+/// Pago de una pareja que ya está en la lista y aún no ha pagado: de un TyC Premium de menores o de la Copa por parejas (el
+/// «Pagar» de Camp_Parejas_Copa_Inscritos.asp, que llevaba el código secreto en el enlace; aquí va el número). Sustituye a
 /// Pagar-Inscripcion.asp de la web del circuito, con la misma dirección (<c>Pagar-Inscripcion?Id=…&amp;IdTorneo=…</c>). FEP.Api
 /// da el importe y firma el pago; la inscripción cuenta cuando Redsys lo confirma (<see cref="InscripcionPagoModel"/>).
 /// </summary>

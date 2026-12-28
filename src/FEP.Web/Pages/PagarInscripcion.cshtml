@@ -2,10 +2,11 @@
 @model FEP.Web.Pages.PagarInscripcionModel
 @{
     ViewData["Title"] = "Pagar la inscripción · FEP";
-    ViewData["Descripcion"] = "Pago con tarjeta de la inscripción de una pareja de menores que ya tiene plaza en un torneo de la Federación Española de Pádel.";
+    ViewData["Descripcion"] = "Pago con tarjeta de la inscripción de una pareja que ya está en la lista de un torneo de la Federación Española de Pádel.";
     ViewData["ClaseBody"] = "page-cp";
     var d = Model.Datos;
     var c = Model.Pago;
+    var copa = d?.Federacion is not null;   // Copa por parejas; si no, menores
     var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
     var ficha = Model.Torneo is > 0 ? $"torneo?id={Model.Torneo}#inscritos" : "circuito-menores";
@@ -23,10 +24,10 @@
 <div class="band b-black">
 <section class="cp-hero" aria-labelledby="h-pag">
   <div class="wrap">
-    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="circuito-menores">Circuito de menores</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="@ficha">Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Pagar la inscripción</span></nav>
-    <span class="kicker">Competición · Menores</span>
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a>@if (d is null ? Model.Torneo is not > 0 : !copa) {<span aria-hidden="true">›</span><a href="circuito-menores">Circuito de menores</a>}@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="@ficha">Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Pagar la inscripción</span></nav>
+    <span class="kicker">Competición@(d is not null && !copa ? " · Menores" : "")</span>
     <h1 class="tt" id="h-pag"><span>Pagar</span><b>la inscripción</b></h1>
-    @if (d is not null) {<p class="cp-lead">La pareja ya tiene plaza en el torneo. La inscripción cuenta en cuanto se completa el pago.</p>}
+    @if (d is not null) {<p class="cp-lead">@(copa ? "Vuestra federación os ha inscrito en el torneo." : "La pareja ya tiene plaza en el torneo.") La inscripción cuenta en cuanto se completa el pago.</p>}
   </div>
 </section>
 </div>
@@ -56,7 +57,7 @@ else
       <div>
         @if (c is not null) {<span class="feq__torneo">@c.Torneo</span>}
         <h2 class="eqc-cab__club" id="h-pag-p">Falta el pago</h2>
-        <p class="eqc-cab__resumen"><b>@string.Join(" y ", d.Jugadores.Select(FEP.Web.Competicion.Formato.Nombre))</b> · @d.Categoria@(d.Plaza is { } plaza ? $" · Plaza: {plaza}" : "")</p>
+        <p class="eqc-cab__resumen"><b>@string.Join(" y ", d.Jugadores.Select(FEP.Web.Competicion.Formato.Nombre))</b> · @d.Categoria@d.Origen</p>
       </div>
     </header>
     @if (Model.Error is { } error)
@@ -70,7 +71,7 @@ else
     else if (c is null)
     {
       <div class="bp-ficha"><p>Importe de la pareja: <strong>@Euros(d.Importe)</strong></p></div>
-      <p>Comprueba que es vuestra pareja y vuestra categoría. Si hay algo mal, no pagues: ponte en contacto con la federación.</p>
+      <p>Comprueba que es vuestra pareja y vuestra categoría. Si hay algo mal, no pagues: ponte en contacto con @(copa ? "tu" : "la") federación.</p>
       <form method="post" action="pagar-inscripcion?torneo=@Model.Torneo&amp;pareja=@d.IdInscripcion">@Html.AntiForgeryToken()
         <button class="btn btn-red" type="submit">Continuar al pago</button>
       </form>

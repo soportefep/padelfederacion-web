@@ -287,9 +287,16 @@ public sealed record InscripcionCreadaWeb(
     int IdInscripcion, int IdTorneo, string Torneo, string Categoria, IReadOnlyList<string> Jugadores, decimal Importe, PagoRedsysWeb Pago,
     bool AvisoPago = false);
 
-/// <summary>Pareja de un TyC Premium de menores que está en la lista y aún no ha pagado (<c>InscripcionPendienteDto</c>).</summary>
+/// <summary>
+/// Pareja que está en la lista y aún no ha pagado (<c>InscripcionPendienteDto</c>): de un TyC Premium de menores o, con
+/// <c>Federacion</c>, de la Copa por parejas (la federación que la ha inscrito).
+/// </summary>
 public sealed record InscripcionPendienteWeb(
-    int IdInscripcion, string Categoria, IReadOnlyList<string> Jugadores, string? Plaza, decimal Importe, bool Llamar);
+    int IdInscripcion, string Categoria, IReadOnlyList<string> Jugadores, string? Plaza, decimal Importe, bool Llamar, string? Federacion = null)
+{
+    /// <summary>«Plaza: TYC» o «La inscribe Federación…»; vacío si no se sabe.</summary>
+    public string Origen => !string.IsNullOrWhiteSpace(Federacion) ? $" · La inscribe: {Federacion.Trim()}" : Plaza is { } plaza ? $" · Plaza: {plaza}" : "";
+}
 
 /// <summary>Formulario que se manda por POST a Redsys (<c>PagoRedsysDto</c>).</summary>
 public sealed record PagoRedsysWeb(string Url, string VersionFirma, string Parametros, string Firma);
