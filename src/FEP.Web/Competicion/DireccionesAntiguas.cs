@@ -56,6 +56,10 @@ public static class DireccionesAntiguas
     /// </summary>
     private const string Clasificatorio = "Camp_Clasificatorio";
 
+    /// <summary>Las listas de inscritos por parejas (Camp_Parejas_*Inscritos*.asp) llevan el torneo en id, no en idtorneo.</summary>
+    private static bool TorneoEnId(string nombre) =>
+        nombre.StartsWith("Camp_Parejas_", StringComparison.OrdinalIgnoreCase) && nombre.Contains("Inscritos", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Fichas de un torneo, con su número en idtorneo o IdTorneo: Torneos_Previo.asp lleva a Camp_Parejas, Camp_Silla o
     /// Camp_Equipos según el torneo, y PrevioEquipos.asp son los cuadros y horarios de una categoría de los de equipos.
@@ -65,6 +69,15 @@ public static class DireccionesAntiguas
         ["Torneos_Previo"] = "",
         ["Camp_Parejas"] = "",
         ["Camp_Parejas_Veteranos"] = "",
+        ["Camp_Parejas_Copa"] = "",
+        ["Camp_Parejas_Copa_intro"] = "",
+        ["Camp_Parejas_Copa_OK"] = "",
+        ["Camp_Liga"] = "",   // la jornada de madres e hijas de 2022
+        ["Camp_Parejas_Copa_Inscritos"] = "#inscritos",
+        ["Camp_Parejas_Inscritos"] = "#inscritos",
+        ["Camp_Parejas_Inscritos_Veteranos"] = "#inscritos",
+        ["Camp_Parejas_Liga_Inscritos"] = "#inscritos",
+        ["Camp_Parejas_CoachInscritos"] = "#inscritos",
         ["Camp_Silla"] = "",
         [Clasificatorio] = "",   // sin federación elegida, la ficha del torneo que los agrupa
         ["Campeonato"] = "",   // la ficha en la web del circuito de menores
@@ -225,7 +238,7 @@ public static class DireccionesAntiguas
         }
         if (Fichas.TryGetValue(nombre, out var ancla))
         {
-            var id = consulta["idtorneo"].FirstOrDefault();   // las claves de la consulta no distinguen mayúsculas
+            var id = consulta[TorneoEnId(nombre) ? "id" : "idtorneo"].FirstOrDefault();   // las claves de la consulta no distinguen mayúsculas
             if (id == TorneoPrevias) { return "/" + FasesPreviasMenores.Pagina; }   // Torneos_Previo.asp lo mandaba a CEM-2021
             return int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={n}{ancla}")

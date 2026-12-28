@@ -43,6 +43,7 @@ public sealed record FichaTorneo(
     /// </summary>
     public string? Pago =>
         Categorias.Count > 0 && Categorias.All(c => c.Cuota is null or CategoriaFila.CuotaCero) && PagoTpv ? null
+        : CopaParejas ? "Con tarjeta, con el enlace que recibe la pareja cuando la inscribe su federación"
         : PagoTpv && !Inclusivo && !LigaParejas && !(Cat == "sil" && TipoClave != "equipos") ? "Con tarjeta al inscribirte"
         : "Según las instrucciones de la inscripción";
 
@@ -77,6 +78,9 @@ public sealed record FichaTorneo(
 
     /// <summary>La pareja se inscribe (y paga) en esta web; si no, «Inscribirme» lleva a la web actual.</summary>
     public bool InscripcionWeb { get; init; }
+
+    /// <summary>Copa por parejas: inscribe la federación autonómica, con su clave, y la pareja paga después.</summary>
+    public bool CopaParejas { get; init; }
 
     /// <summary>Plazos del torneo para «Datos clave»: uno en parejas; en equipos, la preinscripción y la inscripción.</summary>
     public IReadOnlyList<PlazoFicha> Plazos { get; init; } = [];
@@ -153,6 +157,7 @@ public sealed record FichaTorneo(
             Mapa = MapaDe(t.Club, t.Ciudad),
             Notificaciones = NotificacionesDe(t.Notificaciones),
             InscripcionWeb = t.InscripcionWeb,
+            CopaParejas = t.CopaParejas,
             CircuitoMenores = Formato.EnCircuitoMenores(t.Modalidad, t.Tipo),
             Empresas = t.Empresas,
             Inclusivo = t.Inclusivo,
