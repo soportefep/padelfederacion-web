@@ -30,7 +30,7 @@ public sealed record JugadorAutorizacionesWeb(string Nombre, bool Firmado);
 /// <summary>Pareja inscrita, para eliminar su inscripción (<c>InscripcionParejaDto</c> de FEP.Api; sin el código).</summary>
 public sealed record InscripcionParejaWeb(
     int Id, int IdTorneo, string Torneo, DateOnly? FechaInicio, DateTime? FinInscripcion, bool Abierta, IReadOnlyList<string> Jugadores,
-    bool Menores = false, IReadOnlyList<CoachParejaWeb>? Coach = null);
+    bool Menores = false, IReadOnlyList<CoachParejaWeb>? Coach = null, bool SinCodigo = false);
 
 /// <summary>Coach de una pareja de menores, con su licencia de técnico (<c>CoachParejaDto</c>).</summary>
 public sealed record CoachParejaWeb(int Licencia, string? Nombre);
@@ -253,8 +253,11 @@ public sealed record FormularioInscripcionWeb(
     int? AnioMin, int? AnioMax, string? Informacion, string? Condiciones, IReadOnlyList<CuotaInscripcionWeb> Cuotas,
     bool Veteranos = false, bool Menores = false, IReadOnlyList<FederacionInscribeWeb>? Federaciones = null, bool Silla = false)
 {
-    /// <summary>Silla: como en la web actual, no se cobra aquí aunque haya cuota, y la inscripción queda hecha al mandarla.</summary>
-    public bool SinPago => Silla;
+    /// <summary>
+    /// No se paga aquí y la inscripción queda hecha al mandarla: silla, como en la web actual, aunque haya cuota; y los torneos
+    /// con todas las categorías de 0 €.
+    /// </summary>
+    public bool SinPago => Silla || (Cuotas.Count > 0 && Cuotas.All(c => c.Cuota == 0));
 
     /// <summary>Copa por parejas: inscribe la federación, con su clave en el torneo.</summary>
     public bool PorFederacion => Federaciones is { Count: > 0 };
@@ -286,12 +289,12 @@ public sealed record InscribirParejaWeb(JugadorAltaWeb Jugador1, JugadorAltaWeb?
     string? Categoria = null, bool? AceptaReubicacion = null, int? IdFederacion = null, string? ClaveFederacion = null);
 
 /// <summary>
-/// Inscripción guardada (<c>InscripcionParejaCreadaDto</c>): pendiente de pago o, sin <c>Pago</c> y con su <c>Codigo</c>, ya
-/// hecha (silla).
+/// Inscripción guardada (<c>InscripcionParejaCreadaDto</c>): pendiente de pago o, sin <c>Pago</c>, ya hecha (silla o 0 €, que no
+/// llevan código).
 /// </summary>
 public sealed record InscripcionCreadaWeb(
     int IdInscripcion, int IdTorneo, string Torneo, string Categoria, IReadOnlyList<string> Jugadores, decimal Importe, PagoRedsysWeb? Pago,
-    bool AvisoPago = false, string? Codigo = null);
+    bool AvisoPago = false);
 
 /// <summary>
 /// Pareja que está en la lista y aún no ha pagado (<c>InscripcionPendienteDto</c>): de un TyC Premium de menores o, con

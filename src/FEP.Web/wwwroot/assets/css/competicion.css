@@ -1349,6 +1349,11 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .ins-nombre{margin:0;font-weight:600;color:#0f5132}
 .ins-nombre.is-mal{color:var(--red-dark,#b30510)}
 .ins-nombre:empty{margin-top:-18px}
+html:has(#aviso){scroll-behavior:auto}   /* directo al aviso, sin animar */
+.ins-aviso{scroll-margin-top:calc(var(--nav-h,76px) + 16px);outline:0}
+.ins-aviso__ayuda{font-weight:400}
+.meq-msg .ins-aviso__ayuda{margin-top:8px}
+.ins-aviso a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}
 .ins-codigo{font-family:ui-monospace,Consolas,monospace;font-size:1.15rem;letter-spacing:.04em;user-select:all}
 
 /* Pago con tarjeta en «Equipos de mi club» (pago-equipos) */
