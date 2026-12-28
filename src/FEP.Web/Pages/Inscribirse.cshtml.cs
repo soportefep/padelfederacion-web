@@ -108,7 +108,7 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
                 null => new NoContentResult(),
                 { Nombre: { } nombre } n => new JsonResult(new { bien = true, texto = Competicion.Formato.Nombre(nombre), genero = n.Genero }),   // el género, solo en veteranos: filtra las categorías
                 { Renovada: true } => new JsonResult(new { bien = false, texto = tecnico ? "No está en el Registro Nacional de Técnicos." : "No tenemos su nombre en la FEP." }),
-                _ => new JsonResult(new { bien = false, texto = $"No encontramos esa licencia de {(tecnico ? "técnico/a" : silla ? "silla" : "jugador/a")} renovada. Revisa el número." }),
+                { } n => new JsonResult(new { bien = false, texto = $"No encontramos esa licencia de {(tecnico ? "técnico/a" : silla ? "silla" : "jugador/a")} renovada{n.ParaAnio}. Revisa el número." }),
             };
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)

@@ -334,7 +334,11 @@ public sealed record InscribirInclusivoWeb(string? Tipo, int? Licencia, string? 
 public sealed record InscripcionInclusivaWeb(int IdInscripcion, int IdTorneo, string Torneo, string Jugador, bool LicenciaNueva, bool Resguardo);
 
 /// <summary>De quién es una licencia, al escribirla en el formulario (<c>NombreLicenciaDto</c>).</summary>
-public sealed record NombreLicenciaWeb(bool Renovada, string? Nombre, string? Genero = null);
+public sealed record NombreLicenciaWeb(bool Renovada, string? Nombre, string? Genero = null, int? Anio = null)
+{
+    /// <summary>« para 2027»: el año de la licencia que hace falta, el del torneo.</summary>
+    public string ParaAnio => Anio is { } a ? FormattableString.Invariant($" para {a}") : "";
+}
 
 /// <summary>Opción de una lista del formulario de certificados (<c>OpcionCertificadoDto</c>).</summary>
 public sealed record OpcionCertificadoWeb(string Clave, string Texto);

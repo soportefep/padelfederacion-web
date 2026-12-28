@@ -65,7 +65,7 @@ public sealed class InscribirseInclusivoModel(ClienteCertificados api, LimiteCer
                 null => new NoContentResult(),
                 { Nombre: { Length: > 0 } nombre } => new JsonResult(new { bien = true, texto = Competicion.Formato.Nombre(nombre) }),
                 { Renovada: true } => new JsonResult(new { bien = false, texto = "No tenemos su nombre en la FEP." }),
-                _ => new JsonResult(new { bien = false, texto = "No encontramos esa licencia de jugador/a renovada. Revisa el número." }),
+                { } n => new JsonResult(new { bien = false, texto = $"No encontramos esa licencia de jugador/a renovada{n.ParaAnio}. Revisa el número." }),
             };
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)

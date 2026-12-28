@@ -190,6 +190,7 @@ public sealed partial class InscribirseTests
     [InlineData("""{"renovada":true,"nombre":"ANA PRUEBA UNO"}""", false, "\"bien\":true", "Ana Prueba Uno")]
     [InlineData("""{"renovada":true,"nombre":"ANA PRUEBA UNO","genero":"F"}""", false, "\"genero\":\"F\"", "Ana Prueba Uno")]   // veteranos: filtra las categorías
     [InlineData("""{"renovada":false,"nombre":null}""", false, "\"bien\":false", "No encontramos esa licencia de jugador/a renovada")]
+    [InlineData("""{"renovada":false,"nombre":null,"anio":2027}""", false, "\"bien\":false", "licencia de jugador/a renovada para 2027. Revisa")]   // el año del torneo
     [InlineData("""{"renovada":true,"nombre":null}""", true, "\"bien\":false", "Registro Nacional de T")]
     public async Task Al_escribir_la_licencia_dice_de_quien_es(string respuesta, bool tecnico, string bien, string texto)
     {
