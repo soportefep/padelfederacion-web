@@ -204,7 +204,8 @@ public sealed record FederacionDto(int Id, string Nombre, string? Abreviatura, s
 public sealed record InscritosTorneoDto(int IdTorneo, IReadOnlyList<CategoriaInscritosDto>? Categorias, IReadOnlyList<CoachInscritoDto>? Coaches = null);
 
 /// <summary>Coach inscrito: su nombre, si ha aceptado las cláusulas del torneo y una inscripción suya con la que firmarlas.</summary>
-public sealed record CoachInscritoDto(string? Nombre, bool AceptaClausulas, int? Insc = null);
+/// <param name="Puesto">Si en esa inscripción es el primer coach (1) o el segundo (2, torneos de menores).</param>
+public sealed record CoachInscritoDto(string? Nombre, bool AceptaClausulas, int? Insc = null, int Puesto = 1);
 
 /// <summary>Inscritos de una categoría.</summary>
 /// <param name="Genero">M, F o X, como en la base de datos.</param>

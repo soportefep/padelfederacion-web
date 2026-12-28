@@ -25,16 +25,16 @@ public sealed record CertificadoResponsableWeb(
 /// <summary>De quién es la firma o el certificado: el rol y su número en la API.</summary>
 /// <param name="Rol"><c>capitan</c>, <c>coach</c> o <c>arbitro</c>.</param>
 /// <param name="Id">El equipo (capitán/a y coach) o la asignación del juez-árbitro.</param>
-/// <param name="Hueco">Coach: 1 a 5.</param>
+/// <param name="Hueco">Coach de un equipo: 1 a 5. Coach de parejas: 1, o 2 si es el segundo (torneos de menores).</param>
 public sealed record QuienResponsable(string Rol, int Id, int Hueco = 0)
 {
     /// <summary>
     /// De los parámetros de la página (<c>?rol=…&amp;equipo=…&amp;hueco=…</c>, <c>?rol=arbitro&amp;juez=…</c> o, el coach de
-    /// un torneo de parejas, <c>?rol=coach-pareja&amp;insc=…</c>); <c>null</c> si no valen.
+    /// un torneo de parejas, <c>?rol=coach-pareja&amp;insc=…</c>, con <c>&amp;hueco=2</c> si es el segundo); <c>null</c> si no valen.
     /// </summary>
     public static QuienResponsable? De(string? rol, int? equipo, int? hueco, int? juez, int? insc = null) => rol?.Trim().ToLowerInvariant() switch
     {
-        "coach-pareja" when insc is > 0 => new("coach-pareja", insc.Value),
+        "coach-pareja" when insc is > 0 && hueco is null or 1 or 2 => new("coach-pareja", insc.Value, hueco ?? 1),
         "capitan" when equipo is > 0 => new("capitan", equipo.Value),
         "coach" when equipo is > 0 && hueco is >= 1 and <= 5 => new("coach", equipo.Value, hueco.Value),
         "arbitro" when juez is > 0 => new("arbitro", juez.Value),
@@ -46,6 +46,7 @@ public sealed record QuienResponsable(string Rol, int Id, int Hueco = 0)
     {
         "capitan" => string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/responsables/capitan/{Id}"),
         "coach" => string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/responsables/coach/{Id}/{Hueco}"),
+        "coach-pareja" when Hueco == 2 => string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/responsables/coach-pareja/{Id}/2"),
         "coach-pareja" => string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/responsables/coach-pareja/{Id}"),
         _ => string.Create(CultureInfo.InvariantCulture, $"api/v1/competicion/responsables/arbitros/{Id}"),
     };
@@ -55,6 +56,7 @@ public sealed record QuienResponsable(string Rol, int Id, int Hueco = 0)
     {
         "capitan" => string.Create(CultureInfo.InvariantCulture, $"rol=capitan&equipo={Id}"),
         "coach" => string.Create(CultureInfo.InvariantCulture, $"rol=coach&equipo={Id}&hueco={Hueco}"),
+        "coach-pareja" when Hueco == 2 => string.Create(CultureInfo.InvariantCulture, $"rol=coach-pareja&insc={Id}&hueco=2"),
         "coach-pareja" => string.Create(CultureInfo.InvariantCulture, $"rol=coach-pareja&insc={Id}"),
         _ => string.Create(CultureInfo.InvariantCulture, $"rol=arbitro&juez={Id}"),
     };

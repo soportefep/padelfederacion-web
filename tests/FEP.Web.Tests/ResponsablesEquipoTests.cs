@@ -241,13 +241,35 @@ public sealed partial class ResponsablesEquipoTests
                 {"idTorneo":28854,"categorias":[
                   {"categoria":"ABSOLUTA","genero":"M","nombre":null,"parejas":[
                     {"idPareja":1,"jugadores":[{"nombre":"ANA PRUEBA","federacion":"MADRID","ranking":null,"puntos":null},{"nombre":"BEA PRUEBA","federacion":null,"ranking":null,"puntos":null}],"puntos":350}]}],
-                 "coaches":[{"nombre":"ÁLVARO COACH PRUEBA","aceptaClausulas":true,"insc":9001},{"nombre":"ZOE TÉCNICA PRUEBA","aceptaClausulas":false,"insc":9002}]}
+                 "coaches":[{"nombre":"ÁLVARO COACH PRUEBA","aceptaClausulas":true,"insc":9001},{"nombre":"ZOE TÉCNICA PRUEBA","aceptaClausulas":false,"insc":9002},{"nombre":"SEGUNDO COACH PRUEBA","aceptaClausulas":false,"insc":9003,"puesto":2}]}
                 """);
         using var web = new FabricaWeb(api);
         var (_, seccion) = await GetAsync(web.CreateClient(), "/torneo?id=28854&handler=inscritos&n=2");
 
         Assert.Contains("href=\"firmar-responsable?rol=coach-pareja&amp;insc=9002\"", seccion, StringComparison.Ordinal);
         Assert.DoesNotContain("insc=9001", seccion, StringComparison.Ordinal);
+        Assert.Contains("href=\"firmar-responsable?rol=coach-pareja&amp;insc=9003&amp;hueco=2\"", seccion, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task El_segundo_coach_de_una_pareja_firma_en_su_puesto()
+    {
+        const string ruta = "/api/v1/competicion/responsables/coach-pareja/9003/2";
+        const string info = """
+            {"rol":"coach-pareja","id":9003,"hueco":null,"idTorneo":31320,"torneo":"TyC (prueba)","equipo":null,
+             "nombre":"Segundo Coach Prueba","fechaInicio":"2027-01-27","estado":"abierta","firmado":false}
+            """;
+        var api = new ApiFalsa().Responde(ruta, info)
+            .Responde(HttpMethod.Post, ruta + "/firma", info.Replace("\"firmado\":false", "\"firmado\":true", StringComparison.Ordinal));
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        const string pagina = "/firmar-responsable?rol=coach-pareja&insc=9003&hueco=2";
+
+        Assert.Contains("Segundo Coach Prueba", (await GetAsync(cliente, pagina)).Html, StringComparison.Ordinal);
+        var r = await PostAsync(cliente, pagina, new() { ["Clave"] = "ClaveC3", ["Lopd"] = "true", ["Imagenes"] = "S" });
+        Assert.Contains("Autorizaciones firmadas", await r.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Single(api.Peticiones, p => p.Metodo == "POST");
+        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(cliente, "/firmar-responsable?rol=coach-pareja&insc=9003&hueco=3")).Estado);
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
