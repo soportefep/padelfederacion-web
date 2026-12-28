@@ -4,7 +4,14 @@ using FEP.Web.Api;
 namespace FEP.Web.Competicion;
 
 /// <summary>Categoría de inscripción lista para la tabla.</summary>
-public sealed record CategoriaFila(string Nombre, string? Genero, string? Cuota, string? Nacidos, string? Ranking, bool LicenciaRenovada);
+public sealed record CategoriaFila(string Nombre, string? Genero, string? Cuota, string? Nacidos, string? Ranking, bool LicenciaRenovada)
+{
+    /// <summary>
+    /// Cuota 0, que se escribe como en la web actual («0 euros»). No quiere decir que sea gratis: también la llevan los torneos
+    /// que se inscriben y se cobran en la web de otro organizador.
+    /// </summary>
+    internal const string CuotaCero = "0 €";
+}
 
 /// <summary>Clasificatorio de una federación en la ficha del torneo que los agrupa.</summary>
 /// <param name="Federacion">Territorio («Andalucía»).</param>
@@ -35,7 +42,7 @@ public sealed record FichaTorneo(
     /// pasar por la pasarela, aunque el torneo tenga marcado el pago con tarjeta.
     /// </summary>
     public string? Pago =>
-        Categorias.Count > 0 && Categorias.All(c => c.Cuota is null) && PagoTpv ? null
+        Categorias.Count > 0 && Categorias.All(c => c.Cuota is null or CategoriaFila.CuotaCero) && PagoTpv ? null
         : PagoTpv && !Inclusivo && !(Cat == "sil" && TipoClave != "equipos") ? "Con tarjeta al inscribirte"
         : "Según las instrucciones de la inscripción";
 
@@ -213,6 +220,6 @@ public sealed record FichaTorneo(
             _ => null,
         };
         var nombre = Formato.Texto(c.Nombre);
-        return new CategoriaFila(DatosTorneo.NombreEdad(nombre) ?? nombre, Formato.Genero(c.Genero), Formato.Euros(c.Cuota), nacidos, ranking, c.ExigeLicenciaRenovada);
+        return new CategoriaFila(DatosTorneo.NombreEdad(nombre) ?? nombre, Formato.Genero(c.Genero), c.Cuota is 0 ? CategoriaFila.CuotaCero : Formato.Euros(c.Cuota), nacidos, ranking, c.ExigeLicenciaRenovada);
     }
 }
