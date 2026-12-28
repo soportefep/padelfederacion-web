@@ -56,6 +56,22 @@ public sealed partial class PagarInscripcionTests
     }
 
     [Fact]
+    public async Task La_de_la_Copa_dice_que_la_inscribe_su_federacion_y_no_habla_de_menores()
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde(Pendientes, """
+            [{"idInscripcion":61,"categoria":"Absoluta masculina","jugadores":["HUGO PRUEBA","IVAN PRUEBA"],"plaza":null,"importe":44,"llamar":false,"federacion":"FEDERACION DE PRUEBA"}]
+            """));
+        var (_, html) = await GetAsync(web.CreateClient(), "/pagar-inscripcion?torneo=31320&pareja=61");
+        var pagina = html[html.IndexOf("<main", StringComparison.Ordinal)..html.IndexOf("</main>", StringComparison.Ordinal)];
+
+        Assert.Contains("Vuestra federación os ha inscrito en el torneo.", pagina, StringComparison.Ordinal);
+        Assert.Contains("Absoluta masculina · La inscribe: FEDERACION DE PRUEBA", pagina, StringComparison.Ordinal);
+        Assert.Contains("44 €", pagina, StringComparison.Ordinal);
+        Assert.Contains("Continuar al pago", pagina, StringComparison.Ordinal);
+        Assert.DoesNotContain("enores", pagina, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task La_que_tiene_que_llamar_no_se_paga_por_la_web()
     {
         using var web = new FabricaWeb(new ApiFalsa().Responde(Pendientes, Lista));
