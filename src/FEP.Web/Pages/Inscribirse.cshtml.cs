@@ -12,6 +12,8 @@ namespace FEP.Web.Pages;
 /// (licencias del año, DNI y fecha de nacimiento de la ficha, restricciones del torneo), guarda la inscripción pendiente de
 /// pago y firma el pago; aquí solo se pinta el formulario y, después, el botón que lleva a Redsys. La inscripción no cuenta
 /// hasta que Redsys confirma el pago (<see cref="InscripcionPagoModel"/>).
+/// <para>Copa por parejas (antes Camp_Parejas_Copa.asp): inscribe la federación, con su clave en el torneo, y los jugadores
+/// pagan con el enlace del email, que trae aquí con el código de la inscripción (<see cref="Codigo"/>).</para>
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados limite, ILogger<InscribirseModel> log) : PageModel
@@ -33,6 +35,18 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
 
     /// <summary>Veteranos: si aceptan que se les cambie de categoría cuando en la suya no hay mínimo.</summary>
     [BindProperty] public bool? Reubicar { get; set; }
+
+    /// <summary>Copa por parejas: la federación que inscribe.</summary>
+    [BindProperty] public int? Federacion { get; set; }
+
+    /// <summary>Copa por parejas: la clave de esa federación en el torneo. No se vuelve a pintar.</summary>
+    [BindProperty] public string? ClaveFederacion { get; set; }
+
+    /// <summary>Copa por parejas: el código de una inscripción que hizo la federación, para pagarla.</summary>
+    [BindProperty(SupportsGet = true)] public string? Codigo { get; set; }
+
+    /// <summary>Se ha entrado a pagar con el código.</summary>
+    public bool APagar => !string.IsNullOrWhiteSpace(Codigo);
 
     public FormularioInscripcionWeb? Datos { get; private set; }
 
@@ -63,6 +77,10 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
         if (Torneo is > 0)
         {
             await CargarAsync(ct);
+            if (APagar && Datos is not null)
+            {
+                await PrepararPagoAsync(ct);
+            }
         }
         return Page();
     }
@@ -97,7 +115,8 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
         {
             var pareja = new InscribirParejaWeb(Jugador1.Dto(), Datos.SoloUnJugador ? null : Jugador2.Dto(), LicenciaCoach is > 0 ? LicenciaCoach : null,
                 Datos.MaxObservaciones > 0 ? Observaciones?.Trim() : null, AceptaPrivacidad,
-                Datos.PorEdad ? Categoria?.Trim() : null, Datos.Veteranos ? Reubicar : null);
+                Datos.PorEdad ? Categoria?.Trim() : null, Datos.Veteranos ? Reubicar : null,
+                Datos.PorFederacion ? Federacion : null, Datos.PorFederacion ? ClaveFederacion?.Trim() : null);
             var (creada, fallo) = await api.InscribirParejaAsync(Torneo.Value, pareja, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             if (creada is not null)
             {
@@ -114,6 +133,28 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
         }
 
         return Page();
+    }
+
+    /// <summary>El pago de la inscripción del código: el botón de Redsys o por qué no se puede.</summary>
+    private async Task PrepararPagoAsync(CancellationToken ct)
+    {
+        if (!limite.Permitir(HttpContext))
+        {
+            Error = "Has hecho muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.";
+            return;
+        }
+
+        try
+        {
+            var (creada, fallo) = await api.PagarConCodigoAsync(Torneo!.Value, Codigo!.Trim(), BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
+            Creada = creada;
+            Error = creada is null ? fallo?.Mensaje ?? "Ahora mismo no se puede pagar la inscripción." : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(ex, "FEP.Api no ha respondido al pago de una inscripción de la federación.");
+            Error = "Ahora mismo no se puede pagar la inscripción. Prueba en unos minutos.";
+        }
     }
 
     private async Task CargarAsync(CancellationToken ct)

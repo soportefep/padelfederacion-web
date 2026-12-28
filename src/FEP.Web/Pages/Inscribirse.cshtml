@@ -28,14 +28,21 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Inscribirse</span></nav>
     <span class="kicker">Competición · Parejas</span>
     <h1 class="tt" id="h-ins"><span>Inscribirse</span><b>en el torneo</b></h1>
+    @if (d is { PorFederacion: true })
+    {
+    <p class="cp-lead">En este torneo inscribe la federación autonómica, con su clave. La inscripción cuenta en cuanto se completa el pago.</p>
+    }
+    else
+    {
     <p class="cp-lead">Rellena los datos de la pareja tal y como están en vuestra licencia y paga la inscripción con tarjeta. La inscripción cuenta en cuanto se completa el pago.</p>
+    }
   </div>
 </section>
 </div>
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1 bp fm">
-@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Inscripcion with { Actual = c is not null ? 2 : d is { Abierta: true } ? 1 : null })
+@await Html.PartialAsync("_PanelFormulario", FEP.Web.Formularios.PanelFormulario.Inscripcion with { Actual = c is not null ? 2 : Model.APagar ? 2 : d is { Abierta: true } ? 1 : null })
 <div class="fm-carta">
 @if (Model.Torneo is not > 0 || (d is null && !Model.ApiCaida))
 {
@@ -64,7 +71,18 @@ else if (c is not null)
       </div>
     </header>
     <ol class="pre-pasos">
+      @if (Model.APagar)
+      {
+      <li class="pre-paso pre-paso--hecho"><b>Vuestra federación os ha inscrito</b><span>Solo falta pagar la inscripción: se paga una vez por la pareja.</span></li>
+      }
+      else
+      {
       <li class="pre-paso pre-paso--hecho"><b>Datos comprobados</b><span>@(d.Menores ? "Las licencias y las fechas de nacimiento coinciden" : "Las licencias, los DNI y las fechas de nacimiento coinciden") y cumplís los requisitos del torneo.</span></li>
+      }
+      @if (c.AvisoPago)
+      {
+      <li class="pre-paso pre-paso--hecho"><b>Email enviado a la pareja</b><span>Con el enlace para que paguen ellos la inscripción. Si la paga la federación, puede hacerlo aquí mismo.</span></li>
+      }
       <li class="pre-paso pre-paso--ahora">
         <b>Paga la inscripción: @Euros(c.Importe)</b>
         <span>Con tarjeta, en la pasarela segura de pago (Redsys). Hasta que no se complete el pago, la inscripción no cuenta.</span>
@@ -80,6 +98,14 @@ else if (c is not null)
     <p><a class="feq-volver" href="torneo?id=@d.IdTorneo">← Volver al torneo</a></p>
   </section>
 }
+else if (Model.APagar)
+{
+  <section class="cp-sec feq-pag" aria-labelledby="h-ins-nopago">
+    <h2 class="feq-que" id="h-ins-nopago">@d.Torneo</h2>
+    <p class="meq-msg meq-msg--aviso" role="status">@Model.Error</p>
+    <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+  </section>
+}
 else if (!d.Abierta)
 {
   <section class="cp-sec feq-pag" aria-labelledby="h-ins-cerrada">
@@ -92,6 +118,11 @@ else if (!d.Abierta)
     else if (d.Motivo == "cerrada")
     {
       <p class="meq-msg meq-msg--aviso" role="status">@(d.FinInscripcion is { } fin ? $"La inscripción cerró el {fin.ToString("d 'de' MMMM 'a las' HH:mm", es)}." : "La inscripción ya está cerrada.")</p>
+      <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
+    }
+    else if (d.Motivo == "sin-claves")
+    {
+      <p class="meq-msg meq-msg--aviso" role="status">En este torneo inscribe la federación autonómica y la inscripción aún no está preparada. Si tienes dudas, escribe a <a href="mailto:competicion@@padelfederacion.es">competicion@@padelfederacion.es</a>.</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
     }
     else if (d.Motivo == "liga")
@@ -140,6 +171,23 @@ else
     @if (Model.Error is { } error) {<p class="meq-msg meq-msg--mal" role="alert">@error</p>}
 
     <form class="meq-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
+      @if (d.PorFederacion)
+      {
+        <fieldset class="meq-bloque">
+          <legend class="meq-bloque__tit"><span class="meq-bloque__n" aria-hidden="true">★</span>Federación</legend>
+          <div class="meq-campos meq-campos--2">
+            <label><span>Federación que inscribe</span><select name="Federacion" required>
+              <option value="">Elige la federación</option>
+              @foreach (var f in d.Federaciones!)
+              {
+                <option value="@f.Id.ToString(inv)" selected="@(Model.Federacion == f.Id)">@f.Nombre</option>
+              }
+            </select></label>
+            <label><span>Clave de la federación en este torneo</span><input name="ClaveFederacion" type="password" maxlength="50" required autocomplete="off"></label>
+          </div>
+          <p class="meq-nota">Es la clave que os ha mandado la FEP para este torneo. Al inscribir a la pareja le mandamos un email con el enlace para pagar.</p>
+        </fieldset>
+      }
       @foreach (var (n, j) in d.SoloUnJugador ? new[] { (1, Model.Jugador1) } : new[] { (1, Model.Jugador1), (2, Model.Jugador2) })
       {
         var p = $"Jugador{n}";
@@ -150,7 +198,7 @@ else
             @if (!d.Menores) {<label><span>DNI o NIE</span><input name="@(p).Dni" value="@j.Dni" maxlength="15" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>}
             <label><span>Fecha de nacimiento</span><input name="@(p).FechaNacimiento" type="date" value="@j.FechaNacimiento?.ToString("yyyy-MM-dd", inv)" min="@minNac" max="@maxNac" required></label>
             <label><span>Móvil@(n == 1 ? "" : " (opcional)")</span><input name="@(p).Movil" value="@j.Movil" type="tel" maxlength="20" required="@(n == 1)" autocomplete="@(n == 1 ? "tel" : "off")"></label>
-            <label class="meq-campos__todo"><span>Email@(n == 1 ? " (aquí llega el resguardo)" : " (opcional)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required="@(n == 1)" autocomplete="@(n == 1 ? "email" : "off")"></label>
+            <label class="meq-campos__todo"><span>Email@(n == 1 ? " " + (d.PorFederacion ? "(aquí llegan el enlace para pagar y el resguardo)" : "(aquí llega el resguardo)") : d.PorFederacion ? " (también le llega el enlace)" : " (opcional)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required="@(n == 1 || d.PorFederacion)" autocomplete="@(n == 1 ? "email" : "off")"></label>
           </div>
         </fieldset>
       }
