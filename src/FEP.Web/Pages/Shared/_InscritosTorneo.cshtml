@@ -56,6 +56,20 @@
             LogEquipos.LogWarning(ex, "FEP.Api no ha respondido al plazo de quién puntúa del torneo {Torneo}.", Model.IdTorneo);
         }
     }
+    // TyC Premium de menores: parejas que ya están en la lista de la FEP y que aún tienen que pagar, con su botón (antes en
+    // Torneo_Inscritos.asp de la web del circuito). Si la API no responde, no salen; el resto del listado no cambia.
+    IReadOnlyList<FEP.Web.Certificados.InscripcionPendienteWeb> sinPagar = [];
+    if (!porEquipos && !Model.EquiposAbiertos && !Model.Pendiente && !Model.PorPuntos)
+    {
+        try
+        {
+            sinPagar = await ApiEquipos.PendientesDePagoAsync(Model.IdTorneo, Context.RequestAborted);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            LogEquipos.LogWarning(ex, "FEP.Api no ha respondido a las parejas sin pagar del torneo {Torneo}.", Model.IdTorneo);
+        }
+    }
     var puntuaAbierto = plazoPuntua is { Abierto: true, FechaLimite: not null };
 }
 <section class="cp-sec" id="inscritos" data-grupo aria-labelledby="h-inscritos" @* los data-* salen aunque sean null: sin cargar pendiente, ni se escribe *@@(Model.Pendiente ? Html.Raw($"data-cargar=\"{System.Text.Encodings.Web.HtmlEncoder.Default.Encode(Model.Url)}\"") : null) aria-busy="@(Model.Pendiente ? "true" : null)" data-insc="@(conListado || equiposOcultos ? (porEquipos || equiposOcultos ? "equipos" : "parejas") : null)">
@@ -92,6 +106,24 @@
       <p class="cdr-insc-tools__st" role="status" data-insc-status></p>
     </div>
     <p class="cp-empty" data-insc-vacio hidden>@(porEquipos ? "Ningún equipo" : "Ninguna pareja") con esta búsqueda.</p>
+  }
+  @if (sinPagar.Count > 0)
+  {
+    <div class="cdr-insc cdr-pend" id="sin-pagar">
+      <h3 class="cdr-section__title">Pendientes de pago <small>@sinPagar.Count</small></h3>
+      <p class="cp-nota">Estas parejas tienen plaza, pero no cuentan como inscritas hasta que paguen. Se puede pagar hasta el cierre de la inscripción.</p>
+      <ul class="cdr-pend__l">
+        @foreach (var p in sinPagar)
+        {
+          var pareja = string.Join(" y ", p.Jugadores.Select(j => FEP.Web.Competicion.Formato.Nombre(j)));
+          <li>
+            <span class="cdr-pend__q"><b>@pareja</b><small>@p.Categoria@(p.Plaza is { } plaza ? $" · Plaza: {plaza}" : "")</small></span>
+            @if (p.Llamar || p.Importe <= 0) {<span class="cdr-jug__est">Llama a la FEP: <a href="tel:+34915103400">915 103 400</a></span>}
+            else {<a class="btn btn-red btn-sm" href="pagar-inscripcion?torneo=@Model.IdTorneo.ToString(inv)&amp;pareja=@p.IdInscripcion.ToString(inv)" aria-label="Pagar la inscripción de @pareja">Pagar</a>}
+          </li>
+        }
+      </ul>
+    </div>
   }
   @if (equiposOcultos)
   {

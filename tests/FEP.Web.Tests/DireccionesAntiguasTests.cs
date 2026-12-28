@@ -86,9 +86,8 @@ public sealed class DireccionesAntiguasTests
 
     /// <summary>Las que tendrán página propia: temporal, para que el navegador no se la guarde.</summary>
     [Theory]
-    [InlineData("/Pagar-Inscripcion?Id=1234&IdTorneo=28909", "/torneo?id=28909#inscritos")]
     [InlineData("/Acreditaciones.asp?IdTorneo=28909", "/torneo?id=28909")]
-    [InlineData("/Pagar-Inscripcion", "/circuito-menores")]
+    [InlineData("/Acreditaciones", "/circuito-menores")]
     public async Task Las_que_tendran_pagina_propia_se_redirigen_de_forma_temporal(string antigua, string nueva)
     {
         var (estado, destino) = await PedirAsync(antigua);

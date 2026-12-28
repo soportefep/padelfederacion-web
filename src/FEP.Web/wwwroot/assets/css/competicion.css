@@ -1332,6 +1332,15 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .cdr-coach__p--ok{background:#e7f6ec;color:#18794e}
 .cdr-coach__p--pend{background:#fff4e0;color:#8a5300}
 .cdr-coach__nota{margin-top:12px;font-size:12.5px}
+/* Parejas de un TyC Premium de menores que aún no han pagado (_InscritosTorneo) */
+.cdr-pend .cp-nota{margin:0 0 12px}
+.cdr-pend__l{list-style:none;margin:0 0 28px;padding:0;border:1px solid var(--g200);border-radius:12px}
+.cdr-pend__l li{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:12px 16px}
+.cdr-pend__l li+li{border-top:1px solid var(--g200)}
+.cdr-pend__q{flex:1 1 240px;min-width:0}
+.cdr-pend__q small{display:block;color:var(--muted);font-size:13px}
+.pag-insc .bp-ficha+p{margin-top:16px}
+.pag-insc>form{margin:18px 0 22px}
 @media (max-width:820px){.cdr-coach__cols{grid-template-columns:1fr;gap:0}.cdr-coach__cols>.cdr-table-wrap+.cdr-table-wrap{margin-top:-1px;border-top-left-radius:0;border-top-right-radius:0}.cdr-coach__cols>.cdr-table-wrap+.cdr-table-wrap thead{display:none}.cdr-coach__cols>.cdr-table-wrap:has(+.cdr-table-wrap){border-bottom-left-radius:0;border-bottom-right-radius:0}.cdr-coach__fil,.cdr-coach__q{width:100%}}
 
 /* Inscripción de parejas (inscribirse, inscripcion-pago) */

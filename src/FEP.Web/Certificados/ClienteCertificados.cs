@@ -280,6 +280,10 @@ public sealed record InscribirParejaWeb(JugadorAltaWeb Jugador1, JugadorAltaWeb?
 public sealed record InscripcionCreadaWeb(
     int IdInscripcion, int IdTorneo, string Torneo, string Categoria, IReadOnlyList<string> Jugadores, decimal Importe, PagoRedsysWeb Pago);
 
+/// <summary>Pareja de un TyC Premium de menores que está en la lista y aún no ha pagado (<c>InscripcionPendienteDto</c>).</summary>
+public sealed record InscripcionPendienteWeb(
+    int IdInscripcion, string Categoria, IReadOnlyList<string> Jugadores, string? Plaza, decimal Importe, bool Llamar);
+
 /// <summary>Formulario que se manda por POST a Redsys (<c>PagoRedsysDto</c>).</summary>
 public sealed record PagoRedsysWeb(string Url, string VersionFirma, string Parametros, string Firma);
 
@@ -752,6 +756,27 @@ public sealed class ClienteCertificados(HttpClient http)
         int idTorneo, InscribirParejaWeb pareja, string ip, CancellationToken ct) =>
         PedirAsync<InscripcionCreadaWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaAlta}torneos/{idTorneo}"),
             JsonContent.Create(pareja, options: Json), ip, ct, "Ahora mismo no se puede hacer la inscripción.");
+
+    /// <summary>
+    /// Parejas del torneo que están en la lista y aún no han pagado (solo en los TyC Premium de menores, con el plazo
+    /// abierto). Lanza si la API no responde o falla.
+    /// </summary>
+    public async Task<IReadOnlyList<InscripcionPendienteWeb>> PendientesDePagoAsync(int idTorneo, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"{RutaAlta}torneos/{idTorneo}/pendientes"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return [];
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<IReadOnlyList<InscripcionPendienteWeb>>(Json, ct).ConfigureAwait(false) ?? [];
+    }
+
+    /// <summary>Prepara el pago de una de esas parejas, o por qué no se puede.</summary>
+    public Task<(InscripcionCreadaWeb? Datos, FalloCertificado? Fallo)> PagarPendienteAsync(int idTorneo, int id, string ip, CancellationToken ct) =>
+        PedirAsync<InscripcionCreadaWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaAlta}torneos/{idTorneo}/pendientes/{id}/pago"),
+            JsonContent.Create(new { }, options: Json), ip, ct, "Ahora mismo no se puede pagar la inscripción.");
 
     /// <summary>Confirma la respuesta firmada de Redsys de la vuelta del pago, o por qué no vale.</summary>
     public Task<(PagoInscripcionWeb? Datos, FalloCertificado? Fallo)> ConfirmarPagoInscripcionAsync(

@@ -1,0 +1,99 @@
+@page "/pagar-inscripcion"
+@model FEP.Web.Pages.PagarInscripcionModel
+@{
+    ViewData["Title"] = "Pagar la inscripción · FEP";
+    ViewData["Descripcion"] = "Pago con tarjeta de la inscripción de una pareja de menores que ya tiene plaza en un torneo de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    var d = Model.Datos;
+    var c = Model.Pago;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+    string Euros(decimal v) => v.ToString(v == decimal.Truncate(v) ? "0" : "0.00", es) + " €";
+    var ficha = Model.Torneo is > 0 ? $"torneo?id={Model.Torneo}#inscritos" : "circuito-menores";
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/formularios.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-pag">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="circuito-menores">Circuito de menores</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="@ficha">Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Pagar la inscripción</span></nav>
+    <span class="kicker">Competición · Menores</span>
+    <h1 class="tt" id="h-pag"><span>Pagar</span><b>la inscripción</b></h1>
+    @if (d is not null) {<p class="cp-lead">La pareja ya tiene plaza en el torneo. La inscripción cuenta en cuanto se completa el pago.</p>}
+  </div>
+</section>
+</div>
+
+<div class="band b-white">
+<div class="wrap cp-body cp-body-1 bp">
+@if (Model.ApiCaida)
+{
+  <div class="cp-error" role="alert">
+    <h2>No disponible</h2>
+    <p>Ahora mismo no se puede pagar la inscripción. Prueba en unos minutos.</p>
+  </div>
+}
+else if (d is null)
+{
+  <div class="cp-error" role="alert">
+    <h2>@(Model.Pareja is > 0 ? "Esta inscripción no está pendiente de pago" : "Falta la inscripción")</h2>
+    <p>@(Model.Pareja is > 0 ? "Puede que ya esté pagada o que haya cerrado la inscripción del torneo. Mira si la pareja está en la lista de inscritos; si no, ponte en contacto con la federación." : "Entra desde «Pagar», en los inscritos de la ficha del torneo.")</p>
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="@ficha">@(Model.Torneo is > 0 ? "Ver los inscritos" : "Circuito de menores")</a></div>
+  </div>
+}
+else
+{
+  <section class="cp-sec feq-pag pag-insc" aria-labelledby="h-pag-p">
+    <header class="eqc-cab">
+      <span class="feq__escudo" aria-hidden="true">€</span>
+      <div>
+        @if (c is not null) {<span class="feq__torneo">@c.Torneo</span>}
+        <h2 class="eqc-cab__club" id="h-pag-p">Falta el pago</h2>
+        <p class="eqc-cab__resumen"><b>@string.Join(" y ", d.Jugadores.Select(FEP.Web.Competicion.Formato.Nombre))</b> · @d.Categoria@(d.Plaza is { } plaza ? $" · Plaza: {plaza}" : "")</p>
+      </div>
+    </header>
+    @if (Model.Error is { } error)
+    {
+      <p class="bus-aviso" role="alert">@error</p>
+    }
+    @if (d.Llamar || d.Importe <= 0)
+    {
+      <p class="bus-aviso">Esta inscripción no se paga por la web: llama a la federación, <a href="tel:+34915103400">915 103 400</a>.</p>
+    }
+    else if (c is null)
+    {
+      <div class="bp-ficha"><p>Importe de la pareja: <strong>@Euros(d.Importe)</strong></p></div>
+      <p>Comprueba que es vuestra pareja y vuestra categoría. Si hay algo mal, no pagues: ponte en contacto con la federación.</p>
+      <form method="post" action="pagar-inscripcion?torneo=@Model.Torneo&amp;pareja=@d.IdInscripcion">@Html.AntiForgeryToken()
+        <button class="btn btn-red" type="submit">Continuar al pago</button>
+      </form>
+    }
+    else
+    {
+      <ol class="pre-pasos">
+        <li class="pre-paso pre-paso--ahora">
+          <b>Paga la inscripción: @Euros(c.Importe)</b>
+          <span>Con tarjeta, en la pasarela segura de pago (Redsys). Hasta que no se complete el pago, la inscripción no cuenta.</span>
+          <form method="post" action="@c.Pago.Url" data-pago-redsys>
+            <input type="hidden" name="Ds_SignatureVersion" value="@c.Pago.VersionFirma">
+            <input type="hidden" name="Ds_MerchantParameters" value="@c.Pago.Parametros">
+            <input type="hidden" name="Ds_Signature" value="@c.Pago.Firma">
+            <button class="btn btn-red" type="submit">Pagar @Euros(c.Importe) con tarjeta <span aria-hidden="true">↗</span></button>
+          </form>
+        </li>
+        <li class="pre-paso"><b>Guardad el código de inscripción</b><span>Sale al terminar el pago y os lo mandamos por email si la FEP tiene el vuestro. Sirve para eliminarla o cambiar el coach hasta el cierre.</span></li>
+      </ol>
+    }
+    <p><a class="feq-volver" href="@ficha">← Volver al torneo</a></p>
+  </section>
+}
+</div>
+</div>
+</main>

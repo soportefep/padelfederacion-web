@@ -1009,6 +1009,34 @@ public sealed class CompeticionPaginasTests
             seccion.Contains("href=\"eliminar-inscripcion?pareja=555\" aria-label=\"Eliminar o modificar la inscripción de Ana Firmada y Luis Sinfirmar\"", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("2026-12-31T23:45:00", true)]
+    [InlineData("2026-07-31T23:45:00", false)]   // cerrada: ya no se paga
+    public async Task Las_parejas_de_un_premium_de_menores_sin_pagar_salen_en_los_inscritos(string cierre, bool salen)
+    {
+        var api = ConCompeticion()
+            .Responde("/api/v1/competicion/torneos/31321", $$"""
+                {"id":31321,"federacion":0,"nombre":"TyC Premium de prueba","fechaInicio":"2027-01-27","fechaFin":"2027-01-29",
+                 "finInscripcion":"{{cierre}}","finInscripcionJugadores":null,"tipo":"PAREJAS","modalidad":"MENORES",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"jueces":[],"documentos":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/31321/inscritos", """{"idTorneo":31321,"categorias":[]}""")
+            .Responde("/api/v1/competicion/inscripciones/parejas/torneos/31321/pendientes", """
+                [{"idInscripcion":61,"categoria":"Alevín masculina","jugadores":["HUGO PRUEBA","IVAN PRUEBA"],"plaza":"TYC","importe":38,"llamar":false},
+                 {"idInscripcion":62,"categoria":"Infantil femenina","jugadores":["JULIA PRUEBA","EVA PRUEBA"],"plaza":null,"importe":38,"llamar":true}]
+                """);
+        using var web = new FabricaWeb(api);
+        _ = await GetAsync(web, "/torneo?id=31321");
+        var (_, seccion) = await GetAsync(web, "/torneo?id=31321&handler=inscritos&n=2");
+
+        Assert.Equal(salen, seccion.Contains("Pendientes de pago <small>2</small>", StringComparison.Ordinal));
+        Assert.Equal(salen, seccion.Contains("href=\"pagar-inscripcion?torneo=31321&amp;pareja=61\" aria-label=\"Pagar la inscripción de Hugo Prueba y Ivan Prueba\"", StringComparison.Ordinal));
+        Assert.Equal(salen, seccion.Contains("Llama a la FEP", StringComparison.Ordinal));
+        Assert.DoesNotContain("pareja=62", seccion, StringComparison.Ordinal);   // a esa hay que llamar
+    }
+
     [Fact]
     public async Task En_un_torneo_por_equipos_cada_equipo_lleva_sus_coach_y_hay_acceso_y_tabla_de_coach()
     {

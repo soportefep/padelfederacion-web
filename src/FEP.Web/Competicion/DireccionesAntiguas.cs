@@ -102,11 +102,13 @@ public static class DireccionesAntiguas
         ["Contacto"] = "contacto-menores",
     };
 
-    /// <summary>Páginas de un torneo de la web del circuito, con su número en IdTorneo: a la ficha; sin él, a la del circuito.</summary>
+    /// <summary>
+    /// Páginas de un torneo de la web del circuito, con su número en IdTorneo: a la ficha; sin él, a la del circuito.
+    /// Pagar-Inscripcion no está: la página nueva tiene la misma dirección y entiende sus Id e IdTorneo.
+    /// </summary>
     private static readonly Dictionary<string, string> FichasCircuito = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Modificar-Foto"] = "#inscritos",   // solo se ofrecía en un torneo (16694): no se ha pasado
-        ["Pagar-Inscripcion"] = "#inscritos",
         ["Acreditaciones"] = "",
         ["Acreditacion_PDF"] = "",
         ["Listado_Marcadores"] = "",
@@ -128,7 +130,7 @@ public static class DireccionesAntiguas
     /// </summary>
     private static readonly HashSet<string> Provisionales = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Pagar-Inscripcion", "Acreditaciones", "Acreditacion_PDF",
+        "Acreditaciones", "Acreditacion_PDF",
     };
 
     /// <summary>
