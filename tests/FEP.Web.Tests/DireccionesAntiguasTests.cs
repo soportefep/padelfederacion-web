@@ -70,6 +70,8 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Camp_Parejas_Menores_intro.asp", "/campeonatos")]
     [InlineData("/Camp_Parejas_intro.asp", "/campeonatos")]
     [InlineData("/Camp_Parejas_Error.asp?IdTorneo=28127&jug1=SI&jug2=&error1en=4&error2en=", "/torneo?id=28127")]
+    [InlineData("/Camp_Parejas_Inclusivo.asp?IdTorneo=20388", "/torneo?id=20388")]
+    [InlineData("/Camp_Parejas_Inclusivo_intro.asp", "/campeonatos")]
     [InlineData("/Camp_Parejas_Copa.asp?IdTorneo=20255", "/torneo?id=20255")]
     [InlineData("/Camp_Parejas_COpa_OK.asp?ale=1&IdTorneo=20255", "/torneo?id=20255")]
     [InlineData("/Camp_Parejas_Copa_Inscritos.asp?tipo=M&id=20255", "/torneo?id=20255#inscritos")]

@@ -98,7 +98,7 @@ public sealed record FichaTorneo(
     /// Adónde lleva «Inscribirme»: en los torneos por equipos, a «¿Qué deseas hacer?» (preinscribir el club, crear un equipo,
     /// entrar en uno…); en los demás, al formulario de la pareja.
     /// </summary>
-    public string EnlaceInscripcion => EquiposAbiertos ? Formato.EnlaceFicha(Id) + Formato.AnclaEquipos : InscripcionWeb ? string.Create(CultureInfo.InvariantCulture, $"inscribirse?torneo={Id}") : EnlaceWebActual;
+    public string EnlaceInscripcion => EquiposAbiertos ? Formato.EnlaceFicha(Id) + Formato.AnclaEquipos : Inclusivo ? string.Create(CultureInfo.InvariantCulture, $"inscribirse-inclusivo?torneo={Id}") : InscripcionWeb ? string.Create(CultureInfo.InvariantCulture, $"inscribirse?torneo={Id}") : EnlaceWebActual;
 
     /// <summary>
     /// El lugar donde se juega en Google Maps: por las coordenadas del club si las tiene y, si no, buscando el club, su

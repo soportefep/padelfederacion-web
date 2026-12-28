@@ -97,8 +97,8 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     public static PanelFormulario EliminarPareja { get; } = new(
     [
         new("Busca el código", "Os lo mandamos por email al inscribiros."),
-        new("Elimina la inscripción", "La federación devuelve el importe."),
-        new("Inscribíos de nuevo", "Solo si queréis jugar: se paga otra vez."),
+        new("Elimina la inscripción", "Si estaba pagada, la federación devuelve el importe."),
+        new("Inscribíos de nuevo", "Solo si queréis jugar. Si se paga, se paga otra vez."),
     ]);
 
     /// <summary>Modificar o eliminar un equipo.</summary>

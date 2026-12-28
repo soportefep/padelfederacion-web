@@ -40,8 +40,8 @@
 {
   <section class="cp-sec" aria-labelledby="h-elim-ok">
     <h2 class="cp-h" id="h-elim-ok">Inscripción eliminada</h2>
-    <p class="bp-ok" role="status">La inscripción se ha eliminado. La federación la tramita como pareja eliminada para devolveros el importe de la inscripción.</p>
-    <p class="cp-nota">Si queréis jugar con otra pareja, inscribíos de nuevo desde la ficha del torneo: hay que pagar otra vez la inscripción completa.</p>
+    <p class="bp-ok" role="status">La inscripción se ha eliminado. Si estaba pagada, la federación la tramita como pareja eliminada para devolver el importe.</p>
+    <p class="cp-nota">Para volver a jugar hay que inscribirse de nuevo desde la ficha del torneo y, si la inscripción se paga, pagarla otra vez completa.</p>
     @if (Model.Torneo is > 0) {<p><a class="btn btn-line btn-sm" href="torneo?id=@Model.Torneo">Volver al torneo</a></p>}
   </section>
 }
@@ -107,7 +107,7 @@ else
       {
         <p class="bus-aviso" role="alert">@error</p>
       }
-      <p class="bus-aviso">Para @(d.Menores ? "cualquier otro cambio" : "modificar la inscripción") (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse desde la ficha del torneo, pagando de nuevo la inscripción completa. La federación devuelve el importe de la inscripción eliminada.</p>
+      <p class="bus-aviso">Para @(d.Menores ? "cualquier otro cambio" : "modificar la inscripción") (cambio de pareja o lesión de alguno de la pareja) hay que eliminarla y volver a inscribirse desde la ficha del torneo. Si la inscripción se paga, hay que pagarla de nuevo completa y la federación devuelve el importe de la eliminada.</p>
       <form class="firma-form" method="post" action="@Model.EnlacePagina">@Html.AntiForgeryToken()
         <input type="hidden" name="Torneo" value="@d.IdTorneo">
         <fieldset class="firma-bloque">
@@ -117,7 +117,7 @@ else
             <label><span>Código de inscripción</span><input name="Codigo" maxlength="50" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
           </div>
         </fieldset>
-        <label class="firma-check"><input type="checkbox" name="Confirmo" value="true" required> Quiero eliminar la inscripción de esta pareja. Entiendo que para volver a jugar hay que inscribirse de nuevo y pagar otra vez.</label>
+        <label class="firma-check"><input type="checkbox" name="Confirmo" value="true" required> Quiero eliminar la inscripción de esta pareja. Entiendo que para volver a jugar hay que inscribirse de nuevo y, si la inscripción se paga, pagarla otra vez.</label>
         <div><button class="btn btn-red" type="submit">Eliminar la inscripción</button></div>
       </form>
     }

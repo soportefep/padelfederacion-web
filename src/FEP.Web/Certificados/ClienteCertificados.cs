@@ -306,6 +306,20 @@ public sealed record PagoInscripcionWeb(
     int IdInscripcion, int IdTorneo, string Torneo, bool Pagada, string? Codigo, IReadOnlyList<string> Jugadores, string? Categoria, decimal? Importe,
     bool ConEmail = true);
 
+/// <summary>Formulario de un torneo inclusivo (<c>FormularioInclusivoDto</c>).</summary>
+public sealed record FormularioInclusivoWeb(int IdTorneo, string Torneo, DateTime? FinInscripcion, bool Abierta, string? Motivo, string? Informacion,
+    string? Condiciones, IReadOnlyList<ComunidadInclusivoWeb> Comunidades);
+
+/// <summary>Comunidad autónoma (<c>ComunidadInclusivoDto</c>).</summary>
+public sealed record ComunidadInclusivoWeb(int Id, string Nombre);
+
+/// <summary>Persona que se inscribe en un torneo inclusivo (<c>InscribirInclusivoDto</c>).</summary>
+public sealed record InscribirInclusivoWeb(string? Tipo, int? Licencia, string? Dni, DateOnly? FechaNacimiento, string? Nombre, string? Apellido1,
+    string? Apellido2, string? Genero, int? IdComunidad, string? Movil, string? Email, bool AceptaPrivacidad);
+
+/// <summary>Inscripción hecha en un torneo inclusivo (<c>InscripcionInclusivaDto</c>).</summary>
+public sealed record InscripcionInclusivaWeb(int IdInscripcion, int IdTorneo, string Torneo, string Jugador, string Codigo, bool LicenciaNueva, bool Resguardo);
+
 /// <summary>De quién es una licencia, al escribirla en el formulario (<c>NombreLicenciaDto</c>).</summary>
 public sealed record NombreLicenciaWeb(bool Renovada, string? Nombre);
 
@@ -798,6 +812,41 @@ public sealed class ClienteCertificados(HttpClient http)
         int idTorneo, InscribirParejaWeb pareja, string ip, CancellationToken ct) =>
         PedirAsync<InscripcionCreadaWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaAlta}torneos/{idTorneo}"),
             JsonContent.Create(pareja, options: Json), ip, ct, "Ahora mismo no se puede hacer la inscripción.");
+
+    private const string RutaInclusivo = "api/v1/competicion/inscripciones/inclusivo/torneos/";
+
+    /// <summary>El formulario de un torneo inclusivo; <c>null</c> si el torneo no existe. Lanza si la API falla.</summary>
+    public async Task<FormularioInclusivoWeb?> FormularioInclusivoAsync(int idTorneo, CancellationToken ct)
+    {
+        using var respuesta = await http.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"{RutaInclusivo}{idTorneo}/formulario"), UriKind.Relative), ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<FormularioInclusivoWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>De quién es una licencia, para el formulario inclusivo; <c>null</c> si no está abierto. Lanza si la API falla.</summary>
+    public async Task<NombreLicenciaWeb?> NombreInclusivoAsync(int idTorneo, int licencia, string ip, CancellationToken ct)
+    {
+        using var peticion = new HttpRequestMessage(HttpMethod.Get, new Uri(string.Create(CultureInfo.InvariantCulture, $"{RutaInclusivo}{idTorneo}/licencias/{licencia}"), UriKind.Relative));
+        peticion.Headers.TryAddWithoutValidation("X-Forwarded-For", ip);
+        using var respuesta = await http.SendAsync(peticion, ct).ConfigureAwait(false);
+        if (respuesta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        respuesta.EnsureSuccessStatusCode();
+        return await respuesta.Content.ReadFromJsonAsync<NombreLicenciaWeb>(Json, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Inscribe a una persona en un torneo inclusivo, o por qué no se puede.</summary>
+    public Task<(InscripcionInclusivaWeb? Datos, FalloCertificado? Fallo)> InscribirInclusivoAsync(int idTorneo, InscribirInclusivoWeb datos, string ip, CancellationToken ct) =>
+        PedirAsync<InscripcionInclusivaWeb>(string.Create(CultureInfo.InvariantCulture, $"{RutaInclusivo}{idTorneo}"),
+            JsonContent.Create(datos, options: Json), ip, ct, "Ahora mismo no se puede hacer la inscripción.");
 
     /// <summary>
     /// Parejas del torneo que están en la lista y aún no han pagado (solo en los TyC Premium de menores, con el plazo

@@ -75,6 +75,8 @@ public static class DireccionesAntiguas
         ["Camp_Parejas_Menores_intro"] = "",
         ["Camp_Parejas_intro"] = "",
         ["Camp_Parejas_Error"] = "",
+        ["Camp_Parejas_Inclusivo"] = "",
+        ["Camp_Parejas_Inclusivo_intro"] = "",
         ["Camp_Parejas_Copa"] = "",
         ["Camp_Parejas_Copa_intro"] = "",
         ["Camp_Parejas_Copa_OK"] = "",
