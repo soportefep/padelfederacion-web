@@ -30,11 +30,11 @@
     <h1 class="tt" id="h-ins"><span>Inscribirse</span><b>en el torneo</b></h1>
     @if (d is { PorFederacion: true })
     {
-    <p class="cp-lead">En este torneo inscribe la federación autonómica, con su clave. La inscripción cuenta en cuanto se completa el pago.</p>
+    <p class="cp-lead">En este torneo inscribe la federación autonómica, con su clave. @(d.SinPago ? "La inscripción queda hecha al enviarla: en esta web no se paga nada." : "La inscripción cuenta en cuanto se completa el pago.")</p>
     }
     else if (d is { SinPago: true })
     {
-    <p class="cp-lead">Rellena los datos de la pareja tal y como están en vuestra licencia de silla. La inscripción queda hecha al enviarla: en esta web no se paga nada.</p>
+    <p class="cp-lead">Rellena los datos de la pareja tal y como están en vuestra licencia@(d.Silla ? " de silla" : ""). La inscripción queda hecha al enviarla: en esta web no se paga nada.</p>
     }
     else
     {
@@ -74,10 +74,10 @@ else if (c is { Pago: null })
         <p class="eqc-cab__resumen"><b>@string.Join(" y ", c.Jugadores)</b> · @c.Categoria</p>
       </div>
     </header>
-    <p class="bp-ok" role="status">La inscripción ya cuenta. Os mandamos el resguardo por email.@(d.Cuotas.Any(q => q.Cuota > 0) ? " La cuota no se paga en esta web: seguid las instrucciones del torneo." : "")</p>
+    <p class="bp-ok" role="status">La inscripción ya cuenta. Os mandamos el resguardo por email.@(d.Silla && d.Cuotas.Any(q => q.Cuota > 0) ? " La cuota no se paga en esta web: seguid las instrucciones del torneo." : "")</p>
     <div class="bp-ficha">
-      <p>Código de inscripción: <strong class="ins-codigo">@c.Codigo</strong></p>
-      <p class="cp-nota">Guardadlo: sirve para eliminar o modificar la inscripción hasta el cierre.</p>
+      <p>@(d.PorEdad ? "Tras el cierre de la inscripción hay que firmar las autorizaciones desde la ficha del torneo." : "Tras el cierre de la inscripción, cada jugador/a firma sus autorizaciones desde la ficha del torneo, con su número de licencia y su clave personal.")</p>
+      <p class="cp-nota">Para eliminar o cambiar la inscripción, llamad a la federación: <a href="tel:+34915103400">91 510 34 00</a>.</p>
     </div>
     <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
   </section>
@@ -220,7 +220,7 @@ else
             </select></label>
             <label><span>Clave de la federación en este torneo</span><input name="ClaveFederacion" type="password" maxlength="50" required autocomplete="off"></label>
           </div>
-          <p class="meq-nota">Es la clave que os ha mandado la FEP para este torneo. Al inscribir a la pareja le mandamos un email con el enlace para pagar.</p>
+          <p class="meq-nota">Es la clave que os ha mandado la FEP para este torneo. Al inscribir a la pareja le mandamos un email con @(d.SinPago ? "el resguardo" : "el enlace para pagar").</p>
         </fieldset>
       }
       @foreach (var (n, j) in d.SoloUnJugador ? new[] { (1, Model.Jugador1) } : new[] { (1, Model.Jugador1), (2, Model.Jugador2) })
@@ -247,7 +247,7 @@ else
             </select></label>
             }
             <label><span>Móvil@(contacto ? "" : " (opcional)")</span><input name="@(p).Movil" value="@j.Movil" type="tel" maxlength="20" required="@contacto" autocomplete="@(n == 1 ? "tel" : "off")"></label>
-            <label class="meq-campos__todo"><span>Email@(n == 1 ? " " + (d.PorFederacion ? "(aquí llegan el enlace para pagar y el resguardo)" : "(aquí llega el resguardo con el código)") : d.PorFederacion ? " (también le llega el enlace)" : " (también le llega el resguardo)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required autocomplete="@(n == 1 ? "email" : "off")"></label>
+            <label class="meq-campos__todo"><span>Email@(n == 1 ? " " + (d is { PorFederacion: true, SinPago: false } ? "(aquí llegan el enlace para pagar y el resguardo)" : (d is { SinPago: true } ? "(aquí llega el resguardo)" : "(aquí llega el resguardo con el código)")) : d is { PorFederacion: true, SinPago: false } ? " (también le llega el enlace)" : " (también le llega el resguardo)")</span><input name="@(p).Email" value="@j.Email" type="email" maxlength="150" required autocomplete="@(n == 1 ? "email" : "off")"></label>
           </div>
         </fieldset>
       }

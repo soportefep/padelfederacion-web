@@ -13,7 +13,7 @@ namespace FEP.Web.Pages;
 /// pago y firma el pago; aquí solo se pinta el formulario y, después, el botón que lleva a Redsys. La inscripción no cuenta
 /// hasta que Redsys confirma el pago (<see cref="InscripcionPagoModel"/>).
 /// <para>Silla de ruedas (antes Camp_Silla.asp y Camp_Silla_intro.asp): con la licencia de silla y la clasificación funcional de
-/// cada uno. Como allí, no se cobra aunque haya cuota: queda hecha al mandarla y aquí sale ya el código.</para>
+/// cada uno. Como allí, no se cobra aunque haya cuota: queda hecha al mandarla, sin código.</para>
 /// <para>Copa por parejas (antes Camp_Parejas_Copa.asp): inscribe la federación, con su clave en el torneo, y los jugadores
 /// pagan con el enlace del email, que trae aquí con el código de la inscripción (<see cref="Codigo"/>).</para>
 /// </summary>
