@@ -395,6 +395,27 @@ public sealed partial class InscribirseTests
 
         Assert.Contains(texto, html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"Jugador1.Licencia\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rellena los datos de la pareja tal y como", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
+    }
+
+    /// <summary>En la web actual, enviando los datos directamente, se podía inscribir y pagar con el plazo cerrado.</summary>
+    [Fact]
+    public async Task Con_el_plazo_cerrado_enviar_los_datos_no_inscribe()
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Formulario());
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        var (_, abierto) = await GetAsync(cliente, "/inscribirse?torneo=31400");
+        Assert.Contains("Rellena los datos de la pareja tal y como", WebUtility.HtmlDecode(abierto), StringComparison.Ordinal);
+
+        api.Responde(Base + "torneos/31400/formulario", Formulario(abierta: false, motivo: "cerrada"));   // cierra con el formulario abierto
+        using var cuerpo = new FormUrlEncodedContent(new Dictionary<string, string>(Pareja())
+        {
+            ["__RequestVerificationToken"] = WebUtility.HtmlDecode(Token().Match(abierto).Groups[1].Value),
+        });
+        var html = WebUtility.HtmlDecode(await (await cliente.PostAsync(new Uri("/inscribirse?torneo=31400", UriKind.Relative), cuerpo)).Content.ReadAsStringAsync());
+        Assert.Contains("La inscripción cerró el 20 de enero", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(api.Peticiones, p => p.Metodo == "POST");
     }
 
     [Fact]
