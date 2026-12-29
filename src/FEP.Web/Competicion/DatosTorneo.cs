@@ -276,11 +276,17 @@ public sealed record CuadroTorneo(
     public string? ResultadoFinal { get; init; }
 
     /// <summary>Si la última ronda es la final; si no (una previa), la última columna son los clasificados.</summary>
-    public bool ConFinal => !Triangulo && Rondas.Count > 0 && Rondas[^1].Avance == 1;
+    public bool ConFinal => Pasan is null && !Triangulo && Rondas.Count > 0 && Rondas[^1].Avance == 1;
 
-    /// <summary>Ganadores de la última ronda de una previa (los que pasan al cuadro final).</summary>
-    public IReadOnlyList<ParejaPartido?> Clasificados =>
-        ConFinal || Triangulo || Rondas.Count == 0 ? [] : [.. Rondas[^1].Partidos.Select(p => p.Ganador == 1 ? p.Pareja1 : p.Ganador == 2 ? p.Pareja2 : null)];
+    /// <summary>
+    /// Previas: las plazas de los que pasan al cuadro siguiente (<c>null</c> las que están por decidir). La gestión las guarda
+    /// como una ronda más, después de la última que se juega. <c>null</c> en los demás cuadros.
+    /// </summary>
+    public IReadOnlyList<ParejaPartido?>? Pasan { get; init; }
+
+    /// <summary>Los que pasan al cuadro siguiente en una previa: sus plazas o, si no están, los ganadores de la última ronda.</summary>
+    public IReadOnlyList<ParejaPartido?> Clasificados => Pasan ??
+        (ConFinal || Triangulo || Rondas.Count == 0 ? [] : [.. Rondas[^1].Partidos.Select(p => p.Ganador == 1 ? p.Pareja1 : p.Ganador == 2 ? p.Pareja2 : null)]);
 
     /// <summary>Cabezas de serie del cuadro, por número.</summary>
     public IReadOnlyList<ParejaPartido> CabezasDeSerie =>
@@ -606,9 +612,15 @@ public sealed partial record DatosTorneo(
                 {
                     rondas = PorRondas(rondas);
                 }
+                IReadOnlyList<ParejaPartido?>? pasan = null;
+                if (!grupo && !triangulo && EsPrevia(c.Nivel, fase) && rondas.Count > 1 && SinJugar(rondas[^1]))
+                {
+                    pasan = [.. rondas[^1].Partidos.SelectMany(p => new[] { p.Pareja1, p.Pareja2 }).Select(p => p is { Real: true } ? p : null)];
+                    rondas.RemoveAt(rondas.Count - 1);
+                }
                 partidos.AddRange(rondas.SelectMany(r => r.Partidos));
 
-                var final = !triangulo && rondas.Count > 0 && rondas[^1].Avance == 1 ? rondas[^1].Partidos.FirstOrDefault() : null;
+                var final = !triangulo && pasan is null && rondas.Count > 0 && rondas[^1].Avance == 1 ? rondas[^1].Partidos.FirstOrDefault() : null;
                 listaCuadros.Add(new CuadroTorneo(
                     id, clave, titulo, Formato.Parrafos(c.Observaciones),
                     rondas, triangulo ? null : ParejaPartido.De(c.Campeon), triangulo ? null : ParejaPartido.De(c.Finalista))
@@ -621,6 +633,7 @@ public sealed partial record DatosTorneo(
                     EsGrupo = grupo || triangulo,
                     Triangulo = triangulo,
                     Descenso = EsDescenso(fase),
+                    Pasan = pasan,
                     Puesto = puesto,
                     TituloHonor = puesto is { } ganado ? prefijo + CuadroTorneo.NombrePuesto(ganado) : titulo,
                     DeEquipos = rondas.SelectMany(r => r.Partidos).Any(p => p.DeEquipos),
@@ -655,6 +668,16 @@ public sealed partial record DatosTorneo(
                     .Select(c => new CoachFila(Formato.Nombre(Formato.Texto(c.Nombre)), c.AceptaClausulas, Insc: c.Insc, Puesto: c.Puesto == 2 ? 2 : 1))],
         };
     }
+
+    /// <summary>
+    /// Cuadro principal de una previa o pre-previa (los niveles de ReglasCuadros en FEP.Api): su última ronda no se juega, son
+    /// los clasificados. La consolación de una previa no: acaba en su final.
+    /// </summary>
+    internal static bool EsPrevia(int nivel, string fase) =>
+        nivel is 21 or 31 or 201 or 301 or 401 or 501 && fase.StartsWith("Final", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Una ronda sin resultados ni horarios en ningún partido.</summary>
+    private static bool SinJugar(RondaCuadro ronda) => ronda.Partidos.All(p => !p.Jugado && p.Incidencia is null && p.Horario is null);
 
     private static bool EsDescenso(string fase) => fase.StartsWith("DESC", StringComparison.OrdinalIgnoreCase);
 

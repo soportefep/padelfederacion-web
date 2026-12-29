@@ -201,7 +201,7 @@ else
           @for (var i = 0; i < sel.Rondas.Count; i++)
           {
             var r = sel.Rondas[i];
-            <section class="cdr-col" aria-label="@r.Nombre" style="--i:@i">
+            <section class="cdr-col@(i == sel.Rondas.Count - 1 && sel.Clasificados.Count > 0 ? " cdr-col--pasan" : "")" aria-label="@r.Nombre" style="--i:@i">
               <h4 class="cdr-col__head"><span>@r.Nombre</span><span class="cdr-col__count">@(r.Jugados < r.Jugables ? $"{r.Jugados}/{r.Jugables}" : r.Jugables.ToString(Formato.Es)) @(r.Jugables == 1 ? "partido" : "partidos")</span><span class="cdr-col__bar" aria-hidden="true" style="--p:@(r.Progreso)%"></span></h4>
               <div class="cdr-col__body">
               @foreach (var p in r.Partidos)
@@ -250,12 +250,18 @@ else
         </div>
 
         @* Por rondas: pestañas (sin JS se ven todas las rondas una detrás de otra). *@
-        var activa = sel.Rondas.FirstOrDefault(r => r.Partidos.Any(p => p.Pendiente)) ?? sel.Rondas[^1];
+        var pasan = sel.Pasan?.Any(q => q is not null) == true ? sel.Pasan : null;
+        var porJugar = sel.Rondas.FirstOrDefault(r => r.Partidos.Any(p => p.Pendiente));
+        var activa = porJugar ?? (pasan is null || pasan.Any(q => q is null) ? sel.Rondas[^1] : null);   // sin ninguna, los clasificados
         <div class="cdr-rounds" data-cdr-rondas data-cdr-zona hidden>
           <div class="cdr-tabs" role="tablist" aria-label="Rondas">
           @foreach (var r in sel.Rondas)
           {
             <button type="button" role="tab" class="cdr-tab" id="cdr-tab-@r.Avance" aria-controls="cdr-ronda-@r.Avance" aria-selected="@(r == activa ? "true" : "false")" tabindex="@(r == activa ? "0" : "-1")"><span>@r.Corto</span>@if (r.Corto != r.Nombre) {<span class="sr"> (@r.Nombre)</span>}</button>
+          }
+          @if (pasan is not null)
+          {
+            <button type="button" role="tab" class="cdr-tab" id="cdr-tab-pasan" aria-controls="cdr-ronda-pasan" aria-selected="@(activa is null ? "true" : "false")" tabindex="@(activa is null ? "0" : "-1")"><span>Clasificados</span></button>
           }
           </div>
           @foreach (var r in sel.Rondas)
@@ -265,6 +271,20 @@ else
               <h4 class="cdr-rounds__title">@r.Nombre <span class="cp-sub-n">@r.Jugables</span></h4>
               <div class="cdr-rounds__grid">
               @foreach (var p in visibles) {@await Html.PartialAsync("_PartidoCuadro", (p, "cuadro"), new ViewDataDictionary(ViewData) { ["VistaElim"] = "rondas" })}
+              </div>
+            </div>
+          }
+          @if (pasan is not null)
+          {
+            <div class="cdr-ronda" id="cdr-ronda-pasan" role="tabpanel" aria-labelledby="cdr-tab-pasan" tabindex="0" hidden="@(activa is not null)">
+              <h4 class="cdr-rounds__title">Clasificados <span class="cp-sub-n">@pasan.Count</span></h4>
+              <div class="cdr-rounds__grid">
+              @foreach (var q in pasan)
+              {
+                <article class="cdr-match cdr-match--qualified">
+                  <div class="cdr-team@(q is null ? " is-empty" : " is-winner")" data-k="@q?.Clave"><span class="cdr-seed"></span>@if (q is null) {<span class="cdr-team__tbd">Por decidir</span>} else {<span class="cdr-team__name cdr-team__name--pair">@foreach (var j in q.Jugadores) {<span>@j</span>}</span>}</div>
+                </article>
+              }
               </div>
             </div>
           }
