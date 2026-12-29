@@ -110,6 +110,7 @@ public sealed partial class EliminarInscripcionTests
         var (_, html) = await GetAsync(web.CreateClient(), "/eliminar-inscripcion?pareja=555");
 
         Assert.Contains("ya está cerrada", html, StringComparison.Ordinal);
+        Assert.Contains("Si es por una lesión, llama a la federación: <a href=\"tel:+34915103400\">", html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"Codigo\"", html, StringComparison.Ordinal);
     }
 

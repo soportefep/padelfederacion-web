@@ -95,11 +95,12 @@ public sealed partial class EliminarEquipoTests
         using var cerrada = new FabricaWeb(new ApiFalsa().Responde(Ruta, Equipo(abierta: false)));
         var (_, html) = await GetAsync(cerrada.CreateClient(), "/eliminar-equipo?equipo=741");
         Assert.Contains("ya está cerrada", html, StringComparison.Ordinal);
+        Assert.Contains("Llama a la federación: <a href=\"tel:+34915103400\">", html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"Codigo\"", html, StringComparison.Ordinal);
 
         using var copa = new FabricaWeb(new ApiFalsa().Responde(Ruta, Equipo(copa: true)));
         var (_, htmlCopa) = await GetAsync(copa.CreateClient(), "/eliminar-equipo?equipo=741");
-        Assert.Contains("Los equipos de la Copa no se eliminan desde la web", htmlCopa, StringComparison.Ordinal);
+        Assert.Contains("Los equipos de la Copa no se eliminan desde la web. Llama a la federación: <a href=\"tel:+34915103400\">", htmlCopa, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"Codigo\"", htmlCopa, StringComparison.Ordinal);
     }
 

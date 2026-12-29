@@ -63,12 +63,12 @@ else
 
     @if (!d.SePuedeEliminar)
     {
-      <p class="meq-msg meq-msg--aviso" role="status">Los equipos de la Copa no se eliminan desde la web. Ponte en contacto con la federación.</p>
+      <p class="meq-msg meq-msg--aviso" role="status">Los equipos de la Copa no se eliminan desde la web. Llama a la federación: <a href="tel:+34915103400">91 510 34 00</a>.</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
     }
     else if (!d.Abierta)
     {
-      <p class="meq-msg meq-msg--aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede eliminar desde la web. Ponte en contacto con la federación.</p>
+      <p class="meq-msg meq-msg--aviso" role="status">La inscripción del torneo ya está cerrada y el equipo no se puede eliminar desde la web. Llama a la federación: <a href="tel:+34915103400">91 510 34 00</a>.</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
     }
     else
