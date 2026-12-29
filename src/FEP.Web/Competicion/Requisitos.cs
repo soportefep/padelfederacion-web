@@ -6,11 +6,24 @@ public sealed record RequisitoTerritorio(string Categoria, string? ComunidadResi
 {
     private string Texto => string.Join("; ", new[]
     {
-        ComunidadClub is { Length: > 0 } cc ? $"el club de la licencia tiene que ser de {cc}" : null,
-        ProvinciaClub is { Length: > 0 } pc ? $"el club de la licencia tiene que ser de la provincia de {pc}" : null,
-        ComunidadResidencia is { Length: > 0 } cr ? $"hay que residir en {cr}" : null,
-        ProvinciaResidencia is { Length: > 0 } pr ? $"hay que residir en la provincia de {pr}" : null,
+        Zona(ComunidadClub) is { } cc ? $"el club de la licencia tiene que ser de {cc}" : null,
+        Zona(ProvinciaClub) is { } pc ? $"el club de la licencia tiene que ser de la provincia de {pc}" : null,
+        Zona(ComunidadResidencia) is { } cr ? $"hay que residir en {cr}" : null,
+        Zona(ProvinciaResidencia) is { } pr ? $"hay que residir en la provincia de {pr}" : null,
     }.OfType<string>());
+
+    /// <summary>«ARAGÓN» → «Aragón». La base de datos los guarda en mayúsculas y algunos, abreviados o sin tilde.</summary>
+    private static string? Zona(string? nombre) => string.IsNullOrWhiteSpace(nombre) ? null : nombre.Trim().ToUpperInvariant() switch
+    {
+        "C.VALENCIANA" or "C. VALENCIANA" => "la Comunidad Valenciana",
+        "CASTILLA LA MANCHA" => "Castilla-La Mancha",
+        "CASTILLA LEÓN" => "Castilla y León",
+        "PAIS VASCO" => "País Vasco",
+        "CACERES" => "Cáceres",
+        "JAEN" => "Jaén",
+        "STA CRUZ DE TENERIFE" => "Santa Cruz de Tenerife",
+        _ => Federaciones.SinMayusculas(nombre.Trim()),
+    };
 
     /// <summary>
     /// Una línea si todas las categorías piden lo mismo; si no, una por cada categoría que pida algo. Vacío si no hay ninguno.
