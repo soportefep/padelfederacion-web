@@ -51,6 +51,7 @@ public sealed partial class EliminarInscripcionTests
 
         var (_, ok) = await PostAsync(cliente, ruta, new() { ["Codigo"] = "ABC-1234", ["Confirmo"] = "true", ["Torneo"] = "31321" });
         Assert.Contains("Inscripción eliminada", ok, StringComparison.Ordinal);
+        Assert.Contains("Os mandamos un aviso por email", ok, StringComparison.Ordinal);
         Assert.Contains("href=\"torneo?id=31321\"", ok, StringComparison.Ordinal);
         var post = Assert.Single(api.Peticiones, p => p.Metodo == "POST");
         Assert.Equal(Ruta + "/eliminar", post.Ruta);
