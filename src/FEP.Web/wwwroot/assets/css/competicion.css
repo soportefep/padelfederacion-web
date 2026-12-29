@@ -972,6 +972,7 @@ button.dz-pill.is-emitido{border:1px solid var(--line,#d9dce0)}
 .cdr-table td.cdr-par__pj,.cdr-table th.cdr-par__pj{width:1%;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-3)}
 .cdr-table td.cdr-par__aut,.cdr-table th.cdr-par__aut{width:1%;text-align:left}
 .cdr-par__aut .cdr-jug__acc{flex-wrap:nowrap}
+.cdr-par__fi{display:block;margin-bottom:6px;font-size:12px;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .cdr-table .cdr-par__n,.cdr-table td.cdr-par__rk{text-align:center}
 .cdr-table td.cdr-par__pts,.cdr-table th.cdr-par__pts{width:1%;text-align:right;min-width:120px;border-left:1px solid var(--line)}
 .cdr-par__pts .cdr-table__pts{font-size:16px}

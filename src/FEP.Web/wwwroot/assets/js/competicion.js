@@ -174,7 +174,7 @@
     if (i) filtrarCoach(i.closest('[data-coach]'));
   });
 
-  // Orden por puntos (data-pts) dentro de cada tabla; «Orden de inscripción» vuelve al de la página (data-i). Cada fila es
+  // Orden por puntos (data-pts) dentro de cada tabla; «Orden de inscripción», por fecha en las parejas (data-f) y, si no, el de la página (data-i). Cada fila es
   // un <tr data-item> (equipos) o, en parejas, un <tbody data-item> con una fila por jugador/a: se mueve entero.
   const ordenarInscritos = sec => {
     const orden = sec.querySelector('[data-insc-orden]')?.value || '';
@@ -186,7 +186,7 @@
       const pts = tr => parseFloat(tr.dataset.pts) || 0;
       filas.sort((a, b) => orden === 'desc' ? pts(b) - pts(a) || a.dataset.i - b.dataset.i
         : orden === 'asc' ? pts(a) - pts(b) || a.dataset.i - b.dataset.i
-        : a.dataset.i - b.dataset.i);
+        : (a.dataset.f || a.dataset.i) - (b.dataset.f || b.dataset.i));
       filas.forEach((tr, i) => { tb.appendChild(tr); const n = tr.querySelector('.cdr-pos'); if (n) n.textContent = i + 1; });
     });
   };

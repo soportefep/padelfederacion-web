@@ -1,8 +1,9 @@
 @* Sección «Inscritos» de la ficha de un torneo. Sale dentro de la ficha si los inscritos ya estaban en caché; si no, la
    ficha la pinta «cargando» (Pendiente) y competicion.js la sustituye por la que devuelve torneo?handler=inscritos.
    Modelo: (Datos, Pendiente, Resultado de la API, enlace a la web actual, número de sección, dirección para cargarla, torneo,
-   por puntos). Mientras el plazo de inscripción está abierto, el listado sale por fecha de inscripción; cerrado, por puntos
-   (de mayor a menor). Cada fila lleva en data-i su puesto en la inscripción, para volver a ese orden desde el desplegable. *@
+   por puntos). Mientras el plazo está abierto, las parejas salen por fecha de inscripción (la última primero); cerrado, por puntos
+   (de mayor a menor). Cada pareja lleva en data-f su puesto por fecha, para volver a ese orden desde el desplegable, y en
+   data-i el de la API, que desempata a igualdad de puntos. *@
 @model (FEP.Web.Competicion.DatosTorneo Datos, bool Pendiente, FEP.Web.Competicion.ResultadoFicha? Resultado, string WebActual, string Numero, string Url, int IdTorneo, bool PorPuntos, bool FirmaAbierta, bool Sorteado, bool EquiposAbiertos)
 @inject FEP.Web.Certificados.ClienteCertificados ApiEquipos
 @inject ILogger<FEP.Web.Certificados.ClienteCertificados> LogEquipos
@@ -297,10 +298,10 @@
              «Eliminar o modificar» la pareja (eliminar-inscripcion, con su código de inscripción; antes Camp_Parejas_ModInscripcion.asp). *@
           <table class="cdr-table cdr-par">
             <thead><tr><th scope="col" class="cdr-par__n">Nº</th><th scope="col" class="cdr-table__name">Jugador/a</th>@if (conRk) {<th scope="col" class="cdr-par__rk">Ranking</th>}@if (conPtsJ) {<th scope="col" class="cdr-par__pj">Puntos</th>}@if (conAutP) {<th scope="col" class="cdr-par__aut">Autorizaciones</th>}@if (conElim) {<th scope="col" class="cdr-par__aut">Inscripción</th>}<th scope="col" class="cdr-par__pts">@(conPtsJ ? "Total pareja" : "Puntos")</th></tr></thead>
-            @foreach (var (p, pos) in Orden(c.Parejas, x => x.Valor, x => x.Orden).Select((x, i) => (x, i + 1)))
+            @foreach (var (p, pos) in (Model.PorPuntos ? Orden(c.Parejas, x => x.Valor, x => x.Orden) : c.Parejas.OrderBy(x => x.Inscripcion)).Select((x, i) => (x, i + 1)))
             {
               var nJ = p.Jugadores.Count;
-              <tbody class="cdr-par__b" data-item data-cat="@c.Clave" data-i="@((p.Orden - 1).ToString(inv))" data-pts="@((p.Valor ?? 0).ToString(inv))" data-q="@string.Join(' ', p.Jugadores.Select(j => j.Nombre))">
+              <tbody class="cdr-par__b" data-item data-cat="@c.Clave" data-f="@p.Inscripcion.ToString(inv)" data-i="@((p.Orden - 1).ToString(inv))" data-pts="@((p.Valor ?? 0).ToString(inv))" data-q="@string.Join(' ', p.Jugadores.Select(j => j.Nombre))">
               @foreach (var (j, k) in p.Jugadores.Select((x, i) => (x, i)))
               {
                 var iniciales = string.Concat(j.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
@@ -315,7 +316,7 @@
                   }
                   @if (conElim && k == 0)
                   {
-                    <td class="cdr-par__aut" rowspan="@nJ">@if (p.Id is { } ide) {<a class="cdr-jug__btn" href="eliminar-inscripcion?pareja=@ide.ToString(inv)" aria-label="Eliminar o modificar la inscripción de @string.Join(" y ", p.Jugadores.Select(j => j.Nombre))">Eliminar o modificar</a>}</td>
+                    <td class="cdr-par__aut" rowspan="@nJ">@if (p.Fecha is { } fi) {<time class="cdr-par__fi" datetime="@fi.ToString("yyyy-MM-ddTHH:mm", inv)">@fi.ToString("dd/MM/yyyy HH:mm", inv)</time>}@if (p.Id is { } ide) {<a class="cdr-jug__btn" href="eliminar-inscripcion?pareja=@ide.ToString(inv)" aria-label="Eliminar o modificar la inscripción de @string.Join(" y ", p.Jugadores.Select(j => j.Nombre))">Eliminar o modificar</a>}</td>
                   }
                   @if (k == 0) {<td class="cdr-par__pts" rowspan="@nJ"><b class="cdr-table__pts">@(p.Puntos ?? "—")</b>@if (maxPar > 0 && p.Valor is > 0 and var v) {<span class="cdr-jug__bar" aria-hidden="true"><i style="width:@((v * 100 / maxPar).ToString("0.#", inv))%"></i></span>}</td>}
                 </tr>

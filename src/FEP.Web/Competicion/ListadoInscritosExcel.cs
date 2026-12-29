@@ -102,7 +102,7 @@ public static partial class ListadoInscritosExcel
         {
             Categoria(hoja, c.Nombre, 5);
             Tabla(hoja, ["Num", "Jugador/a 1", "Federación", "Jugador/a 2", "Federación", "Puntos"],
-                Ordenar(c.Parejas, p => p.Valor, orden).Select((p, i) =>
+                Ordenar<ParejaFila>(orden is null ? c.Parejas.OrderBy(p => p.Inscripcion) : c.Parejas, p => p.Valor, orden).Select((p, i) =>
                 {
                     var j1 = p.Jugadores.ElementAtOrDefault(0);
                     var j2 = p.Jugadores.ElementAtOrDefault(1);

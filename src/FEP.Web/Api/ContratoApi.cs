@@ -214,7 +214,8 @@ public sealed record CoachInscritoDto(string? Nombre, bool AceptaClausulas, int?
 public sealed record CategoriaInscritosDto(string Categoria, string? Genero, string? Nombre, IReadOnlyList<ParejaInscritaDto>? Parejas);
 
 /// <summary>Pareja inscrita.</summary>
-public sealed record ParejaInscritaDto(int? IdPareja, IReadOnlyList<JugadorPublicoDto>? Jugadores, decimal? Puntos);
+/// <param name="FechaInscripcion">Cuándo se inscribió (hora de Madrid).</param>
+public sealed record ParejaInscritaDto(int? IdPareja, IReadOnlyList<JugadorPublicoDto>? Jugadores, decimal? Puntos, DateTime? FechaInscripcion = null);
 
 /// <summary>Equipos inscritos en un torneo por equipos (<c>GET /api/v1/competicion/torneos/{id}/equipos</c>). Sin capitán ni contacto.</summary>
 public sealed record EquiposInscritosDto(int IdTorneo, IReadOnlyList<GrupoEquiposDto>? Grupos);

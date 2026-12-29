@@ -22,7 +22,11 @@ public sealed record JugadorFila(
 /// <summary>Pareja inscrita.</summary>
 /// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
 /// <param name="Id">Número de la inscripción (<c>IdInsc</c>), para el certificado y la firma de las cláusulas.</param>
-public sealed record ParejaFila(int Orden, IReadOnlyList<JugadorFila> Jugadores, string? Puntos, decimal? Valor = null, int? Id = null);
+/// <param name="Orden">Puesto en la lista de la API: de más a menos puntos y, a igualdad, la primera inscrita.</param>
+/// <param name="Inscripcion">Puesto por fecha de inscripción, la última inscrita primero (como Camp_Parejas_Inscritos.asp).</param>
+/// <param name="Fecha">Cuándo se inscribió (hora de Madrid).</param>
+public sealed record ParejaFila(
+    int Orden, IReadOnlyList<JugadorFila> Jugadores, string? Puntos, decimal? Valor = null, int? Id = null, int Inscripcion = 0, DateTime? Fecha = null);
 
 /// <summary>Inscritos de una categoría.</summary>
 public sealed record InscritosCategoria(string Clave, string Nombre, IReadOnlyList<ParejaFila> Parejas);
@@ -496,13 +500,18 @@ public sealed partial record DatosTorneo(
                 var clave = Clave(c.Categoria, c.Genero);
                 var nombre = !string.IsNullOrWhiteSpace(c.Nombre) ? Formato.Texto(c.Nombre) : NombreCategoria(c.Categoria, c.Genero);
                 Anotar(clave, nombre);
+                // Puesto de cada pareja por fecha de inscripción, la última primero; las que no tienen fecha, detrás y en el orden de la API.
+                var porFecha = (c.Parejas ?? []).Select((p, i) => (p, i))
+                    .OrderByDescending(x => x.p.FechaInscripcion ?? DateTime.MinValue).ThenByDescending(x => x.p.FechaInscripcion is null ? 0 : x.p.IdPareja ?? 0)
+                    .Select((x, puesto) => (x.i, puesto)).ToDictionary(x => x.i, x => x.puesto + 1);
                 var parejas = (c.Parejas ?? [])
                     .Select((p, i) => new ParejaFila(
                         i + 1,
                         [.. (p.Jugadores ?? []).Where(j => !string.IsNullOrWhiteSpace(j.Nombre))
                             .Select(j => new JugadorFila(Formato.Nombre(j.Nombre), string.IsNullOrWhiteSpace(j.Federacion) ? null : Formato.Nombre(j.Federacion), j.Ranking is > 0 ? j.Ranking : null,
                                 Valor: j.Puntos, Firmado: j.Firmado == true))],
-                        p.Puntos is { } pt and > 0 ? pt.ToString("0.##", Formato.Es) : null, p.Puntos, p.IdPareja is > 0 ? p.IdPareja : null))
+                        p.Puntos is { } pt and > 0 ? pt.ToString("0.##", Formato.Es) : null, p.Puntos, p.IdPareja is > 0 ? p.IdPareja : null,
+                        porFecha[i], p.FechaInscripcion))
                     .Where(p => p.Jugadores.Count > 0)
                     .ToList();
                 listaInscritos.Add(new InscritosCategoria(clave, nombre, parejas));
