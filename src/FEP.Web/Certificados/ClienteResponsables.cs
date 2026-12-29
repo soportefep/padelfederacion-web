@@ -66,8 +66,8 @@ public sealed record QuienResponsable(string Rol, int Id, int Hueco = 0)
     /// <summary>Coach de un equipo o de parejas: firma con la clave de su licencia de técnico.</summary>
     public bool EsCoach => Rol is "coach" or "coach-pareja";
 
-    /// <summary>El coach de parejas solo firma: no tiene certificado (tampoco en la web actual).</summary>
-    public bool TieneCertificado => Rol != "coach-pareja";
+    /// <summary>De un torneo de parejas (el resto, de uno por equipos).</summary>
+    public bool EsDeParejas => Rol == "coach-pareja";
 
     /// <summary>Cómo se llama en las páginas.</summary>
     public string Nombre => Rol switch { "capitan" => "capitán/a", "coach" or "coach-pareja" => "coach", _ => "juez-árbitro" };

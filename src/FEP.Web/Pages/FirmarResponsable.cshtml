@@ -22,9 +22,9 @@
 <section class="cp-hero" aria-labelledby="h-firma">
   <div class="wrap">
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (d is not null) {<span aria-hidden="true">›</span><a href="torneo?id=@d.IdTorneo">@d.Torneo</a>}<span aria-hidden="true">›</span><span aria-current="page">Firmar las autorizaciones</span></nav>
-    <span class="kicker">Competición · @(q?.Rol == "coach-pareja" ? "Parejas" : "Equipos") · @(q?.Nombre is { } n ? char.ToUpperInvariant(n[0]) + n[1..] : "Responsables")</span>
+    <span class="kicker">Competición · @(q?.EsDeParejas == true ? "Parejas" : "Equipos") · @(q?.Nombre is { } n ? char.ToUpperInvariant(n[0]) + n[1..] : "Responsables")</span>
     <h1 class="tt" id="h-firma"><span>Firmar</span><b>las autorizaciones</b></h1>
-    <p class="cp-lead">Protección de datos y cesión de imágenes@(q is null ? "" : $" del {q.Nombre}").@(q?.TieneCertificado == false ? "" : " Sin ellas no se puede descargar el certificado.")</p>
+    <p class="cp-lead">Protección de datos y cesión de imágenes@(q is null ? "" : $" del {q.Nombre}"). Sin ellas no se puede descargar el certificado.</p>
   </div>
 </section>
 </div>
@@ -37,11 +37,6 @@
     if (Model.Quien?.EsCapitan == true)
     {
         panel = panel with { Pasos = [panel.Pasos[0], new("Firma con el código", "El código del equipo, que se mandó por email al inscribirlo."), panel.Pasos[2]], Licencia = false };
-    }
-    else if (Model.Quien?.TieneCertificado == false)
-    {
-        // El coach de parejas no tiene certificado.
-        panel = panel with { Pasos = [panel.Pasos[0], panel.Pasos[1]] };
     }
 }
 @await Html.PartialAsync("_PanelFormulario", panel with { Actual = Model.Firmadas ? 3 : null })
@@ -75,14 +70,7 @@ else
 
     @if (Model.Firmadas)
     {
-      @if (q.TieneCertificado)
-      {
-        <p class="bp-ok" role="status">Autorizaciones firmadas@(q.Rol == "coach" ? " (en todos los equipos del torneo en que eres coach)" : ""). El certificado se descarga una vez hecho el sorteo del torneo: <a href="@Model.EnlaceCertificado">ir al certificado</a>.</p>
-      }
-      else
-      {
-        <p class="bp-ok" role="status">Autorizaciones firmadas, en todas las parejas del torneo de las que eres coach.</p>
-      }
+      <p class="bp-ok" role="status">Autorizaciones firmadas@(q.Rol switch { "coach" => " (en todos los equipos del torneo en que eres coach)", "coach-pareja" => " (en todas las parejas del torneo de las que eres coach)", _ => "" }). El certificado se descarga una vez hecho el sorteo del torneo: <a href="@Model.EnlaceCertificado">ir al certificado</a>.</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo">Volver al torneo</a></p>
     }
     else if (d.Estado == "inscripcion-abierta")

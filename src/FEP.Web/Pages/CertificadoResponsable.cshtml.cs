@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace FEP.Web.Pages;
 
 /// <summary>
-/// Certificado del capitán/a o de un coach de un equipo, o de un juez-árbitro de un torneo por equipos. Sustituye a
+/// Certificado del capitán/a o de un coach de un equipo, de un juez-árbitro de un torneo por equipos o del coach de una
+/// pareja (antes Camp_Parejas_DescargarCertificado.asp, con solo el DNI). Sustituye a
 /// Camp_Equipos_CertificadoCapitan/Coach/Arbitros_Acceso.asp y a sus PDF de gestion/, que daban el certificado (con el
 /// DNI) a cualquiera que cambiara el número de la dirección. El capitán/a lo pide con el código del equipo; el coach y
 /// el juez-árbitro, con la clave personal de su licencia. El PDF se compone en memoria y no se guarda.
@@ -25,9 +26,12 @@ public sealed class CertificadoResponsableModel(ClienteResponsables api, LimiteC
 
     [BindProperty(SupportsGet = true)] public int? Juez { get; set; }
 
+    /// <summary>Coach de parejas: una inscripción del torneo en la que es coach.</summary>
+    [BindProperty(SupportsGet = true)] public int? Insc { get; set; }
+
     [BindProperty] public string? Clave { get; set; }
 
-    public QuienResponsable? Quien => QuienResponsable.De(Rol, Equipo, Hueco, Juez);
+    public QuienResponsable? Quien => QuienResponsable.De(Rol, Equipo, Hueco, Juez, Insc);
 
     public string? Error { get; private set; }
 

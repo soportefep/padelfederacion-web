@@ -78,7 +78,7 @@ internal static class PdfCertificado
         var nombre = c.Nombre.Trim().ToUpper(CultureInfo.InvariantCulture);
         var t = new StringBuilder(c.Rol switch
         {
-            "coach" => "Que el/la deportista ",
+            "coach" or "coach-pareja" => "Que el/la deportista ",
             "arbitro" => "Que el/la Juez-árbitro ",
             _ => "Que ",
         }).Append(nombre);
@@ -87,9 +87,9 @@ internal static class PdfCertificado
             t.Append(", con DNI ").Append(c.Dni.Trim());
         }
 
-        if (c.Licencia is { } licencia && c.Rol is "coach" or "arbitro")
+        if (c.Licencia is { } licencia && c.Rol is "coach" or "coach-pareja" or "arbitro")
         {
-            t.Append(Inv($" y licencia federativa de {(c.Rol == "coach" ? "técnico" : "juez-árbitro")} en vigor nº {licencia}"));
+            t.Append(Inv($" y licencia federativa de {(c.Rol == "arbitro" ? "juez-árbitro" : "técnico")} en vigor nº {licencia}"));
         }
 
         t.Append(c.Rol == "arbitro" ? ", está arbitrando" : ", participa en")
