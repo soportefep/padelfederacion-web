@@ -27,6 +27,18 @@ public sealed class PieLegalTests
         Assert.Contains("<main id=\"main\"", html, StringComparison.Ordinal);
     }
 
+    /// <summary>El texto de la web actual se copió de la federación de atletismo y llevaba su nombre.</summary>
+    [Fact]
+    public async Task La_politica_de_privacidad_no_nombra_a_otra_federacion()
+    {
+        using var web = new FabricaWeb(ApiFalsa.ConDatos());
+        using var cliente = web.CreateClient();
+        var html = await cliente.GetStringAsync(new Uri("/politica-privacidad", UriKind.Relative));
+
+        Assert.DoesNotContain("RFEA", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Española de Atletismo", html, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData("/aviso-legal", "Aviso legal", "G88193321")]
     [InlineData("/Aviso_Legal", "Aviso legal", "G88193321")]
