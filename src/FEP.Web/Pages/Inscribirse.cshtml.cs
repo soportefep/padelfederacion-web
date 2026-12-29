@@ -18,7 +18,8 @@ namespace FEP.Web.Pages;
 /// pagan con el enlace del email, que trae aquí con el código de la inscripción (<see cref="Codigo"/>).</para>
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados limite, ILogger<InscribirseModel> log) : PageModel
+public sealed class InscribirseModel(
+    ClienteCertificados api, LimiteCertificados limite, Competicion.ContenidoCompeticion contenido, ILogger<InscribirseModel> log) : PageModel
 {
     /// <summary>El torneo (<c>IdPrueba</c>).</summary>
     [BindProperty(SupportsGet = true)] public int? Torneo { get; set; }
@@ -154,6 +155,7 @@ public sealed class InscribirseModel(ClienteCertificados api, LimiteCertificados
             if (creada is not null)
             {
                 Creada = creada;
+                contenido.OlvidarInscritos(Torneo.Value);   // sin pago cuenta ya: que la ficha la enseñe
                 return Page();
             }
 

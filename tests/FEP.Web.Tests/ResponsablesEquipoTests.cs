@@ -215,12 +215,21 @@ public sealed partial class ResponsablesEquipoTests
         Assert.DoesNotContain("Descarga el certificado", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Sin ellas no se puede descargar el certificado", html, StringComparison.Ordinal);
 
+        const string lista = "/api/v1/competicion/torneos/31320/inscritos", ficha = "/torneo?id=31320&handler=inscritos&n=2";
+        int Pedidas() => api.Peticiones.Count(p => p.Ruta.StartsWith(lista, StringComparison.Ordinal));
+        api.Responde(lista, """{"idTorneo":31320,"categorias":[]}""");
+        await GetAsync(cliente, ficha);
+        await GetAsync(cliente, ficha);
+        Assert.Equal(1, Pedidas());   // guardada: no se vuelve a pedir
+
         var r = await PostAsync(cliente, "/firmar-responsable?rol=coach-pareja&insc=9002", new() { ["Clave"] = "ClaveC1", ["Lopd"] = "true", ["Imagenes"] = "N" });
         var hecho = await r.Content.ReadAsStringAsync();
         Assert.Contains("Autorizaciones firmadas, en todas las parejas del torneo de las que eres coach.", hecho, StringComparison.Ordinal);
         Assert.DoesNotContain("certificado-responsable", hecho, StringComparison.Ordinal);
         var cuerpo = Assert.Single(api.Peticiones, p => p.Metodo == "POST").Cuerpo;
         Assert.Contains("\"aceptaImagenes\":false", cuerpo, StringComparison.Ordinal);
+        await GetAsync(cliente, ficha);
+        Assert.Equal(2, Pedidas());   // al firmar se olvida, para que no siga saliendo «Firmar»
 
         // No tiene certificado: la página del certificado no lo reconoce.
         Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(cliente, "/certificado-responsable?rol=coach-pareja&insc=9002")).Estado);

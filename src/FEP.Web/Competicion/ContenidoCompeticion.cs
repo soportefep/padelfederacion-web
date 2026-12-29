@@ -145,6 +145,14 @@ public sealed class ContenidoCompeticion(
     /// <summary>Olvida los equipos inscritos del torneo (se acaba de eliminar uno): la próxima vez se piden a la API.</summary>
     public void OlvidarEquipos(int id) => cache.Remove($"comp-equipos-{id}");
 
+    /// <summary>Olvida las listas del torneo donde se ve quién ha firmado (se acaban de firmar unas autorizaciones).</summary>
+    public void OlvidarFirmas(int id)
+    {
+        OlvidarInscritos(id);
+        OlvidarEquipos(id);
+        cache.Remove($"comp-torneo-{id}");   // los juez-árbitros salen en la ficha
+    }
+
     /// <summary>Los inscritos si ya están en caché (la ficha los pinta directamente); si no, <c>null</c> y se piden aparte.</summary>
     public (InscritosTorneoDto? Valor, ResultadoFicha Resultado)? InscritosEnCache(int id) =>
         cache.TryGetValue($"comp-insc-{id}", out (InscritosTorneoDto?, ResultadoFicha) guardado) ? guardado : null;

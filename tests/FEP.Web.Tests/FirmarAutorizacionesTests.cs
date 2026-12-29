@@ -52,6 +52,13 @@ public sealed partial class FirmarAutorizacionesTests
         Assert.DoesNotContain("name=\"Tutor\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Model.", html, StringComparison.Ordinal);
 
+        const string lista = "/api/v1/competicion/torneos/7201/inscritos", ficha = "/torneo?id=7201&handler=inscritos&n=2";
+        int Pedidas() => api.Peticiones.Count(p => p.Ruta.StartsWith(lista, StringComparison.Ordinal));
+        api.Responde(lista, """{"idTorneo":7201,"categorias":[]}""");
+        await GetAsync(cliente, ficha);
+        await GetAsync(cliente, ficha);
+        Assert.Equal(1, Pedidas());   // guardada: no se vuelve a pedir
+
         var (firmado, ok) = await PostAsync(cliente, ruta, new() { ["Clave"] = "ClaveR1", ["Lopd"] = "true", ["Imagenes"] = "N" });
         Assert.Equal(HttpStatusCode.OK, firmado);
         Assert.Contains("Autorizaciones firmadas", ok, StringComparison.Ordinal);
@@ -60,6 +67,8 @@ public sealed partial class FirmarAutorizacionesTests
         Assert.Contains("\"clave\":\"ClaveR1\"", post.Cuerpo, StringComparison.Ordinal);
         Assert.Contains("\"aceptaLopd\":true", post.Cuerpo, StringComparison.Ordinal);
         Assert.Contains("\"aceptaImagenes\":false", post.Cuerpo, StringComparison.Ordinal);
+        await GetAsync(cliente, ficha);
+        Assert.Equal(2, Pedidas());   // al firmar se olvida, para que no siga saliendo «Firmar»
         Assert.NotNull(post.Ip);
     }
 

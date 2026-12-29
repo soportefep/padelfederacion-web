@@ -10,7 +10,8 @@ namespace FEP.Web.Pages;
 /// silla y no está en la FEP, le crea la ficha y la licencia pendiente.
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class InscribirseInclusivoModel(ClienteCertificados api, LimiteCertificados limite, ILogger<InscribirseInclusivoModel> log) : PageModel
+public sealed class InscribirseInclusivoModel(
+    ClienteCertificados api, LimiteCertificados limite, Competicion.ContenidoCompeticion contenido, ILogger<InscribirseInclusivoModel> log) : PageModel
 {
     /// <summary>El torneo (<c>IdPrueba</c>).</summary>
     [BindProperty(SupportsGet = true)] public int? Torneo { get; set; }
@@ -102,6 +103,10 @@ public sealed class InscribirseInclusivoModel(ClienteCertificados api, LimiteCer
                 : new InscribirInclusivoWeb(Tipo, Licencia, Dni?.Trim(), FechaNacimiento, null, null, null, null, null, Movil?.Trim(), Email?.Trim(), true);
             (Hecha, var fallo) = await api.InscribirInclusivoAsync(Torneo!.Value, datos, BuscoPareja.LimiteBuscoPareja.Ip(HttpContext), ct);
             Error = Hecha is null ? fallo?.Mensaje ?? "Ahora mismo no se puede hacer la inscripción." : null;
+            if (Hecha is not null)
+            {
+                contenido.OlvidarInscritos(Torneo.Value);   // que la ficha la enseñe ya
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {

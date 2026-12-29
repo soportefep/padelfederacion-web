@@ -12,7 +12,8 @@ namespace FEP.Web.Pages;
 /// clave, tutor en menores) las pone FEP.Api; aquí se limita cuántas peticiones hace cada visitante.
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class FirmarAutorizacionesModel(ClienteCertificados api, LimiteCertificados limite, ILogger<FirmarAutorizacionesModel> log) : PageModel
+public sealed class FirmarAutorizacionesModel(
+    ClienteCertificados api, LimiteCertificados limite, Competicion.ContenidoCompeticion contenido, ILogger<FirmarAutorizacionesModel> log) : PageModel
 {
     /// <summary>
     /// Equipos: jugador inscrito (<c>IdTJ</c>, el <c>?Id=</c> de la web antigua). En la dirección antigua de parejas
@@ -102,6 +103,7 @@ public sealed class FirmarAutorizacionesModel(ClienteCertificados api, LimiteCer
             if (datos is not null)
             {
                 (Datos, Firmadas) = (datos, true);
+                contenido.OlvidarFirmas(datos.IdTorneo);   // que la ficha deje de pedirla ya
                 return Page();
             }
 

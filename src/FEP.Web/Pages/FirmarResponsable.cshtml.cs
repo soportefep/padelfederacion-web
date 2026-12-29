@@ -13,7 +13,8 @@ namespace FEP.Web.Pages;
 /// FEP.Api; aquí se limita cuántas peticiones hace cada visitante.
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class FirmarResponsableModel(ClienteResponsables api, LimiteCertificados limite, ILogger<FirmarResponsableModel> log) : PageModel
+public sealed class FirmarResponsableModel(
+    ClienteResponsables api, LimiteCertificados limite, Competicion.ContenidoCompeticion contenido, ILogger<FirmarResponsableModel> log) : PageModel
 {
     /// <summary>Dirección de la página (sin los parámetros).</summary>
     public const string Ruta = "firmar-responsable";
@@ -90,6 +91,7 @@ public sealed class FirmarResponsableModel(ClienteResponsables api, LimiteCertif
             if (datos is not null)
             {
                 (Datos, Firmadas) = (datos, true);
+                contenido.OlvidarFirmas(datos.IdTorneo);   // que la ficha deje de pedirla ya
                 return Page();
             }
 
