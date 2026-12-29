@@ -190,6 +190,15 @@ public static class DireccionesAntiguas
         ["Torneo_BuscoPareja"] = "",   // la lista; con su otro nombre, Busco-Pareja, es ya la página nueva
     };
 
+    /// <summary>
+    /// El enlace para firmar que llevan los correos de la web actual (el del pago y el que se manda desde la gestión): en Id van la
+    /// inscripción y, pegado detrás, un 1 o un 2 (jugador/a) o un 3 (coach). En la nueva se firma con licencia y clave.
+    /// </summary>
+    private const string FirmaDelCorreo = "Aceptar_Clausulas";
+
+    /// <summary>La página que mandaba ese enlace por correo con el DNI: la pareja va en idinscripcion y el torneo, en id.</summary>
+    private const string FirmaPorCorreo = "Camp_Parejas_MandarClausulas";
+
     private static readonly string TorneoPrevias = FasesPreviasMenores.TorneoPadre.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
@@ -274,6 +283,23 @@ public static class DireccionesAntiguas
             return (Numero(consulta, "id") ?? Numero(consulta, "idinsc")) is { } pareja
                 ? string.Create(CultureInfo.InvariantCulture, $"/{tramite}?pareja={pareja}") + (torneo is { } p ? string.Create(CultureInfo.InvariantCulture, $"&torneo={p}") : "")
                 : torneo is { } s ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={s}#inscritos") : "/circuito-menores";
+        }
+        if (string.Equals(nombre, FirmaDelCorreo, StringComparison.OrdinalIgnoreCase))
+        {
+            var (inscripcion, quien) = Math.DivRem(Numero(consulta, "id") ?? 0, 10);
+            return (inscripcion, quien) switch
+            {
+                ( > 0, 1 or 2) => string.Create(CultureInfo.InvariantCulture, $"/firmar-autorizaciones?pareja={inscripcion}"),
+                ( > 0, 3) => string.Create(CultureInfo.InvariantCulture, $"/firmar-responsable?rol=coach-pareja&insc={inscripcion}"),
+                _ => "/campeonatos",
+            };
+        }
+        if (string.Equals(nombre, FirmaPorCorreo, StringComparison.OrdinalIgnoreCase))
+        {
+            var torneo = Numero(consulta, "id");
+            return Numero(consulta, "idinscripcion") is { } pareja
+                ? string.Create(CultureInfo.InvariantCulture, $"/firmar-autorizaciones?pareja={pareja}") + (torneo is { } p ? string.Create(CultureInfo.InvariantCulture, $"&torneo={p}") : "")
+                : torneo is { } s ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={s}#inscritos") : "/campeonatos";
         }
         if (BuscoPareja.TryGetValue(nombre, out var accion))
         {
