@@ -477,6 +477,21 @@ public sealed partial class InscribirseTests
         Assert.DoesNotContain("href=\"inscribirse?torneo=31400\"", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Si_la_pareja_sigue_en_la_lista_sin_pagar_se_vuelve_a_su_pago_y_no_al_formulario()
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Base + "pago/confirmacion", """
+            {"idInscripcion":5001,"idTorneo":31400,"torneo":"Open de prueba","pagada":false,"codigo":null,"jugadores":[],"categoria":null,"importe":50,"porPagar":true}
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/inscripcion-pago?Ds_SignatureVersion=HMAC_SHA256_V1&Ds_MerchantParameters=eyJ9&Ds_Signature=abc");
+
+        Assert.Contains("El pago no se ha completado", html, StringComparison.Ordinal);
+        Assert.Contains("No se os ha cobrado nada", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"pagar-inscripcion?torneo=31400&amp;pareja=5001\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"inscribirse?torneo=", html, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }

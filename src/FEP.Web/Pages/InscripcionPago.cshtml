@@ -66,6 +66,15 @@ else if (p is { CobradaSinContar: true })
     <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="torneo?id=@p.IdTorneo">Volver al torneo</a></div>
   </div>
 }
+else if (p is { PorPagar: true })
+{
+  <div class="cp-error" role="alert">
+    <h2>El pago no se ha completado</h2>
+    <p>La inscripción no cuenta porque el banco no ha autorizado el pago. No se os ha cobrado nada. No hace falta volver a inscribiros: solo falta pagar.</p>
+    @{ Ayuda(); }
+    <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="pagar-inscripcion?torneo=@p.IdTorneo&amp;pareja=@p.IdInscripcion">Volver a intentarlo</a> <a class="btn btn-line btn-sm" href="torneo?id=@p.IdTorneo">Volver al torneo</a></div>
+  </div>
+}
 else if (p is not null)
 {
   <div class="cp-error" role="alert">
