@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace FEP.Web.Competicion;
 
@@ -245,6 +246,29 @@ public static class DireccionesAntiguas
         ["Multimedia_Videos"] = "Videos",
     };
 
+    /// <summary>
+    /// Los cuadros de un torneo, uno por tamaño en la web actual (Cuadro32.asp, CuadroPrevia16-8.asp, Liguilla4.asp,
+    /// CuadroEquipos8.asp…), y las páginas que elegían el tamaño (Previo.asp y PrevioEquipos.asp). Todas llevan el cuadro en
+    /// Genero, Cat, Nivel y Cuadro.
+    /// </summary>
+    private static bool EsCuadro(string nombre) => PaginaCuadro.IsMatch(nombre);
+
+    private static readonly Regex PaginaCuadro = new(
+        @"^(Previo|PrevioEquipos|EquiposEnfrentamientos|Cuadro(Equipos)?(Previa)?\d+(-\d+)?[a-z]*|Liguilla\d+(Equipos)?)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// El mismo cuadro en la ficha (<see cref="CuadroTorneo.Id"/>). Si no está o no se publica, la ficha enseña el primero; si
+    /// falta algún dato en la dirección, va a la sección de los cuadros.
+    /// </summary>
+    private static string Cuadro(int torneo, IQueryCollection consulta, string ancla)
+    {
+        var (categoria, genero, fase) = (consulta["cat"].FirstOrDefault()?.Trim(), consulta["genero"].FirstOrDefault()?.Trim(), consulta["cuadro"].FirstOrDefault()?.Trim());
+        return string.IsNullOrEmpty(categoria) || string.IsNullOrEmpty(genero) || string.IsNullOrEmpty(fase) || Numero(consulta, "nivel") is not { } nivel
+            ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={torneo}{ancla}")
+            : string.Create(CultureInfo.InvariantCulture, $"/torneo?id={torneo}&cuadro={DatosTorneo.Clave($"{categoria} {genero[0]} {nivel} {fase}", null)}#cuadros");
+    }
+
     /// <summary>El nombre de la página pedida, sin «/» ni «.asp»; <c>null</c> si va en una carpeta.</summary>
     private static string? Nombre(PathString ruta)
     {
@@ -345,6 +369,10 @@ public static class DireccionesAntiguas
         if (string.Equals(nombre, Clasificatorio, StringComparison.OrdinalIgnoreCase) && Numero(consulta, "fed") is { } elegido)
         {
             return string.Create(CultureInfo.InvariantCulture, $"/torneo?id={elegido}");
+        }
+        if (EsCuadro(nombre))
+        {
+            return Numero(consulta, "idtorneo") is { } deCuadro ? Cuadro(deCuadro, consulta, Fichas.GetValueOrDefault(nombre, "#cuadros")) : "/campeonatos";
         }
         if (Fichas.TryGetValue(nombre, out var ancla))
         {
