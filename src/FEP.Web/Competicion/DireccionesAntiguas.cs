@@ -199,6 +199,12 @@ public static class DireccionesAntiguas
     /// <summary>La página que mandaba ese enlace por correo con el DNI: la pareja va en idinscripcion y el torneo, en id.</summary>
     private const string FirmaPorCorreo = "Camp_Parejas_MandarClausulas";
 
+    /// <summary>
+    /// El segundo paso del certificado de parejas en la web actual: en idinscripcion van la
+    /// inscripción y, pegado detrás, un 1 o un 2 (jugador/a) o un 3 (coach); el torneo, en id. En la nueva se pide la clave.
+    /// </summary>
+    private const string DescargaCertificado = "Camp_Parejas_DescargaCertificado";
+
     private static readonly string TorneoPrevias = FasesPreviasMenores.TorneoPadre.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
@@ -292,6 +298,17 @@ public static class DireccionesAntiguas
                 ( > 0, 1 or 2) => string.Create(CultureInfo.InvariantCulture, $"/firmar-autorizaciones?pareja={inscripcion}"),
                 ( > 0, 3) => string.Create(CultureInfo.InvariantCulture, $"/firmar-responsable?rol=coach-pareja&insc={inscripcion}"),
                 _ => "/campeonatos",
+            };
+        }
+        if (string.Equals(nombre, DescargaCertificado, StringComparison.OrdinalIgnoreCase))
+        {
+            var torneo = Numero(consulta, "id");
+            var (inscripcion, quien) = Math.DivRem(Numero(consulta, "idinscripcion") ?? 0, 10);
+            return (inscripcion, quien) switch
+            {
+                ( > 0, 1 or 2) => string.Create(CultureInfo.InvariantCulture, $"/certificado?pareja={inscripcion}") + (torneo is { } t ? string.Create(CultureInfo.InvariantCulture, $"&torneo={t}") : ""),
+                ( > 0, 3) => string.Create(CultureInfo.InvariantCulture, $"/certificado-responsable?rol=coach-pareja&insc={inscripcion}"),
+                _ => torneo is { } s ? string.Create(CultureInfo.InvariantCulture, $"/torneo?id={s}#inscritos") : "/campeonatos",
             };
         }
         if (string.Equals(nombre, FirmaPorCorreo, StringComparison.OrdinalIgnoreCase))

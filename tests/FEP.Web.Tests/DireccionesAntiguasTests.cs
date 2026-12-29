@@ -75,6 +75,11 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Aceptar_Clausulas?Id=1", "/campeonatos")]
     [InlineData("/Aceptar_Clausulas?Id=abc", "/campeonatos")]
     [InlineData("/Aceptar_Clausulas", "/campeonatos")]
+    [InlineData("/Camp_Parejas_DescargaCertificado.asp?id=29919&idinscripcion=80761", "/certificado?pareja=8076&torneo=29919")]   // inscripción y 1, 2 o 3
+    [InlineData("/Camp_Parejas_DescargaCertificado?idinscripcion=80762", "/certificado?pareja=8076")]
+    [InlineData("/Camp_Parejas_DescargaCertificado.asp?id=29919&idinscripcion=80763", "/certificado-responsable?rol=coach-pareja&insc=8076")]
+    [InlineData("/Camp_Parejas_DescargaCertificado.asp?id=29919&idinscripcion=80769", "/torneo?id=29919#inscritos")]
+    [InlineData("/Camp_Parejas_DescargaCertificado.asp?idinscripcion=1", "/campeonatos")]
     [InlineData("/Camp_Parejas_MandarClausulas.asp?Id=29911&idinscripcion=8001", "/firmar-autorizaciones?pareja=8001&torneo=29911")]
     [InlineData("/Camp_Parejas_MandarClausulas?id=29911", "/torneo?id=29911#inscritos")]
     [InlineData("/Camp_Parejas_MandarClausulas", "/campeonatos")]
