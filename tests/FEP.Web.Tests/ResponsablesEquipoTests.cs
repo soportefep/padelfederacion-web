@@ -92,6 +92,20 @@ public sealed partial class ResponsablesEquipoTests
     }
 
     [Theory]
+    [InlineData(true, "ya están firmadas: no hay que hacer nada más", "Quien no firmó a tiempo")]
+    [InlineData(false, "Quien no firmó a tiempo no puede participar. Si es tu caso, llama a la federación: <a href=\"tel:+34915103400\">", "ya están firmadas")]
+    public async Task Con_el_plazo_terminado_distingue_al_responsable_que_ya_firmo(bool firmado, string sale, string noSale)
+    {
+        var api = new ApiFalsa().Responde(Arbitro, Responsable("arbitro", "plazo-cerrado", firmado));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/firmar-responsable?rol=arbitro&juez=5");
+
+        Assert.Contains(sale, html, StringComparison.Ordinal);
+        Assert.DoesNotContain(noSale, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Clave\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("/firmar-responsable")]
     [InlineData("/firmar-responsable?rol=coach&equipo=72211")]          // al coach le falta el hueco
     [InlineData("/firmar-responsable?rol=coach&equipo=72211&hueco=6")]
