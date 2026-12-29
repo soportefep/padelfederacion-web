@@ -992,12 +992,13 @@ public sealed class CompeticionPaginasTests
     [InlineData("2026-07-31T23:45:00", "2027-01-27", false, true, false)]  // cerrada sin sortear: aún sin certificado
     [InlineData("2026-12-31T23:45:00", "2027-01-27", false, false, false)]  // abierta: todavía nada
     [InlineData("2026-11-30T23:45:00", "2026-12-03", true, false, true)]   // empieza mañana: ya no se puede firmar
+    [InlineData("2026-11-30T23:45:00", "2026-12-03", false, false, true, " (cancelado)")]   // cancelado: sin certificado aunque se sorteara
     public async Task En_parejas_cada_jugador_enlaza_su_certificado_o_la_firma_de_las_clausulas(
-        string cierre, string inicio, bool conCertificado, bool conFirmar, bool sorteado)
+        string cierre, string inicio, bool conCertificado, bool conFirmar, bool sorteado, string aviso = "")
     {
         var api = ConCompeticion()
             .Responde("/api/v1/competicion/torneos/31321", $$"""
-                {"id":31321,"federacion":0,"nombre":"Cto. de prueba por parejas","fechaInicio":"{{inicio}}","fechaFin":"2027-01-29",
+                {"id":31321,"federacion":0,"nombre":"Cto. de prueba por parejas{{aviso}}","fechaInicio":"{{inicio}}","fechaFin":"2027-01-29",
                  "finInscripcion":"{{cierre}}","finInscripcionJugadores":null,"tipo":"PAREJAS","modalidad":"ABSOLUTO",
                  "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
                  "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
