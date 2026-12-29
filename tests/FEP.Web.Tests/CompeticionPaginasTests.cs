@@ -1565,6 +1565,28 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
+    public async Task En_una_liguilla_el_marcador_va_primero_con_la_pareja_1_aunque_gane_la_2()
+    {
+        // Como las escribe la gestión (31292): «3/6-4/6» y gana la pareja 2. El último está al revés de lo normal: manda el ganador.
+        static string Partido(int id, int a, int b, int ganador, string marcador) => $$"""
+            {"avance":{{id}},"nombre":"Jornada {{id}}","partidos":[{"idPartido":{{id}},"posicion":1,
+              "pareja1":{"idPareja":{{a}},"jugadores":["UNO{{a}} PRUEBA","DOS{{a}} PRUEBA"]},"pareja2":{"idPareja":{{b}},"jugadores":["UNO{{b}} PRUEBA","DOS{{b}} PRUEBA"]},
+              "ganador":{{ganador}},"resultado":"{{marcador}}"}]}
+            """;
+        using var web = new FabricaWeb(ConCompeticion().Responde("/api/v1/competicion/torneos/31320/cuadros", $$"""
+            [{"categoria":"JUNIOR","genero":"M","nivel":1,"fase":"Liguilla","titulo":"","observaciones":null,"rondas":[
+              {{Partido(1, 1, 2, 2, "3/6-4/6")}},{{Partido(2, 3, 2, 2, "4/6-6/0-8/10")}},{{Partido(3, 1, 3, 2, "6/1-6/2")}}],"campeon":null,"finalista":null}]
+            """));
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        var clasif = html[html.IndexOf("class=\"cdr-clasif\"", StringComparison.Ordinal)..];
+        string Fila(int pareja, string resto) => $"Uno{pareja} Prueba / Dos{pareja} Prueba</span></td>\\s*{resto}";
+        Assert.Matches(Fila(2, "<td>2</td>\\s*<td><b>2</b></td>\\s*<td>0</td>\\s*<td>4-1</td>\\s*<td>28-25</td>"), clasif);
+        Assert.Matches(Fila(3, "<td>2</td>\\s*<td><b>1</b></td>\\s*<td>1</td>\\s*<td>3-2</td>\\s*<td>30-19</td>"), clasif);
+        Assert.Matches(Fila(1, "<td>2</td>\\s*<td><b>0</b></td>\\s*<td>2</td>\\s*<td>0-4</td>\\s*<td>10-24</td>"), clasif);
+    }
+
+    [Fact]
     public async Task En_un_grupo_los_partidos_de_la_misma_jornada_van_juntos()
     {
         // Como en el Máster de menores: la API da cada partido de la jornada como una ronda aparte con el mismo nombre.
