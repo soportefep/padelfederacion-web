@@ -116,7 +116,7 @@ public sealed class BuscoParejaModel(ClienteBuscoPareja api, LimiteBuscoPareja l
             return Page();
         }
 
-        var r = await LlamarAsync(ip => api.ContactarAsync(IdPedido!.Value, Seleccionado.Id, Contacto.Licencia.Value, Contacto.Email, Contacto.Mensaje, ip, ct));
+        var r = await LlamarAsync(ip => api.ContactarAsync(IdPedido!.Value, Seleccionado.Id, Contacto.Licencia.Value, Contacto.Clave, Contacto.Email, Contacto.Mensaje, ip, ct));
         if (r?.Ok == true)
         {
             Exito = $"Hemos enviado tu mensaje a {Seleccionado.Jugador}. Si le interesa, te responderá a tu email.";
@@ -300,6 +300,7 @@ public sealed class BuscoParejaModel(ClienteBuscoPareja api, LimiteBuscoPareja l
     public sealed class FormularioContacto
     {
         public int? Licencia { get; set; }
+        public string? Clave { get; set; }
         public string? Email { get; set; }
         public string? Mensaje { get; set; }
         public string? Web { get; set; }

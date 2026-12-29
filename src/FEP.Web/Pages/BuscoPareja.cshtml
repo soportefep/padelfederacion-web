@@ -55,7 +55,7 @@ else
         <p>@j.Categoria · @j.Lado · @j.Provincia</p>
         @if (j.Observaciones is { } obs) {<p class="bp-obs">@obs</p>}
       </div>
-      <p class="cp-nota">Escribe tu número de licencia, tu email y un mensaje. Le mandaremos un correo con tus datos para que os pongáis en contacto; tus datos no se publican.</p>
+      <p class="cp-nota">Escribe tu número de licencia y su clave personal, tu email y un mensaje. Le mandaremos un correo con tu nombre, tu licencia, tu email y el mensaje para que os pongáis en contacto; tus datos no se publican y la clave no se manda.</p>
       @if (!l.Abierto)
       {
         <p class="bus-aviso">La inscripción de este torneo ya está cerrada.</p>
@@ -64,9 +64,11 @@ else
       {
         <form class="bus-form bp-form" method="post" action="busco-pareja?handler=contactar&amp;id=@Model.IdPedido&amp;jugador=@j.Id">@Html.AntiForgeryToken()
           <label><span>Tu número de licencia</span><input type="number" name="Contacto.Licencia" value="@Model.Contacto.Licencia" min="1" required inputmode="numeric"></label>
+          <label><span>Clave personal de tu licencia</span><input type="password" name="Contacto.Clave" maxlength="50" required autocomplete="current-password"></label>
           <label><span>Tu email</span><input type="email" name="Contacto.Email" value="@Model.Contacto.Email" maxlength="150" required autocomplete="email"></label>
           <label class="bp-ancho"><span>Mensaje</span><textarea name="Contacto.Mensaje" rows="5" minlength="10" maxlength="1500" required>@Model.Contacto.Mensaje</textarea></label>
           <label class="bp-trampa" aria-hidden="true"><span>Web</span><input type="text" name="Contacto.Web" tabindex="-1" autocomplete="off"></label>
+          <p class="cp-nota bp-ancho">¿No sabes tu clave personal? <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">Pídela aquí</a> y te la enviamos al email de tu licencia.</p>
           <button class="btn btn-red" type="submit">Enviar mensaje</button>
         </form>
       }

@@ -188,16 +188,35 @@ public sealed partial class BuscoParejaTests
         var (_, pagina) = await GetAsync(cliente, "/busco-pareja?id=40001&jugador=9931&accion=contactar");
         Assert.Contains("Contactar con CESAR PRUEBA", pagina, StringComparison.Ordinal);
         Assert.Contains("name=\"Contacto.Web\"", pagina, StringComparison.Ordinal);   // campo trampa
+        Assert.Contains("type=\"password\" name=\"Contacto.Clave\"", pagina, StringComparison.Ordinal);
 
         var (_, html) = await PostAsync(cliente, "/busco-pareja?id=40001&jugador=9931&accion=contactar",
             "/busco-pareja?handler=contactar&id=40001&jugador=9931", new()
             {
-                ["Contacto.Licencia"] = "347009", ["Contacto.Email"] = "lucia@ejemplo.test", ["Contacto.Mensaje"] = "Hola, ¿jugamos juntos?",
+                ["Contacto.Licencia"] = "347009", ["Contacto.Clave"] = "Clave9", ["Contacto.Email"] = "lucia@ejemplo.test", ["Contacto.Mensaje"] = "Hola, ¿jugamos juntos?",
             });
 
         Assert.Contains("Hemos enviado tu mensaje a CESAR PRUEBA", html, StringComparison.Ordinal);
         var cuerpo = CuerpoDe(api, "POST", RutaApi + "/9931/contacto");
         Assert.Equal((347009, "Hola, ¿jugamos juntos?"), (cuerpo.GetProperty("licencia").GetInt32(), cuerpo.GetProperty("mensaje").GetString()));
+        Assert.Equal("Clave9", cuerpo.GetProperty("clave").GetString());
+    }
+
+    [Fact]
+    public async Task Contactar_con_la_clave_equivocada_lo_dice_y_no_la_devuelve()
+    {
+        var api = ConBuscoPareja().Responde(HttpMethod.Post, RutaApi + "/9931/contacto",
+            """{"status":403,"detail":"La clave personal no es correcta."}""", HttpStatusCode.Forbidden);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await PostAsync(web.CreateClient(), "/busco-pareja?id=40001&jugador=9931&accion=contactar",
+            "/busco-pareja?handler=contactar&id=40001&jugador=9931", new()
+            {
+                ["Contacto.Licencia"] = "347009", ["Contacto.Clave"] = "equivocada", ["Contacto.Email"] = "lucia@ejemplo.test", ["Contacto.Mensaje"] = "Hola, ¿jugamos juntos?",
+            });
+
+        Assert.Contains("La clave personal no es correcta.", html, StringComparison.Ordinal);
+        Assert.Contains("Hola, ¿jugamos juntos?", html, StringComparison.Ordinal);   // el mensaje no hay que volver a escribirlo
+        Assert.DoesNotContain("equivocada", html, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -87,8 +87,8 @@ public sealed class ClienteBuscoPareja(HttpClient http)
 
     /// <summary>Manda el contacto por correo al jugador del alta.</summary>
     public Task<RespuestaBuscoParejaWeb> ContactarAsync(
-        int idTorneo, int id, int licencia, string? email, string? mensaje, string ip, CancellationToken ct) =>
-        EnviarAsync(HttpMethod.Post, Ruta(idTorneo, $"/{id.ToString(CultureInfo.InvariantCulture)}/contacto"), new { licencia, email, mensaje }, ip, ct);
+        int idTorneo, int id, int licencia, string? clave, string? email, string? mensaje, string ip, CancellationToken ct) =>
+        EnviarAsync(HttpMethod.Post, Ruta(idTorneo, $"/{id.ToString(CultureInfo.InvariantCulture)}/contacto"), new { licencia, clave, email, mensaje }, ip, ct);
 
     private async Task<RespuestaBuscoParejaWeb> EnviarAsync(HttpMethod metodo, string ruta, object cuerpo, string ip, CancellationToken ct)
     {
