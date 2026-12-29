@@ -120,6 +120,13 @@ public sealed class DireccionesAntiguasTests
     [InlineData("/Cuadro32.asp?idtorneo=29930&genero=M", "/torneo?id=29930#cuadros")]   // sin decir cuál
     [InlineData("/Previo.asp?IdTorneo=29930&Genero=M&Nivel=1&Cat=%22%3E%3Cscript%3E%0D%0A&Cuadro=Final", "/torneo?id=29930&cuadro=script-m-1-final#cuadros")]
     [InlineData("/Previo.asp", "/campeonatos")]
+    [InlineData("/Torneos/Previo.asp?IdTorneo=31292&Genero=F&Nivel=1&Cat=ALEV%C3%8DN&Cuadro=Final", "/torneo?id=31292&cuadro=alevin-f-1-final#cuadros")]
+    [InlineData("/Liguilla5.asp?idtorneo=29930&genero=M&Cat=ABSOLUTO&Nivel=13&Cuadro=Liguilla", "/torneo?id=29930&cuadro=absoluto-m-13-liguilla#cuadros")]
+    [InlineData("/Liguilla4Equipos.asp?idtorneo=28212", "/torneo?id=28212#cuadros")]
+    [InlineData("/Cuadro8Equipos.asp?idtorneo=28212", "/torneo?id=28212#cuadros")]
+    [InlineData("/CuadroPrePrevia16-8.asp?idtorneo=28212", "/torneo?id=28212#cuadros")]
+    [InlineData("/Previo.asp?IdTorneo=29930&Genero=M&Cat=ABSOLUTO&Nivel=abc&Cuadro=Final", "/torneo?id=29930#cuadros")]   // sin un nivel válido
+    [InlineData("/Previo.asp?IdTorneo=19721", "/circuito-menores?anio=2021#fases-previas")]
     [InlineData("/EquiposAlineaciones?idtorneo=28212&genero=M&cat=1", "/alineaciones?torneo=28212")]
     [InlineData("/Equipos-Alineaciones-Veteranos.asp?idtorneo=28212", "/alineaciones?torneo=28212")]
     [InlineData("/Consulta_Tu_Licencia", "/consultar-licencia")]

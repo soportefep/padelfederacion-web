@@ -254,7 +254,7 @@ public static class DireccionesAntiguas
     private static bool EsCuadro(string nombre) => PaginaCuadro.IsMatch(nombre);
 
     private static readonly Regex PaginaCuadro = new(
-        @"^(Previo|PrevioEquipos|EquiposEnfrentamientos|Cuadro(Equipos)?(Previa)?\d+(-\d+)?[a-z]*|Liguilla\d+(Equipos)?)$",
+        @"^(Previo|PrevioEquipos|EquiposEnfrentamientos|Cuadro(Equipos)?(Previa|PrePrevia|B)?\d+(-\d+)?[a-z]*|Liguilla\d+(Equipos)?)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
@@ -295,6 +295,14 @@ public static class DireccionesAntiguas
         var circuito = dominio?.StartsWith(DominioCircuito, StringComparison.OrdinalIgnoreCase) == true;
         // Sus PDF: a la lista, que enlaza cada uno donde esté.
         if (circuito && ruta.StartsWithSegments("/docs", StringComparison.OrdinalIgnoreCase)) { return "/circuito-menores#documentos"; }
+        // Los cuadros se abrían también dentro de la carpeta Torneos.
+        var deCuadro = ruta.StartsWithSegments("/Torneos", StringComparison.OrdinalIgnoreCase, out var resto) && resto.HasValue ? resto : ruta;
+        if (Nombre(deCuadro) is { } pagina && EsCuadro(pagina))
+        {
+            return Numero(consulta, "idtorneo") is not { } torneoCuadro ? "/campeonatos"
+                : torneoCuadro == FasesPreviasMenores.TorneoPadre ? "/" + FasesPreviasMenores.Pagina
+                : Cuadro(torneoCuadro, consulta, Fichas.GetValueOrDefault(pagina, "#cuadros"));
+        }
         if (Nombre(ruta) is not { } nombre) { return null; }
 
         if (circuito && Circuito.TryGetValue(nombre, out var propia))
@@ -369,10 +377,6 @@ public static class DireccionesAntiguas
         if (string.Equals(nombre, Clasificatorio, StringComparison.OrdinalIgnoreCase) && Numero(consulta, "fed") is { } elegido)
         {
             return string.Create(CultureInfo.InvariantCulture, $"/torneo?id={elegido}");
-        }
-        if (EsCuadro(nombre))
-        {
-            return Numero(consulta, "idtorneo") is { } deCuadro ? Cuadro(deCuadro, consulta, Fichas.GetValueOrDefault(nombre, "#cuadros")) : "/campeonatos";
         }
         if (Fichas.TryGetValue(nombre, out var ancla))
         {
