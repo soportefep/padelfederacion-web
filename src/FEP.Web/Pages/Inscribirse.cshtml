@@ -28,7 +28,11 @@
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a>@if (Model.Torneo is > 0) {<span aria-hidden="true">›</span><a href="torneo?id=@Model.Torneo">@(d?.Torneo ?? "Torneo")</a>}<span aria-hidden="true">›</span><span aria-current="page">Inscribirse</span></nav>
     <span class="kicker">Competición · Parejas</span>
     <h1 class="tt" id="h-ins"><span>Inscribirse</span><b>en el torneo</b></h1>
-    @if (d is { PorFederacion: true })
+    @if (d is { Abierta: false } && c is null && !Model.APagar)
+    {
+        @* Cerrada, cancelada…: abajo dice por qué; aquí no se invita a rellenar nada. *@
+    }
+    else if (d is { PorFederacion: true })
     {
     <p class="cp-lead">En este torneo inscribe la federación autonómica, con su clave. @(d.SinPago ? "La inscripción queda hecha al enviarla: en esta web no se paga nada." : "La inscripción cuenta en cuanto se completa el pago.")</p>
     }
