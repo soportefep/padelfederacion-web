@@ -19,10 +19,11 @@ public sealed record FalloCertificado(int Estado, string Mensaje, string? Motivo
 /// <summary>
 /// Inscripción cuyas autorizaciones se firman (<c>AutorizacionesInscripcionDto</c> de FEP.Api): un jugador de un equipo
 /// o los dos de una pareja. <c>Estado</c>: <c>abierta</c>, <c>inscripcion-abierta</c> o <c>plazo-cerrado</c>.
+/// <c>Silla</c>: la licencia que se pide es la de silla de ruedas.
 /// </summary>
 public sealed record AutorizacionesWeb(
     int Id, string Tipo, int IdTorneo, string Torneo, string? Equipo, DateOnly? FechaInicio, bool Menores, string Estado,
-    IReadOnlyList<JugadorAutorizacionesWeb> Jugadores);
+    IReadOnlyList<JugadorAutorizacionesWeb> Jugadores, bool Silla = false);
 
 /// <summary>Jugador de la inscripción y si ya ha firmado.</summary>
 public sealed record JugadorAutorizacionesWeb(string Nombre, bool Firmado);

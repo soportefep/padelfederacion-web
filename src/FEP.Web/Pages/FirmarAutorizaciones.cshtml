@@ -122,11 +122,11 @@ else
 
         <fieldset class="firma-bloque">
           <legend>Tu clave personal</legend>
-          <p class="cp-nota">@(Model.EsPareja && d.Menores ? "Escribe el número de licencia del menor por el que firmas y su clave personal: por su compañero o compañera firma su propio tutor." : Model.EsPareja ? "Escribe tu número de licencia y su clave personal: firmas solo por ti, tu compañero o compañera firma por su cuenta." : "Escribe la clave personal de la licencia del jugador.") Si no la sabes o no la recuerdas, <a href="solicitar-clave" target="_blank" rel="noopener">pídela aquí</a> y te la mandamos al email de tu licencia.</p>
+          <p class="cp-nota">@(Model.EsPareja && d.Menores ? "Escribe el número de licencia del menor por el que firmas y su clave personal: por su compañero o compañera firma su propio tutor." : Model.EsPareja ? $"Escribe tu número de licencia{(d.Silla ? " de silla" : "")} y su clave personal: firmas solo por ti, tu compañero o compañera firma por su cuenta." : $"Escribe la clave personal de la licencia{(d.Silla ? " de silla" : "")} del jugador.") Si no la sabes o no la recuerdas, <a href="solicitar-clave" target="_blank" rel="noopener">pídela aquí</a> y te la mandamos al email de tu licencia.</p>
           <div class="bus-form bp-form">
             @if (Model.EsPareja)
             {
-              <label><span>Número de licencia</span><input type="number" name="Licencia" value="@Model.Licencia" min="1" required inputmode="numeric" autocomplete="username"></label>
+              <label><span>Número de licencia@(d.Silla ? " de silla" : "")</span><input type="number" name="Licencia" value="@Model.Licencia" min="1" required inputmode="numeric" autocomplete="username"></label>
             }
             <label><span>Clave personal</span><input type="password" name="Clave" maxlength="50" required autocomplete="current-password"></label>
             <button class="btn btn-red" type="submit">Firmar las autorizaciones</button>

@@ -63,6 +63,20 @@ public sealed partial class FirmarAutorizacionesTests
         Assert.NotNull(post.Ip);
     }
 
+    [Theory]
+    [InlineData("true", "Número de licencia de silla", "tu número de licencia de silla y su clave")]
+    [InlineData("false", "Número de licencia", "tu número de licencia y su clave")]
+    public async Task En_un_torneo_de_silla_dice_que_la_licencia_es_la_de_silla(string silla, string campo, string nota)
+    {
+        var api = new ApiFalsa().Responde(Pareja, Inscripcion("parejas").Replace("\"idTorneo\"", $"\"silla\":{silla},\"idTorneo\"", StringComparison.Ordinal));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/firmar-autorizaciones?pareja=555");
+
+        html = WebUtility.HtmlDecode(html);
+        Assert.Contains($"<span>{campo}</span>", html, StringComparison.Ordinal);
+        Assert.Contains(nota, html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task En_un_torneo_de_menores_pide_el_tutor()
     {
