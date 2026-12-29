@@ -1504,10 +1504,10 @@ public sealed class CompeticionPaginasTests
         static string Pareja(int id, string nombre, int puntos, string fecha) => $$"""
             {"idPareja":{{id}},"jugadores":[{"nombre":"{{nombre}} PRUEBA","federacion":null,"ranking":null,"puntos":null}],"puntos":{{puntos}},"fechaInscripcion":{{fecha}}}
             """;
-        // La API las manda por puntos: Ana (900), Bea y Carla (500, empatadas: antes la primera inscrita) y Diana, sin fecha.
+        // La API las manda por puntos: Ana (4900), Bea y Carla (500, empatadas: antes la primera inscrita) y Diana, sin fecha.
         using var web = new FabricaWeb(ConDatosDelTorneo().Responde("/api/v1/competicion/torneos/31320/inscritos", $$"""
             {"idTorneo":31320,"categorias":[{"categoria":"ABSOLUTA","genero":"F","nombre":null,"parejas":[
-              {{Pareja(7, "ANA", 900, "\"2026-11-02T10:00:00\"")}},{{Pareja(5, "BEA", 500, "\"2026-11-01T09:00:00\"")}},
+              {{Pareja(7, "ANA", 4900, "\"2026-11-02T10:00:00\"")}},{{Pareja(5, "BEA", 500, "\"2026-11-01T09:00:00\"")}},
               {{Pareja(9, "CARLA", 500, "\"2026-11-03T18:05:00\"")}},{{Pareja(3, "DIANA", 100, "null")}}]}]}
             """));
         var (_, seccion) = await GetAsync(web, "/torneo?id=31320&handler=inscritos&n=4");
@@ -1515,6 +1515,7 @@ public sealed class CompeticionPaginasTests
         var nombres = System.Text.RegularExpressions.Regex.Matches(seccion, "data-f=\"(\\d)\" data-i=\"(\\d)\"[^>]*data-q=\"(\\w+)").Select(m => $"{m.Groups[3].Value} {m.Groups[1].Value}/{m.Groups[2].Value}");
         Assert.Equal(["Carla 1/2", "Ana 2/0", "Bea 3/1", "Diana 4/3"], nombres);
         Assert.Contains("<time class=\"cdr-par__fi\" datetime=\"2026-11-03T18:05\">03/11/2026 18:05</time>", seccion, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"cdr-table__pts\">4.900</b>", seccion, StringComparison.Ordinal);
 
         // El Excel sale en el mismo orden que se ve.
         using var cliente = web.CreateClient();

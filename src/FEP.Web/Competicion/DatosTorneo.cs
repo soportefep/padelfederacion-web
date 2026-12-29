@@ -510,7 +510,7 @@ public sealed partial record DatosTorneo(
                         [.. (p.Jugadores ?? []).Where(j => !string.IsNullOrWhiteSpace(j.Nombre))
                             .Select(j => new JugadorFila(Formato.Nombre(j.Nombre), string.IsNullOrWhiteSpace(j.Federacion) ? null : Formato.Nombre(j.Federacion), j.Ranking is > 0 ? j.Ranking : null,
                                 Valor: j.Puntos, Firmado: j.Firmado == true))],
-                        p.Puntos is { } pt and > 0 ? pt.ToString("0.##", Formato.Es) : null, p.Puntos, p.IdPareja is > 0 ? p.IdPareja : null,
+                        p.Puntos is { } pt and > 0 ? pt.ToString("#,0.##", Formato.Es) : null, p.Puntos, p.IdPareja is > 0 ? p.IdPareja : null,
                         porFecha[i], p.FechaInscripcion))
                     .Where(p => p.Jugadores.Count > 0)
                     .ToList();
