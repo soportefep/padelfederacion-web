@@ -21,7 +21,7 @@ public class PagoFichaTests
     public void El_pago_depende_de_la_cuota_y_de_como_se_inscribe(string cat, string tipo, string? cuota, bool tpv, string? esperado)
     {
         var ficha = new FichaTorneo(1, "Torneo", "Parejas", tipo, cat, "", null, null, null, null, "abierta", null, null, null,
-            [new CategoriaFila("Absoluta", "Mixto", cuota, null, null, false)], [], [], [], [], [], tpv, false, 0, true);
+            [new CategoriaFila("Absoluta", "Mixto", cuota, null, false)], [], [], [], [], [], tpv, false, 0, true);
 
         Assert.Equal(esperado, ficha.Pago);
     }
@@ -67,7 +67,7 @@ public class PagoFichaTests
     public void En_un_torneo_inclusivo_no_se_anuncia_el_pago_con_tarjeta(string? cuota, string? esperado)
     {
         var ficha = new FichaTorneo(1, "Torneo", "Parejas", "parejas", "abs", "", null, null, null, null, "abierta", null, null, null,
-            [new CategoriaFila("Inclusivo", "Mixto", cuota, null, null, false)], [], [], [], [], [], true, false, 0, true) { Inclusivo = true };
+            [new CategoriaFila("Inclusivo", "Mixto", cuota, null, false)], [], [], [], [], [], true, false, 0, true) { Inclusivo = true };
 
         Assert.Equal(esperado, ficha.Pago);
     }

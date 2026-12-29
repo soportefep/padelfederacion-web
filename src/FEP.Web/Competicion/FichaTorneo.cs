@@ -4,7 +4,8 @@ using FEP.Web.Api;
 namespace FEP.Web.Competicion;
 
 /// <summary>Categoría de inscripción lista para la tabla.</summary>
-public sealed record CategoriaFila(string Nombre, string? Genero, string? Cuota, string? Nacidos, string? Ranking, bool LicenciaRenovada)
+/// <remarks>El límite de ranking de la gestión no se enseña: no se exige, y la web actual tampoco lo enseña.</remarks>
+public sealed record CategoriaFila(string Nombre, string? Genero, string? Cuota, string? Nacidos, bool LicenciaRenovada)
 {
     /// <summary>
     /// Cuota 0, que se escribe como en la web actual («0 euros»). No quiere decir que sea gratis: también la llevan los torneos
@@ -222,16 +223,7 @@ public sealed record FichaTorneo(
             (null, { } h) => $"Hasta {h}",
             _ => null,
         };
-        var rd = c.RankingDesde is > 0 ? c.RankingDesde : null;
-        var rh = c.RankingHasta is > 0 ? c.RankingHasta : null;
-        var ranking = (rd, rh) switch
-        {
-            ({ } d, { } h) => $"Puestos {d}–{h}",
-            ({ } d, null) => $"Desde el puesto {d}",
-            (null, { } h) => $"Hasta el puesto {h}",
-            _ => null,
-        };
         var nombre = Formato.Texto(c.Nombre);
-        return new CategoriaFila(DatosTorneo.NombreEdad(nombre) ?? nombre, Formato.Genero(c.Genero), c.Cuota is 0 ? CategoriaFila.CuotaCero : Formato.Euros(c.Cuota), nacidos, ranking, c.ExigeLicenciaRenovada);
+        return new CategoriaFila(DatosTorneo.NombreEdad(nombre) ?? nombre, Formato.Genero(c.Genero), c.Cuota is 0 ? CategoriaFila.CuotaCero : Formato.Euros(c.Cuota), nacidos, c.ExigeLicenciaRenovada);
     }
 }

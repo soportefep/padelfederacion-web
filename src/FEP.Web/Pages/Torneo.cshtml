@@ -115,11 +115,11 @@ else
           <h2 class="cp-h" id="h-cat"><span>@(Num())</span>Categorías</h2>
           <div class="cp-tabla-w">
           <table class="cp-tabla">
-            <thead><tr><th scope="col">Categoría</th><th scope="col">Género</th><th scope="col">Nacidos</th><th scope="col">Ranking</th><th scope="col">Cuota</th></tr></thead>
+            <thead><tr><th scope="col">Categoría</th><th scope="col">Género</th><th scope="col">Nacidos</th><th scope="col">Cuota</th></tr></thead>
             <tbody>
             @foreach (var c in f.Categorias)
             {
-              <tr><th scope="row">@c.Nombre</th><td>@(c.Genero ?? "—")</td><td>@(c.Nacidos ?? "Sin límite")</td><td>@(c.Ranking ?? "Sin límite")</td><td>@(c.Cuota ?? "—")</td></tr>
+              <tr><th scope="row">@c.Nombre</th><td>@(c.Genero ?? "—")</td><td>@(c.Nacidos ?? "Sin límite")</td><td>@(c.Cuota ?? "—")</td></tr>
             }
             </tbody>
           </table>

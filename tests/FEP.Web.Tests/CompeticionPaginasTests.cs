@@ -20,7 +20,7 @@ public sealed class CompeticionPaginasTests
              "infoAdicional":"<p>Primera l&iacute;nea</p><script>alert(1)</script><br>Segunda","infoInscripcion":null,"observaciones":null,
              "infoImagen":null,"infoSeguridad":null,
              "categorias":[{"id":"1","nombre":"Absoluta","genero":"X","cuota":25,"anioNacimientoDesde":0,"anioNacimientoHasta":2010,
-               "rankingDesde":0,"rankingHasta":0,"sunpadDesde":null,"sunpadHasta":null,"comunidadResidencia":null,"comunidadClub":null,
+               "rankingDesde":1,"rankingHasta":16,"sunpadDesde":null,"sunpadHasta":null,"comunidadResidencia":null,"comunidadClub":null,
                "provinciaResidencia":null,"provinciaClub":null,"comunitarios":true,"extranjeros":true,"residentes":true,"exigeLicenciaRenovada":true}],
              "jueces":[{"nombre":"Juez de Prueba","tipo":"Juez árbitro"}],
              "documentos":[{"nombre":"Normativa","url":"https://www.padelfederacion.es/docs/normativa.pdf"}]}
@@ -308,6 +308,9 @@ public sealed class CompeticionPaginasTests
         // La categoría sale del listado (silla), no de la modalidad de la ficha (absoluto).
         Assert.Contains("<span class=\"tag c-sil\">En silla</span>", html, StringComparison.Ordinal);
         Assert.Contains("<td>Hasta 2010</td>", html, StringComparison.Ordinal);
+        // La gestión pone un límite de ranking (1 a 16), pero no se exige: no se enseña, como en la web actual.
+        Assert.DoesNotContain("Puestos 1–16", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<th scope=\"col\">Ranking</th>", html, StringComparison.Ordinal);
         Assert.Contains("<td>25 €</td>", html, StringComparison.Ordinal);
         Assert.Contains("https://www.google.com/maps/search/?api=1&amp;query=40.27,-3.92", html, StringComparison.Ordinal);
         Assert.Contains("href=\"https://www.club.example\"", html, StringComparison.Ordinal);
