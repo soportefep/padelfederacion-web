@@ -470,6 +470,8 @@ a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .cdr-col:not(.cdr-col--final) .cdr-slot:nth-child(odd)::after { top: 50%; height: 50%; border-top: 2px solid var(--cdr-line); border-top-right-radius: 8px; }
 .cdr-col:not(.cdr-col--final) .cdr-slot:nth-child(even)::after { bottom: 50%; height: 50%; border-bottom: 2px solid var(--cdr-line); border-bottom-right-radius: 8px; }
 .cdr-col:not(.cdr-col--final) .cdr-slot:only-child::after { height: 0; border-right: 0; border-radius: 0; }
+/* Última ronda de una previa: cada partido da un clasificado, así que no se unen de dos en dos */
+.cdr-col--pasan:not(.cdr-col--final) .cdr-slot:nth-child(n)::after { height: 0; border-right: 0; border-radius: 0; }
 .cdr-col + .cdr-col .cdr-slot::before { content: ""; position: absolute; left: 0; top: 50%; width: var(--cdr-gap); border-top: 2px solid var(--cdr-line); }
 
 /* Tarjeta de partido */
