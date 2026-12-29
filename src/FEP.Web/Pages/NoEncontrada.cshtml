@@ -1,0 +1,35 @@
+@page "/no-encontrada"
+@model FEP.Web.Pages.NoEncontradaModel
+@{
+    ViewData["Title"] = "Página no encontrada · FEP";
+    ViewData["Descripcion"] = "La dirección que has abierto no existe en la web de la Federación Española de Pádel.";
+    ViewData["ClaseBody"] = "page-cp";
+    ViewData["Base"] = $"{HttpContext.Request.PathBase}/";
+    ViewData["Aqui"] = Model.Pedida;   // con <base>, «#main» solo llevaría a la portada
+}
+@section Scripts {
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-no">
+  <div class="wrap">
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Página no encontrada</span></nav>
+    <h1 class="tt" id="h-no"><span>Página</span><b>no encontrada</b></h1>
+  </div>
+</section>
+</div>
+<div class="band b-white"><div class="wrap cp-body cp-body-1">
+  <div class="cp-error" role="alert">
+    <h2>Aquí no hay ninguna página</h2>
+    <p>Puede que la dirección esté mal escrita o que el enlace sea antiguo. Los cuadros, los horarios y los resultados de cada torneo están en su ficha: búscalo en la lista de campeonatos.</p>
+    <div class="cp-t-cta">
+      <a class="btn btn-red btn-sm" href="campeonatos">Todos los campeonatos</a>
+      <a class="btn btn-line btn-sm" href="/">Ir a la portada</a>
+    </div>
+  </div>
+</div></div>
+</main>

@@ -9,6 +9,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+@* Solo la página de «no encontrada»: sale en cualquier dirección, también en una con carpetas, y los enlaces son relativos. *@
+@if (ViewData["Base"] is string raiz) {<base href="@raiz">}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@ViewData["Title"]</title>
 <meta name="description" content="@ViewData["Descripcion"]">
@@ -27,7 +29,7 @@
 <script src="assets/js/fepi.js" asp-append-version="true" defer></script>
 </head>
 <body class="@ViewData["ClaseBody"]">
-<a class="skip" href="#main">Saltar al contenido principal</a>
+<a class="skip" href="@ViewData["Aqui"]#main">Saltar al contenido principal</a>
 @await Html.PartialAsync("_BannerCookies")
 
 <!-- Franja superior (como en web-fep-002): en el centro, desplegable de federaciones autonómicas con su bandera

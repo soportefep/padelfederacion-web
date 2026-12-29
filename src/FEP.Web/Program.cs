@@ -132,6 +132,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.Use(FEP.Web.Pages.NoEncontradaModel.Ensenar);   // una dirección que no existe, con su página y no en blanco
 app.Use(FEP.Web.Pages.PreinscribirClubModel.ApuntarInicio);   // antes de leer los ficheros que se suben
 app.UseStaticFiles();
 FEP.Web.Competicion.DireccionesAntiguas.UseDireccionesAntiguas(app);   // CalendarioFEP, Torneos_Previo.asp… → páginas nuevas (301)
