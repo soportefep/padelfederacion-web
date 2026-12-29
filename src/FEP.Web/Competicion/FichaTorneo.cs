@@ -64,6 +64,9 @@ public sealed record FichaTorneo(
                     string.IsNullOrWhiteSpace(c.Dto.Ciudad) ? null : Federaciones.SinMayusculas(Formato.Texto(c.Dto.Ciudad)));
             })];
 
+    /// <summary>De qué comunidad o provincia hay que ser para inscribirse; vacío si da igual y en los torneos por equipos.</summary>
+    public IReadOnlyList<string> Requisitos { get; init; } = [];
+
     /// <summary>Circuito inclusivo por parejas.</summary>
     public bool Inclusivo { get; init; }
 
@@ -163,6 +166,12 @@ public sealed record FichaTorneo(
             Inclusivo = t.Inclusivo,
             Clasificatorios = ClasificatoriosDe(t.Clasificatorios),
             LigaParejas = t.Liga && t.Federacion == 0 && tipo == "PAREJAS",
+            Requisitos = tipo != "PAREJAS" ? [] : RequisitoTerritorio.Lineas((t.Categorias ?? []).Select(c =>
+            {
+                var nombre = Categoria(c);
+                return new RequisitoTerritorio(nombre.Genero is { } g ? $"{nombre.Nombre} ({g.ToLowerInvariant()})" : nombre.Nombre,
+                    c.ComunidadResidencia, c.ComunidadClub, c.ProvinciaResidencia, c.ProvinciaClub);
+            })),
             Plazos = plazos,
             PlazoAbierto = plazo,
         };

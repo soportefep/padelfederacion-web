@@ -124,6 +124,10 @@ else
             </tbody>
           </table>
           </div>
+          @if (f.Requisitos.Count > 0)
+          {
+            <p class="cp-nota cp-nota--req"><b>Quién puede inscribirse.</b> @foreach (var r in f.Requisitos) {<span>@r</span>@(" ")}</p>
+          }
           @if (f.Categorias.Any(c => c.LicenciaRenovada))
           {
             <p class="cp-nota">Para inscribirte necesitas tener la licencia federativa renovada.</p>

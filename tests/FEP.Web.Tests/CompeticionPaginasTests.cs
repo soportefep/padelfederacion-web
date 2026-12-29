@@ -297,6 +297,21 @@ public sealed class CompeticionPaginasTests
         Assert.DoesNotContain("CANCELADO", html.Replace("is-cancelado", "", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("PAREJAS", true)]
+    [InlineData("EQUIPOS", false)]
+    public async Task La_ficha_dice_de_que_comunidad_hay_que_ser_en_los_torneos_por_parejas(string tipo, bool sale)
+    {
+        using var web = new FabricaWeb(new ApiFalsa().Responde("/api/v1/competicion/torneos/31321", $$"""
+            {"id":31321,"federacion":0,"nombre":"Open de prueba","fechaInicio":"2026-12-11","fechaFin":"2026-12-13","tipo":"{{tipo}}","modalidad":"ABSOLUTO",
+             "categorias":[{"id":"1","nombre":"Absoluta","genero":"M","cuota":25,"comunidadClub":"Madrid"},{"id":"2","nombre":"Absoluta","genero":"F","cuota":25}]}
+            """));
+        var html = WebUtility.HtmlDecode((await GetAsync(web, "/torneo?id=31321")).Html);
+        Assert.Contains("Open de prueba", html, StringComparison.Ordinal);
+        Assert.Equal(sale, html.Contains("Absoluta (masculino): el club de la licencia tiene que ser de Madrid.", StringComparison.Ordinal));
+        Assert.Equal(sale, html.Contains("Quién puede inscribirse.", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task La_ficha_pinta_categorias_sede_documentos_y_jueces_sin_el_HTML_de_la_gestion()
     {
