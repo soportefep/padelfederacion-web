@@ -22,7 +22,7 @@ public sealed record JugadorFila(
 /// <summary>Pareja inscrita.</summary>
 /// <param name="Valor">Puntos como número (para ordenar y para el Excel).</param>
 /// <param name="Id">Número de la inscripción (<c>IdInsc</c>), para el certificado y la firma de las cláusulas.</param>
-/// <param name="Orden">Puesto en la lista de la API: de más a menos puntos y, a igualdad, la primera inscrita.</param>
+/// <param name="Orden">Puesto en la lista de la API: de más a menos puntos y, a igualdad, antes la última inscrita.</param>
 /// <param name="Inscripcion">Puesto por fecha de inscripción, la última inscrita primero (como Camp_Parejas_Inscritos.asp).</param>
 /// <param name="Fecha">Cuándo se inscribió (hora de Madrid).</param>
 public sealed record ParejaFila(
