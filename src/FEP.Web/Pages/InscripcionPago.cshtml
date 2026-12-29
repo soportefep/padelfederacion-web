@@ -16,6 +16,12 @@
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
 }
 
+@{
+    void Ayuda()
+    {
+        <p>¿Necesitáis ayuda? Llamad al <a href="tel:+34915103400">915 103 400</a> o escribid a <a href="mailto:competicion@@padelfederacion.es">competicion@@padelfederacion.es</a>.</p>
+    }
+}
 <main id="main" class="cp">
 <div class="band b-black">
 <section class="cp-hero" aria-labelledby="h-pago">
@@ -51,11 +57,21 @@
     <p><a class="btn btn-line btn-sm" href="torneo?id=@p.IdTorneo">Volver al torneo</a></p>
   </section>
 }
+else if (p is { CobradaSinContar: true })
+{
+  <div class="cp-error" role="alert">
+    <h2>Hay que revisar el pago</h2>
+    <p><b>No volváis a pagar.</b> El banco ha cobrado, pero no el importe de esta inscripción, así que todavía no cuenta. Hablad con la federación antes del cierre de la inscripción para solucionarlo.</p>
+    @{ Ayuda(); }
+    <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="torneo?id=@p.IdTorneo">Volver al torneo</a></div>
+  </div>
+}
 else if (p is not null)
 {
   <div class="cp-error" role="alert">
     <h2>El pago no se ha completado</h2>
     <p>La inscripción no cuenta porque el banco no ha autorizado el pago. No se os ha cobrado nada. Podéis volver a inscribiros desde la ficha del torneo.</p>
+    @{ Ayuda(); }
     <div class="cp-t-cta"><a class="btn btn-gold btn-sm" href="inscribirse?torneo=@p.IdTorneo">Volver a intentarlo</a> <a class="btn btn-line btn-sm" href="torneo?id=@p.IdTorneo">Volver al torneo</a></div>
   </div>
 }
@@ -63,14 +79,16 @@ else if (Model.ApiCaida)
 {
   <div class="cp-error" role="alert">
     <h2>No podemos comprobar el pago ahora</h2>
-    <p>Si el banco lo ha autorizado, la inscripción cuenta igualmente y os llegará el resguardo por email. Si no os llega, ponte en contacto con la federación.</p>
+    <p>Si el banco lo ha autorizado, la inscripción cuenta igualmente y os llegará el resguardo por email. Si no os llega, no volváis a pagar y hablad con la federación.</p>
+    @{ Ayuda(); }
   </div>
 }
 else
 {
   <div class="cp-error" role="alert">
     <h2>No reconocemos este pago</h2>
-    <p>@(Model.Error ?? "La respuesta del pago no es válida.") Si habéis pagado y no os llega el resguardo por email, ponte en contacto con la federación.</p>
+    <p>@(Model.Error ?? "La respuesta del pago no es válida.") Si habéis pagado y no os llega el resguardo por email, no volváis a pagar y hablad con la federación.</p>
+    @{ Ayuda(); }
     <div class="cp-t-cta"><a class="btn btn-line btn-sm" href="campeonatos">Todos los campeonatos</a></div>
   </div>
 }

@@ -323,7 +323,7 @@ public sealed record PagoRedsysWeb(string Url, string VersionFirma, string Param
 /// <summary>Estado del pago tras volver de Redsys (<c>PagoInscripcionParejaDto</c>).</summary>
 public sealed record PagoInscripcionWeb(
     int IdInscripcion, int IdTorneo, string Torneo, bool Pagada, string? Codigo, IReadOnlyList<string> Jugadores, string? Categoria, decimal? Importe,
-    bool ConEmail = true);
+    bool ConEmail = true, bool CobradaSinContar = false);
 
 /// <summary>Formulario de un torneo inclusivo (<c>FormularioInclusivoDto</c>).</summary>
 public sealed record FormularioInclusivoWeb(int IdTorneo, string Torneo, DateTime? FinInscripcion, bool Abierta, string? Motivo, string? Informacion,

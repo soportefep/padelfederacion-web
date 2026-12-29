@@ -462,6 +462,21 @@ public sealed partial class InscribirseTests
         Assert.Single(api.Peticiones, p => p.Metodo == "POST");
     }
 
+    [Fact]
+    public async Task Si_el_banco_cobra_otro_importe_no_dice_que_no_se_ha_cobrado_ni_ofrece_volver_a_pagar()
+    {
+        var api = new ApiFalsa().Responde(HttpMethod.Post, Base + "pago/confirmacion", """
+            {"idInscripcion":5001,"idTorneo":31400,"torneo":"Open de prueba","pagada":false,"codigo":null,"jugadores":[],"categoria":null,"importe":50,"cobradaSinContar":true}
+            """);
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/inscripcion-pago?Ds_SignatureVersion=HMAC_SHA256_V1&Ds_MerchantParameters=eyJ9&Ds_Signature=abc");
+
+        Assert.Contains("No volváis a pagar", html, StringComparison.Ordinal);
+        Assert.Contains("tel:+34915103400", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("No se os ha cobrado nada", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"inscribirse?torneo=31400\"", html, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 }
