@@ -92,6 +92,20 @@ public sealed partial class ResponsablesEquipoTests
     }
 
     [Theory]
+    [InlineData(true, "ya están firmadas: no hay que hacer nada más", "Quien no firmó a tiempo")]
+    [InlineData(false, "Quien no firmó a tiempo no puede participar. Si es tu caso, llama a la federación: <a href=\"tel:+34915103400\">", "ya están firmadas")]
+    public async Task Con_el_plazo_terminado_distingue_al_responsable_que_ya_firmo(bool firmado, string sale, string noSale)
+    {
+        var api = new ApiFalsa().Responde(Arbitro, Responsable("arbitro", "plazo-cerrado", firmado));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/firmar-responsable?rol=arbitro&juez=5");
+
+        Assert.Contains(sale, html, StringComparison.Ordinal);
+        Assert.DoesNotContain(noSale, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Clave\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("/firmar-responsable")]
     [InlineData("/firmar-responsable?rol=coach&equipo=72211")]          // al coach le falta el hueco
     [InlineData("/firmar-responsable?rol=coach&equipo=72211&hueco=6")]
@@ -147,6 +161,7 @@ public sealed partial class ResponsablesEquipoTests
         Assert.StartsWith("Que el/la deportista CARMEN PRUEBA, con DNI 00000007F y licencia federativa de técnico en vigor nº 990301, participa en " +
             "la actividad federada oficial de ámbito estatal denominada Cto. Equipos en la Temporada 2031, la cual tiene previsto desarrollarse en Club Prueba (Madrid), del ",
             PdfCertificado.TextoResponsable(C("coach")), StringComparison.Ordinal);
+        Assert.Equal(PdfCertificado.TextoResponsable(C("coach")), PdfCertificado.TextoResponsable(C("coach-pareja")));
         Assert.StartsWith("Que el/la Juez-árbitro CARMEN PRUEBA, con DNI 00000007F y licencia federativa de juez-árbitro en vigor nº 990301, está arbitrando la actividad",
             PdfCertificado.TextoResponsable(C("arbitro")), StringComparison.Ordinal);
         var capitan = PdfCertificado.TextoResponsable(C("capitan", dni: null, licencia: null, equipo: "Equipo Prueba"));
@@ -196,7 +211,7 @@ public sealed partial class ResponsablesEquipoTests
     }
 
     [Fact]
-    public async Task El_coach_de_parejas_acepta_las_clausulas_con_su_clave_y_no_tiene_certificado()
+    public async Task El_coach_de_parejas_acepta_las_clausulas_con_su_clave_y_descarga_su_certificado()
     {
         const string ruta = "/api/v1/competicion/responsables/coach-pareja/9002";
         const string info = """
@@ -212,8 +227,7 @@ public sealed partial class ResponsablesEquipoTests
         Assert.Equal(HttpStatusCode.OK, estado);
         Assert.Contains("Competición · Parejas · Coach", html, StringComparison.Ordinal);
         Assert.Contains("licencia de técnico/a", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Descarga el certificado", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Sin ellas no se puede descargar el certificado", html, StringComparison.Ordinal);
+        Assert.Contains("Sin ellas no se puede descargar el certificado", html, StringComparison.Ordinal);
 
         const string lista = "/api/v1/competicion/torneos/31320/inscritos", ficha = "/torneo?id=31320&handler=inscritos&n=2";
         int Pedidas() => api.Peticiones.Count(p => p.Ruta.StartsWith(lista, StringComparison.Ordinal));
@@ -224,15 +238,64 @@ public sealed partial class ResponsablesEquipoTests
 
         var r = await PostAsync(cliente, "/firmar-responsable?rol=coach-pareja&insc=9002", new() { ["Clave"] = "ClaveC1", ["Lopd"] = "true", ["Imagenes"] = "N" });
         var hecho = await r.Content.ReadAsStringAsync();
-        Assert.Contains("Autorizaciones firmadas, en todas las parejas del torneo de las que eres coach.", hecho, StringComparison.Ordinal);
-        Assert.DoesNotContain("certificado-responsable", hecho, StringComparison.Ordinal);
+        Assert.Contains("Autorizaciones firmadas (en todas las parejas del torneo de las que eres coach).", hecho, StringComparison.Ordinal);
+        Assert.Contains("href=\"certificado-responsable?rol=coach-pareja&amp;insc=9002\"", hecho, StringComparison.Ordinal);
         var cuerpo = Assert.Single(api.Peticiones, p => p.Metodo == "POST").Cuerpo;
         Assert.Contains("\"aceptaImagenes\":false", cuerpo, StringComparison.Ordinal);
         await GetAsync(cliente, ficha);
         Assert.Equal(2, Pedidas());   // al firmar se olvida, para que no siga saliendo «Firmar»
 
-        // No tiene certificado: la página del certificado no lo reconoce.
-        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(cliente, "/certificado-responsable?rol=coach-pareja&insc=9002")).Estado);
+        const string certificado = "/certificado-responsable?rol=coach-pareja&insc=9002";
+        var pagina = (await GetAsync(cliente, certificado)).Html;
+        Assert.Contains("Competición · Parejas", pagina, StringComparison.Ordinal);
+        Assert.Contains("licencia de técnico/a", pagina, StringComparison.Ordinal);
+        Assert.DoesNotContain("por equipos", pagina[pagina.IndexOf("<main", StringComparison.Ordinal)..pagina.IndexOf("</main>", StringComparison.Ordinal)], StringComparison.Ordinal);
+        api.Responde(HttpMethod.Post, ruta + "/certificado", """
+            {"rol":"coach-pareja","nombre":"Zoe Técnica Prueba","dni":"00000009D","licencia":990301,"idTorneo":31320,"torneo":"Open de parejas (prueba)",
+             "temporada":2027,"lugar":null,"fechaInicio":"2027-01-27","fechaFin":"2027-01-29","equipo":null}
+            """);
+        var pdf = await PostAsync(cliente, certificado, new() { ["Clave"] = "ClaveC1" });
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task En_los_inscritos_de_parejas_el_coach_que_ha_firmado_tiene_su_certificado_tras_el_sorteo(bool sorteado)
+    {
+        var api = ApiFalsa.ConDatos()
+            .Responde("/api/v1/competicion/torneos/28854", """
+                {"id":28854,"federacion":0,"nombre":"Open de parejas de prueba","fechaInicio":"2027-01-27","fechaFin":"2027-01-29",
+                 "finInscripcion":"2026-12-01T23:45:00","finInscripcionJugadores":null,"tipo":"PAREJAS","modalidad":"ABSOLUTO",
+                 "ciudad":"Zaragoza","provincia":50,"club":null,"cartelUrl":null,"pagoTpv":false,"wildcard":false,"entrenadores":0,
+                 "infoAdicional":null,"infoInscripcion":null,"observaciones":null,"infoImagen":null,"infoSeguridad":null,
+                 "categorias":[],"documentos":[],"jueces":[]}
+                """)
+            .Responde("/api/v1/competicion/torneos/28854/inscritos", """
+                {"idTorneo":28854,"categorias":[
+                  {"categoria":"ABSOLUTA","genero":"M","nombre":null,"parejas":[
+                    {"idPareja":1,"jugadores":[{"nombre":"ANA PRUEBA","federacion":"MADRID","ranking":null,"puntos":null},{"nombre":"BEA PRUEBA","federacion":null,"ranking":null,"puntos":null}],"puntos":350}]}],
+                 "coaches":[{"nombre":"ÁLVARO COACH PRUEBA","aceptaClausulas":true,"insc":9001},{"nombre":"ZOE TÉCNICA PRUEBA","aceptaClausulas":false,"insc":9002},{"nombre":"SEGUNDO COACH PRUEBA","aceptaClausulas":true,"insc":9003,"puesto":2}]}
+                """);
+        if (sorteado)
+        {
+            api.Responde("/api/v1/competicion/torneos/28854/cuadros", """
+                [{"categoria":"ABSOLUTO","genero":"M","nivel":1,"fase":null,"titulo":"","observaciones":null,
+                  "rondas":[{"avance":1,"nombre":"Final","partidos":[
+                    {"idPartido":9,"posicion":1,"pareja1":{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"],"cabezaDeSerie":null},
+                     "pareja2":{"idPareja":null,"jugadores":["BYE"],"cabezaDeSerie":null},
+                     "ganador":null,"resultado":null,"horario":null,"lugar":null,"pista":null,"streamingUrl":null,"incidencia":null}]}],
+                  "campeon":null,"finalista":null}]
+                """);
+        }
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        await GetAsync(cliente, "/torneo?id=28854");
+        var (_, seccion) = await GetAsync(cliente, "/torneo?id=28854&handler=inscritos&n=2");
+
+        Assert.Equal(sorteado, seccion.Contains("href=\"certificado-responsable?rol=coach-pareja&amp;insc=9001\"", StringComparison.Ordinal));
+        Assert.Equal(sorteado, seccion.Contains("href=\"certificado-responsable?rol=coach-pareja&amp;insc=9003&amp;hueco=2\"", StringComparison.Ordinal));
+        Assert.DoesNotContain("certificado-responsable?rol=coach-pareja&amp;insc=9002", seccion, StringComparison.Ordinal);
     }
 
     [Fact]

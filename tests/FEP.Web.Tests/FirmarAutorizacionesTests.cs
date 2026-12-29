@@ -148,6 +148,20 @@ public sealed partial class FirmarAutorizacionesTests
         Assert.Equal(estado == "inscripcion-abierta", html.Contains("href=\"torneo?id=7201#equipos-inscritos\"", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(true, "ya están firmadas: no hay que hacer nada más", "Quien no firmó a tiempo")]
+    [InlineData(false, "Quien no firmó a tiempo no puede jugar. Si es tu caso, llama a la federación: <a href=\"tel:+34915103400\">", "ya están firmadas")]
+    public async Task Con_el_plazo_terminado_distingue_a_quien_ya_firmo(bool firmado, string sale, string noSale)
+    {
+        var api = new ApiFalsa().Responde(Equipo, Inscripcion(estado: "plazo-cerrado", firmado: firmado));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web.CreateClient(), "/firmar-autorizaciones?id=2295043");
+
+        Assert.Contains(sale, html, StringComparison.Ordinal);
+        Assert.DoesNotContain(noSale, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Clave\"", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Con_la_clave_equivocada_lo_dice_y_vuelve_a_pedirla()
     {

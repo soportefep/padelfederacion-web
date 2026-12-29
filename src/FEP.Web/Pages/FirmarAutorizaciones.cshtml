@@ -73,9 +73,13 @@ else
       <p class="bus-aviso" role="status">Las autorizaciones se firman cuando se cierra la inscripción del torneo.</p>
       <p><a class="btn btn-line btn-sm" href="torneo?id=@d.IdTorneo#equipos-inscritos">Ver los equipos inscritos</a></p>
     }
+    else if (d.Estado == "plazo-cerrado" && d.Jugadores.All(j => j.Firmado))
+    {
+      <p class="bp-ok" role="status">Las autorizaciones ya están firmadas: no hay que hacer nada más.</p>
+    }
     else if (d.Estado == "plazo-cerrado")
     {
-      <p class="bus-aviso" role="status">El plazo para firmar las autorizaciones terminó 24 horas antes del inicio del torneo.</p>
+      <p class="bus-aviso" role="status">El plazo para firmar las autorizaciones terminó 24 horas antes del inicio del torneo. Quien no firmó a tiempo no puede jugar. Si es tu caso, llama a la federación: <a href="tel:+34915103400">91 510 34 00</a>.</p>
     }
     else
     {
