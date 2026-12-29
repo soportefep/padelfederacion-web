@@ -584,7 +584,7 @@ public sealed partial record DatosTorneo(
                     {
                         var nombreRonda = puesto is { } enJuego && r.Avance == 1 ? CuadroTorneo.NombrePuesto(enJuego) : string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : Formato.Texto(r.Nombre);
                         var ps = (r.Partidos ?? []).OrderBy(p => p.Posicion)
-                            .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, conMarcador, videos, retransmitidos) with
+                            .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, grupo, conMarcador, videos, retransmitidos) with
                             {
                                 // La misma clave que da FEP.Api a la eliminatoria (AlineacionesEquipo.Clave).
                                 Alineacion = (string.Create(CultureInfo.InvariantCulture,
@@ -714,7 +714,7 @@ public sealed partial record DatosTorneo(
 
     private static readonly Regex Set = new(@"(\d{1,2})\s*/\s*(\d{1,2})", RegexOptions.CultureInvariant);
 
-    private static PartidoFila Partido(string clave, string cuadro, string ronda, int avance, PartidoDto p, IReadOnlySet<int>? conMarcador,
+    private static PartidoFila Partido(string clave, string cuadro, string ronda, int avance, PartidoDto p, bool grupo, IReadOnlySet<int>? conMarcador,
         IReadOnlyDictionary<int, string>? videos, IReadOnlySet<int>? retransmitidos)
     {
         var horario = p.Horario is { } h ? TimeZoneInfo.ConvertTime(h, ContenidoCompeticion.Madrid) : (DateTimeOffset?)null;
@@ -726,7 +726,8 @@ public sealed partial record DatosTorneo(
         var resultado = string.IsNullOrWhiteSpace(p.Resultado) ? null : Formato.Texto(p.Resultado);
         var equipos = p1?.EsEquipo == true || p2?.EsEquipo == true;
 
-        // Sets «6/3»: en equipos el marcador es arriba/abajo; en parejas se escribe desde quien gana.
+        // Sets «6/3»: en equipos el marcador es arriba/abajo; en parejas se escribe desde quien gana, pero en liguillas y
+        // grupos la gestión pone primero la pareja 1, gane quien gane (salvo algún marcador suelto escrito al revés).
         IReadOnlyList<Juego>? j1 = null, j2 = null;
         string? nota = null;
         if (resultado is not null)
@@ -734,7 +735,11 @@ public sealed partial record DatosTorneo(
             var sets = Set.Matches(resultado).Select(m => (A: int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), B: int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))).ToList();
             var resto = Regex.Replace(Set.Replace(resultado, " "), @"[-–,;()]+|(^|\s)y(\s|$)", " ").Trim();
             nota = resto.Length == 0 ? null : char.ToUpper(resto[0], Formato.Es) + resto[1..];
-            bool? primeroArriba = equipos ? true : ganador is { } g ? g == 1 : null;
+            var (ganaA, ganaB) = (sets.Count(s => s.A > s.B), sets.Count(s => s.B > s.A));
+            bool? primeroArriba = equipos ? true
+                : ganador is not { } g ? null
+                : grupo ? ganaA == ganaB || (ganaA > ganaB) == (g == 1)
+                : g == 1;
             if (sets.Count > 0 && primeroArriba is { } arriba)
             {
                 var orientados = sets.Select(s => arriba ? s : (A: s.B, B: s.A)).ToList();
