@@ -228,7 +228,7 @@ public sealed class BuscoParejaModel(ClienteBuscoPareja api, LimiteBuscoPareja l
         }
 
         Seleccionado = Jugador is { } j ? Lista.Jugadores.FirstOrDefault(x => x.Id == j) : null;
-        if (Jugador is not null && Seleccionado is null && Accion is not null)
+        if (Jugador is not null && Seleccionado is null && Accion is not null && Lista.Abierto)
         {
             Error = "Ese jugador ya no está en «Busco pareja» de este torneo (se ha inscrito o se ha dado de baja).";
         }

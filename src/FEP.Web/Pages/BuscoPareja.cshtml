@@ -6,9 +6,12 @@
     ViewData["Title"] = l is null ? "Busco pareja · FEP" : $"Busco pareja · {Formato.Texto(l.Torneo)} · FEP";
     ViewData["Descripcion"] = "Busco pareja: jugadores y jugadoras de menores que buscan pareja para un torneo de la Federación Española de Pádel.";
     ViewData["ClaseBody"] = "page-cp";
+    // Solo es de menores; en otro torneo o con la inscripción cerrada la API no lo abre.
+    var abierto = l?.Abierto == true;
     var urlActual = $"busco-pareja?id={Model.IdPedido}";
 }
 @section Scripts {
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/busco-pareja.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/formularios.css" asp-append-version="true">
@@ -21,9 +24,9 @@
 <section class="cp-hero" aria-labelledby="h-bp">
   <div class="wrap">
     <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="campeonatos">Campeonatos</a><span aria-hidden="true">›</span>@if (l is not null) {<a href="@Model.EnlaceFicha">@Formato.Texto(l.Torneo)</a><span aria-hidden="true">›</span>}<span aria-current="page">Busco pareja</span></nav>
-    <span class="kicker">Competición · Menores</span>
+    <span class="kicker">@(abierto ? "Competición · Menores" : "Competición")</span>
     <h1 class="tt" id="h-bp"><span>Busco pareja</span><b>@(l is null ? "Torneo" : Formato.Texto(l.Torneo))</b></h1>
-    <p class="cp-lead">Para jugadores y jugadoras de menores que quieren participar en el torneo y aún no tienen pareja.</p>
+    <p class="cp-lead">@(abierto ? "Para jugadores y jugadoras de menores que" : "Para quienes") quieren participar en el torneo y aún no tienen pareja.</p>
   </div>
 </section>
 </div>
@@ -65,7 +68,7 @@ else
         <form class="bus-form bp-form" method="post" action="busco-pareja?handler=contactar&amp;id=@Model.IdPedido&amp;jugador=@j.Id">@Html.AntiForgeryToken()
           <label><span>Tu número de licencia</span><input type="number" name="Contacto.Licencia" value="@Model.Contacto.Licencia" min="1" required inputmode="numeric"></label>
           <label><span>Clave personal de tu licencia</span><input type="password" name="Contacto.Clave" maxlength="50" required autocomplete="current-password"></label>
-          <label><span>Tu email</span><input type="email" name="Contacto.Email" value="@Model.Contacto.Email" maxlength="150" required autocomplete="email"></label>
+          <label><span>Tu email</span><input type="email" name="Contacto.Email" value="@Model.Contacto.Email" maxlength="100" required autocomplete="email"></label>
           <label class="bp-ancho"><span>Mensaje</span><textarea name="Contacto.Mensaje" rows="5" minlength="10" maxlength="1500" required>@Model.Contacto.Mensaje</textarea></label>
           <label class="bp-trampa" aria-hidden="true"><span>Web</span><input type="text" name="Contacto.Web" tabindex="-1" autocomplete="off"></label>
           <p class="cp-nota bp-ancho">¿No sabes tu clave personal? <a href="@FEP.Web.Pages.BuscoParejaModel.UrlSolicitaClave" target="_blank" rel="noopener">Pídela aquí</a> y te la enviamos al email de tu licencia.</p>
@@ -103,6 +106,11 @@ else
       <p><a href="@urlActual">← Volver a la lista</a></p>
     </section>
   }
+  else if (l is not null && !abierto)
+  {
+    <p class="bus-aviso">«Busco pareja» solo está disponible en los torneos de menores mientras la inscripción está abierta.</p>
+    <p><a href="@Model.EnlaceFicha">← Volver a la ficha del torneo</a></p>
+  }
   else if (l is not null)
   {
     <section class="cp-sec" aria-labelledby="h-bp-bases">
@@ -122,8 +130,6 @@ else
       @await Html.PartialAsync("_ListaBuscoPareja", (l, Model.IdPedido ?? 0))
     </section>
 
-    @if (l.Abierto)
-    {
       <section class="cp-sec" aria-labelledby="h-bp-alta" id="alta">
         <h2 class="cp-h" id="h-bp-alta">Apúntate a Busco pareja</h2>
         <form class="bus-form bp-form" method="post" action="busco-pareja?handler=alta&amp;id=@Model.IdPedido">@Html.AntiForgeryToken()
@@ -136,11 +142,6 @@ else
           <button class="btn btn-red" type="submit">Apuntarme a Busco pareja</button>
         </form>
       </section>
-    }
-    else
-    {
-      <p class="bus-aviso">«Busco pareja» solo admite altas en los torneos de menores mientras la inscripción está abierta.</p>
-    }
     <p><a href="@Model.EnlaceFicha">← Volver a la ficha del torneo</a></p>
   }
 }

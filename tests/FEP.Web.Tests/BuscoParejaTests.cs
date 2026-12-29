@@ -109,6 +109,26 @@ public sealed partial class BuscoParejaTests
         Assert.Contains("LUCIA ENSAYO", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("&jugador=9931&accion=contactar")]
+    public async Task Sin_estar_abierto_no_habla_de_menores_ni_ensena_lista_ni_formulario(string mas)
+    {
+        using var web = new FabricaWeb(ConBuscoPareja().Responde(RutaApi, """
+            {"idTorneo":40001,"torneo":"Open de prueba","abierto":false,"jugadores":[],"categorias":[],"lados":[],"provincias":[]}
+            """));
+        var (estado, html) = await GetAsync(web.CreateClient(), "/busco-pareja?id=40001" + mas);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("solo está disponible en los torneos de menores", html, StringComparison.Ordinal);
+        Assert.Contains("Para quienes quieren participar", html, StringComparison.Ordinal);
+        Assert.Contains("<meta name=\"robots\" content=\"noindex\">", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Competición · Menores", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Jugadores disponibles", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("ya no está en", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"alta\"", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task La_direccion_de_la_web_de_menores_tambien_vale()
     {

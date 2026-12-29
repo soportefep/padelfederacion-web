@@ -19,5 +19,5 @@
     @foreach (var c in Model.Lista.Provincias) {<option value="@c" selected="@(string.Equals(c, Model.Provincia, StringComparison.OrdinalIgnoreCase))">@c</option>}
   </select>
 </label>
-<label><span>Email de contacto (no se publica)</span><input type="email" name="Alta.Email" value="@Model.Email" maxlength="150" required autocomplete="email"></label>
+<label><span>Email de contacto (no se publica)</span><input type="email" name="Alta.Email" value="@Model.Email" maxlength="100" required autocomplete="email"></label>
 <label class="bp-ancho"><span>Observaciones (por ejemplo, tu nivel). Estas observaciones serán públicas en la web.</span><textarea name="Alta.Observaciones" rows="3" maxlength="500">@Model.Observaciones</textarea></label>
