@@ -18,6 +18,8 @@
     var equiposOcultos = Model.EquiposAbiertos && !Model.Pendiente;
     var conListado = !equiposOcultos && !Model.Pendiente && d.TotalInscritos > 0;
     var porEquipos = d.Equipos is not null;
+    // Certificado de participación: tras el sorteo y nunca en un torneo cancelado, aunque se llegara a sortear.
+    var conCertificado = Model.Sorteado && ViewData[FEP.Web.Pages.TorneoModel.ClaveCancelado] is not true;
     IEnumerable<T> Orden<T>(IEnumerable<T> filas, Func<T, decimal?> puntos, Func<T, int> orden) =>
         Model.PorPuntos ? filas.OrderByDescending(x => puntos(x) ?? 0).ThenBy(orden) : filas;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -28,7 +30,7 @@
         if (firmado)
         {
             <span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>
-            if (Model.Sorteado)
+            if (conCertificado)
             {
                 <text> </text><a class="cdr-jug__btn" href="@(FEP.Web.Pages.CertificadoResponsableModel.Ruta)?@consulta" aria-label="Certificado de @nombre">Certificado</a>
             }
@@ -217,7 +219,7 @@
                               <td class="cdr-jug__pts" data-l="Puntos">@if (j.Puntos is { } pj) {<b class="cdr-insc__pts" title="Puntos">@pj</b>} else {<text>—</text>}@if (maxPts > 0) {<span class="cdr-jug__bar" aria-hidden="true"><i style="width:@(Math.Round((j.Valor ?? 0) * 100 / maxPts).ToString(inv))%"></i></span>}</td>
                               @if (conAut)
                               {
-                                <td class="cdr-jug__aut" data-l="Autorizaciones">@if (j.IdInscripcion is { } idTj) {<span class="cdr-jug__acc">@if (j.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>@if (Model.Sorteado) {<text> </text><a class="cdr-jug__btn" href="certificado?id=@idTj.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-jug__btn cdr-jug__btn--firmar" href="@(FEP.Web.Pages.CertificadoModel.UrlFirmar + idTj.ToString(inv))" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>} else {<span class="cdr-jug__est">Sin firmar</span>}</span>} else {<text>—</text>}</td>
+                                <td class="cdr-jug__aut" data-l="Autorizaciones">@if (j.IdInscripcion is { } idTj) {<span class="cdr-jug__acc">@if (j.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>@if (conCertificado) {<text> </text><a class="cdr-jug__btn" href="certificado?id=@idTj.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-jug__btn cdr-jug__btn--firmar" href="@(FEP.Web.Pages.CertificadoModel.UrlFirmar + idTj.ToString(inv))" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>} else {<span class="cdr-jug__est">Sin firmar</span>}</span>} else {<text>—</text>}</td>
                               }
                             </tr>
                           }
@@ -312,7 +314,7 @@
                   @if (conPtsJ) {<td class="cdr-par__pj" data-l="Puntos">@(j.Valor is > 0 and var vj ? vj.ToString("#,##0.##", FEP.Web.Competicion.Formato.Es) : "—")</td>}
                   @if (conAutP)
                   {
-                    <td class="cdr-par__aut" data-l="Autorizaciones">@if (p.Id is { } idp) {<span class="cdr-jug__acc">@if (j.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>@if (Model.Sorteado) {<a class="cdr-jug__btn" href="certificado?pareja=@idp.ToString(inv)&amp;torneo=@Model.IdTorneo.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-jug__btn cdr-jug__btn--firmar" href="@($"{FEP.Web.Pages.CertificadoModel.UrlFirmarPareja}?pareja={idp.ToString(inv)}&torneo={Model.IdTorneo.ToString(inv)}")" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>} else {<span class="cdr-jug__est">Sin firmar</span>}</span>} else {<text>—</text>}</td>
+                    <td class="cdr-par__aut" data-l="Autorizaciones">@if (p.Id is { } idp) {<span class="cdr-jug__acc">@if (j.Firmado) {<span class="cdr-jug__est cdr-jug__est--ok">✓ Firmadas</span>@if (conCertificado) {<a class="cdr-jug__btn" href="certificado?pareja=@idp.ToString(inv)&amp;torneo=@Model.IdTorneo.ToString(inv)" aria-label="Certificado de participación de @j.Nombre">Certificado</a>}} else if (Model.FirmaAbierta) {<a class="cdr-jug__btn cdr-jug__btn--firmar" href="@($"{FEP.Web.Pages.CertificadoModel.UrlFirmarPareja}?pareja={idp.ToString(inv)}&torneo={Model.IdTorneo.ToString(inv)}")" aria-label="Firmar las autorizaciones de @j.Nombre">Firmar</a>} else {<span class="cdr-jug__est">Sin firmar</span>}</span>} else {<text>—</text>}</td>
                   }
                   @if (conElim && k == 0)
                   {
