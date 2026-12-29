@@ -94,7 +94,8 @@ public sealed record ClubTorneoDto(string Id, string Nombre, string? Direccion, 
 /// <param name="RankingDesde">Puesto mínimo exigido (0 = sin límite).</param>
 public sealed record CategoriaInscripcionDto(
     string Id, string Nombre, string? Genero, decimal? Cuota, int? AnioNacimientoDesde, int? AnioNacimientoHasta,
-    int? RankingDesde, int? RankingHasta, bool ExigeLicenciaRenovada);
+    int? RankingDesde, int? RankingHasta, bool ExigeLicenciaRenovada, string? ComunidadResidencia = null, string? ComunidadClub = null,
+    string? ProvinciaResidencia = null, string? ProvinciaClub = null);
 
 /// <summary>Juez de un torneo (<c>JuezTorneoDto</c>), sin datos de contacto.</summary>
 public sealed record JuezTorneoDto(string Nombre, string? Tipo, int? Id = null, bool? Firmado = null);

@@ -193,6 +193,11 @@ else
       }
     }
 
+    @if (d.Requisitos.Count > 0)
+    {
+      <div class="meq-msg meq-msg--aviso ins-req"><p><b>Quién puede inscribirse</b></p>@foreach (var r in d.Requisitos) {<p>@r</p>}</div>
+    }
+
     @if (d.Menores)
     {
       <p class="meq-nota">Puede rellenarla el padre, la madre o el tutor/a legal. Si no sabéis el número de licencia, <a href="buscar-licencia" target="_blank">búscalo aquí</a>. Quien no tenga nacionalidad española necesita la autorización de la FEP: <a href="https://www.padelfederacion.es/refs/docs/licencias-habilitadas-estatalmente-y-participacion-de-personas-extranjeras-en-competiciones-FEP.pdf" target="_blank" rel="noopener">normativa (PDF)</a>.</p>

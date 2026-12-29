@@ -259,6 +259,10 @@ public sealed record FormularioInscripcionWeb(
     /// </summary>
     public bool SinPago => Silla || (Cuotas.Count > 0 && Cuotas.All(c => c.Cuota == 0));
 
+    /// <summary>De qué comunidad o provincia hay que ser, para saberlo antes de rellenar nada.</summary>
+    public IReadOnlyList<string> Requisitos => Competicion.RequisitoTerritorio.Lineas(Cuotas.Select(c =>
+        new Competicion.RequisitoTerritorio(c.Nombre, c.ComunidadResidencia, c.ComunidadClub, c.ProvinciaResidencia, c.ProvinciaClub)));
+
     /// <summary>Copa por parejas: inscribe la federación, con su clave en el torneo.</summary>
     public bool PorFederacion => Federaciones is { Count: > 0 };
 
@@ -283,7 +287,8 @@ public sealed record FederacionInscribeWeb(int Id, string Nombre);
 public sealed record CategoriaEdadWeb(string Clave, string Nombre, int? AnioMin, int? AnioMax, string Rangos);
 
 /// <summary>Cuota por jugador/a de un género; en veteranos, de una categoría de edad y un género.</summary>
-public sealed record CuotaInscripcionWeb(string Genero, string Nombre, decimal Cuota, string? Categoria = null, int? AnioMin = null, int? AnioMax = null);
+public sealed record CuotaInscripcionWeb(string Genero, string Nombre, decimal Cuota, string? Categoria = null, int? AnioMin = null, int? AnioMax = null,
+    string? ComunidadResidencia = null, string? ComunidadClub = null, string? ProvinciaResidencia = null, string? ProvinciaClub = null);
 
 /// <summary>Jugador/a que se inscribe (<c>JugadorAltaDto</c>).</summary>
 public sealed record JugadorAltaWeb(int? Licencia, string? Dni, DateOnly? FechaNacimiento, string? Movil, string? Email, int? ClasificacionFuncional = null);

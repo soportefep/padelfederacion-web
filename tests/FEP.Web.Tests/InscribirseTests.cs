@@ -228,6 +228,26 @@ public sealed partial class InscribirseTests
         Assert.Contains("value=\"1990-05-03\"", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Dice_de_que_comunidad_tiene_que_ser_el_club_antes_de_rellenar_nada()
+    {
+        const string iguales = "\"comunidadClub\":\"Madrid\",\"provinciaResidencia\":\"Toledo\",\"cuota\"";
+        async Task<string> Html(string json)
+        {
+            using var web = new FabricaWeb(new ApiFalsa().Responde(Base + "torneos/31400/formulario", json));
+            return WebUtility.HtmlDecode((await GetAsync(web.CreateClient(), "/inscribirse?torneo=31400")).Html);
+        }
+
+        Assert.DoesNotContain("Quién puede inscribirse", await Html(Formulario()), StringComparison.Ordinal);
+        Assert.Contains("<p>El club de la licencia tiene que ser de Madrid; hay que residir en la provincia de Toledo.</p>",
+            await Html(Formulario().Replace("\"cuota\"", iguales, StringComparison.Ordinal)), StringComparison.Ordinal);
+
+        // Si no todas las categorías piden lo mismo, se dice en cuál.
+        var una = await Html(Formulario().Replace("\"cuota\":20", "\"comunidadClub\":\"Madrid\",\"cuota\":20", StringComparison.Ordinal));
+        Assert.Contains("<p>Absoluta mixta: el club de la licencia tiene que ser de Madrid.</p>", una, StringComparison.Ordinal);
+        Assert.DoesNotContain("Absoluta masculina: el club", una, StringComparison.Ordinal);
+    }
+
     private const string Veteranos = """
         {"idTorneo":31400,"torneo":"Veteranos de prueba","finInscripcion":"2031-01-20T23:45:00","abierta":true,"motivo":null,
          "soloUnJugador":false,"maxObservaciones":0,"anioMin":1920,"anioMax":1991,"informacion":null,"condiciones":null,"veteranos":true,
