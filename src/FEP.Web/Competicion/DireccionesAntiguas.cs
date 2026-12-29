@@ -56,9 +56,13 @@ public static class DireccionesAntiguas
     /// </summary>
     private const string Clasificatorio = "Camp_Clasificatorio";
 
-    /// <summary>Las listas de inscritos por parejas (Camp_Parejas_*Inscritos*.asp) llevan el torneo en id, no en idtorneo.</summary>
+    /// <summary>
+    /// Las listas de inscritos por parejas (Camp_Parejas_*Inscritos*.asp) y la firma del coach llevan el torneo en id, no en
+    /// idtorneo.
+    /// </summary>
     private static bool TorneoEnId(string nombre) =>
-        nombre.StartsWith("Camp_Parejas_", StringComparison.OrdinalIgnoreCase) && nombre.Contains("Inscritos", StringComparison.OrdinalIgnoreCase);
+        (nombre.StartsWith("Camp_Parejas_", StringComparison.OrdinalIgnoreCase) && nombre.Contains("Inscritos", StringComparison.OrdinalIgnoreCase))
+        || nombre.Contains("Coach_", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Fichas de un torneo, con su número en idtorneo o IdTorneo: Torneos_Previo.asp lleva a Camp_Parejas, Camp_Silla o
@@ -86,6 +90,9 @@ public static class DireccionesAntiguas
         ["Camp_Parejas_Inscritos_Veteranos"] = "#inscritos",
         ["Camp_Parejas_Liga_Inscritos"] = "#inscritos",
         ["Camp_Parejas_CoachInscritos"] = "#inscritos",
+        // La firma del coach llevaba su licencia, no una inscripción: en la nueva se entra desde su nombre en la ficha.
+        ["Camp_Parejas_Coach_AccesoClausulas"] = "#coach",
+        ["Aceptar_Coach_Clausulas"] = "#coach",
         ["Camp_Silla"] = "",
         ["Camp_Silla_intro"] = "",
         [Clasificatorio] = "",   // sin federación elegida, la ficha del torneo que los agrupa
