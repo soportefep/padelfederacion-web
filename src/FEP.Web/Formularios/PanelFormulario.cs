@@ -97,7 +97,7 @@ public sealed record PanelFormulario(IReadOnlyList<PasoFormulario> Pasos, bool L
     private static PanelFormulario InscripcionSinPago { get; } = new(
     [
         new("Datos de la pareja", "Tal como están en vuestra licencia."),
-        new("Inscripción hecha", "Cuenta al momento y os mandamos el resguardo por email."),
+        new("Inscripción hecha", "Cuenta al momento. No se paga en esta web."),
     ], Licencia: true);
 
     /// <summary>Los pasos de la inscripción de una pareja, con pago o sin él.</summary>

@@ -301,9 +301,10 @@ public sealed record InscribirParejaWeb(JugadorAltaWeb Jugador1, JugadorAltaWeb?
 /// Inscripción guardada (<c>InscripcionParejaCreadaDto</c>): pendiente de pago o, sin <c>Pago</c>, ya hecha (silla o 0 €, que no
 /// llevan código).
 /// </summary>
+/// <param name="Resguardo">Sin pago: si se ha mandado el resguardo por email; <c>null</c> si la API aún no lo dice.</param>
 public sealed record InscripcionCreadaWeb(
     int IdInscripcion, int IdTorneo, string Torneo, string Categoria, IReadOnlyList<string> Jugadores, decimal Importe, PagoRedsysWeb? Pago,
-    bool AvisoPago = false);
+    bool AvisoPago = false, bool? Resguardo = null);
 
 /// <summary>
 /// Pareja que está en la lista y aún no ha pagado (<c>InscripcionPendienteDto</c>): de un TyC Premium de menores o, con

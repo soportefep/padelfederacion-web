@@ -164,6 +164,26 @@ public sealed partial class InscribirseTests
         Assert.DoesNotContain("Falta el pago", hecha, StringComparison.Ordinal);
     }
 
+    /// <summary>Solo dice que ha mandado el resguardo si es verdad (<c>null</c>: una API que aún no lo dice).</summary>
+    [Theory]
+    [InlineData("", true)]
+    [InlineData(",\"resguardo\":true", true)]
+    [InlineData(",\"resguardo\":false", false)]
+    public async Task Sin_pago_avisa_si_no_ha_podido_mandar_el_resguardo(string dato, bool mandado)
+    {
+        var api = new ApiFalsa().Responde(Base + "torneos/31400/formulario", Silla(0))
+            .Responde(HttpMethod.Post, Base + "torneos/31400", CreadaSilla.Replace("\"pago\":null", "\"pago\":null" + dato, StringComparison.Ordinal), HttpStatusCode.Created);
+        using var web = new FabricaWeb(api);
+        var cliente = web.CreateClient();
+        await GetAsync(cliente, "/inscribirse?torneo=31400");
+
+        var hecha = await PostAsync(cliente, "/inscribirse?torneo=31400", ParejaSilla());
+        Assert.Contains("La inscripción ya cuenta.", hecha, StringComparison.Ordinal);
+        Assert.Equal(mandado, hecha.Contains("Os hemos mandado el resguardo por email.", StringComparison.Ordinal));
+        Assert.Equal(!mandado, hecha.Contains("No hemos podido mandaros el resguardo por email.", StringComparison.Ordinal));
+        Assert.DoesNotContain("os mandamos el resguardo", hecha, StringComparison.Ordinal);   // tampoco en los pasos de al lado
+    }
+
     /// <summary>Torneo sin cuota: el mismo formulario que los de pago, sin pasar por el banco.</summary>
     [Fact]
     public async Task Con_cuota_0_queda_hecha_con_el_formulario_de_siempre()

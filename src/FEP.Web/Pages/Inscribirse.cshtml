@@ -74,7 +74,11 @@ else if (c is { Pago: null })
         <p class="eqc-cab__resumen"><b>@string.Join(" y ", c.Jugadores)</b> · @c.Categoria</p>
       </div>
     </header>
-    <p class="bp-ok" role="status">La inscripción ya cuenta. Os mandamos el resguardo por email.@(d.Silla && d.Cuotas.Any(q => q.Cuota > 0) ? " La cuota no se paga en esta web: seguid las instrucciones del torneo." : "")</p>
+    <p class="bp-ok" role="status">La inscripción ya cuenta.@(c.Resguardo == false ? "" : " Os hemos mandado el resguardo por email.")@(d.Silla && d.Cuotas.Any(q => q.Cuota > 0) ? " La cuota no se paga en esta web: seguid las instrucciones del torneo." : "")</p>
+    @if (c.Resguardo == false)
+    {
+    <p class="meq-msg meq-msg--aviso">No hemos podido mandaros el resguardo por email. La inscripción está hecha igualmente: no hace falta repetirla.</p>
+    }
     <div class="bp-ficha">
       <p>@(d.PorEdad ? "Tras el cierre de la inscripción hay que firmar las autorizaciones desde la ficha del torneo." : "Tras el cierre de la inscripción, cada jugador/a firma sus autorizaciones desde la ficha del torneo, con su número de licencia y su clave personal.")</p>
       <p class="cp-nota">Para eliminar o cambiar la inscripción, llamad a la federación: <a href="tel:+34915103400">91 510 34 00</a>.</p>
