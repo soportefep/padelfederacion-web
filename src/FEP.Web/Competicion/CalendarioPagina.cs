@@ -13,10 +13,11 @@ namespace FEP.Web.Competicion;
 /// <param name="Fed">Calendarios de varias federaciones: el número de la suya (para el filtro).</param>
 /// <param name="Federacion">Calendarios de varias federaciones: su territorio («Andalucía»).</param>
 /// <param name="Puntuable">Prueba territorial que puntúa para el ranking FEP (lo dice su nombre).</param>
+/// <param name="Plazo">Guía de menores: cuándo cierra la inscripción, si aún no hay cuenta atrás.</param>
 public sealed record PruebaFila(
     int Id, string Nombre, string Cat, string? Categoria, string Dias, string Mes, string Inicio, string Fin, string? Sede,
     string Estado, string? Enlace, string? Cartel = null, string? Cuando = null, string? Cierre = null, string? DiaSemana = null,
-    string? Fed = null, string? Federacion = null, bool Puntuable = false)
+    string? Fed = null, string? Federacion = null, bool Puntuable = false, string? Plazo = null)
 {
     public (string Texto, string Clase) Etiqueta => Formato.Etiquetas[Cat];
 

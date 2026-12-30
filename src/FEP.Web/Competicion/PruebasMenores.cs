@@ -6,7 +6,7 @@ using FEP.Web.Api;
 
 namespace FEP.Web.Competicion;
 
-/// <summary>Prueba puntuable del circuito de menores (o de equipos, que solo sale en el calendario).</summary>
+/// <summary>Prueba puntuable del circuito de menores (o de equipos, que no cuenta para este ranking).</summary>
 /// <param name="Tipo">Clave de <see cref="TipoTorneoMenores"/>, o «EQ» si es por equipos o de selecciones.</param>
 /// <param name="Federacion"><c>null</c>, nacional; <see cref="PruebasMenores.Comun"/>, válida para la comunidad que aún no la ha publicado; si no, la suya.</param>
 /// <param name="Inicio"><c>null</c> en los torneos tipo, sin fecha.</param>
@@ -126,7 +126,7 @@ internal sealed partial record PruebasMenores(
             comunidades, territoriales?.SinRespuesta ?? 0);
     }
 
-    /// <summary>Lo que necesitan la calculadora y el calendario en el navegador (menores.js).</summary>
+    /// <summary>Lo que necesita la calculadora en el navegador (menores.js).</summary>
     public string Json() => JsonSerializer.Serialize(new
     {
         anio = Norma.Anio,
@@ -145,10 +145,7 @@ internal sealed partial record PruebasMenores(
             d = p.Fechas,
             n = p.Nombre,
             s = p.Sede ?? "Sede por publicar",
-            u = p.Enlace,
             q = p.TipoDudoso,
-            c = p.Cierre?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            h = p.Cierre?.ToString("HH:mm", CultureInfo.InvariantCulture),
         }),
     });
 

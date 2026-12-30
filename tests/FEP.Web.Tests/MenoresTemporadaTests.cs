@@ -115,7 +115,7 @@ public sealed class MenoresTemporadaTests
         Assert.Equal(2027, d.GetProperty("anio").GetInt32());
         // Las dos sedes del nacional 4 son un torneo.
         Assert.Equal("Zaragoza o Ciudad Real", Assert.Single(torneos, t => N(t) == "Circuito Nacional 4").GetProperty("s").GetString());
-        Assert.Equal("2027-01-27", Assert.Single(torneos, t => N(t) == "Circuito Nacional 1").GetProperty("c").GetString());
+        Assert.Single(torneos, t => N(t) == "Circuito Nacional 1");
         Assert.DoesNotContain(torneos, t => N(t).Contains("Absoluto", StringComparison.Ordinal));
         // Andalucía: el clasificatorio cargado dos veces sale una, los que faltan van con la sede por publicar y el provincial no sale.
         Assert.Equal(4, De(6).Count);
@@ -163,14 +163,29 @@ public sealed class MenoresTemporadaTests
     }
 
     [Fact]
-    public async Task El_calendario_del_ano_solo_sale_en_menores_y_con_la_norma_de_2027()
+    public async Task El_ano_de_un_vistazo_esta_en_la_guia_con_el_formato_de_los_calendarios()
+    {
+        var guia = await HtmlAsync(Api(), "/guia-menores");
+        var seccion = guia[guia.IndexOf("id=\"calendario\"", StringComparison.Ordinal)..guia.IndexOf("id=\"espana\"", StringComparison.Ordinal)];
+        Assert.Contains("El año de un vistazo", seccion, StringComparison.Ordinal);
+        Assert.Contains("class=\"cp-regla\"", seccion, StringComparison.Ordinal);
+        Assert.Contains("id=\"m-2027-02\"", seccion, StringComparison.Ordinal);
+        Assert.Contains("Inscripción hasta el 27 de enero, 12:00", seccion, StringComparison.Ordinal);
+        Assert.Contains("Equipos Cadete", seccion, StringComparison.Ordinal);
+        Assert.DoesNotContain("Absoluto de prueba", seccion, StringComparison.Ordinal);
+        Assert.DoesNotContain("SEVILLA", seccion, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Contains("El calendario no está disponible", await HtmlAsync(new ApiFalsa { Caida = true }, "/guia-menores"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task El_calendario_de_las_federaciones_lleva_la_norma_de_2027_y_ya_no_el_ano_de_un_vistazo()
     {
         var menores = await HtmlAsync(Api(), "/calendario-menores-ffaa?anio=2027");
-        Assert.Contains("id=\"mnMeses\"", menores, StringComparison.Ordinal);
         Assert.Contains("12 mejores resultados", menores, StringComparison.Ordinal);
         Assert.DoesNotContain("hasta 6 pruebas", menores, StringComparison.Ordinal);
-        Assert.Contains(Datos(menores).GetProperty("torneos").EnumerateArray(), t => t.GetProperty("t").GetString() == "EQ");
-
-        Assert.DoesNotContain("id=\"mnMeses\"", await HtmlAsync(Api(), "/calendario-veteranos-ffaa?anio=2027"), StringComparison.Ordinal);
+        Assert.DoesNotContain("El año de un vistazo", menores, StringComparison.Ordinal);
+        Assert.DoesNotContain("Inscripción hasta el", menores, StringComparison.Ordinal);
+        Assert.DoesNotContain("12 mejores resultados", await HtmlAsync(Api(), "/calendario-veteranos-ffaa?anio=2027"), StringComparison.Ordinal);
     }
 }

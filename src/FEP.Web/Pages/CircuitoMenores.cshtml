@@ -39,14 +39,14 @@
       <div class="mn-accesos">
         <a class="mn-acc mn-acc-r" href="guia-menores"><small>Para familias</small><b>Guía @Model.AnioMostrado</b><span>Categorías, cómo se entra, inscripción y qué esperar el día del partido.</span><em class="btn btn-white btn-sm">Leer la guía</em></a>
         <a class="mn-acc mn-acc-o" href="calculadora-menores"><small>Con todos los torneos</small><b>Calculadora de puntos</b><span>Elige torneos y hasta dónde llega la pareja, y suma la temporada.</span><em class="btn btn-sm mn-negro">Calcular mis puntos</em></a>
-        <a class="mn-acc mn-acc-n" href="calendario-menores-ffaa?anio=@Model.AnioMostrado">
+        <a class="mn-acc mn-acc-n" href="guia-menores#calendario">
         @if (Model.ProximoCierre is { Cierre: { } cierre } c)
         {
           <small>@(c.CierrePrevisto ? "Próximo cierre previsto" : "Próximo cierre de inscripción")</small><b>@cierre.ToString("d 'de' MMMM, HH:mm", Formato.Es)</b><span>@c.Nombre@(c.Sede is { } sede ? $", {sede}" : ""), @c.Fechas.</span>
         }
         else
         {
-          <small>Nacional y de tu comunidad</small><b>Calendario @Model.AnioMostrado</b><span>Los torneos que puntúan, mes a mes.</span>
+          <small>Torneos nacionales</small><b>Calendario @Model.AnioMostrado</b><span>Las fechas de la temporada, mes a mes.</span>
         }
         <em class="btn btn-sm mn-linea">Ver el calendario</em></a>
       </div>

@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/menores.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/competicion.js" asp-append-version="true" defer></script>
 <script src="assets/js/menores.js" asp-append-version="true" defer></script>
 }
 
@@ -34,7 +35,7 @@
 <div class="band b-white"><div class="wrap cp-body mn-guia">
   <aside class="cp-side" aria-label="Contenido de la guía">
     <nav class="cp-box mn-indice"><h2 class="cp-box-h">En esta guía</h2><ol>
-      <li><a href="#cambia">Qué cambia</a></li><li><a href="#categoria">Su categoría</a></li><li><a href="#entrar">Cómo se entra</a></li><li><a href="#inscripcion">Inscripción</a></li><li><a href="#espana">Campeonato de España</a></li><li><a href="#master">Máster Final</a></li><li><a href="#ranking">Ranking</a></li><li><a href="#partido">El día del partido</a></li></ol></nav>
+      <li><a href="#cambia">Qué cambia</a></li><li><a href="#categoria">Su categoría</a></li><li><a href="#entrar">Cómo se entra</a></li><li><a href="#inscripcion">Inscripción</a></li><li><a href="#calendario">El año de un vistazo</a></li><li><a href="#espana">Campeonato de España</a></li><li><a href="#master">Máster Final</a></li><li><a href="#ranking">Ranking</a></li><li><a href="#partido">El día del partido</a></li></ol></nav>
     <a class="cp-box cp-licita" href="calculadora-menores"><small>Calculadora</small><b>¿Cuántos puntos suma?</b><span>Prueba con los torneos de tu comunidad.</span><em>Abrir la calculadora</em></a>
   </aside>
   <div class="cp-main">
@@ -89,6 +90,24 @@
         <p class="mn-precio"><b>42 €</b> máximo por pareja, 21 € por jugador. Si la pareja no se presenta, no se devuelve.</p></div>
       <h3 class="mn-h3">Lo que os puede dejar fuera</h3>
       <ul class="mn-ojo"><li>Llegar tarde al cierre del miércoles, a las 12:00.</li><li>Cambiar de pareja después de ganar la plaza.</li><li>Jugar dos categorías en el mismo clasificatorio.</li><li>Jugar el clasificatorio de otra comunidad.</li><li>Repetir clasificatorio cuando ya tenéis plaza.</li><li>No avisar de una baja antes del cierre.</li></ul></section>
+    <section class="cp-sec" id="calendario"><div class="cp-sec-h"><h2>El año de un vistazo</h2><p>Torneos nacionales de @anio</p></div>
+    @if (Model.Calendario is not { Total: > 0 } cal)
+    {
+      <p class="cp-aviso">El calendario no está disponible ahora mismo. Vuelve a intentarlo en unos minutos.</p>
+    }
+    else
+    {
+      @foreach (var m in cal.Meses)
+      {
+        @await Html.PartialAsync("_MesCalendario", m)
+      }
+      @if (cal.PorConfirmar.Count > 0)
+      {
+        <p class="cp-nota">Con la fecha por confirmar: @string.Join(", ", cal.PorConfirmar.Select(f => f.Nombre)).</p>
+      }
+      <p class="cp-nota">Las fechas y sedes pueden cambiar. Si un torneo aún no tiene ficha, su cierre está calculado con la norma: el miércoles de la semana anterior, a las 12:00.</p>
+    }
+      <p class="mn-bot"><a class="btn btn-line btn-sm" href="calendario-menores-ffaa?anio=@anio">Ver los torneos de tu comunidad</a></p></section>
     <section class="cp-sec" id="espana"><div class="cp-sec-h"><h2>Campeonato de España</h2><p>Zaragoza, del 23 al 29 de agosto</p></div>
       <p>Entran 56 parejas por cuadro:</p>
       <ul class="mn-56"><li style="flex:24" class="o"><b>24</b><span>por ranking</span></li><li style="flex:26" class="r"><b>26</b><span>previa de tu comunidad</span></li><li style="flex:4" class="n"><b>4</b><span>previa open</span></li><li style="flex:2" class="g"><b>2</b><span>invitación</span></li></ul>

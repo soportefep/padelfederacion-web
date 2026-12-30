@@ -1,0 +1,36 @@
+@* Un mes de un calendario: su nombre, la regla de días y las tarjetas de sus pruebas. *@
+@model FEP.Web.Competicion.MesCalendario
+@using FEP.Web.Competicion
+<section class="cp-mes" id="m-@Model.Clave" data-grupo aria-labelledby="h-@Model.Clave">
+  <h2 class="cp-mes-h" id="h-@Model.Clave">@Model.Nombre <small data-grupo-n>@Model.Pruebas.Count @(Model.Pruebas.Count == 1 ? "prueba" : "pruebas")</small></h2>
+  @* Regla del mes: un día por columna (fines de semana sombreados) y cada prueba como una barra de su color. *@
+  <div class="cp-regla" style="--dias:@Model.DiasDelMes;--carriles:@Model.Carriles" aria-hidden="true">
+    <div class="cp-regla-dias">
+    @for (var dia = 1; dia <= Model.DiasDelMes; dia++)
+    {
+      <span class="@(Model.FinesDeSemana.Contains(dia) ? "fs" : null) @(Model.Hoy == dia ? "hoy" : null)">@dia</span>
+    }
+    </div>
+    <div class="cp-regla-barras">
+    @foreach (var b in Model.Barras)
+    {
+      var estilo = $"--d:{b.Desde};--h:{b.Hasta};--r:{b.Carril}";
+      var titulo = b.Prueba.Federacion is { } bf ? $"{bf} · {b.Prueba.Nombre}" : b.Prueba.Nombre;
+      if (b.Prueba.Enlace is { } be)
+      {
+        <a class="cp-barra @b.Prueba.Etiqueta.Clase is-@b.Prueba.Estado" style="@estilo" href="@be" tabindex="-1" data-barra="@b.Prueba.Id" title="@titulo"><span>@titulo</span></a>
+      }
+      else
+      {
+        <span class="cp-barra @b.Prueba.Etiqueta.Clase is-@b.Prueba.Estado" style="@estilo" data-barra="@b.Prueba.Id" title="@titulo"><span>@titulo</span></span>
+      }
+    }
+    </div>
+  </div>
+  <ol class="cp-lista">
+  @foreach (var f in Model.Pruebas)
+  {
+    @await Html.PartialAsync("_PruebaCalendario", f)
+  }
+  </ol>
+</section>

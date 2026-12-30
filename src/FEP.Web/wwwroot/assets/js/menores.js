@@ -1,4 +1,4 @@
-/* Circuito de menores: categoría por año de nacimiento (guía), calculadora de puntos y calendario del año.
+/* Circuito de menores: categoría por año de nacimiento (guía) y calculadora de puntos (los torneos y sus puntos).
    Los torneos y las normas de la temporada llegan en el JSON #mnDatos (PruebasMenores.Json). */
 (() => {
   'use strict';
@@ -54,7 +54,7 @@
 
   document.querySelectorAll('[data-mn-com]').forEach(s => {
     s.innerHTML = op('', 'Elige tu comunidad') + D.comunidades.map(c => op(c.id, c.n, String(c.id) === com)).join('');
-    s.addEventListener('change', () => { com = s.value; guarda(); lista?.(); pinta?.(); calendario?.(); });
+    s.addEventListener('change', () => { com = s.value; guarda(); lista?.(); pinta?.(); });
   });
   const avisaSinCalendario = () => document.querySelectorAll('[data-mn-sincal]').forEach(p => {
     p.hidden = !com || comunidad().c;
@@ -162,46 +162,4 @@
     pinta();
   }
 
-  /* ---------- Calendario del año ---------- */
-  let calendario;
-  if ($('mnMeses')) {
-    const chips = [...document.querySelectorAll('#mnChips button')];
-    const iso = (m, d) => `${D.anio}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const clase = t => t.t === 'EQ' ? 'E' : t.f === null ? 'N' : 'C';
-    calendario = () => {
-      const on = new Set(chips.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.c));
-      const vis = T.filter(t => t.a && (t.f === null || esMia(t))).map(t => ({ ...t, k: clase(t) }));
-      const ev = vis.filter(t => on.has(t.k));
-      if (on.has('X')) {
-        T.filter(t => t.f === null && t.c).forEach(t => ev.push({
-          k: 'X', a: t.c, z: t.c, d: `${+t.c.slice(8)} ${MESES[+t.c.slice(5, 7) - 1].slice(0, 3).toLowerCase()}`, n: 'Cierre: ' + t.n.replace('Circuito ', ''), s: 'a las ' + t.h,
-        }));
-      }
-      ev.sort((x, y) => x.a < y.a ? -1 : x.a > y.a ? 1 : 0);
-      $('mnMeses').innerHTML = MESES.map((nombre, i) => {
-        const m = i + 1, hueco = (new Date(D.anio, i, 1).getDay() + 6) % 7, dias = new Date(D.anio, m, 0).getDate();
-        const de = d => ['N', 'C', 'E'].map(k => ev.find(e => e.k === k && e.a <= iso(m, d) && e.z >= iso(m, d))).find(Boolean);
-        let h = '<tr>' + '<td></td>'.repeat(hueco);
-        for (let d = 1; d <= dias; d++) {
-          const w = (hueco + d - 1) % 7, e = de(d), c = [];
-          if (e) {
-            c.push(e.k);
-            if (d === 1 || w === 0 || de(d - 1) !== e) { c.push('a'); }
-            if (d === dias || w === 6 || de(d + 1) !== e) { c.push('z'); }
-          }
-          if (ev.some(q => q.k === 'X' && q.a === iso(m, d))) { c.push('X'); }
-          h += `<td class="${c.join(' ')}"><span>${d}</span></td>${w === 6 && d < dias ? '</tr><tr>' : ''}`;
-        }
-        const suyos = ev.filter(e => +e.a.slice(5, 7) === m || +e.z.slice(5, 7) === m);
-        return `<section class="mn-mes"><h3>${nombre}</h3><table aria-hidden="true"><thead><tr>${[...'LMXJVSD'].map(q => `<th>${q}</th>`).join('')}</tr></thead><tbody>${h}</tr></tbody></table><ul>${
-          suyos.map(e => `<li><i class="${e.k}">${esc(e.d)}</i><span><b>${e.u ? `<a href="${esc(e.u)}">${esc(e.n)}</a>` : esc(e.n)}</b><small>${esc(e.s)}</small></span></li>`).join('') || '<li class="mn-nada">Sin fechas este mes</li>'}</ul></section>`;
-      }).join('');
-      avisaSinCalendario();
-    };
-    chips.forEach(b => b.addEventListener('click', () => {
-      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
-      calendario();
-    }));
-    calendario();
-  }
 })();

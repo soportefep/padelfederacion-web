@@ -215,39 +215,7 @@ else
     }
     @foreach (var m in p.Meses)
     {
-      <section class="cp-mes" id="m-@m.Clave" data-grupo aria-labelledby="h-@m.Clave">
-        <h2 class="cp-mes-h" id="h-@m.Clave">@m.Nombre <small data-grupo-n>@m.Pruebas.Count @(m.Pruebas.Count == 1 ? "prueba" : "pruebas")</small></h2>
-        @* Regla del mes: un día por columna (fines de semana sombreados) y cada prueba como una barra de su color. *@
-        <div class="cp-regla" style="--dias:@m.DiasDelMes;--carriles:@m.Carriles" aria-hidden="true">
-          <div class="cp-regla-dias">
-          @for (var dia = 1; dia <= m.DiasDelMes; dia++)
-          {
-            <span class="@(m.FinesDeSemana.Contains(dia) ? "fs" : null) @(m.Hoy == dia ? "hoy" : null)">@dia</span>
-          }
-          </div>
-          <div class="cp-regla-barras">
-          @foreach (var b in m.Barras)
-          {
-            var estilo = $"--d:{b.Desde};--h:{b.Hasta};--r:{b.Carril}";
-            var titulo = b.Prueba.Federacion is { } bf ? $"{bf} · {b.Prueba.Nombre}" : b.Prueba.Nombre;
-            if (b.Prueba.Enlace is { } be)
-            {
-              <a class="cp-barra @b.Prueba.Etiqueta.Clase is-@b.Prueba.Estado" style="@estilo" href="@be" tabindex="-1" data-barra="@b.Prueba.Id" title="@titulo"><span>@titulo</span></a>
-            }
-            else
-            {
-              <span class="cp-barra @b.Prueba.Etiqueta.Clase is-@b.Prueba.Estado" style="@estilo" data-barra="@b.Prueba.Id" title="@titulo"><span>@titulo</span></span>
-            }
-          }
-          </div>
-        </div>
-        <ol class="cp-lista">
-        @foreach (var f in m.Pruebas)
-        {
-          @await Html.PartialAsync("_PruebaCalendario", f)
-        }
-        </ol>
-      </section>
+      @await Html.PartialAsync("_MesCalendario", m)
     }
     @if (p.PorConfirmar.Count > 0)
     {

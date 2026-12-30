@@ -37,6 +37,10 @@
     {
       <div class="cp-cd" data-cierre="@cierre"><span>Inscripción · cierra en</span><b data-u="d">–</b><small>d</small><b data-u="h">–</b><small>h</small><b data-u="m">–</b><small>min</small></div>
     }
+    @if (Model.Plazo is { } plazo)
+    {
+      <p class="cp-plazo">@plazo</p>
+    }
     @if (Model.Accesos.Count > 0)
     {
       <nav class="cp-accesos" aria-label="Datos de @Model.Nombre">

@@ -1,4 +1,4 @@
-/* Circuito de menores: accesos, guía, calculadora y calendario. Usa los tokens y componentes de styles.css y competicion.css. */
+/* Circuito de menores: accesos, guía y calculadora. Usa los tokens y componentes de styles.css y competicion.css. */
 .cp .cp-main p:not([class]){max-width:72ch;margin:0 0 14px}
 .cp .cp-nota.mn-n0{margin:0 0 16px}
 .cp .cp-sec{scroll-margin-top:calc(var(--nav-h,76px) + 10px)}
@@ -28,8 +28,8 @@
 .mn-cambia td{width:50%;padding:13px 12px 13px 0;border-top:1px solid var(--bd);vertical-align:top}
 .mn-cambia td:first-child{color:var(--muted)}.mn-cambia td:last-child{font-weight:700}
 .mn-cat{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;margin-bottom:18px}
-.mn-cat label,.mn-filtros label,.mn-comu label,.mn-m label{display:block;font-size:14px;font-weight:600;color:var(--muted)}
-.cp-body .mn-cat select,.cp-body .mn-filtros select,.cp-body .mn-comu select,.cp-body .mn-m select{width:100%;min-width:0;margin-top:5px;font-size:16px;font-weight:600}
+.mn-cat label,.mn-filtros label,.mn-m label{display:block;font-size:14px;font-weight:600;color:var(--muted)}
+.cp-body .mn-cat select,.cp-body .mn-filtros select,.cp-body .mn-m select{width:100%;min-width:0;margin-top:5px;font-size:16px;font-weight:600}
 .cp-body .mn-cat select{min-width:190px}
 .cp .mn-cat p{margin:0;font-family:"Saira Condensed",sans-serif;font-size:clamp(28px,3vw,40px);font-weight:800;text-transform:uppercase;line-height:1.05}
 .mn-cats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end}
@@ -71,8 +71,6 @@
 .mn-tot>b{font-family:"Saira Condensed",sans-serif;font-size:clamp(60px,9vw,112px);font-weight:800;line-height:.85;font-variant-numeric:tabular-nums}
 .mn-tot p{margin:0 0 10px}
 .mn-huecos{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}.mn-huecos i{height:20px;border-radius:5px;background:rgba(0,0,0,.25)}.mn-huecos .f{background:#fff}.mn-huecos .c{background:var(--gold)}
-.mn-calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;align-items:start}
-.mn-calc .cp-sec-h{min-height:62px;align-items:center}
 .mn-filtros{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
 .mn-m{padding:16px;border-radius:14px;background:var(--surf)}.mn-m.no{background:#fff;box-shadow:inset 0 0 0 1px var(--bd)}
 .mn-m-c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}.mn-m-c>strong{font-family:"Saira Condensed",sans-serif;font-size:38px;font-weight:800;line-height:1}
@@ -80,33 +78,15 @@
 .mn-m-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
 .mn-vacio{padding:24px;border-radius:14px;background:var(--surf);color:var(--muted)}
 /* Calendario */
-.mn-comu{display:flex;align-items:center;gap:10px}.cp-body .mn-comu select{margin:0;width:auto}
-.cp-chips .mn-aro{background:#fff;box-shadow:0 0 0 2px var(--red)}
-.mn-meses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
-.mn-mes{padding:18px;border-radius:18px;background:var(--surf)}
-.mn-mes h3{font-family:"Saira Condensed",sans-serif;font-size:26px;font-weight:800;text-transform:uppercase;line-height:1;margin-bottom:10px}
-.mn-mes table{width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed;text-align:center;font-size:14px}
-.mn-mes th{font-size:12px;color:var(--muted)}.mn-mes td{height:29px;padding:0;font-weight:500}
-.mn-mes td.N{background:var(--red);color:#fff;font-weight:700}.mn-mes td.C{background:var(--gold);font-weight:700}.mn-mes td.E{background:#6b6b6b;color:#fff;font-weight:700}
-.mn-mes td.a{border-radius:8px 0 0 8px}.mn-mes td.z{border-radius:0 8px 8px 0}.mn-mes td.a.z{border-radius:8px}
-.mn-mes td.X span{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--red);font-weight:700}
-.mn-mes ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
-.mn-mes li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;font-size:14px;line-height:1.3}.mn-mes li b{font-size:13.5px}.mn-mes li small{color:var(--muted);font-size:13px;display:block}
-.mn-mes li>i{font-style:normal;font-weight:700;font-size:12.5px;padding:3px 4px;border-radius:6px;text-align:center;align-self:start}
-.mn-mes i.N{background:var(--red);color:#fff}.mn-mes i.C{background:var(--gold)}.mn-mes i.E{background:#6b6b6b;color:#fff}.mn-mes i.X{box-shadow:inset 0 0 0 2px var(--red)}
 .mn-toast{position:fixed;z-index:61;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:11px 16px;border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.35);opacity:0;visibility:hidden;transition:opacity .2s}.mn-toast.on{opacity:1;visibility:visible}
-@media (max-width:1000px){.mn-accesos,.mn-calc,.mn-torneos{grid-template-columns:minmax(0,1fr)}.mn-meses{grid-template-columns:repeat(2,minmax(0,1fr))}.cp-body.mn-guia{grid-template-columns:minmax(0,1fr)}.cp-body.mn-guia .cp-side{order:-1;position:static}.mn-guia .cp-licita{display:none}.mn-indice ol{display:flex;flex-wrap:wrap;gap:4px 8px}.mn-indice a{margin:0;background:#fff}}
-@media (max-width:640px){.mn-dos,.mn-pasos,.mn-dia,.mn-meses{grid-template-columns:minmax(0,1fr)}.mn-ojo{columns:1}.mn-cats{grid-template-columns:1fr}.mn-cats li{flex-direction:row;align-items:center;min-height:0}.mn-doce{grid-template-columns:repeat(6,1fr)}.mn-56{flex-wrap:wrap}.mn-56 li{flex:1 1 42%!important}.mn-tot{grid-template-columns:minmax(0,1fr);gap:14px}.mn-torneos li{grid-template-columns:88px minmax(0,1fr)}.mn-ent{grid-column:2;text-align:left}}
+@media (max-width:1000px){.mn-accesos,.mn-calc,.mn-torneos{grid-template-columns:minmax(0,1fr)}.cp-body.mn-guia{grid-template-columns:minmax(0,1fr)}.cp-body.mn-guia .cp-side{order:-1;position:static}.mn-guia .cp-licita{display:none}.mn-indice ol{display:flex;flex-wrap:wrap;gap:4px 8px}.mn-indice a{margin:0;background:#fff}}
+@media (max-width:640px){.mn-dos,.mn-pasos,.mn-dia{grid-template-columns:minmax(0,1fr)}.mn-ojo{columns:1}.mn-cats{grid-template-columns:1fr}.mn-cats li{flex-direction:row;align-items:center;min-height:0}.mn-doce{grid-template-columns:repeat(6,1fr)}.mn-56{flex-wrap:wrap}.mn-56 li{flex:1 1 42%!important}.mn-tot{grid-template-columns:minmax(0,1fr);gap:14px}.mn-torneos li{grid-template-columns:88px minmax(0,1fr)}.mn-ent{grid-column:2;text-align:left}}
 @media (prefers-reduced-motion:reduce){.mn-acc,.mn-toast{transition:none}}
 /* En el móvil la semana se lee como una lista, solo con los días que importan */
 @media (max-width:640px){.mn-sem{min-width:0;display:block}.mn-sem thead,.mn-sem td:not([class]){display:none}.mn-sem tbody,.mn-sem tr{display:grid;gap:6px}.mn-sem td{display:grid;grid-template-columns:72px auto 1fr;gap:6px;align-items:baseline;height:auto;padding:12px 14px;font-size:15px}.mn-sem b{margin:0;font-size:15px}.mn-sem td:nth-child(3) i:before{content:"Mié "}.mn-sem td:nth-child(4) i:before{content:"Jue "}.mn-sem td:nth-child(5) i:before{content:"Vie "}.mn-sem td:nth-child(6) i:before{content:"Sáb "}.mn-sem td:nth-child(7) i:before{content:"Dom "}}
-.mn-cal{padding-top:40px}.mn-cal .cp-nota a{color:var(--red);font-weight:600}
-.mn-h2{font-family:"Saira Condensed",sans-serif;font-size:clamp(28px,2.8vw,38px);font-weight:800;text-transform:uppercase;line-height:1.05;margin-bottom:16px}
-#todas{margin:48px 0 0}
-.mn-mes li.mn-nada{display:block;color:var(--muted)}
-.mn-mes li a:hover,.mn-torneos a:hover{color:var(--red)}
-.cp-body .mn-comu select{padding-right:34px}
-.mn-calc .cp-aviso{margin:0 0 14px}
-.mn-cal .mn-comu select{padding:10px 34px 10px 12px;border-radius:10px;border:1px solid var(--bd-2);background:#fff;font:inherit;font-weight:600;font-size:16px;color:var(--ink);cursor:pointer}
+.mn-torneos a:hover{color:var(--red)}
 .mn-lista .btn[aria-disabled=true]{background:transparent;color:var(--muted);border-color:transparent}
 .mn-pdf{margin-bottom:24px}
+.cp-plazo{font-size:14px;font-weight:600;margin:0}
+#calendario .cp-mes:first-of-type{padding-top:4px}
+@media (max-width:710px){#calendario .sin-cartel .cp-pc-vis{aspect-ratio:auto;height:150px;min-height:0}}

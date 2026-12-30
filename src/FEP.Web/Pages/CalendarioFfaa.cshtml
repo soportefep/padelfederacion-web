@@ -20,28 +20,12 @@
 }
 @section Scripts {
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
-@if (Model.Datos is not null) {<link rel="stylesheet" href="assets/css/menores.css" asp-append-version="true"><script src="assets/js/menores.js" asp-append-version="true" defer></script>}
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
 <script src="assets/js/competicion.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
-@await Html.PartialAsync("_CabeceraCompeticion", ($"calendario-{nombre}", titulo, $"Temporada {Model.AnioMostrado}", Model.Datos is not null ? "Los torneos nacionales, los de tu comunidad y los cierres de inscripción, juntos en un solo calendario. Debajo, todas las pruebas de las federaciones autonómicas." : $"Los torneos de {nombre} de todas las federaciones autonómicas en un solo calendario, con su federación y las pruebas puntuables para el ranking de {(Model.EsMenores ? "Menores" : "Veteranos")} FEP.", (IReadOnlyList<(string, string)>)cifras))
-
-@if (Model.Datos is { } datos)
-{
-<div class="band b-white"><div class="wrap mn-cal">
-  <h2 class="mn-h2">El año de un vistazo</h2>
-  <div class="cp-tools"><div class="mn-comu"><label for="mnCalCom">Mi comunidad</label><select id="mnCalCom" data-mn-com></select></div>
-    <div class="cp-chips" id="mnChips" role="group" aria-label="Qué se muestra"><button type="button" aria-pressed="true" data-c="N"><span class="dot" style="--c:#e30613"></span>Nacionales</button><button type="button" aria-pressed="true" data-c="C"><span class="dot" style="--c:#fcbc00"></span>Mi comunidad</button><button type="button" aria-pressed="true" data-c="E"><span class="dot" style="--c:#6b6b6b"></span>Por equipos</button><button type="button" aria-pressed="true" data-c="X"><span class="dot mn-aro"></span>Cierres</button></div></div>
-  <p class="cp-aviso" data-mn-sincal hidden></p>
-  <noscript><p class="cp-aviso">Este calendario necesita JavaScript. Tienes todas las pruebas de las federaciones más abajo.</p></noscript>
-  <div class="mn-meses" id="mnMeses"></div>
-  <p class="cp-nota">De tu comunidad salen solo las pruebas que puntúan para el ranking de la FEP. Los cierres son los de la ficha de cada torneo; si aún no la tiene, están calculados con la norma: miércoles de la semana anterior, a las 12:00. <a href="calculadora-menores">Calcula tus puntos</a></p>
-  <h2 class="mn-h2" id="todas">Todas las pruebas de las federaciones</h2>
-</div></div>
-<script type="application/json" id="mnDatos">@Html.Raw(datos.Json())</script>
-}
+@await Html.PartialAsync("_CabeceraCompeticion", ($"calendario-{nombre}", titulo, $"Temporada {Model.AnioMostrado}", $"Los torneos de {nombre} de todas las federaciones autonómicas en un solo calendario, con su federación y las pruebas puntuables para el ranking de {(Model.EsMenores ? "Menores" : "Veteranos")} FEP.", (IReadOnlyList<(string, string)>)cifras))
 
 @await Html.PartialAsync("_CalendarioCuerpo", new VistaCalendario(p, $"calendario-{nombre}-ffaa", webActual, ChipsPorFederacion: true, Aviso: Model.Aviso, SinRespuesta: Model.SinRespuesta, SinCalendario: Model.SinCalendario))
 </main>
