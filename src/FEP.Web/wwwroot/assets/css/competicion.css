@@ -623,6 +623,7 @@ a.cdr-badge--tv, a.cdr-badge--live { text-decoration: none; }
 .cdr-pos { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gray-chip); font-weight: 700; }
 .cdr-table tr.is-first .cdr-pos { background: var(--navy); color: #fff; }
 .cdr-days { display: grid; gap: 22px; }
+.cdr-vuelta { margin: 6px 0 -8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 800; }
 .cdr-day__title { margin-bottom: 10px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
 
 /* ---------- Notas, cabezas de serie y leyenda ---------- */

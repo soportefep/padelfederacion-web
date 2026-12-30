@@ -216,6 +216,9 @@ public sealed record RondaCuadro(string Nombre, IReadOnlyList<PartidoFila> Parti
 {
     public int Avance { get; init; }
 
+    /// <summary>En una liguilla a dos vueltas, 1 (ida) o 2 (vuelta); <c>null</c> si es a una.</summary>
+    public int? Vuelta { get; init; }
+
     /// <summary>Partidos que se juegan (sin los exentos).</summary>
     public int Jugables => Partidos.Count(p => !p.Exento);
 
@@ -607,6 +610,7 @@ public sealed partial record DatosTorneo(
                     rondas = [.. rondas.GroupBy(r => r.Nombre, StringComparer.OrdinalIgnoreCase)
                         .Select(g => new RondaCuadro(g.First().Nombre, g.Count() == 1 ? g.First().Partidos
                             : [.. g.SelectMany(r => r.Partidos).Select((p, i) => p with { Posicion = i + 1 })]) { Avance = g.First().Avance })];
+                    rondas = ConVueltas(rondas);
                 }
                 else if (!triangulo)
                 {
@@ -712,6 +716,38 @@ public sealed partial record DatosTorneo(
     internal static bool EsTriangulo(string fase, IReadOnlyList<RondaCuadro> rondas) =>
         EsDescenso(fase) && rondas.Any(r => r.Avance >= 3)
         && rondas.SelectMany(r => r.Partidos).Where(p => p.Pareja1?.Id is not null || p.Pareja2?.Id is not null).All(p => p.Posicion == 1);
+
+    /// <summary>
+    /// Liguilla a dos vueltas: separa la ida de la vuelta. La API no dice cuántas vueltas son, pero se ve en los partidos: cada
+    /// cruce sale dos veces y en la primera mitad no se repite ninguno. Si no es así, las jornadas se quedan como están.
+    /// </summary>
+    internal static List<RondaCuadro> ConVueltas(List<RondaCuadro> rondas)
+    {
+        var partidos = rondas.SelectMany(r => r.Partidos).ToList();
+        if (partidos.Count == 0 || partidos.Any(p => p.Pareja1 is not { Real: true } || p.Pareja2 is not { Real: true }))
+        {
+            return rondas;
+        }
+        var cruces = partidos.Select(p => string.Join('|', new[] { p.Pareja1!.Clave, p.Pareja2!.Clave }.Order(StringComparer.Ordinal))).ToList();
+        var mitad = cruces.Count / 2;
+        if (cruces.GroupBy(x => x).Any(g => g.Count() != 2) || cruces.Take(mitad).Distinct().Count() != mitad)
+        {
+            return rondas;
+        }
+        List<RondaCuadro> lista = [];
+        var antes = 0;
+        foreach (var r in rondas)
+        {
+            var despues = antes + r.Partidos.Count;
+            if (antes < mitad && despues > mitad)
+            {
+                return rondas;   // una jornada a caballo entre las dos vueltas
+            }
+            lista.Add(r with { Vuelta = antes < mitad ? 1 : 2 });
+            antes = despues;
+        }
+        return lista;
+    }
 
     /// <summary>
     /// Eliminatorias, de la primera ronda a la final, con las reglas de FEP.Api: la alineación se abre en cuanto el equipo está en
