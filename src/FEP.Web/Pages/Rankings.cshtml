@@ -117,6 +117,10 @@ else
     {
       <a class="rk-pdf" href="@rk.PdfUrl" target="_blank" rel="noopener">Descargar el ranking en PDF</a>
     }
+    @if (activa.Clave == "menores")
+    {
+      <a class="rk-pdf" href="calculadora-menores">Calculadora de puntos</a>
+    }
   </div>
 
   @if (Model.Aviso is not null)

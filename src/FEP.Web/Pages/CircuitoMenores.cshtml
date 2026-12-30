@@ -3,10 +3,18 @@
 @using FEP.Web.Competicion
 @{
     ViewData["Title"] = $"Circuito de menores {Model.AnioMostrado} · FEP";
-    ViewData["Descripcion"] = "Circuito Nacional de Menores de la Federación Española de Pádel: torneos TyC y TyC Premium, Campeonato de España y Máster, con sus inscritos, cuadros y campeones, galerías y documentos.";
+    ViewData["Descripcion"] = Model.Datos is null ? "Circuito Nacional de Menores de la Federación Española de Pádel: torneos TyC y TyC Premium, Campeonato de España y Máster, con sus inscritos, cuadros y campeones, galerías y documentos."
+        : $"Circuito de menores {Model.AnioMostrado} de la Federación Española de Pádel: torneos nacionales, cómo se entra, guía para familias y calculadora de puntos.";
     ViewData["ClaseBody"] = "page-cp";
     var cifras = new List<(string, string)>();
-    if (Model.Torneos is { Count: > 0 } lista)
+    var nuevas = Model.Datos is { Nacionales.Count: > 0 } d ? d : null;
+    if (nuevas is not null)
+    {
+        cifras.Add((nuevas.Nacionales.Count.ToString(Formato.Es), "torneos nacionales"));
+        cifras.Add((nuevas.Norma.Pruebas.ToString(Formato.Es), "pruebas cuentan"));
+        cifras.Add(("42 €", "máximo por pareja"));
+    }
+    else if (Model.Torneos is { Count: > 0 } lista)
     {
         cifras.Add((lista.Count.ToString(Formato.Es), lista.Count == 1 ? $"torneo en {Model.AnioMostrado}" : $"torneos en {Model.AnioMostrado}"));
     }
@@ -15,16 +23,34 @@
 <link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/multimedia.css" asp-append-version="true">
 <link rel="stylesheet" href="assets/css/noticias.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/menores.css" asp-append-version="true">
 <script src="assets/js/main.js" asp-append-version="true" defer></script>
 <script src="assets/js/competicion.js" asp-append-version="true" defer></script>
 }
 
 <main id="main" class="cp">
-@await Html.PartialAsync("_CabeceraCompeticion", ("menores", "Circuito de menores", $"Temporada {Model.AnioMostrado}", "La FEP organiza dos tipos de torneos, los TyC y los TyC Premium, y se coordina con las federaciones autonómicas para incorporar sus pruebas al circuito.", (IReadOnlyList<(string, string)>)cifras))
+@await Html.PartialAsync("_CabeceraCompeticion", ("menores", "Circuito de menores", $"Temporada {Model.AnioMostrado}", nuevas is null ? "La FEP organiza dos tipos de torneos, los TyC y los TyC Premium, y se coordina con las federaciones autonómicas para incorporar sus pruebas al circuito." : "Los torneos nacionales, las pruebas de tu comunidad y un ranking único. Aquí tienes las fechas, cómo se entra y los puntos de cada torneo.", (IReadOnlyList<(string, string)>)cifras))
 
 <div class="band b-white">
 <div class="wrap cp-body cp-body-1">
   <div class="cp-main">
+    @if (nuevas is not null)
+    {
+      <div class="mn-accesos">
+        <a class="mn-acc mn-acc-r" href="guia-menores"><small>Para familias</small><b>Guía @Model.AnioMostrado</b><span>Categorías, cómo se entra, inscripción y qué esperar el día del partido.</span><em class="btn btn-white btn-sm">Leer la guía</em></a>
+        <a class="mn-acc mn-acc-o" href="calculadora-menores"><small>Con todos los torneos</small><b>Calculadora de puntos</b><span>Elige torneos y hasta dónde llega la pareja, y suma la temporada.</span><em class="btn btn-sm mn-negro">Calcular mis puntos</em></a>
+        <a class="mn-acc mn-acc-n" href="calendario-menores-ffaa?anio=@Model.AnioMostrado">
+        @if (Model.ProximoCierre is { Cierre: { } cierre } c)
+        {
+          <small>@(c.CierrePrevisto ? "Próximo cierre previsto" : "Próximo cierre de inscripción")</small><b>@cierre.ToString("d 'de' MMMM, HH:mm", Formato.Es)</b><span>@c.Nombre@(c.Sede is { } sede ? $", {sede}" : ""), @c.Fechas.</span>
+        }
+        else
+        {
+          <small>Nacional y de tu comunidad</small><b>Calendario @Model.AnioMostrado</b><span>Los torneos que puntúan, mes a mes.</span>
+        }
+        <em class="btn btn-sm mn-linea">Ver el calendario</em></a>
+      </div>
+    }
     <nav class="mm-atajos" aria-label="Más sobre menores">
       <a href="rankings?s=menores">Rankings</a>
       <a href="calendario-menores-ffaa">Calendario de las federaciones</a>
@@ -37,7 +63,7 @@
 
     <section class="cp-sec" id="torneos" aria-labelledby="h-torneos">
       <div class="cp-sec-h">
-        <h2 id="h-torneos">Torneos @Model.AnioMostrado @if (Model.Torneos is { Count: > 0 } n) {<small>@n.Count</small>}</h2>
+        <h2 id="h-torneos">Torneos @Model.AnioMostrado @if (nuevas is not null) {<small>@nuevas.Nacionales.Count</small>} else if (Model.Torneos is { Count: > 0 } n) {<small>@n.Count</small>}</h2>
       </div>
       <form class="cp-anio-in mm-anio" method="get" action="circuito-menores#torneos">
         <label for="cmAnio">Temporada</label>
@@ -46,7 +72,20 @@
         </select>
         <noscript><button class="btn btn-line btn-sm" type="submit">Ver</button></noscript>
       </form>
-      @if (Model.Torneos is not { } torneos)
+      @if (nuevas is not null)
+      {
+        <ul class="mn-torneos">
+        @foreach (var t in nuevas.Nacionales)
+        {
+          <li><span class="mn-f @(t.Tipo == "CE" ? "w" : null)">@t.Fechas</span><span><b>@if (t.Enlace is { } ficha) {<a href="@ficha">@t.Nombre</a>} else {@t.Nombre}</b><small>@(t.Sede ?? "Sede por publicar")</small></span><span class="mn-ent">@t.ComoSeEntra</span></li>
+        }
+        </ul>
+      }
+      @if (nuevas is not null && Model.Torneos is not { Count: > 0 })
+      {
+        <p class="cp-nota">La ficha de cada torneo, con su inscripción, se publica más cerca de la fecha.</p>
+      }
+      else if (Model.Torneos is not { } torneos)
       {
         <div class="cp-error" role="alert">
           <h3>Los torneos no están disponibles ahora mismo</h3>
@@ -107,6 +146,12 @@
 
     <section class="cp-sec" id="documentos" aria-labelledby="h-docs">
       <div class="cp-sec-h"><h2 id="h-docs">Documentos del circuito</h2></div>
+      @if (Model.Datos?.Norma.GuiaPdf is { } guia)
+      {
+        <ul class="cp-docs cp-docs-fila">
+          <li><a href="@guia" target="_blank" rel="noopener"><span class="cp-doc-ic" aria-hidden="true">PDF</span><span><b>Guía @Model.AnioMostrado para familias</b></span></a></li>
+        </ul>
+      }
       <p class="cp-nota">Informes, plazas y participación de los ciclos clasificatorios de 2013 a 2019. La normativa vigente está en <a href="reglamentos">Reglamentos y normativas</a>.</p>
       @foreach (var g in DocumentosCircuitoMenores.Todos)
       {

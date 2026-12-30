@@ -1,0 +1,109 @@
+@page "/guia-menores"
+@model FEP.Web.Pages.GuiaMenoresModel
+@using FEP.Web.Competicion
+@{
+    var anio = Model.Norma.Anio;
+    var categorias = Model.Norma.Categorias;
+    var elegido = anio - FEP.Web.Pages.GuiaMenoresModel.EdadDeEjemplo;
+    var primero = categorias[^1].Desde;
+    var ultimo = categorias[0].Desde;
+    ViewData["Title"] = $"Guía de menores {anio} para familias · FEP";
+    ViewData["Descripcion"] = $"Circuito de menores {anio} explicado para las familias: categorías, cómo se entra en un torneo nacional, inscripción, Campeonato de España, Máster y ranking.";
+    ViewData["ClaseBody"] = "page-cp";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/menores.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/menores.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-cp">
+  <div class="wrap">
+    @await Html.PartialAsync("_IlustracionPadel", "campeonatos")
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Competición</span><span aria-hidden="true">›</span><a href="circuito-menores">Circuito de menores</a><span aria-hidden="true">›</span><span aria-current="page">Guía @anio</span></nav>
+    <span class="kicker">Circuito de menores</span>
+    <h1 class="tt" id="h-cp"><span>Para familias</span> <b>Guía @anio</b></h1>
+    <p class="cp-lead">Todo lo que necesitas para la temporada: en qué categoría juega, cómo se entra en un nacional, cuándo cierra la inscripción y cómo se suman los puntos.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white"><div class="wrap cp-body mn-guia">
+  <aside class="cp-side" aria-label="Contenido de la guía">
+    <nav class="cp-box mn-indice"><h2 class="cp-box-h">En esta guía</h2><ol>
+      <li><a href="#cambia">Qué cambia</a></li><li><a href="#categoria">Su categoría</a></li><li><a href="#entrar">Cómo se entra</a></li><li><a href="#inscripcion">Inscripción</a></li><li><a href="#espana">Campeonato de España</a></li><li><a href="#master">Máster Final</a></li><li><a href="#ranking">Ranking</a></li><li><a href="#partido">El día del partido</a></li></ol></nav>
+    <a class="cp-box cp-licita" href="calculadora-menores"><small>Calculadora</small><b>¿Cuántos puntos suma?</b><span>Prueba con los torneos de tu comunidad.</span><em>Abrir la calculadora</em></a>
+  </aside>
+  <div class="cp-main">
+    @if (Model.Norma.GuiaPdf is { } pdf)
+    {
+      <p class="mn-pdf"><a class="btn btn-line btn-sm" href="@pdf" target="_blank" rel="noopener">Descargar la guía en PDF</a></p>
+    }
+    <section class="cp-sec" id="cambia"><div class="cp-sec-h"><h2>Qué cambia en @anio</h2></div>
+      <table class="mn-cambia"><thead><tr><th scope="col">Antes</th><th scope="col">Ahora</th></tr></thead><tbody>
+        <tr><td>TyC y TyC Premium</td><td>10 torneos nacionales</td></tr>
+        <tr><td>Premium, solo con plaza ganada</td><td>Entras por plaza o por ranking</td></tr>
+        <tr><td>Campeonato de España abierto a todos</td><td>56 parejas por cuadro</td></tr>
+        <tr><td>Cuentan 6 pruebas</td><td>Cuentan 12 pruebas</td></tr>
+        <tr><td>Cierre en jueves</td><td>Cierre en miércoles, a las 12:00</td></tr>
+      </tbody></table></section>
+    <section class="cp-sec" id="categoria"><div class="cp-sec-h"><h2>¿En qué categoría juega?</h2></div>
+      <div class="mn-cat"><div><label for="mnNac">Año de nacimiento</label><select id="mnNac">
+        @for (var a = primero; a <= ultimo + 3; a++) {<option value="@a" selected="@(a == elegido)">@a@(a == ultimo + 3 ? " o después" : "")</option>}
+        </select></div><p id="mnCatRes" aria-live="polite">Juega en @categorias.First(c => elegido >= c.Desde && elegido <= c.Hasta).Nombre</p></div>
+      <ol class="mn-cats" id="mnCats">
+      @foreach (var (c, i) in categorias.Select((x, i) => (x, i)))
+      {
+        <li style="--i:@i" data-desde="@c.Desde" data-hasta="@c.Hasta" class="@(elegido >= c.Desde && elegido <= c.Hasta ? "on" : null)"><b>@c.Nombre</b><span>@c.Anios</span></li>
+      }
+      </ol>
+      <p class="cp-nota">Benjamines, alevines e infantiles pueden jugar en la categoría superior, pero solo en una por torneo. Si nació un 1 de enero, consulta la categoría con la federación.</p></section>
+    <section class="cp-sec" id="entrar"><div class="cp-sec-h"><h2>Dos caminos a los nacionales</h2></div>
+      <div class="mn-dos">
+        <article class="mn-cam mn-acc-r"><b>4</b><h3>Ganar la plaza</h3><p class="mn-cam-t">Torneos 1, 2, 3 y 6</p><ol><li>Inscribes a la pareja en el clasificatorio de tu federación.</li><li>Juega solo en su comunidad y en una categoría.</li><li>Se clasifica según las plazas de tu comunidad.</li><li>La inscripción en el nacional es automática.</li></ol></article>
+        <article class="mn-cam mn-acc-o"><b>6</b><h3>Tener ranking</h3><p class="mn-cam-t">Torneos 4, 5, 7 y 8; el 4 y el 7, en dos sedes</p><ol><li>Te inscribes siempre, aunque tenga muchos puntos.</li><li>Se publica quién entra y quién espera.</li><li>Revisas y reclamas hasta el jueves, a las 12:00.</li><li>El sorteo sale el viernes anterior.</li></ol></article>
+      </div>
+      <h3 class="mn-h3">¿Hasta dónde hay que llegar en el clasificatorio?</h3>
+      <div class="mn-scroll" tabindex="0" role="region" aria-label="Plazas por comunidad"><table class="mn-plazas">
+        <thead><tr><th scope="col">Tu comunidad tiene</th><th scope="col">Campeona</th><th scope="col">Finalista</th><th scope="col" colspan="2">Semifinalistas</th><th scope="col" colspan="4">Cuartofinalistas</th></tr></thead>
+        <tbody>
+        @for (var n = 1; n <= 6; n++)
+        {
+          <tr><th scope="row">@n @(n == 1 ? "plaza" : "plazas")</th>
+          @for (var j = 0; j < 8; j++) { if (j < n) {<td class="s">Pasa</td>} else {<td><span class="sr">No pasa</span></td>} }
+          </tr>
+        }
+        </tbody></table></div>
+      <p class="cp-nota">En semifinales y cuartos pasa primero la pareja con mejor ranking. La plaza es de la pareja: no sirve con otro compañero. Se puede renunciar hasta el lunes anterior, a las 12:00.</p>
+      <details class="cp-det"><summary>Si juega en benjamín</summary><p>Los torneos nacionales son abiertos y no hace falta clasificarse. Los de tu comunidad dan puntos, no plaza.</p></details>
+      <details class="cp-det"><summary>Si juega en júnior femenino</summary><p>No hay límite de plazas. La condición es haber jugado un clasificatorio; no presentarse sin justificarlo deja sin ese derecho.</p></details></section>
+    <section class="cp-sec" id="inscripcion"><div class="cp-sec-h"><h2>La semana que decide todo</h2></div>
+      <p class="cp-nota mn-n0">Ejemplo con el primer torneo, en Jaén. El ritmo se repite en cada nacional.</p>
+      <div class="mn-scroll" tabindex="0" role="region" aria-label="Calendario de la inscripción"><table class="mn-sem"><thead><tr><th scope="col">Lun</th><th scope="col">Mar</th><th scope="col">Mié</th><th scope="col">Jue</th><th scope="col">Vie</th><th scope="col">Sáb</th><th scope="col">Dom</th></tr></thead><tbody>
+        <tr><td><i>25</i></td><td><i>26</i></td><td class="r"><i>27</i><b>Cierre</b>de inscripción, 12:00</td><td class="p"><i>28</i><b>Reclamaciones</b>hasta las 12:00</td><td class="o"><i>29</i><b>Sorteo</b>salen los cuadros</td><td><i>30</i></td><td><i>31</i></td></tr>
+        <tr><td><i>1</i></td><td><i>2</i></td><td><i>3</i></td><td><i>4</i></td><td class="n"><i>5</i><b>Juega</b>Jaén</td><td class="n"><i>6</i><b>Juega</b>Jaén</td><td class="n"><i>7</i><b>Finales</b>Jaén</td></tr></tbody></table></div>
+      <div class="mn-pasos"><ol><li><b>Entra</b> en la ficha del torneo. Puede hacerlo la madre, el padre o el tutor o tutora legal.</li><li><b>Rellena</b> las licencias y las fechas de nacimiento de los dos jugadores.</li><li><b>Paga</b> con tarjeta. Sin pago, la inscripción no cuenta.</li><li><b>Guarda</b> el resguardo que llega por correo.</li></ol>
+        <p class="mn-precio"><b>42 €</b> máximo por pareja, 21 € por jugador. Si la pareja no se presenta, no se devuelve.</p></div>
+      <h3 class="mn-h3">Lo que os puede dejar fuera</h3>
+      <ul class="mn-ojo"><li>Llegar tarde al cierre del miércoles, a las 12:00.</li><li>Cambiar de pareja después de ganar la plaza.</li><li>Jugar dos categorías en el mismo clasificatorio.</li><li>Jugar el clasificatorio de otra comunidad.</li><li>Repetir clasificatorio cuando ya tenéis plaza.</li><li>No avisar de una baja antes del cierre.</li></ul></section>
+    <section class="cp-sec" id="espana"><div class="cp-sec-h"><h2>Campeonato de España</h2><p>Zaragoza, del 23 al 29 de agosto</p></div>
+      <p>Entran 56 parejas por cuadro:</p>
+      <ul class="mn-56"><li style="flex:24" class="o"><b>24</b><span>por ranking</span></li><li style="flex:26" class="r"><b>26</b><span>previa de tu comunidad</span></li><li style="flex:4" class="n"><b>4</b><span>previa open</span></li><li style="flex:2" class="g"><b>2</b><span>invitación</span></li></ul>
+      <p>Las 24 del ranking van directas al cuadro final. Las otras 32 juegan una fase previa y pasan 8.</p>
+      <ol class="mn-ruta"><li><b>26 jul-1 ago</b>Previa en tu comunidad</li><li><b>9-15 ago</b>Previa open, en Madrid</li><li><b>23-29 ago</b>Campeonato, en Zaragoza</li></ol>
+      <p class="mn-aviso"><b>Fecha de cierre pendiente de confirmar.</b> Mira la convocatoria. Si ya tenéis plaza, no os apuntéis a la previa open: la perderíais.</p></section>
+    <section class="cp-sec" id="master"><div class="cp-sec-h"><h2>Máster Final</h2><p>Mérida, del 10 al 12 de diciembre</p></div>
+      <p>Lo juegan las 8 mejores parejas, en dos grupos de cuatro. Las dos primeras de cada grupo pasan a semifinales.</p>
+      <ul class="mn-pts"><li><b>1.480</b>campeones</li><li><b>1.249</b>finalistas</li><li><b>1.064</b>semifinalistas</li><li><b>956</b>terceros de grupo</li><li><b>848</b>cuartos de grupo</li></ul></section>
+    <section class="cp-sec" id="ranking"><div class="cp-sec-h"><h2>Tus 12 mejores resultados</h2></div>
+      <ol class="mn-doce" aria-label="12 pruebas: 8 de cualquier sitio y 4 de tu comunidad"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li>7</li><li>8</li><li class="o">9</li><li class="o">10</li><li class="o">11</li><li class="o">12</li></ol>
+      <p>En amarillo, las 4 que deben ser de tu comunidad. Cuentan las últimas 52 semanas y el ranking se actualiza cada miércoles. Al subir de categoría se conserva el 40 % de los puntos.</p>
+      <p class="mn-bot"><a class="btn btn-red" href="calculadora-menores">Calcular mis puntos</a></p></section>
+    <section class="cp-sec" id="partido"><div class="cp-sec-h"><h2>El día del partido</h2></div>
+      <dl class="mn-dia"><div><dt>10 minutos</dt><dd>de margen. Después, el partido se da por perdido.</dd></div><div><dt>30 minutos</dt><dd>para apuntarse a la consolación si pierde el primer partido.</dd></div><div><dt>DNI</dt><dd>pasaporte o libro de familia, siempre a mano.</dd></div><div><dt>Coach</dt><dd>con licencia de técnico y pedido antes del cierre.</dd></div></dl></section>
+  </div>
+</div></div>
+</main>

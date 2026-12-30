@@ -586,6 +586,8 @@
     ['Ranking de equipos absolutos', FEP + 'Ranking_Equipos_Absolutos', 'Rankings', 'equipos'],
     ['Calendarios territoriales', 'calendario-territorial', 'Calendarios', 'federaciones autonomicas'],
     ['Calendario de menores de las federaciones autonómicas', 'calendario-menores-ffaa', 'Calendarios', 'menores ffaa territoriales puntuables'],
+    ['Guía de menores para familias', 'guia-menores', 'Campeonatos', 'circuito menores categoria edad inscripcion clasificatorio plaza ranking padres'],
+    ['Calculadora de puntos de menores', 'calculadora-menores', 'Rankings', 'circuito menores puntos estrellas ranking calcular sumar'],
     ['Calendario de veteranos de las federaciones autonómicas', 'calendario-veteranos-ffaa', 'Calendarios', 'veteranos ffaa territoriales puntuables'],
     ['Solicitar certificados', 'solicitar-certificado', 'Licencias', 'certificado licencia seguro'],
     ['Solicita tu clave de acceso', 'solicitar-clave', 'Licencias', 'contraseña olvidada recordar clave personal'],   // página de la web nueva

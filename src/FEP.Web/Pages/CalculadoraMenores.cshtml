@@ -1,0 +1,48 @@
+@page "/calculadora-menores"
+@model FEP.Web.Pages.CalculadoraMenoresModel
+@using FEP.Web.Competicion
+@{
+    var anio = Model.Datos.Norma.Anio;
+    ViewData["Title"] = $"Calculadora de puntos de menores {anio} · FEP";
+    ViewData["Descripcion"] = $"Calcula los puntos del ranking de menores {anio}: elige los torneos de tu comunidad y los nacionales, y suma la temporada.";
+    ViewData["ClaseBody"] = "page-cp";
+}
+@section Scripts {
+<link rel="stylesheet" href="assets/css/competicion.css" asp-append-version="true">
+<link rel="stylesheet" href="assets/css/menores.css" asp-append-version="true">
+<script src="assets/js/main.js" asp-append-version="true" defer></script>
+<script src="assets/js/menores.js" asp-append-version="true" defer></script>
+}
+
+<main id="main" class="cp">
+<div class="band b-black">
+<section class="cp-hero" aria-labelledby="h-cp">
+  <div class="wrap">
+    @await Html.PartialAsync("_IlustracionPadel", "campeonatos")
+    <nav class="cp-crumbs" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>Competición</span><span aria-hidden="true">›</span><a href="circuito-menores">Circuito de menores</a><span aria-hidden="true">›</span><span aria-current="page">Calculadora de puntos</span></nav>
+    <span class="kicker">Circuito de menores</span>
+    <h1 class="tt" id="h-cp"><span>Menores @anio</span> <b>Calculadora de puntos</b></h1>
+    <p class="cp-lead">Añade los torneos que va a jugar, di hasta dónde llega la pareja y mira cuántos puntos suma cada deportista.</p>
+  </div>
+</section>
+</div>
+
+<div class="band b-white"><div class="wrap cp-body cp-body-1"><div class="cp-main">
+  <noscript><p class="cp-aviso">La calculadora necesita JavaScript para funcionar.</p></noscript>
+  @if (Model.Datos.Nacionales.Count == 0 || Model.Datos.Comunidades.Count == 0)
+  {
+    <p class="cp-aviso" role="note">Algunos torneos no han podido cargarse ahora mismo. Vuelve a intentarlo en unos minutos.</p>
+  }
+  <section class="mn-tot" aria-live="polite"><b id="mnTotal">0</b><div><p id="mnResumen"></p><div class="mn-huecos" id="mnHuecos" aria-hidden="true"></div></div></section>
+  <div class="mn-calc">
+    <section class="cp-sec"><div class="cp-sec-h"><h2>Añade torneos</h2></div>
+      <div class="mn-filtros"><label>Mi comunidad<select data-mn-com></select></label><label>Ámbito<select id="mnAmb"><option value="">Todos</option><option value="N">Nacionales</option><option value="C">De mi comunidad</option></select></label><label>Mes<select id="mnMes"></select></label><label>Tipo<select id="mnTipo"></select></label></div>
+      <p class="cp-aviso" data-mn-sincal hidden></p>
+      <ul class="mn-lista" id="mnLista"></ul></section>
+    <section class="cp-sec"><div class="cp-sec-h"><h2>Mi temporada</h2><button class="btn btn-line btn-sm" id="mnVaciar" type="button">Vaciar</button></div><ul class="mn-lista" id="mnMios"></ul></section>
+  </div>
+  <p class="cp-nota">Cálculo orientativo con la tabla de puntos del Reglamento Técnico General @anio. Suma los @Model.Datos.Norma.Pruebas mejores resultados, con un máximo de @(Model.Datos.Norma.Pruebas - Model.Datos.Norma.Propias) de fuera de tu comunidad. El ranking oficial es el que publica la FEP cada miércoles. Lo que añadas se guarda solo en este dispositivo. <a href="guia-menores#ranking">Cómo funciona el ranking</a></p>
+</div></div></div>
+<p class="mn-toast" id="mnToast" role="status"></p>
+<script type="application/json" id="mnDatos">@Html.Raw(Model.Datos.Json())</script>
+</main>

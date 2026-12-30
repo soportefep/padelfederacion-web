@@ -26,6 +26,12 @@ public sealed class CircuitoMenoresModel(ContenidoCompeticion contenido) : PageM
     /// <summary>Los torneos de menores de la temporada, primero los abiertos; <c>null</c> si la API no responde.</summary>
     public IReadOnlyList<TorneoTarjeta>? Torneos { get; private set; }
 
+    /// <summary>Las pruebas nacionales de la temporada, si tiene normas propias (desde 2027); <c>null</c> en las anteriores.</summary>
+    internal PruebasMenores? Datos { get; private set; }
+
+    /// <summary>El siguiente cierre de inscripción de un nacional.</summary>
+    internal PruebaMenores? ProximoCierre { get; private set; }
+
     /// <summary>Últimas galerías de menores; vacía si no hay o la API no responde.</summary>
     public IReadOnlyList<GaleriaDto> Galerias { get; private set; } = [];
 
@@ -36,19 +42,27 @@ public sealed class CircuitoMenoresModel(ContenidoCompeticion contenido) : PageM
     {
         var ahora = contenido.Ahora;
         // Como la web del circuito, la temporada más alta que tenga torneos de menores.
-        var ultimo = await DeMenoresAsync(ahora.Year + 1, ahora.DateTime, ct) is { Count: > 0 } ? ahora.Year + 1 : ahora.Year;
+        // Basta con que estén en el calendario: las fichas se publican más tarde.
+        var ultimo = await DeMenoresAsync(ahora.Year + 1, ahora.DateTime, ct) is { Count: > 0 } || await NacionalesAsync(ahora.Year + 1, ct) is { Nacionales.Count: > 0 }
+            ? ahora.Year + 1 : ahora.Year;
         Anios = [.. Enumerable.Range(PrimerAnio, ultimo - PrimerAnio + 1).Reverse()];
         AnioMostrado = (Anio ?? Ano) is { } p && Anios.Contains(p) ? p : ultimo;
         Torneos = await DeMenoresAsync(AnioMostrado, ahora.DateTime, ct);
-        if ((Anio ?? Ano) is null && ultimo == ahora.Year && Torneos is { Count: 0 })
+        Datos = await NacionalesAsync(AnioMostrado, ct);
+        if ((Anio ?? Ano) is null && ultimo == ahora.Year && Torneos is { Count: 0 } && Datos is not { Nacionales.Count: > 0 })
         {
             // En enero, hasta que se publiquen los primeros, la temporada anterior.
             AnioMostrado = ultimo - 1;
             Torneos = await DeMenoresAsync(AnioMostrado, ahora.DateTime, ct);
+            Datos = null;
         }
+        ProximoCierre = Datos?.ProximoCierre(ahora.DateTime);
         Galerias = (await contenido.GaleriasAsync(null, "menores", 1, 6, ct))?.Items ?? [];
         Noticias = [.. ((await contenido.NoticiasCircuitoAsync(3, ct))?.Items ?? []).Select(n => TarjetaListado.De(n, true))];
     }
+
+    private async Task<PruebasMenores?> NacionalesAsync(int anio, CancellationToken ct) =>
+        TemporadaMenores.De(anio) is { } norma ? await contenido.PruebasMenoresAsync(norma, territoriales: false, ct) : null;
 
     private async Task<IReadOnlyList<TorneoTarjeta>?> DeMenoresAsync(int anio, DateTime ahora, CancellationToken ct)
     {

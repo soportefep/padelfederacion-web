@@ -27,11 +27,18 @@ public sealed class CalendarioFfaaModel(ContenidoCompeticion contenido) : PageMo
 
     public bool EsMenores => Grupo == "menores";
 
+    /// <summary>Menores, desde 2027: nacionales y puntuables de cada comunidad, para el calendario del año.</summary>
+    internal PruebasMenores? Datos { get; private set; }
+
     public async Task OnGetAsync(CancellationToken ct)
     {
         var ahora = contenido.Ahora;
         var anios = await contenido.AniosTerritorialesAsync(ct);
         AnioMostrado = CalendarioPagina.ElegirAnio(Anio ?? Ano, anios, ahora.Year);
+        if (EsMenores && TemporadaMenores.De(AnioMostrado) is { } norma)
+        {
+            Datos = await contenido.PruebasMenoresAsync(norma, territoriales: true, ct);
+        }
         if (await contenido.CalendariosTerritorialesAsync(AnioMostrado, ct) is { } datos)
         {
             Pagina = CalendarioPagina.ConstruirTerritoriales(datos, Grupo, anios, DateOnly.FromDateTime(ahora.DateTime));
@@ -46,7 +53,14 @@ public sealed class CalendarioFfaaModel(ContenidoCompeticion contenido) : PageMo
     public IReadOnlyList<FEP.Web.Api.FederacionDto> SinCalendario { get; private set; } = [];
 
     /// <summary>Qué dice el Reglamento Técnico General de las pruebas territoriales puntuables (texto de la web actual).</summary>
-    public AvisoCalendario Aviso => EsMenores
+    public AvisoCalendario Aviso => Datos is { } d
+        ? new("Pruebas puntuables para el ranking de Menores FEP",
+        [
+            "Puntúan los torneos nacionales y, en cada comunidad, los clasificatorios, el campeonato autonómico, los torneos de circuito y promocionales puntuables y la previa del Campeonato de España.",
+            $"Cuentan los {d.Norma.Pruebas} mejores resultados de las últimas 52 semanas, y {d.Norma.Propias} deben ser de la propia comunidad. El ranking se actualiza cada miércoles.",
+            "Los clasificatorios solo se pueden jugar en la propia comunidad y en una categoría.",
+        ])
+        : EsMenores
         ? new("Pruebas puntuables para el ranking de Menores FEP",
         [
             "El Reglamento Técnico General de la FEP (RTG) permite a cada federación autonómica incluir hasta 6 pruebas de menores como puntuables para el ranking de Menores FEP (punto 3.10.1 del RTG); sus características están en el punto 3.10.2.",

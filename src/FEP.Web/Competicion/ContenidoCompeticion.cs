@@ -70,6 +70,18 @@ public sealed class ContenidoCompeticion(
     }
 
     /// <summary>
+    /// Pruebas del circuito de menores de una temporada con normas propias (<see cref="TemporadaMenores"/>), de los calendarios de
+    /// la FEP y de las federaciones. Con <paramref name="territoriales"/> a <c>false</c>, solo las nacionales. Si algo no llega, sale lo demás.
+    /// </summary>
+    internal async Task<PruebasMenores> PruebasMenoresAsync(TemporadaMenores norma, bool territoriales, CancellationToken ct)
+    {
+        var fep = CalendarioAsync(norma.Anio, ct);
+        var torneos = TorneosAsync(norma.Anio, ct);
+        var feds = territoriales ? CalendariosTerritorialesAsync(norma.Anio, ct) : Task.FromResult<CalendariosTerritoriales?>(null);
+        return PruebasMenores.Construir(norma, await fep.ConfigureAwait(false), await feds.ConfigureAwait(false), await torneos.ConfigureAwait(false));
+    }
+
+    /// <summary>
     /// Torneos de la FEP de una temporada como en Campeonatos.asp: los de parejas, los de equipos y las ligas de los dos tipos (la API las da aparte);
     /// <c>null</c> si la API no responde.
     /// </summary>

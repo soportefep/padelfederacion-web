@@ -1861,6 +1861,7 @@ public sealed class CompeticionPaginasTests
     [InlineData("V CVM Puntuable", true)]
     [InlineData("Campeonato Provincial Absoluto", false)]
     [InlineData("Torneo PARKFEP", false)]
+    [InlineData("CAM 5 NO PUNTUABLE", false)]
     public void Una_prueba_es_puntuable_si_lo_dice_su_nombre(string nombre, bool puntuable) =>
         Assert.Equal(puntuable, CalendarioPagina.EsPuntuable(nombre));
 

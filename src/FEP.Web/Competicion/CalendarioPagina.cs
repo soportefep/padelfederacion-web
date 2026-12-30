@@ -197,9 +197,9 @@ public sealed record CalendarioPagina(
         : anios.Count > 0 ? anios[0]
         : actual;
 
-    /// <summary>«Puntuable RK FEP», «PUNTUABLE MENORES FEP», «CVM Puntuable», «Ciclo 1 /RK-FEP»…</summary>
+    /// <summary>«Puntuable RK FEP», «PUNTUABLE MENORES FEP», «CVM Puntuable», «Ciclo 1 /RK-FEP»… «NO PUNTUABLE» no lo es.</summary>
     internal static bool EsPuntuable(string? nombre) =>
-        Formato.Texto(nombre).Contains("puntuable", StringComparison.OrdinalIgnoreCase)
+        System.Text.RegularExpressions.Regex.IsMatch(Formato.Texto(nombre), @"(?<!\bno\s+)puntuable", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
         || System.Text.RegularExpressions.Regex.IsMatch(Formato.Texto(nombre), @"\bRK[\s./-]*FEP\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     private static readonly HashSet<string> PalabrasVacias = new(StringComparer.Ordinal)
