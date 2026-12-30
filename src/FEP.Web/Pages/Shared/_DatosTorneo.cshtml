@@ -145,9 +145,15 @@ else
       @if (sel.EsGrupo)
       {
         @* Liguilla, grupo o descenso a tres: los partidos por jornada y, debajo, la clasificación (la API no la da: sale de los resultados). *@
+        int? vuelta = null;
         <div class="cdr-days" data-cdr-zona>
         @foreach (var r in sel.Rondas)
         {
+          if (r.Vuelta != vuelta)
+          {
+            vuelta = r.Vuelta;
+            <h4 class="cdr-vuelta">@(vuelta == 1 ? "Partidos de ida" : "Partidos de vuelta")</h4>
+          }
           <div>
             <h4 class="cdr-day__title">@r.Nombre</h4>
             <div class="cdr-rounds__grid">

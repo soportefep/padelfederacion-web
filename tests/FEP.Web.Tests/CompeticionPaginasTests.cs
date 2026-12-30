@@ -1587,6 +1587,38 @@ public sealed class CompeticionPaginasTests
     }
 
     [Fact]
+    public async Task Una_liguilla_a_dos_vueltas_separa_la_ida_y_la_vuelta_y_lee_el_marcador_desde_la_pareja_1()
+    {
+        // En las liguillas la gestión escribe primero la pareja 1, gane quien gane; en las eliminatorias, primero quien gana.
+        const string ana = """{"idPareja":1,"jugadores":["ANA PRUEBA","BEA PRUEBA"]}""";
+        const string carlos = """{"idPareja":2,"jugadores":["CARLOS PRUEBA","DANI PRUEBA"]}""";
+        const string eva = """{"idPareja":3,"jugadores":["EVA PRUEBA","FE PRUEBA"]}""";
+        static string Jornada(int n, string p1, string p2, int gana, string sets) =>
+            $$$"""{"avance":{{{n}}},"nombre":"Jornada {{{n}}}","partidos":[{"idPartido":{{{n}}},"posicion":1,"pareja1":{{{p1}}},"pareja2":{{{p2}}},"ganador":{{{gana}}},"resultado":"{{{sets}}}"}]}""";
+        string Cuadro(string fase, params string[] rondas) =>
+            $$$"""[{"categoria":"ABSOLUTA","genero":"F","nivel":1,"fase":"{{{fase}}}","titulo":"","observaciones":null,"rondas":[{{{string.Join(',', rondas)}}}],"campeon":null,"finalista":null}]""";
+
+        var api = ConCompeticion().Responde("/api/v1/competicion/torneos/31320/cuadros", Cuadro("Liguilla",
+            Jornada(1, carlos, ana, 1, "6/0-6/0"), Jornada(2, ana, eva, 2, "3/6-4/6"), Jornada(3, eva, carlos, 1, "6/0-6/1"),
+            Jornada(4, ana, carlos, 2, "3/6-4/6"), Jornada(5, eva, ana, 1, "6/3-6/3"), Jornada(6, carlos, eva, 2, "2/6-3/6")));
+        using var web = new FabricaWeb(api);
+        var (_, html) = await GetAsync(web, "/torneo?id=31320");
+
+        var puestos = new[] { ">Partidos de ida<", ">Jornada 1<", ">Jornada 3<", ">Partidos de vuelta<", ">Jornada 4<", ">Jornada 6<", "class=\"cdr-clasif\"" }
+            .Select(x => html.IndexOf(x, StringComparison.Ordinal)).ToList();
+        Assert.All(puestos, p => Assert.True(p > 0));
+        Assert.Equal(puestos.Order(), puestos);
+        var clasif = html[puestos[^1]..];
+        Assert.Matches("Eva Prueba / Fe Prueba</span></td>\\s*<td>4</td>\\s*<td><b>4</b></td>\\s*<td>0</td>\\s*<td>8-0</td>\\s*<td>48-19</td>", clasif);
+        Assert.Matches("Ana Prueba / Bea Prueba</span></td>\\s*<td>4</td>\\s*<td><b>0</b></td>\\s*<td>4</td>\\s*<td>0-8</td>", clasif);
+
+        // A una vuelta, sin esos títulos.
+        using var otra = new FabricaWeb(ConCompeticion().Responde("/api/v1/competicion/torneos/31320/cuadros", Cuadro("Liguilla",
+            Jornada(1, carlos, ana, 1, "6/0-6/0"), Jornada(2, ana, eva, 2, "3/6-4/6"), Jornada(3, eva, carlos, 1, "6/0-6/1"))));
+        Assert.DoesNotContain("Partidos de ida", (await GetAsync(otra, "/torneo?id=31320")).Item2, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task En_un_grupo_los_partidos_de_la_misma_jornada_van_juntos()
     {
         // Como en el Máster de menores: la API da cada partido de la jornada como una ronda aparte con el mismo nombre.
