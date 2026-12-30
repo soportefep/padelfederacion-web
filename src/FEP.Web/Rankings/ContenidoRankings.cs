@@ -22,8 +22,21 @@ public sealed record EstadisticasJugador(int Licencia, string? Nombre, IReadOnly
 /// Datos de las páginas de rankings y estadísticas, pedidos a FEP.Api con la caché de la portada: 5 minutos si responde;
 /// si falla, <c>null</c> durante 30 segundos (la página avisa y enlaza la web actual). Las búsquedas no se guardan.
 /// </summary>
-public sealed class ContenidoRankings(ClienteFepApi api, IMemoryCache cache, ILogger<ContenidoRankings> log)
+public sealed class ContenidoRankings(ClienteFepApi api, IHttpClientFactory clientes, IMemoryCache cache, ILogger<ContenidoRankings> log)
 {
+    /// <summary>
+    /// Espera de las clasificaciones: el ranking único masculino tiene más de 16.000 jugadores y la API puede pasar de los
+    /// 3 segundos del resto de la web, con lo que la página decía a ratos que no estaba disponible.
+    /// </summary>
+    internal static readonly TimeSpan EsperaClasificacion = TimeSpan.FromSeconds(15);
+
+    private ClienteFepApi ApiClasificaciones()
+    {
+        var http = clientes.CreateClient(ClienteFepApi.Lento);
+        http.Timeout = EsperaClasificacion;
+        return new ClienteFepApi(http);
+    }
+
     /// <summary>Puestos por página de la clasificación.</summary>
     internal const int PorPagina = 100;
 
@@ -40,7 +53,7 @@ public sealed class ContenidoRankings(ClienteFepApi api, IMemoryCache cache, ILo
     /// </summary>
     public async Task<PaginaDto<PuestoRankingDto>?> ClasificacionAsync(int tipo, int pagina, CancellationToken ct)
     {
-        var tal = await DesdeCacheAsync($"rk-clas-{tipo}-{pagina}", c => api.ClasificacionAsync(0, tipo, pagina, PorPagina, c), ct)
+        var tal = await DesdeCacheAsync($"rk-clas-{tipo}-{pagina}", c => ApiClasificaciones().ClasificacionAsync(0, tipo, pagina, PorPagina, c), ct)
             .ConfigureAwait(false);
         if (tal is null || !SinPuestos(tal.Items) || await PorPuntosAsync(tipo, ct).ConfigureAwait(false) is not { Count: > 0 } todos)
         {
@@ -59,7 +72,7 @@ public sealed class ContenidoRankings(ClienteFepApi api, IMemoryCache cache, ILo
     private Task<IReadOnlyList<PuestoRankingDto>?> PorPuntosAsync(int tipo, CancellationToken ct) =>
         DesdeCacheAsync<IReadOnlyList<PuestoRankingDto>>($"rk-orden-{tipo}", async c =>
         {
-            var primera = await api.ClasificacionAsync(0, tipo, 1, 200, c).ConfigureAwait(false);
+            var primera = await ApiClasificaciones().ClasificacionAsync(0, tipo, 1, 200, c).ConfigureAwait(false);
             if (primera.Total > MaximoParaOrdenar)
             {
                 return (IReadOnlyList<PuestoRankingDto>)[];
@@ -68,7 +81,7 @@ public sealed class ContenidoRankings(ClienteFepApi api, IMemoryCache cache, ILo
             var todos = primera.Items.ToList();
             for (var p = 2; (p - 1) * 200 < primera.Total; p++)
             {
-                todos.AddRange((await api.ClasificacionAsync(0, tipo, p, 200, c).ConfigureAwait(false)).Items);
+                todos.AddRange((await ApiClasificaciones().ClasificacionAsync(0, tipo, p, 200, c).ConfigureAwait(false)).Items);
             }
 
             return PorPuntos(todos);
@@ -104,7 +117,7 @@ public sealed class ContenidoRankings(ClienteFepApi api, IMemoryCache cache, ILo
     {
         try
         {
-            var items = (await api.BuscarEnRankingAsync(0, tipo, texto, licencia, ct).ConfigureAwait(false)).Items;
+            var items = (await ApiClasificaciones().BuscarEnRankingAsync(0, tipo, texto, licencia, ct).ConfigureAwait(false)).Items;
             if (SinPuestos(items) && await PorPuntosAsync(tipo, ct).ConfigureAwait(false) is { Count: > 0 } todos)
             {
                 var puesto = todos.GroupBy(p => p.Licencia).ToDictionary(g => g.Key, g => g.First().Posicion);

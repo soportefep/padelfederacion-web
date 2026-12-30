@@ -52,6 +52,21 @@ public sealed class RankingsTests
         return await r.Content.ReadAsStringAsync();
     }
 
+    /// <summary>El ranking único masculino tarda en la API más de los 3 segundos que espera el resto de la web.</summary>
+    [Fact]
+    public async Task Una_clasificacion_lenta_se_espera_en_vez_de_decir_que_no_esta()
+    {
+        var api = Api();
+        using var web = new FabricaWeb(api);
+        await Get(web, "/rankings?s=menores");   // deja en caché la lista de rankings
+        api.Tarda = TimeSpan.FromSeconds(3.5);
+
+        var html = await Get(web, "/rankings");
+
+        Assert.DoesNotContain("Este ranking no está disponible ahora mismo", html, StringComparison.Ordinal);
+        Assert.Contains("Luis", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task El_ranking_absoluto_sale_por_defecto_con_su_cabecera_pestanas_y_paginas()
     {

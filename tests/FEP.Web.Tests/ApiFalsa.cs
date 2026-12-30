@@ -18,6 +18,9 @@ public sealed class ApiFalsa : HttpMessageHandler
     /// <summary>Si es true, los POST se reciben pero la respuesta no llega (se agota el tiempo de espera).</summary>
     public bool SinRespuesta { get; set; }
 
+    /// <summary>Lo que tarda en responder; si se agota la espera del cliente, falla como la de verdad.</summary>
+    public TimeSpan? Tarda { get; set; }
+
     /// <summary>Se llama al recibir cada POST, para cambiar lo que se responde después.</summary>
     public Action? AlRecibirPost { get; set; }
 
@@ -70,6 +73,10 @@ public sealed class ApiFalsa : HttpMessageHandler
         if (SinRespuesta && request.Method == HttpMethod.Post)
         {
             throw new TaskCanceledException("Tiempo de espera agotado (falso).");
+        }
+        if (Tarda is { } espera)
+        {
+            await Task.Delay(espera, cancellationToken);
         }
         var (estado, json) = respuestas.TryGetValue(request.Method.Method + " " + ruta, out var m) ? m
             : respuestas.TryGetValue(ruta, out var r) ? r : (HttpStatusCode.NotFound, "{}");
