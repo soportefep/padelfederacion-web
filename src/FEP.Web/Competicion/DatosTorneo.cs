@@ -591,7 +591,7 @@ public sealed partial record DatosTorneo(
                 var rondas = (c.Rondas ?? [])
                     .Select(r =>
                     {
-                        var nombreRonda = puesto is { } enJuego && r.Avance == 1 ? CuadroTorneo.NombrePuesto(enJuego) : string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : Formato.Texto(r.Nombre);
+                        var nombreRonda = puesto is { } enJuego && r.Avance == 1 ? CuadroTorneo.NombrePuesto(enJuego) : string.IsNullOrWhiteSpace(r.Nombre) ? $"Ronda {r.Avance}" : grupo ? NombrePartidoGrupo(Formato.Texto(r.Nombre)) : Formato.Texto(r.Nombre);
                         var ps = (r.Partidos ?? []).OrderBy(p => p.Posicion)
                             .Select(p => Partido(clave, titulo, nombreRonda, r.Avance, p, grupo, conMarcador, videos, retransmitidos) with
                             {
@@ -682,6 +682,10 @@ public sealed partial record DatosTorneo(
 
     /// <summary>Una ronda sin resultados ni horarios en ningún partido.</summary>
     private static bool SinJugar(RondaCuadro ronda) => ronda.Partidos.All(p => !p.Jugado && p.Incidencia is null && p.Horario is null);
+
+    /// <summary>En liguillas y grupos la API dice «Jornada 1»; la web de siempre (Liguilla3.asp, Liguilla4.asp…), «Partido 1».</summary>
+    private static string NombrePartidoGrupo(string nombre) =>
+        nombre.StartsWith("Jornada ", StringComparison.OrdinalIgnoreCase) ? "Partido " + nombre["Jornada ".Length..] : nombre;
 
     private static bool EsDescenso(string fase) => fase.StartsWith("DESC", StringComparison.OrdinalIgnoreCase);
 

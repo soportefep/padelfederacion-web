@@ -1552,7 +1552,7 @@ public sealed class CompeticionPaginasTests
         var (_, html) = await GetAsync(web, "/torneo?id=31320");
 
         var clasif = html[html.IndexOf("class=\"cdr-clasif\"", StringComparison.Ordinal)..];
-        Assert.True(html.IndexOf("Jornada 3", StringComparison.Ordinal) < html.IndexOf("class=\"cdr-clasif\"", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("Partido 3", StringComparison.Ordinal) < html.IndexOf("class=\"cdr-clasif\"", StringComparison.Ordinal));
         // Eva/Fe 2-0, Ana/Bea 1-1 y Carlos/Dani 0-2, con sets y juegos.
         var eva = clasif.IndexOf("Eva Prueba / Fe Prueba", StringComparison.Ordinal);
         var ana = clasif.IndexOf("Ana Prueba / Bea Prueba", StringComparison.Ordinal);
@@ -1604,7 +1604,7 @@ public sealed class CompeticionPaginasTests
         using var web = new FabricaWeb(api);
         var (_, html) = await GetAsync(web, "/torneo?id=31320");
 
-        var puestos = new[] { ">Partidos de ida<", ">Jornada 1<", ">Jornada 3<", ">Partidos de vuelta<", ">Jornada 4<", ">Jornada 6<", "class=\"cdr-clasif\"" }
+        var puestos = new[] { ">Partidos de ida<", ">Partido 1<", ">Partido 3<", ">Partidos de vuelta<", ">Partido 4<", ">Partido 6<", "class=\"cdr-clasif\"" }
             .Select(x => html.IndexOf(x, StringComparison.Ordinal)).ToList();
         Assert.All(puestos, p => Assert.True(p > 0));
         Assert.Equal(puestos.Order(), puestos);
@@ -1639,11 +1639,12 @@ public sealed class CompeticionPaginasTests
         var (_, html) = await GetAsync(web, "/torneo?id=31320");
 
         var dias = html[html.IndexOf("class=\"cdr-days\"", StringComparison.Ordinal)..html.IndexOf("class=\"cdr-clasif\"", StringComparison.Ordinal)];
-        Assert.Equal(1, Regex.Count(dias, ">Jornada 1</h4>"));
-        Assert.Equal(1, Regex.Count(dias, ">Jornada 2</h4>"));
+        Assert.Equal(1, Regex.Count(dias, ">Partido 1</h4>"));
+        Assert.Equal(1, Regex.Count(dias, ">Partido 2</h4>"));
         Assert.Equal(2, Regex.Count(dias, "class=\"cdr-rounds__grid\""));   // una línea por jornada, con sus dos partidos
-        Assert.Contains("2 jornadas", html, StringComparison.Ordinal);
-        Assert.Contains("aria-label=\"Jornada 1, partido 2\"", dias, StringComparison.Ordinal);
+        Assert.DoesNotContain("ornada", dias, StringComparison.Ordinal);
+        Assert.Contains("<small>4 parejas</small>", html, StringComparison.Ordinal);   // como en la web de siempre, sin recuento
+        Assert.Contains("aria-label=\"Partido 1, partido 2\"", dias, StringComparison.Ordinal);
     }
 
     [Fact]
