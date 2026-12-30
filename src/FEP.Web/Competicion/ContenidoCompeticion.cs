@@ -34,8 +34,11 @@ public sealed class ContenidoCompeticion(
         federacion == 0 ? AniosAsync(ct) : DesdeCacheAsync($"comp-anios-{federacion}", c => api.AniosCalendarioAsync(federacion, c), ct);
 
     /// <summary>Calendario de una federación (0 = FEP) y un año; <c>null</c> si la API no responde.</summary>
-    public Task<CalendarioDto?> CalendarioAsync(int federacion, int anio, CancellationToken ct) =>
-        federacion == 0 ? CalendarioAsync(anio, ct) : DesdeCacheAsync($"comp-cal-{federacion}-{anio}", c => api.CalendarioAsync(federacion, anio, c), ct);
+    /// <remarks>Las federaciones llevan también sus puntuables de menores (<see cref="PuntuablesMenores"/>), estén o no en la gestión.</remarks>
+    public async Task<CalendarioDto?> CalendarioAsync(int federacion, int anio, CancellationToken ct) =>
+        federacion == 0 ? await CalendarioAsync(anio, ct).ConfigureAwait(false)
+        : await DesdeCacheAsync($"comp-cal-{federacion}-{anio}", c => api.CalendarioAsync(federacion, anio, c), ct).ConfigureAwait(false) is { } cal
+            ? PuntuablesMenores.Unir(cal, federacion, anio) : null;
 
     /// <summary>Federaciones territoriales (sin la FEP), por nombre; <c>null</c> si la API no responde.</summary>
     public async Task<IReadOnlyList<FederacionDto>?> FederacionesAsync(CancellationToken ct) =>

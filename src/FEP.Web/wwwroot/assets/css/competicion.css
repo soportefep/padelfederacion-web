@@ -100,13 +100,31 @@
 .cp-regla-dias span{padding:3px 0;border-radius:6px}
 .cp-regla-dias .fs{background:rgba(0,0,0,.06);color:var(--fg)}
 .cp-regla-dias .hoy{background:var(--red);color:#fff}
-.cp-regla-barras{position:relative;height:calc(var(--carriles) * 26px)}
+.cp-regla-barras{position:relative;height:calc(min(var(--carriles),var(--tope,6)) * 26px);clip-path:inset(-5px -5px 2px)}
+.cp-regla.is-abierta{--tope:99}
+.cp-regla-mas{display:block;margin:-10px auto 16px;padding:4px 14px;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--red);cursor:pointer}
+.cp-regla-mas:hover{text-decoration:underline}
 .cp-barra{position:absolute;top:calc(var(--r) * 26px);left:calc((var(--d) - 1) * var(--col));width:calc((var(--h) - var(--d) + 1) * var(--col) - 3px);height:22px;border-radius:6px;background:var(--c);color:#fff;font-size:11px;font-weight:700;line-height:22px;padding:0 7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:filter .2s,transform .2s}
 .cp-barra span{display:block;overflow:hidden;text-overflow:ellipsis}
 a.cp-barra:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .cp-barra.is-finalizada{opacity:.45}
 .cp-barra.is-cancelado{opacity:.4;text-decoration:line-through}
 .cp-barra.is-en-juego{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c)}
+
+/* Calendarios de las federaciones: sus pruebas no tienen cartel, así que la tarjeta va en una fila, con la fecha a la izquierda */
+.cp-compacto .cp-lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cp-compacto .cp-pc.sin-cartel{flex-direction:row;border-radius:14px}
+.cp-compacto .cp-pc.sin-cartel:hover{transform:none}
+.cp-compacto .cp-pc.sin-cartel .cp-pc-vis{flex:0 0 104px;aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 6px;box-shadow:inset 4px 0 0 var(--c)}
+.cp-compacto .cp-pc.sin-cartel .cp-pc-logo{display:none}
+.cp-compacto .cp-pc.sin-cartel .cp-pc-fecha{position:static;padding:5px 8px;border-radius:10px;box-shadow:none}
+.cp-compacto .cp-pc.sin-cartel .cp-pc-fecha b{font-size:21px;white-space:nowrap}
+.cp-compacto .cp-pc.sin-cartel .cp-pc-fecha small,.cp-compacto .cp-pc.sin-cartel .cp-pc-fecha i{margin-top:1px}
+.cp-compacto .cp-pc.sin-cartel .cp-pc-cuando{position:static;padding:2px 6px;font-size:9.5px;letter-spacing:.2px;line-height:1.3;text-align:center}
+.cp-compacto .cp-pc.sin-cartel .cp-pc-in{min-width:0;gap:4px;padding:10px 14px;justify-content:center}
+.cp-compacto .cp-pc.sin-cartel h3{font-size:15px}
+.cp-compacto .cp-pc.sin-cartel .cp-pc-go{margin-top:0;padding-top:0}
+.cp-una-cat .cp-pc-tags .tag:not(.cp-tag-fed,.cp-tag-punt){display:none}
 
 /* Tarjetas de las pruebas */
 .cp-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -707,7 +725,7 @@ a.cdr-badge--tv, a.cdr-badge--live { text-decoration: none; }
   .cp-hero{padding-top:28px}
   .cp-stats li{flex:1;min-width:0;padding:10px 12px}
   .cp-stats b{font-size:24px}
-  .cp-grid,.cp-sec-jugados .cp-grid,.cp-lista{grid-template-columns:minmax(0,1fr)}
+  .cp-grid,.cp-sec-jugados .cp-grid,.cp-lista,.cp-compacto .cp-lista{grid-template-columns:minmax(0,1fr)}
   .cp-regla{padding:8px 6px 10px}.cp-regla-dias{font-size:8.5px}.cp-barra{font-size:0;padding:0}
   .cp-q,.cp-q input{width:100%}
   .cp-tools-r{width:100%}

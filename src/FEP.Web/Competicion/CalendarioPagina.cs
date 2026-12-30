@@ -119,7 +119,7 @@ public sealed record CalendarioPagina(
                 {
                     Fed = federacionDe?.GetValueOrDefault(p.Id)?.Id.ToString(Formato.Es),
                     Federacion = federacionDe?.GetValueOrDefault(p.Id) is { } fd ? Federaciones.NombreCorto(fd) : null,
-                    Puntuable = territorial && EsPuntuable(p.Campeonato),
+                    Puntuable = territorial && (p.TipoPuntuable is not null || EsPuntuable(p.Campeonato)),
                 };
                 return (Fila: fila, Inicio: p.FechaInicio, Fin: fin, PorConfirmar: porConfirmar);
             })

@@ -27,6 +27,11 @@
     }
     </div>
   </div>
+  @* Con muchas pruebas a la vez la regla enseña seis filas; al filtrar, competicion.js la recoloca y ajusta. *@
+  @if (Model.Carriles > 6)
+  {
+    <button type="button" class="cp-regla-mas" data-regla-mas aria-expanded="false" aria-hidden="true" tabindex="-1">Ver todas las barras</button>
+  }
   <ol class="cp-lista">
   @foreach (var f in Model.Pruebas)
   {

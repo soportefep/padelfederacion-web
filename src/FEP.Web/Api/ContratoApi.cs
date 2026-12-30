@@ -46,9 +46,10 @@ public sealed record DocumentosCalendarioDto(string? CalendarioUrl, DateTime? Ac
 /// <param name="IdTorneo">Torneo con su página, si lo tiene.</param>
 /// <param name="Grupos">absoluto, menores, veteranos, silla (varios o ninguno).</param>
 /// <param name="Categoria">Texto de la categoría (Absoluta, Menores FFAA, Sub 23…).</param>
+/// <param name="TipoPuntuable">No viene de la API: tipo de la prueba si está en la relación de puntuables de menores (<c>PuntuablesMenores</c>).</param>
 public sealed record PruebaCalendarioDto(
     int Id, DateOnly FechaInicio, DateOnly? FechaFin, string Campeonato, string? Sede, int? IdTorneo, IReadOnlyList<string>? Grupos,
-    int? IdCategoria = null, string? Categoria = null);
+    int? IdCategoria = null, string? Categoria = null, string? TipoPuntuable = null);
 
 /// <summary>Ficha de un torneo (<c>TorneoDetalleDto</c>), sin cuadros.</summary>
 /// <param name="FinInscripcion">Fin del plazo (en equipos, el de la preinscripción), en hora de Madrid.</param>

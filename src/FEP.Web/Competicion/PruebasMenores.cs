@@ -89,10 +89,10 @@ internal sealed partial record PruebasMenores(
         {
             var territorio = Federaciones.NombreCorto(fed);
             var suyas = cal.Pruebas.Where(EsDeMenores)
-                .Select(p => (Prueba: p, Clase: Territorial(p.Campeonato, territorio)))
+                .Select(p => (Prueba: p, Clase: p.TipoPuntuable is { } tipo ? (tipo, false) : Territorial(p.Campeonato, territorio)))
                 .Where(x => x.Clase is not null)
                 .Select(x => new PruebaMenores(
-                    x.Clase!.Value.Tipo, fed.Id, x.Prueba.FechaInicio, Fin(x.Prueba), NombreLimpio(x.Prueba.Campeonato), SedeTerritorial(x.Prueba.Sede),
+                    x.Clase!.Value.Tipo, fed.Id, SinFecha(x.Prueba) ? null : x.Prueba.FechaInicio, SinFecha(x.Prueba) ? null : Fin(x.Prueba), NombreLimpio(x.Prueba.Campeonato), SedeTerritorial(x.Prueba.Sede),
                     TipoDudoso: x.Clase.Value.Dudoso))
                 .Distinct()   // alguna federación tiene la misma prueba cargada dos veces
                 .ToList();
@@ -151,7 +151,9 @@ internal sealed partial record PruebasMenores(
 
     private static bool EsDeMenores(PruebaCalendarioDto p) =>
         p.Grupos?.Contains("menores", StringComparer.OrdinalIgnoreCase) == true
-        && (Fin(p).DayNumber - p.FechaInicio.DayNumber) < CalendarioPagina.DiasPorConfirmar;
+        && (p.TipoPuntuable is not null || !SinFecha(p));
+
+    private static bool SinFecha(PruebaCalendarioDto p) => Fin(p).DayNumber - p.FechaInicio.DayNumber >= CalendarioPagina.DiasPorConfirmar;
 
     private static DateOnly Fin(PruebaCalendarioDto p) => p.FechaFin is { } f && f >= p.FechaInicio ? f : p.FechaInicio;
 

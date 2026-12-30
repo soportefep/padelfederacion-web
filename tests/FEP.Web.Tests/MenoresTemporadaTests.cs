@@ -17,10 +17,12 @@ public sealed class MenoresTemporadaTests
             .Responde("/api/v1/federacion/federaciones", """
                 [{"id":0,"nombre":"Federación Española de Pádel","abreviatura":"FEP"},
                  {"id":6,"nombre":"Federación Andaluza de Pádel","abreviatura":"AND"},
-                 {"id":11,"nombre":"Federación Aragonesa de Pádel","abreviatura":"ARA"}]
+                 {"id":1,"nombre":"Federación Madrileña de Pádel","abreviatura":"MAD"},
+                 {"id":19,"nombre":"Federación Riojana de Pádel","abreviatura":"RIO"}]
                 """)
             .Responde("/api/v1/competicion/calendario/anios?federacion=6", "[2027]")
-            .Responde("/api/v1/competicion/calendario/anios?federacion=11", "[2027]")
+            .Responde("/api/v1/competicion/calendario/anios?federacion=19", "[2027]")
+            .Responde("/api/v1/competicion/calendario/anios?federacion=1", "[2015]")
             .Responde("/api/v1/competicion/calendario?federacion=0&anio=2027", """
                 {"federacion":0,"anio":2027,"pruebas":[
                   {"id":1,"fechaInicio":"2027-02-05","fechaFin":"2027-02-07","campeonato":"*Circuito Nacional de Menores 1– Acceso mediante clasificatorio territorial + ranking nacional","sede":"CLUB DE PRUEBA (Jaén)","grupos":["menores"]},
@@ -35,7 +37,8 @@ public sealed class MenoresTemporadaTests
                   {"id":11,"fechaInicio":"2027-01-22","fechaFin":"2027-01-24","campeonato":"CLASIFICATORIO CNMEN 1 · PUNTUABLE RANKING FEP NIVEL III 30*","sede":"CLUB - SEVILLA","grupos":["menores"]},
                   {"id":12,"fechaInicio":"2027-02-12","fechaFin":"2027-02-14","campeonato":"CAMPEONATO PROVINCIAL DE MENORES","sede":null,"grupos":["menores"]}]}
                 """)
-            .Responde("/api/v1/competicion/calendario?federacion=11&anio=2027", """{"federacion":11,"anio":2027,"pruebas":[]}""");
+            .Responde("/api/v1/competicion/calendario?federacion=19&anio=2027", """{"federacion":19,"anio":2027,"pruebas":[]}""")
+            .Responde("/api/v1/competicion/calendario?federacion=1&anio=2027", """{"federacion":1,"anio":2027,"pruebas":[]}""");
         foreach (var anio in new[] { 2026, 2027 })
         {
             foreach (var resto in new[] { "liga=false&limite=100", "liga=true&limite=100", "liga=true&limite=100&tipo=PAREJAS" })
@@ -117,14 +120,62 @@ public sealed class MenoresTemporadaTests
         Assert.Equal("Zaragoza o Ciudad Real", Assert.Single(torneos, t => N(t) == "Circuito Nacional 4").GetProperty("s").GetString());
         Assert.Single(torneos, t => N(t) == "Circuito Nacional 1");
         Assert.DoesNotContain(torneos, t => N(t).Contains("Absoluto", StringComparison.Ordinal));
-        // Andalucía: el clasificatorio cargado dos veces sale una, los que faltan van con la sede por publicar y el provincial no sale.
-        Assert.Equal(4, De(6).Count);
+        // Andalucía: las 19 de la relación; el clasificatorio que la gestión tiene dos veces sale una y el provincial no sale.
+        Assert.Equal(19, De(6).Count);
         Assert.Equal("Sevilla", De(6)[0].GetProperty("s").GetString());
         Assert.DoesNotContain(De(6), t => N(t).Contains("Provincial", StringComparison.OrdinalIgnoreCase));
-        // Aragón no ha publicado: usa las comunes.
-        Assert.Empty(De(11));
-        Assert.False(d.GetProperty("comunidades").EnumerateArray().Single(c => c.GetProperty("id").GetInt32() == 11).GetProperty("c").GetBoolean());
+        // Madrid no carga su calendario: salen las de la relación, también la que no tiene fecha.
+        Assert.Equal(12, De(1).Count);
+        Assert.Equal("", Assert.Single(De(1), t => t.GetProperty("d").GetString() == "Sin fecha").GetProperty("a").GetString());
+        // La Rioja no está en la relación ni ha publicado: usa las comunes.
+        Assert.Empty(De(19));
+        Assert.False(d.GetProperty("comunidades").EnumerateArray().Single(c => c.GetProperty("id").GetInt32() == 19).GetProperty("c").GetBoolean());
         Assert.DoesNotContain("no han podido cargarse", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void La_relacion_de_puntuables_esta_completa_y_bien_escrita()
+    {
+        var todas = Enumerable.Range(1, 22).SelectMany(f => PuntuablesMenores.De(f, 2027)).ToList();
+        Assert.Equal(178, todas.Count);
+        Assert.Equal(17, todas.Select(p => p.Federacion).Distinct().Count());
+        Assert.Empty(PuntuablesMenores.De(6, 2026));
+        Assert.All(todas, p =>
+        {
+            Assert.Contains(p.Tipo, new[] { "CA", "CI", "PR", "PT" });
+            Assert.Equal(p.Inicio is null, p.Fin is null);
+            if (p is { Inicio: { } a, Fin: { } z })
+            {
+                Assert.True(a.Year == 2027 && z.Year == 2027 && z >= a && z.DayNumber - a.DayNumber <= 16, p.Nombre);
+            }
+        });
+        // Todas tienen los cuatro clasificatorios de los nacionales.
+        Assert.All(todas.GroupBy(p => p.Federacion), g => Assert.All(TemporadaMenores.De(2027)!.Clasificatorios,
+            c => Assert.Contains(g, p => p.Tipo == "CI" && p.Inicio <= c.Fin && p.Fin >= c.Inicio)));
+    }
+
+    [Fact]
+    public async Task El_calendario_de_menores_lleva_los_puntuables_aunque_la_federacion_no_los_cargue()
+    {
+        var html = await HtmlAsync(Api(), "/calendario-menores-ffaa?anio=2027");
+        Assert.Contains("Campeonato autonómico de menores FMP", html, StringComparison.Ordinal);
+        Assert.Contains("Mad4Pádel", html, StringComparison.Ordinal);
+        Assert.Contains("Sede por confirmar", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"m-por-confirmar\"", html, StringComparison.Ordinal);
+        // La que ya está en la gestión conserva su nombre, no se repite y el provincial sigue sin puntuar.
+        Assert.Contains("CLASIFICATORIO CNMEN 1", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("1.ª prueba Circuito Andaluz ·", html, StringComparison.Ordinal);
+        Assert.Contains("CAMPEONATO PROVINCIAL DE MENORES", html, StringComparison.Ordinal);
+        Assert.Equal(31, Regex.Count(html, "Puntúa para el ranking FEP"));
+        // El filtro «Puntuable FEP», y los enlaces del circuito y de la guía, que lo abren puesto.
+        Assert.Contains("data-f-punt> Puntuable FEP (31)", html, StringComparison.Ordinal);
+        Assert.Equal(31, Regex.Count(html, "data-punt=\"1\""));
+        foreach (var origen in new[] { "/circuito-menores", "/guia-menores" })
+        {
+            Assert.Contains("href=\"calendario-menores-ffaa?anio=2027&punt=1\"", await HtmlAsync(Api(), origen), StringComparison.Ordinal);
+        }
+
+        Assert.Contains("Campeonato autonómico de menores FMP", await HtmlAsync(Api(), "/calendario-territorial?fed=1&anio=2027"), StringComparison.Ordinal);
     }
 
     [Fact]

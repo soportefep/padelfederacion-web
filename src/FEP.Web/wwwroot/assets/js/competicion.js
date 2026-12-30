@@ -9,46 +9,71 @@
 
   // ---------- Filtros: categoría, tipo, federación, texto y «solo por celebrar» ----------
   // Los elementos llevan data-cat, data-tipo, data-fed, data-estado y data-q; cada grupo (mes o sección) se oculta si se queda
-  // vacío. El estado de los filtros se guarda en la dirección (?cat=&tipo=&fed=&q=&pend=1) para poder compartirla.
+  // vacío. El estado de los filtros se guarda en la dirección (?cat=&tipo=&fed=&q=&pend=1&punt=1) para poder compartirla.
   const zona = document.querySelector('[data-filtrable]');
   if (zona) {
     // Al cambiar de temporada se conservan los filtros puestos (están en la dirección), como en la web antigua.
     $$('form', zona).forEach(fo => fo.addEventListener('formdata', e => {
       const puestos = new URLSearchParams(location.search);
-      ['cat', 'tipo', 'fed', 'q', 'pend'].forEach(k => { if (puestos.get(k) && !e.formData.has(k)) e.formData.set(k, puestos.get(k)); });
+      ['cat', 'tipo', 'fed', 'q', 'pend', 'punt'].forEach(k => { if (puestos.get(k) && !e.formData.has(k)) e.formData.set(k, puestos.get(k)); });
     }));
     // se vuelven a leer cuando llega contenido nuevo (los inscritos de la ficha se cargan aparte)
     let items = [], grupos = [];
     const leer = () => {
-      items = $$('[data-item]', zona).map(el => ({ el, cat: el.dataset.cat, tipo: el.dataset.tipo || '', fed: el.dataset.fed || '', estado: el.dataset.estado, q: norm(el.dataset.q) }));
+      items = $$('[data-item]', zona).map(el => ({ el, cat: el.dataset.cat, tipo: el.dataset.tipo || '', fed: el.dataset.fed || '', estado: el.dataset.estado, punt: !!el.dataset.punt, q: norm(el.dataset.q) }));
       grupos = $$('[data-grupo]', zona);
     };
     leer();
-    const q = zona.querySelector('[data-f-q]'), pend = zona.querySelector('[data-f-pend]');
+    const q = zona.querySelector('[data-f-q]'), pend = zona.querySelector('[data-f-pend]'), punt = zona.querySelector('[data-f-punt]');
     const status = zona.querySelector('[data-f-status]'), vacio = zona.querySelector('[data-f-vacio]');
-    const f = { cat: '', tipo: '', fed: '', q: '', pend: false };
+    const f = { cat: '', tipo: '', fed: '', q: '', pend: false, punt: false };
     const conFed = !!zona.querySelector('[data-f-fed]');
 
     const pulsa = (attr, val) => $$(`[${attr}]`, zona).forEach(b => b.setAttribute('aria-pressed', b.getAttribute(attr) === val));
+    // Regla del mes: las barras que se ven suben a la primera fila libre, para que no queden huecos al filtrar.
+    const recolocar = regla => {
+      const libres = [];
+      $$('[data-barra]', regla).filter(b => !b.hidden).forEach(b => {
+        const d = +b.style.getPropertyValue('--d'), h = +b.style.getPropertyValue('--h');
+        let r = libres.findIndex(fin => fin < d);
+        if (r < 0) r = libres.length;
+        libres[r] = h;
+        b.style.setProperty('--r', r);
+      });
+      regla.style.setProperty('--carriles', libres.length);
+      const mas = regla.parentElement.querySelector('[data-regla-mas]');
+      if (mas) mas.hidden = libres.length <= 6;
+    };
+    zona.addEventListener('click', e => {
+      const mas = e.target.closest('[data-regla-mas]');
+      if (!mas) return;
+      const abierta = mas.parentElement.querySelector('.cp-regla').classList.toggle('is-abierta');
+      mas.setAttribute('aria-expanded', abierta);
+      mas.textContent = abierta ? 'Ver menos' : 'Ver todas las barras';
+    });
     const aplicar = (guardar = true) => {
       const palabras = norm(f.q).split(/\s+/).filter(Boolean);
       let n = 0;
       items.forEach(it => {
         const on = (!f.cat || it.cat === f.cat) && (!f.tipo || it.tipo === f.tipo) && (!f.fed || it.fed === f.fed)
-          && (!f.pend || (it.estado !== 'finalizada' && it.estado !== 'cancelado')) && palabras.every(w => it.q.includes(w));
+          && (!f.pend || (it.estado !== 'finalizada' && it.estado !== 'cancelado')) && (!f.punt || it.punt) && palabras.every(w => it.q.includes(w));
         it.el.hidden = !on;
         if (on) n++;
       });
       // barras de la regla de cada mes: se ven si se ve su tarjeta
       const visibles = new Set(items.filter(it => !it.el.hidden).map(it => it.el.dataset.id));
       $$('[data-barra]', zona).forEach(b => { b.hidden = !visibles.has(b.dataset.barra); });
+      $$('.cp-regla', zona).forEach(recolocar);
       grupos.forEach(g => {
         const vis = $$('[data-item]', g).filter(el => !el.hidden).length;
         g.hidden = vis === 0;
         const c = g.querySelector('[data-grupo-n]');
+        // mapa de la temporada: cuenta lo que se ve y quita los meses vacíos
+        const mapa = g.id && document.querySelector(`.cp-mapa a[href="#${g.id}"]`);
+        if (mapa) { mapa.lastElementChild.textContent = vis; mapa.parentElement.hidden = vis === 0; }
         if (c) c.textContent = /\d+ prueba/.test(c.textContent) || c.dataset.pal ? `${vis} ${vis === 1 ? 'prueba' : 'pruebas'}` : vis;
       });
-      const filtrando = f.cat || f.tipo || f.fed || f.q || f.pend;
+      const filtrando = f.cat || f.tipo || f.fed || f.q || f.pend || f.punt;
       // resultados plegados por cuadro: al filtrar se abren los que tienen algo
       if (filtrando) $$('details[data-grupo]', zona).forEach(d => { if (!d.hidden) d.open = true; });
       if (vacio) vacio.hidden = n > 0 || !items.length;
@@ -56,7 +81,7 @@
       if (guardar) {
         const u = new URL(location.href);
         // ?fed= solo es un filtro donde hay chips de federación (en los calendarios territoriales elige la federación)
-        [['cat', f.cat], ['tipo', f.tipo], ...(conFed ? [['fed', f.fed]] : []), ['q', f.q.trim()], ['pend', f.pend ? '1' : '']].forEach(([k, v]) => v ? u.searchParams.set(k, v) : u.searchParams.delete(k));
+        [['cat', f.cat], ['tipo', f.tipo], ...(conFed ? [['fed', f.fed]] : []), ['q', f.q.trim()], ['pend', f.pend ? '1' : ''], ['punt', f.punt ? '1' : '']].forEach(([k, v]) => v ? u.searchParams.set(k, v) : u.searchParams.delete(k));
         history.replaceState(null, '', u);
       }
     };
@@ -66,8 +91,8 @@
       const b = e.target.closest('[data-f-cat],[data-f-tipo],[data-f-fed],[data-f-limpiar]');
       if (!b) return;
       if (b.hasAttribute('data-f-limpiar')) {
-        Object.assign(f, { cat: '', tipo: '', fed: '', q: '', pend: false });
-        if (q) q.value = ''; if (pend) pend.checked = false;
+        Object.assign(f, { cat: '', tipo: '', fed: '', q: '', pend: false, punt: false });
+        if (q) q.value = ''; if (pend) pend.checked = false; if (punt) punt.checked = false;
         pulsa('data-f-cat', ''); pulsa('data-f-tipo', ''); pulsa('data-f-fed', '');
       } else if (b.hasAttribute('data-f-cat')) { f.cat = b.dataset.fCat; pulsa('data-f-cat', f.cat); }
       else if (b.hasAttribute('data-f-fed')) { f.fed = b.dataset.fFed; pulsa('data-f-fed', f.fed); }
@@ -77,6 +102,7 @@
     let t;
     if (q) q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.q = q.value; aplicar(); }, 200); });
     if (pend) pend.addEventListener('change', () => { f.pend = pend.checked; aplicar(); });
+    if (punt) punt.addEventListener('change', () => { f.punt = punt.checked; aplicar(); });
 
     // filtros que vienen en la dirección
     const p = new URLSearchParams(location.search);
@@ -86,8 +112,10 @@
     if (existe('data-f-fed', p.get('fed'))) { f.fed = p.get('fed'); pulsa('data-f-fed', f.fed); }
     if (q && p.get('q')) { f.q = q.value = p.get('q'); }
     if (pend && p.get('pend') === '1') { f.pend = pend.checked = true; }
-    if (f.cat || f.tipo || f.fed || f.q || f.pend) aplicar(false);
-    zona.addEventListener('fep:contenido', () => { leer(); if (f.cat || f.tipo || f.fed || f.q || f.pend) aplicar(false); });
+    if (punt) f.punt = punt.checked = p.get('punt') === '1';   // el navegador puede recordar la casilla al volver atrás
+    const conFiltros = () => f.cat || f.tipo || f.fed || f.q || f.pend || f.punt;
+    if (conFiltros()) aplicar(false);
+    zona.addEventListener('fep:contenido', () => { leer(); if (conFiltros()) aplicar(false); });
   }
 
   // ---------- Inscritos de la ficha: la página sale sin esperarlos y se piden aparte (la API puede tardar) ----------

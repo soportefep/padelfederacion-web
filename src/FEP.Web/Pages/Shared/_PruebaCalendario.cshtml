@@ -1,7 +1,7 @@
 @model FEP.Web.Competicion.PruebaFila
 @* Tarjeta de una prueba del calendario: arriba el cartel oficial de su torneo (o el logo de la FEP) con la fecha grande;
    abajo el nombre, la sede y, si la inscripción está abierta, su cuenta atrás. Toda la tarjeta lleva a la ficha. *@
-<li class="cp-pc is-@Model.Estado @Model.Etiqueta.Clase@(Model.Cartel is null ? " sin-cartel" : "")" data-item data-id="@Model.Id" data-cat="@Model.Cat" data-estado="@Model.Estado" data-fed="@Model.Fed" data-q="@($"{Model.Nombre} {Model.Sede} {Model.Categoria} {Model.Federacion}")">
+<li class="cp-pc is-@Model.Estado @Model.Etiqueta.Clase@(Model.Cartel is null ? " sin-cartel" : "")" data-item data-id="@Model.Id" data-cat="@Model.Cat" data-estado="@Model.Estado" data-fed="@Model.Fed" data-punt="@(Model.Puntuable ? "1" : null)" data-q="@($"{Model.Nombre} {Model.Sede} {Model.Categoria} {Model.Federacion}")">
   <div class="cp-pc-vis">
     @if (Model.Cartel is { } c)
     {
